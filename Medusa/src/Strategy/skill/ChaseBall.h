@@ -1,0 +1,35 @@
+#ifndef CCHASEBALL_H
+#define CCHASEBALL_H
+#include <skill/PlayerTask.h>
+
+class CChaseBall: public CStatedTask
+{
+public:
+    CChaseBall();
+    void clearParams();
+    double getChaseDist(const CVisionModule* pVision);
+    void generateKickPower(double& KP_normal, double& KP_small);
+    virtual void plan(const CVisionModule* pVision);
+    virtual CPlayerCommand * execute(const CVisionModule *pVision);
+    virtual bool isEmpty() const {
+        return false;
+    }
+//    void kickAndchase(const CVisionModule* pVision);
+
+private:
+    int last_cycle;
+    int state_adjust;
+    CVector ball_fixed_vel;
+    int kick_flag;
+    int kick_cycle;
+    CGeoPoint me_temp_pos;
+    CGeoPoint target_pos;
+    //chaseball dist adjust params
+    bool _frared;
+    CGeoPoint startPos;
+    CGeoPoint endPos;
+    CVector _ball_vel;
+};
+
+
+#endif // CCHASEBALL_H

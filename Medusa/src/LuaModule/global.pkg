@@ -1,0 +1,17 @@
+$#include "Global.h"
+
+CVisionModule*  vision;
+CKickStatus*    kickStatus;
+CDribbleStatus* dribbleStatus;
+CGDebugEngine*  debugEngine;
+CWorldModel*	world;
+CKickDirection* kickDirection;
+CGuardPos* guardpos;
+//CSupportPos* supportPos;
+SkillUtils* skillUtils;
+//CBestPlayer* bestPlayer;
+CDefenceInfo* defenceInfo;
+//CAssistPoint* assistPoint;
+CMessiDecision* messi;
+CDefenceSquence* defenceSquence;
+XBoxControl* xboxControl;

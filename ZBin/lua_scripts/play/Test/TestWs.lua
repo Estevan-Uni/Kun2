@@ -1,0 +1,253 @@
+local testPos  = {
+	CGeoPoint:new_local(-1732,-1000),
+	CGeoPoint:new_local(0,2000),
+	CGeoPoint:new_local(1732,-1000),
+	CGeoPoint:new_local(-2000,0),
+	CGeoPoint:new_local(2000,0)
+}
+
+
+local vel = CVector:new_local(0, 0)
+local maxvel=0
+local time = 120
+local kick_power = 4000
+local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
+
+function getPassPos()
+    local rPos = function ()
+        return messi:passPos()
+    end
+    return rPos
+end
+
+function getPassVel()
+    local vel = function ()
+        if messi:needChip() then 
+            return messi:passVel() * 1.2
+        end
+
+        return messi:passVel() * 1.2
+    end
+    return vel
+end
+
+function getFlag()
+    local flag = function ()
+        local f = flag.dribble + flag.safe + flag.rush
+        if messi:needChip() then
+            f = f + flag.chip
+        end
+        if messi:needKick() then
+            f = f + flag.kick
+        end
+        return f
+    end
+    return flag
+end
+
+function goaliePassPos()
+	local gPos = function ()
+		return messi:goaliePassPos()
+	end
+	return gPos
+end
+
+local debugfunction1 = function ()
+  debugEngine:gui_debug_line(testPos[1],testPos[2])
+  debugEngine:gui_debug_line(testPos[2],testPos[3])
+  debugEngine:gui_debug_line(testPos[3],testPos[1])
+  debugEngine:gui_debug_x(testPos[4],1)
+  debugEngine:gui_debug_x(testPos[4],1)
+end
+
+local debugfunction2 = function ()
+  debugEngine:gui_debug_x(testPos[4],1)
+  debugEngine:gui_debug_x(testPos[5],2)
+  debugEngine:gui_debug_arc(testPos[5],100,0,360)
+  debugEngine:gui_debug_arc(testPos[4],100,0,360)
+end
+
+gPlayTable.CreatePlay{
+
+firstState = "run1",
+
+["ready"] = {
+  switch = function()
+	if bufcnt(player.infraredOn("Kicker"),10) and ball.inOurPenaltyCheck(200)==false and ball.inTheirPenaltyCheck(200)==false and ball.inFieldCheck(200) then
+      return "run1"
+    end
+  end,
+  Kicker = task.fetchBall(testPos[1],0,0), 
+  -- Kicker = task.goCmuRush(ball.pos(),math.pi/4, _, DSS_FLAG),
+  match = ""
+},
+
+["run1"] = {
+	switch = function()
+  debugfunction2()
+		if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+			return "ready"
+		end
+		if player.toTargetDist("Kicker")<500 then
+			return "run2"
+		end
+	end,
+	Kicker = task.goSelfPass(testPos[4], math.atan2(testPos[5]:y()-testPos[4]:y(), testPos[5]:x()-testPos[4]:x()), 0),
+	-- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+	match = ""
+},
+
+["run2"] = {
+	switch = function()
+  debugfunction2()
+		if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+			return "ready"
+		end
+		if player.toTargetDist("Kicker")<500 then
+			return "run1"
+		end
+	end,
+	Kicker = task.goSelfPass(testPos[5], math.atan2(testPos[4]:y()-testPos[5]:y(), testPos[4]:x()-testPos[5]:x()), 0),
+
+	match = ""
+},
+
+["testcirclemotion"] = {
+	switch = function()
+	end,
+	Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
+	match = ""
+},
+
+["testZMarking"] = {
+	switch = function()
+	end,
+	-- Tier = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+	Tier = task.zmarking("Zero",_,getAttackerNum(0)),
+	-- Goalie = task.goCmuRush(testPos[1],math.pi/2, _, DSS_FLAG),
+	Goalie = task.zget(),
+	match = ""
+},
+
+["testZGet"] = {
+	switch = function()
+	end,
+	Kicker = task.zget(),
+	match = ""
+},
+
+["testFetchBall1"] = {
+  switch = function()
+  	if bufcnt(player.toPointDist("Kicker", testPos[1])<200, 50) then
+  		return "testKick1"
+  	end
+  end,
+  Kicker = task.fetchBall(testPos[1],0,0), 
+  match = ""
+},
+
+["testKick1"] = {
+  switch = function()
+  	if player.infraredOn("Kicker")==false then
+  		return "testFetchBall2"
+  	end
+  end,
+  Kicker = task.zget(testPos[2],_, kick_power, flag.kick),
+  match = ""
+},
+
+["testFetchBall2"] = {
+  switch = function()
+  	if bufcnt(player.toPointDist("Kicker", testPos[2])<200, 50) then
+  		return "testKick2"
+  	end
+  end,
+  Kicker = task.fetchBall(testPos[2],0,0), 
+  match = ""
+},
+
+["testKick2"] = {
+  switch = function()
+  	if player.infraredOn("Kicker")==false then
+  		return "testFetchBall1"
+  	end
+  end,
+  Kicker = task.zget(testPos[1],_, kick_power, flag.kick),
+  match = ""
+},
+
+-- ["testZfreekick"] = {
+--   switch = function()
+--   	if (ball.velMod() > 1500) then
+--   		return "Wait"
+--   	end
+--   end,
+--   Kicker = task.zfreekick(testPos[1], _,_,flag.kick),
+--   match = ""
+-- },
+
+["Wait"] = {
+  switch = function()
+  	if bufcnt(1, 300) then
+  		return "testZfreekick"
+  	end
+  end,
+  Kicker = task.stop(),
+  match = ""
+},
+
+["preGo"] = {
+  switch = function()
+    if player.posX("Kicker")< -500 then
+      return "Chase1"
+    end
+  end,
+  Kicker = task.goCmuRush(testPos[4], math.pi),
+  match = ""
+},
+
+
+["Chase1"] = {
+  switch = function()
+    debugfunction1()
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase2"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+  -- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+  match = ""
+},
+
+["Chase2"] = {
+  switch = function()
+  debugfunction1()
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase3"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[2], math.atan2(testPos[3]:y()-testPos[2]:y(), testPos[3]:x()-testPos[2]:x()), 0),
+
+  match = ""
+},
+
+["Chase3"] = {
+  switch = function()
+  debugfunction1()
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase1"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[3], math.atan2(testPos[1]:y()-testPos[3]:y(), testPos[1]:x()-testPos[3]:x()), 0),
+
+  match = ""
+},
+
+name = "TestWs",
+applicable ={
+	exp = "a",
+	a = true
+},
+attribute = "attack",
+timeout = 99999
+}

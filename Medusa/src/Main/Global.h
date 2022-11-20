@@ -1,0 +1,39 @@
+#ifndef _GLOBAL_H_
+#define _GLOBAL_H_
+
+#include "VisionModule.h"
+#include "DribbleStatus.h"
+#include "KickStatus.h"
+#include "GDebugEngine.h"
+#include "WorldModel.h"
+#include "singleton.h"
+#include "KickDirection.h"
+#include "guardpos.h"
+#include "ChipBallJudge.h"
+#include "BestPlayer.h"
+#include "defence/DefenceInfo.h"
+#include "SupportPos.h"
+#include "AssistPoint.h"
+#include "GetLuaData.h"
+#include "SkillUtils.h"
+#include "messidecision.h"
+#include "defencesquence.h"
+#include "ZJUmotion.h"
+#include "XBoxControl.h"
+extern CVisionModule*  vision;
+extern CKickStatus*    kickStatus;
+extern CDribbleStatus* dribbleStatus;
+extern CGDebugEngine*  debugEngine;
+extern CWorldModel*	   world;
+extern CKickDirection* kickDirection;
+extern CGuardPos* guardpos;
+extern SkillUtils* skillUtils;
+//extern CBestPlayer* bestPlayer;
+extern CDefenceInfo* defenceInfo;
+extern CMessiDecision* messi;
+//extern CGetLuaData* getluadata;
+extern CDefenceSquence* defenceSquence;
+extern CZJUmotion* zjumotion;
+extern XBoxControl* xboxControl;
+void initializeSingleton();
+#endif

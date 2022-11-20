@@ -1,0 +1,63 @@
+#ifndef CCIRCLEMOTIONV2_H
+#define CCIRCLEMOTIONV2_H
+#include <skill/PlayerTask.h>
+
+class CCircleMotionV2 : public CStatedTask{
+public:
+    CCircleMotionV2();
+    virtual void plan(const CVisionModule* pVision);
+    void trackCircle(const CGeoPoint& target, const double radius, const int circleMode, const CVisionModule *pVision);
+    void trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision);
+    void clearParam();
+    virtual CPlayerCommand * execute(const CVisionModule *pVision);
+    void driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision);
+    CGeoPoint predictDanger(const CVisionModule* pVision);
+    virtual bool isEmpty() const {
+        return false;
+    }
+protected:
+    virtual void toStream(std::ostream &os) const{
+        os << "round circle";
+    }
+private:
+    CVector nextSpeed;
+    double vt0;
+    double rotVel;
+    int state_c2l_s1;
+    int state_c2l_s2;
+    int state_c2c;
+    int state_l2c;
+    int decelerateMode;
+    double radius_fixed_s1;
+    double radius_fixed_s2;
+    double radius_fixed_s3;
+    double radius_fixed_s4;
+    CGeoPoint center_fixed_s1;
+    CGeoPoint center_fixed_s2;
+    CGeoPoint center_fixed_s4;
+    CGeoPoint me_fixed_point;
+    CGeoPoint waitingPos;
+    double me_fixed_angle;
+    double angle_fixed_l;
+    int isAnti;
+    double lastcycle;
+    bool shiftstate;
+    bool onlytrackline;
+    int stateline1;
+    int stateline2;
+    int stateline3;
+    int stateline4;
+    bool state1_lock;
+    double vmax;
+    double wmax;
+    double vclose;
+    int style;
+    int circleMode;
+    double vx_offset;
+    double circle_out_angle;
+    bool keep_danger;
+    CVector vn0_vec;
+    double deltheta_l_0;
+};
+
+#endif // CCIRCLEMOTION_H

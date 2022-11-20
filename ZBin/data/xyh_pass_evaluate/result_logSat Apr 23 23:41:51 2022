@@ -1,0 +1,3 @@
+,Angle2Goal4FreeKick,Goal,closestEnemyDist,defDist,guardMinTime,passLineDist,refracAngle,sectorScore,shootAngle,shootLineDist,shoot_dir_sin
+0,L1,0.0,L5,L4,L1,L5,L4,L2,L1,L5,L5
+1,L1,0.0,L5,L4,L1,L5,L3,L2,L1,L5,L5
