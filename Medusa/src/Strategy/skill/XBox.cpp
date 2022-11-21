@@ -45,12 +45,14 @@ namespace {
         SHOOT,
         PASS1,
         PASS2,
+        SIMPLECONTROL,
         NO_TASK
     };
     auto taskMode = TaskMode::NO_TASK;
     auto lastTaskMode = TaskMode::NO_TASK;
     auto nextTaskMode = TaskMode::NO_TASK;
     bool XBOX_DEBUG = true;
+    bool SINGLE_FORSE_DEFEND = true;
 }
 
 CXBox::CXBox()
@@ -234,6 +236,9 @@ void CXBox::singleXBox(const CVisionModule* pVision){
     auto theirTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
     auto ourTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
 
+    XboxControl::Instance()->XBox_SetFlag(7, (RobotSensor::Instance()->robotMsg[robotNum].flat_kick ? 1 : 0));
+    XboxControl::Instance()->XBox_SetFlag(8, (RobotSensor::Instance()->robotMsg[robotNum].chip_kick ? 1 : 0));
+
     frareOn = RobotSensor::Instance()->IsInfraredOn(robotNum);
     if(frareOn) frareTime = (frareTime > frareTimeMax ? frareTimeMax : frareTime + 1);
     else frareTime = 0;
@@ -251,8 +256,9 @@ void CXBox::singleXBox(const CVisionModule* pVision){
                 );
     CGeoPoint shootPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
 
-    if (ourTime + closeOffsetTime(pVision, robotNum, bestEnemyNum) < theirTime || frareTime > 10){
-        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0), "XBOX-attacking");
+    if (!SINGLE_FORSE_DEFEND && ( ourTime + closeOffsetTime(pVision, robotNum, bestEnemyNum) < theirTime || frareTime > 10 )){
+
+        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3600), "XBOX-attacking");
 
         gotoPoint = (XboxControl::Instance()->get_xbox_info(0)).wheell;
 
@@ -298,25 +304,25 @@ void CXBox::singleXBox(const CVisionModule* pVision){
 
         // set XBox_SetFlag is to check if car is running CHASEBALL, this will decide if Leader can be changed
         if ( taskMode == TaskMode::FINDBALL ) { // now just use zbreak to find ball
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-FINDBALL");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-FINDBALL");
             setSubTask(PlayerRole::makeItGetBallV4(robotNum, 0, me.Pos(), CGeoPoint(task().player.kickpower, task().player.chipkickpower), 0));
         } else if ( taskMode == TaskMode::ZBREAK ) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-ZBREAK");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-ZBREAK");
             setSubTask(PlayerRole::makeItZBreak(robotNum, gotoPoint, power, -1, precision));
         } else if ( taskMode == TaskMode::CHASEBALL ) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-CHASEBALL");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-CHASEBALL");
             setSubTask(PlayerRole::makeItChaseBall(robotNum, gotoPoint, 3.1415, 0));
         } else if ( taskMode == TaskMode::SHOOT) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-SHOOT");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-SHOOT");
             setSubTask(PlayerRole::makeItGetBallV4(robotNum, 1, shootPoint, CGeoPoint(task().player.kickpower, task().player.chipkickpower), 630*10));
         } else if ( taskMode == TaskMode::PASS1) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-PASS1");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-PASS1");
             setSubTask(PlayerRole::makeItGetBallV4(robotNum, 1, passPoint, CGeoPoint(task().player.kickpower, task().player.chipkickpower), calcPower(me.Pos(), passPoint, 6300)));
         } else if ( taskMode == TaskMode::PASS2) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-PASS2");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-PASS2");
             setSubTask(PlayerRole::makeItGetBallV4(robotNum, 1, passPoint, CGeoPoint(task().player.kickpower, task().player.chipkickpower), calcPower(me.Pos(), passPoint, 6300)));
         } else if ( taskMode == TaskMode::NO_TASK) {
-            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-NO_TASK");
+            if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SA-NO_TASK");
             setSubTask(PlayerRole::makeItChaseBall(robotNum, CGeoPoint(0, 0), 3.1415, 0));
         }
 
@@ -334,20 +340,26 @@ void CXBox::singleXBox(const CVisionModule* pVision){
         }
 
     }else{
-        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0), "XBOX-defending");
+        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3600), "XBOX-defending");
         XboxControl::Instance()->XBox_SetFlag(0, 1);
-        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,100), "XBOX-SA-FINDBALL");
-        setSubTask(PlayerRole::makeItGetBallV4(robotNum, 1, me.Pos(), CGeoPoint(task().player.kickpower, task().player.chipkickpower), 630*10));
+
+        gotoPoint = CGeoPoint(XboxControl::Instance()->wlX(0)/16 + me.Pos().x(), XboxControl::Instance()->wlY(0)/16 + me.Pos().y());
+        taskMode = TaskMode::SIMPLECONTROL;
+
+
+        if (XBOX_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 3720), "XBOX-SD-SIMPLECONTROL");
+        setSubTask(PlayerRole::makeItGoto(robotNum, gotoPoint, (gotoPoint - me.RawPos()).dir(), PlayerStatus::RUSH));
+//        setSubTask(PlayerRole::makeItGetBallV4(robotNum, 1, me.Pos(), CGeoPoint(task().player.kickpower, task().player.chipkickpower), 630*10));
     }
 
     if (XBOX_DEBUG) {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1000), QString("XBOX-S-LeaderNum[%1]").arg(leadNum).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1100), QString("XBOX-S-robotNum[%1]").arg(robotNum).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1200), QString("XBox_GetFlag(2)[%1]").arg(XboxControl::Instance()->XBox_GetFlag(2)).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1300), QString("XBOX-PassPoint(%1, %2)").arg(passPoint.x()).arg(passPoint.y()).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1400), QString("XBox-lastTaskMode %1").arg(int(lastTaskMode)).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1500), QString("XBox-taskMode %1").arg(int(taskMode)).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,1600), QString("XBox-nextTaskMode %1").arg(int(nextTaskMode)).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2160), QString("XBOX-S-LeaderNum[%1]").arg(leadNum).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2280), QString("XBOX-S-robotNum[%1]").arg(robotNum).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2400), QString("XBox_GetFlag(2)[%1]").arg(XboxControl::Instance()->XBox_GetFlag(2)).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2520), QString("XBOX-PassPoint(%1, %2)").arg(passPoint.x()).arg(passPoint.y()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2640), QString("XBox-lastTaskMode %1").arg(int(lastTaskMode)).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2760), QString("XBox-taskMode %1").arg(int(taskMode)).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2880), QString("XBox-nextTaskMode %1").arg(int(nextTaskMode)).toLatin1(), 4);
     }
 }
 

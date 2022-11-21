@@ -30,6 +30,7 @@ MullerRun::MullerRun():_pVision(nullptr)
         _runPos[i].pos = CGeoPoint((ATTACK_AREA[i]._point[0].x() + ATTACK_AREA[i]._point[2].x()) / 2, (ATTACK_AREA[i]._point[0].y() + ATTACK_AREA[i]._point[2].y()) / 2);
         _runPos[i].areaNum = i;
     }
+    supportMode = false;
 }
 
 void MullerRun::generateRunPos(const CVisionModule* pVision, const CGeoPoint& receiverPos, const CGeoPoint& leaderPos)
@@ -169,9 +170,10 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
     float defendDist = 800;
     std::vector<int> enemyNearby;
     int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(_avoidPos2, defendDist, enemyNearby);
-
+    supportMode = nearbyEnemyNum >= 2;
+    backPassMode = pVision->ball().X() < 0;
     //Leader is defended by multiple enemies or is in backfield, provide support
-    if(nearbyEnemyNum >= 2 || pVision->ball().X() < 0)
+    if(supportMode || backPassMode)
     {
         if(OTHERPOS_DEBUG)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"Otherpos supporting mode");
@@ -327,11 +329,11 @@ void MullerRun::selectBestArea()
         _runPos[i] = areaRawPoint[i];
 
     std::vector<int> assignedArea;
-    for(int i = 0; i < 4; i++){
+    for(int i = 0; i < 5; i++){
         float bestScore = -9999;
         int bestAreaNum = -1;
         bool assigned = false;
-        for(int k = 0; k < 6 ; k++){
+        for(int k = 0; k < ATTACK_AREA_NUM; k++){
             for(int j = 0; j < assignedArea.size(); j++)
                 if(k == assignedArea[j]){
                     assigned = true;
@@ -354,14 +356,14 @@ void MullerRun::selectBestArea()
              //no available area
             if(OTHERPOS_DEBUG)
             {
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,5000),"No Available Area");
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),"No Available Area");
             }
         }
         _runPos[i] = areaRawPoint[bestAreaNum];
         assignedArea.push_back(bestAreaNum);
         if(OTHERPOS_DEBUG){
             GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, QString("%1 %2").arg(_runPos[i].score).arg(i).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,3000+ 100 * i), QString("%1 assigned").arg(bestAreaNum).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2000 - 100 * i), QString("%1 assigned").arg(bestAreaNum).toLatin1());
         }
     }
     assignedArea.clear();
@@ -374,7 +376,7 @@ bool MullerRun::judgeAreaValid(int areaNum)
     if(ATTACK_AREA[areaNum].HasPoint(_avoidPos2))
     {
         if(OTHERPOS_DEBUG)
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2000),QString("%1 invalid: has leader").arg(areaNum).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2200),QString("%1 invalid: has leader").arg(areaNum).toLatin1());
         return false;
     }
     if(num > 2)

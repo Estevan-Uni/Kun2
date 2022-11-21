@@ -54,6 +54,9 @@ private:
     CGeoPoint _avoidPos;
     CGeoPoint _avoidPos2;
 
+    bool supportMode;
+    bool backPassMode;
+
     void adjustAreas();
     void selectBestPoint(int areaNum);
     bool isInRangeOfPos(CGeoPoint& _pos1, CGeoPoint& _pos2, float threshold);

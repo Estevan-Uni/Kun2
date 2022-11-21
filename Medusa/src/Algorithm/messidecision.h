@@ -86,6 +86,7 @@ private:
     int _lastChangeReceiverCycle;
     int _lastChangeLeaderCycle;
     int _lastUpdateRunPosCycle;
+    int _lastBallInZbackCycle;  //zak add
     //int _timeToGetResult;
     int inValidPassCnt;
     int inValidShootCnt;
@@ -96,6 +97,7 @@ private:
     bool _canKick;
     bool _canKickReceiver;
     bool fixedReceiver_flag;
+    bool _zbackJudgeFlag;
     string _state;
     string _laststate;
     string _leaderState;

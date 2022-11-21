@@ -273,6 +273,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * 0.25 * closestEnemyDist);
         break;
+    case BACK:
+        totalWeight = 0.25 + PASS_PARAM::wTurnAngle + 0.25;
+        scores.push_back(1/totalWeight * 100 * (0.35 * passLineDist
+                         + PASS_PARAM::wTurnAngle * turnAngle
+                         + 0.3 * closestEnemyDist) + selfPassScore);
+        scores.push_back(1/totalWeight * 100 * 0.35 * passLineDist);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * 0.25 * closestEnemyDist);
+        break;
     }
     return scores;
 }

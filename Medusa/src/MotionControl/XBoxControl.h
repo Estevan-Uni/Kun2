@@ -81,6 +81,8 @@ private:
 // XboxFlag[4] and
 // XboxFlag[5] is used for PassPoint(x, y), in lua receiver will try to go to this point
 // XboxFlag[6] is used for lock receiver and passpos in pass1 or pass2 state when [6] == 1
+// XboxFlag[7] is used for get flat_kick flag of robotsensor
+// XboxFlag[8] is used for get chip_kick flag of robotsensor
 /*****************************************************************************************/
 
 typedef NormalSingleton<XBoxControl> XboxControl;

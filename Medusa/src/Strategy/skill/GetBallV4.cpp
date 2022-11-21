@@ -692,15 +692,20 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     //    else lastInterState = false;
 
     CVector interPoint2target = targetPoint - interPoint;
-    //    GDebugEngine::Instance()->gui_debug_x(targetPoint);
-    //    GDebugEngine::Instance()->gui_debug_msg(targetPoint,"t",COLOR_GREEN);
-    //    GDebugEngine::Instance()->gui_debug_x(interPoint);
-    //    GDebugEngine::Instance()->gui_debug_msg(interPoint,"i",COLOR_GREEN);
-    //    GDebugEngine::Instance()->gui_debug_line(ball.Pos(),ball.Pos()+Utils::Polar2Vector(1000,ball.Vel().dir()),COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_x(targetPoint);
+        // GDebugEngine::Instance()->gui_debug_msg(targetPoint,"t",COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_line(interPoint,targetPoint,COLOR_BLUE);
+        // GDebugEngine::Instance()->gui_debug_x(interPoint);
+        // GDebugEngine::Instance()->gui_debug_msg(interPoint,"i",COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_line(ball.Pos(),ball.Pos()+Utils::Polar2Vector(1000,ball.Vel().dir()),COLOR_GREEN);
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
-    if(fraredOn < 4 && ballAngleDiff < (NORMAL_TOUCH_DIR+20) * PARAM::Math::PI / 180) { // May touch
-        //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("%1").arg(ballAngleDiff / PARAM::Math::PI * 180).toLatin1(),COLOR_GREEN);
+    double MayTouchAngle = NORMAL_TOUCH_DIR + 20;
+    double judgeInterAngle;
+    if (lastGetBallMode == INTER_TOUCH) judgeInterAngle = MayTouchAngle + 5;
+    else judgeInterAngle = MayTouchAngle;
+
+    if(fraredOn < 4 && ballAngleDiff < judgeInterAngle * PARAM::Math::PI / 180) { // May touch
         if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
             if((targetPoint - ball.Pos()).mod() < 60.0) getBallMode = INTER;
             else getBallMode = lastGetBallMode;

@@ -1,5 +1,17 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
+local staticDefPos  = {
+    CGeoPoint:new_local(-2000,3000),
+    CGeoPoint:new_local(-2000,2000),
+    CGeoPoint:new_local(-2000,-3000),
+    CGeoPoint:new_local(-2000,-2000),
+}
+local invertPassPos = {
+    CGeoPoint:new_local(1500,-500),
+    CGeoPoint:new_local(3500,1000),
+    CGeoPoint:new_local(1500,500),
+    CGeoPoint:new_local(3500,-1000),
+}
 
 --激进单后卫打法开关
 local AGRESSIVE = 0
@@ -96,6 +108,7 @@ local function ourBallJumpCond()
         gRoleNum["Leader"] = leaderNum()
         return "2cardefend"
     end
+
     if state == "Pass" and AGRESSIVE == 1 then 
         if attackerAmount > 1 then
             attackerAmount = 1
@@ -191,13 +204,45 @@ end
 function receiverTask (p,d)
     return function ()
     -- print("_ is :" , _)
-        if getOurNum() <= 3 and messi:nextState() == "GetBall" then 
+        if getOurNum() <= 6 and messi:nextState() == "GetBall" then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         end
-
         return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
     end
 end
+
+function getStaticDefPos(num)
+    return function()
+        if ball.posY() < 0 then
+            if num==0 then
+                return staticDefPos[1]
+            elseif num==1 then
+                return staticDefPos[4]
+            end
+        else
+            if num==0 then
+                return staticDefPos[2]
+            elseif num==1 then
+                return staticDefPos[3]
+            end
+        end
+    end
+end
+
+function getStaticAttackPos(num, mode)
+    return function()
+        if mode == 0 then
+            return CGeoPoint:new_local(-1000, -1000 + 1000 * num)
+        else
+            if ball.posY() < 0 then
+                return CGeoPoint:new_local(1000+500*num,1000*num)
+            else
+                return CGeoPoint:new_local(1000+500*num,-1000*num)
+            end
+        end
+    end
+end
+
 gPlayTable.CreatePlay{
 firstState = "initState",
 ["stop"] = {
@@ -280,12 +325,12 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
+    Center   = task.zdrag(pos.getOtherPos(3)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
     -- Defender = task.zback(2, 1),
     -- Assister = task.zback(2, 2),
-    Defender = task.zdrag(pos.getOtherPos(0)),
-    Assister = task.zback(2,2),
+    Assister = task.zdrag(pos.getOtherPos(1)),
+    Defender = task.zback(2,2),
     --Assister = task.zdrag(pos.getOtherPos(4)),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -294,11 +339,11 @@ firstState = "initState",
         local receiver = receiverNum()
 
         if getOurNum() <= 3 then
-            return "(AF)[L][R][CBD]"
+            return "(DF)[L][R][CBA]"
         elseif leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[AF][CBD]"
+            return  "{LR}[DF][CBA]"
         else 
-            return "{L}[AF][R][CBD]"
+            return "{L}[DF][R][CBA]"
         end
     end,--"{LR}[DA][M][F][C]"
 },
@@ -311,11 +356,11 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
+    Center   = task.zdrag(pos.getOtherPos(3)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
     -- Defender = task.zback(2, 1),
     -- Assister = task.zback(2, 2),
-    Assister = task.zdrag(pos.getOtherPos(0)),
+    Assister = task.zdrag(pos.getOtherPos(1)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -340,9 +385,9 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
-    Assister  = task.zdrag(pos.getOtherPos(0)),
+    Center   = task.zdrag(pos.getOtherPos(3)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
+    Assister  = task.zdrag(pos.getOtherPos(1)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -368,8 +413,8 @@ firstState = "initState",
     Leader   = leaderTask(),
     Receiver = receiverTask(),
     Center   = task.zmarking("Zero",_,getAttackerNum(0)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
-    Assister = task.zdrag(pos.getOtherPos(0)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
+    Assister = task.zdrag(pos.getOtherPos(1)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -395,7 +440,7 @@ firstState = "initState",
     Receiver = receiverTask(),
     Center   = task.zmarking("First",_,getAttackerNum(0)),
     Breaker  = task.zmarking("Second",_,getAttackerNum(1)),
-    Assister = task.zdrag(pos.getOtherPos(0)),
+    Assister = task.zdrag(pos.getOtherPos(1)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -446,9 +491,8 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.goCmuRush(pos.getBackPos(),player.toBallDir,_,DSS),
-    -- Center   = task.zsupport(),
-    
+    Center   = task.goCmuRush(getStaticDefPos(0),player.toBallDir,_,DSS),
+    -- Center   = task.zsupport(),   
     -- Defender = task.zback(2, 1),
     -- Assister = task.zback(2, 2),
     Breaker  = task.zsupport(),
@@ -465,15 +509,14 @@ firstState = "initState",
         --return "GetBall1"
     end,
     Leader   = leaderTask(),
-    -- Leader   = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
-    Receiver = receiverTask(),
+    Receiver = task.zsupport(),
     Center   = task.zmarking("Zero",_,getAttackerNum(0)),
-    Breaker  = task.goCmuRush(pos.getBackPos(),player.toBallDir,_,DSS),
-    Assister = task.zsupport(),
+    Breaker  = task.goCmuRush(getStaticDefPos(0),player.toBallDir,_,DSS),
+    Assister = task.goCmuRush(getStaticDefPos(1),player.toBallDir,_,DSS),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "{L}(DF)[C][AB][R]"
+    match    = "{L}(DF)[C][R][AB]"
 },
 
 ["GetBall2"] = {
@@ -481,22 +524,22 @@ firstState = "initState",
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Center   = task.zmarking("First",_,getAttackerNum(0)),
-    Breaker  = task.zmarking("Zero",_,getAttackerNum(1)),
-    Assister = task.goCmuRush(pos.getBackPos(),player.toBallDir,_,DSS),
+    Receiver = task.goCmuRush(getStaticDefPos(0),player.toBallDir,_,DSS),
+    Center   = task.zmarking("Zero",_,getAttackerNum(0)),
+    Breaker  = task.zmarking("First",_,getAttackerNum(1)),
+    Assister = task.goCmuRush(getStaticDefPos(1),player.toBallDir,_,DSS),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "{L}(DF)[BC][AR]"
+    match    = "{L}(DF)[BC][RA]"
 },
+
 ["GetBall3"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    -- Leader   = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
-    Receiver = receiverTask(),
+    Receiver = task.zsupport(),
     Center   = task.zmarking("Second",_,getAttackerNum(0)),
     Breaker  = task.zmarking("First",_,getAttackerNum(1)),
     Assister = task.zmarking("Zero",_,getAttackerNum(2)),
@@ -505,6 +548,7 @@ firstState = "initState",
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}(DF)[ACB][R]"
 },
+
 ["GetBall4"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -513,24 +557,22 @@ firstState = "initState",
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zmarking("First",_,getAttackerNum(1)),
     Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
-    Assister  = task.zmarking("Third",_,getAttackerNum(3)),
+    Assister = task.zmarking("Third",_,getAttackerNum(3)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}(DF)[RCBA]"
 },
+
 ["GetBall5"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    --Leader   = task.zmarking("Fourth",_,getAttackerNum(4)),
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zmarking("First",_,getAttackerNum(1)),
     Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
     Assister = task.zmarking("Third",_,getAttackerNum(3)),
-    -- Breaker  = task.zmarking("Fourth",_,getAttackerNum(4)),
-    -- Assister = task.zmarking("Fourth",_,getAttackerNum(4)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -574,7 +616,6 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    -- Center   = task.zback(1, 1),
     Center   = task.zback(2,1),
     Defender = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -587,7 +628,6 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    -- Center   = task.zback(1, 1),
     Center   = task.zback(2,1),
     Defender = task.zback(2,2),
     Assister = task.zmarking("Zero",_,getAttackerNum(0)),
@@ -605,23 +645,27 @@ firstState = "initState",
     Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
     Receiver = receiverTask(),
     Center   = task.continue(),
+    Breaker  = task.continue(),
     Defender = task.continue(),
     Assister = task.continue(),
+    Fronter  = task.continue(),
     Goalie   = task.continue(),
-    match    = "{L}[R][DA][C]"
+    match    = "{L}[R][ABCDF]"
 },
 
 ["BusDefense"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = task.zback(6,1),
-    Receiver = task.zback(6,2),
-    Center   = task.zback(6,3),
-    Defender = task.zback(6,4),
-    Assister = task.zback(6,5),
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    Center   = task.zback(5,1),
+    Breaker  = task.zback(5,2),
+    Defender = task.zback(5,3),
+    Assister = task.zback(5,4),
+    Fronter  = task.zback(5,5),
     Goalie   = task.zgoalie(),
-    match    = "[LRCDA]"
+    match    = "{L}[CBDAF][R]"
 },
 
 ["APass0"] = {

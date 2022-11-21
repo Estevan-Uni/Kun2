@@ -286,19 +286,34 @@ void CUDAModule::calculateBestPass() {
 //            }
             // 更新最佳平射传球点
             // zak add: fit mullerrun
-            float defendDist = 800;
-            std::vector<int> enemyNearby;
-            int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
-            if(TIKI_TAKA && /*pVision->ball().X()<2500)*/((nearbyEnemyNum >= 2 && pVision->ball().X() < 2500) || pVision->ball().X() < 0)){
-                std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
-                float passScore = passScores.front();
-                if (passScore > bestFlatPassQ) {
-                    bestFlatPassQ = passScore;
-                    bestFlatPassPos = candidate;
-                    bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
-                    bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+            if(TIKI_TAKA){
+                if(pVision->ball().X() < -2000){
+                    std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK);
+                    float passScore = passScores.front();
+                    if (passScore > bestFlatPassQ) {
+                        bestFlatPassQ = passScore;
+                        bestFlatPassPos = candidate;
+                        bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
+                        bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                    }
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
+                else{
+                    float defendDist = 800;
+                    std::vector<int> enemyNearby;
+                    int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
+                    if(nearbyEnemyNum >= 2 && pVision->ball().X() < 2500){
+                        std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
+                        float passScore = passScores.front();
+                        if (passScore > bestFlatPassQ) {
+                            bestFlatPassQ = passScore;
+                            bestFlatPassPos = candidate;
+                            bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
+                            bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                        }
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
+                    }
+                }
             }
             else{
                 std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);

@@ -59,6 +59,8 @@ const int MIN_CHANGE_LEADER_INTERVEL = 10;
 const int MIN_CHANGE_RECEIVER_INTERVAL = 60;
 // 传球失败时的截球时间差
 const int WRONG_LEADER_INTERTIME = 2;
+// 判断球在禁区前静止,ZBACK车辆可以拿球的时长  zak add
+const int ZBACK_GET_BALL_INTERTIME = 120;
 //无人持球时判断攻守状态的界限  zak add
 const int ATTACK_X = 2000;
 const int DEFEND_X = -2000;
@@ -108,6 +110,7 @@ CMessiDecision::CMessiDecision()
     , _lastChangeReceiverCycle(0)
     , _lastChangeLeaderCycle(-9999)
     , _lastUpdateRunPosCycle(-9999)
+    , _lastBallInZbackCycle(-9999)//zak debug: zbacks not becoming leader when ball is between them
     //, _timeToGetResult(-9999) //可以拿傳球點結果的時間
     , _passVel(0)
     , inValidPassCnt(0)
@@ -344,8 +347,19 @@ void CMessiDecision::confirmLeader() {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
                 //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
                 // 不选择我们的后卫
+                // zak debug: allow zback to get ball when ball is near penalty
+                if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    if(!_zbackJudgeFlag){
+                        _zbackJudgeFlag = true;
+                        _lastBallInZbackCycle = _cycle;
+                    }
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2000),"Ball Near Penalty!", COLOR_WHITE);
+                }
+                else
+                    _zbackJudgeFlag = false;
+                bool ballInZback = _zbackJudgeFlag && _cycle - _lastBallInZbackCycle > ZBACK_GET_BALL_INTERTIME;
                 // zak add: allow zback to get ball when there's few attacker
-                bool backGetBall = defenceSquence->attackerAmount()<2 && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
+                bool backGetBall = (defenceSquence->attackerAmount()<2 || ballInZback/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
                 if(_pVision->ourPlayer(i).Valid() && (backGetBall || !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
@@ -354,6 +368,8 @@ void CMessiDecision::confirmLeader() {
                         bestInterPlayer = i;
                         bestInterTime = interTime;
                         bestInterPointDist = newInterPointDist;
+                        if(ballInZback)
+                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,2200),"Zback Get Ball!!!", COLOR_WHITE);
                     }
                 }
             }
@@ -501,7 +517,7 @@ bool CMessiDecision::needRunPos() {
 //        needRunPos = true;
 //    }
     //每隔一段时间更新runPos
-    else if (_cycle - _lastUpdateRunPosCycle > 25) {
+    else if (_cycle - _lastUpdateRunPosCycle > 45/*25*/) {
         needRunPos = true;
     }
     //射门时不需要算
