@@ -36,6 +36,7 @@ grSim_Robot_Command *grsim_robots_blue[PARAM::ROBOTNUM];
 
 }
 SimModule::SimModule(QObject *parent) : QObject(parent) {
+    ZSS::ZParamManager::instance()->loadParam(simAddress, "Alert/simAddress", "127.0.0.1");
     grsim_commands_yellow = grsim_packet_yellow.mutable_commands();
     grsim_commands_blue = grsim_packet_blue.mutable_commands();
     for (int i = 0; i < PARAM::ROBOTNUM; i++) {
@@ -206,7 +207,8 @@ void SimModule::sendSim(int t, ZSS::Protocol::Robots_Command& command) {
     int size = grsim_packet.ByteSize();
     QByteArray data(size, 0);
     grsim_packet.SerializeToArray(data.data(), data.size());
-    command_socket.writeDatagram(data, size, QHostAddress(ZSS::LOCAL_ADDRESS), ZSS::Athena::SIM_SEND);
+//    command_socket.writeDatagram(data, size, QHostAddress(ZSS::LOCAL_ADDRESS), ZSS::Athena::SIM_SEND);
+    command_socket.writeDatagram(data, size, QHostAddress(simAddress), ZSS::Athena::SIM_SEND);
     for (int i = 0; i < PARAM::ROBOTNUM; i++) {
         grsim_robots[i]->set_id(i);
         grsim_robots[i]->set_kickspeedx(0);
