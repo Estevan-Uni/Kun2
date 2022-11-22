@@ -28,13 +28,13 @@ namespace PARAM {
         const double PITCH_LENGTH = 12000;                 // 场地长
         const double PITCH_WIDTH = 9000;                  // 场地宽
         const double PITCH_MARGIN = 300;                   // 边界宽度
-        const double CENTER_CIRCLE_R = 1000;               // 中圈半径
+        const double CENTER_CIRCLE_R = 500;               // 中圈半径
 
         const double GOAL_POST_AVOID_LENGTH = 20;         //伸进场地内门柱的避障长度
         const double GOAL_POST_THICKNESS = 20;           //门柱宽度
         const bool   IF_USE_ELLIPSE = false;             // whether use ellipse penalty
-        const double PENALTY_AREA_WIDTH = 3600;           // rectangle禁区宽度
-        const double PENALTY_AREA_DEPTH = 1800;            // rectangle禁区深度
+        const double PENALTY_AREA_WIDTH = 2400;           // rectangle禁区宽度
+        const double PENALTY_AREA_DEPTH = 1200;            // rectangle禁区深度
         const double PENALTY_AREA_R = 800;               // ellipse penalty 两个圆弧
         const double PENALTY_AREA_L = 350;          // ellipse penalty 连接两个圆弧的线段
         const double PENALTY_L = 500;						//代替PENALTY_AREA_L
@@ -42,8 +42,8 @@ namespace PARAM {
         const double OUTER_PENALTY_AREA_WIDTH = 1950;     // 外围禁区宽度(界外开球时不能站在该线内)
         const double FREE_KICK_AVOID_BALL_DIST = 500;     // 开任意球的时候,对方必须离球这么远
     //  const double FIELD_WALL_DIST = 20;               // 场地护栏到边界的距离
-        const double GOAL_WIDTH = 1800;
-        const double GOAL_DEPTH = 200;
+        const double GOAL_WIDTH = 1200;
+        const double GOAL_DEPTH = 180;
         const double RATIO = 1.0;
     }
     namespace Rule{

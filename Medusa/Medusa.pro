@@ -30,6 +30,7 @@ CONFIG(release, debug|release) {
     DESTDIR = $$PWD/../ZBin
     MOC_DIR = ./temp
     OBJECTS_DIR = ./temp
+    QMAKE_CFLAGS_RELEASE += -O3
 }
 
 win32 {

@@ -13,7 +13,7 @@ TARGET = Athena
 DESTDIR = $$PWD/../ZBin
 MOC_DIR = ./temp
 OBJECTS_DIR = ./temp
-
+QMAKE_CFLAGS_RELEASE += -O3
 # Third party library dir
 win32 {
     THIRD_PARTY_DIR = $$PWD/../ZBin/3rdParty
