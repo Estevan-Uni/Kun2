@@ -348,7 +348,7 @@ void CMessiDecision::confirmLeader() {
                 //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
                 // 不选择我们的后卫
                 // zak debug: allow zback to get ball when ball is near penalty
-                if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
+                if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE) && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 0)){
                     if(!_zbackJudgeFlag){
                         _zbackJudgeFlag = true;
                         _lastBallInZbackCycle = _cycle;

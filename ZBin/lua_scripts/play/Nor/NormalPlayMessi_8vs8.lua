@@ -31,7 +31,11 @@ end
 
 function goaliePassPos()
     local gPos = function ()
-        return messi:goaliePassPos()
+        if player.posX("Leader") > 0 then
+            return player.pos("Leader")
+        else
+            return messi:goaliePassPos()
+        end
     end
     return gPos
 end
@@ -128,6 +132,9 @@ local function ourBallJumpCond()
         if attackerAmount > 5 then
             attackerAmount = 5
         end
+        if ball.inOurPenaltyCheck(50) then --zak debug: Goalie kick ball
+            return "GoalKick"
+        end
         --绕过match直接赋值
         local leader = leaderNum()
         local receiver = receiverNum()
@@ -136,7 +143,6 @@ local function ourBallJumpCond()
             if leader ~= receiver and player.valid(receiver) then
                 gRoleNum["Leader"] = leader
                 gRoleNum["Receiver"] = receiver
-                
             else
                 gRoleNum["Leader"] = leader
             end
@@ -652,6 +658,21 @@ firstState = "initState",
             return "{L}[D][R][CAB][F]"
         end
     end,
+},
+
+["GoalKick"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = task.zdrag(pos.getOtherPos(1)),
+    Receiver = receiverTask(),
+    Center   = task.zdrag(pos.getOtherPos(4)),
+    Breaker  = task.zdrag(pos.getOtherPos(3)),
+    Assister = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
+    match    = "(L)[DF][RCBA]"
 },
 
 name = "NormalPlayMessi_8vs8",
