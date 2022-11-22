@@ -23,6 +23,7 @@ namespace  {
     const bool chaseball_verbose = false;
     bool isSim = false;
     bool testPower_Mode = false;
+    bool no_enemy;
 }
 
 ofstream ofs;
@@ -38,6 +39,7 @@ CChaseBall::CChaseBall()
     clearParams();
     if(testPower_Mode) ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::trunc);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(no_enemy, "Shoot/no_enemy", false);
 }
 
 void CChaseBall::clearParams()
@@ -219,7 +221,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
         else kick_power = KP_normal;
     }
-
+    if (no_enemy) kick_power = 1100;
 
     if (chaseball_verbose)
     {
@@ -272,7 +274,9 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.ispass = 0; //usedir
             kick_cycle = pVision->getCycle();
             myTask.player.max_speed = 200; //vclose
+            if (no_enemy) myTask.player.max_speed = 150;
             myTask.player.max_acceleration = 3000;
+            if (no_enemy) myTask.player.max_acceleration = 2000;
         }
         else
         {
@@ -284,19 +288,23 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.flag = 2; //style
             myTask.player.kick_flag = 1; //dribble_power 1
             double target_vel = 500; //used to be 200
+            if (no_enemy) target_vel = 200;
             if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) {
                 target_vel = 1500;
+                if (no_enemy) target_vel = 200;
             }
             double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
             acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
             target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
             myTask.player.speed_x = std::fmin(target_vel, 1000); //used  to be 500
+            if (no_enemy) target_vel = myTask.player.speed_x = std::fmin(target_vel, 500);
             if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
 
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-500),QString("speed_x:%1").arg(myTask.player.speed_x).toLatin1());
 
             myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
             myTask.player.max_deceleration = 10; //wmax
+            if (no_enemy) myTask.player.max_deceleration = 3;
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
             //decide when to stop adjusting
@@ -349,10 +357,12 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.flag = 1;
         if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
         else myTask.player.max_speed = ball.Vel().mod()+300;
+        if (no_enemy) myTask.player.max_speed = 150;
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
         myTask.player.max_acceleration = 4000;
+        if (no_enemy) myTask.player.max_acceleration = 2000;
         myTask.player.rotdir = 2; //onlytrackline
 
 

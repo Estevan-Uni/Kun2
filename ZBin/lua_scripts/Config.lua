@@ -1,4 +1,4 @@
-IS_TEST_MODE = false
+IS_TEST_MODE = true
 IS_SIMULATION = CGetIsSimulation()
 USE_SWITCH = false
 USE_AUTO_REFEREE = false
@@ -7,7 +7,7 @@ SAO_ACTION = CGetSettings("Alert/SaoAction","Int")
 IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
 IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
-
+CHALLENGE_WIND = true
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "" 
@@ -15,11 +15,12 @@ gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 -- gTestPlay = "NormalPlayMessi_8vs8"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
-gTestPlay = "TestPass&Shoot"
+-- gTestPlay = "TestPass&Shoot"
+gTestPlay = "TestWindPile"
 
 gRoleFixNum = {
-        ["Kicker"]   = {15},
-        ["Goalie"]   = {14},
+        -- ["Kicker"]   = {15},
+        -- ["Goalie"]   = {14},
         ["Tier"]     = {},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
@@ -201,4 +202,6 @@ gTestPlayTable = {
         "Test/TestWs",
         "Test/TestPass&Shoot",
         "Test/TestRunXbox",
+        "Test/TestWindPile",
+        "Test/TestStopCar"
 }
