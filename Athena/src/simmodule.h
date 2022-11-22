@@ -26,6 +26,7 @@ private:
     QUdpSocket blueReceiveSocket;
     QUdpSocket yellowReceiveSocket;
     QUdpSocket command_socket;
+    QString simAddress;
 signals:
     void receiveSimInfo(int,int);
 };
