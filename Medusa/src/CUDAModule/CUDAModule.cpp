@@ -302,7 +302,7 @@ void CUDAModule::calculateBestPass() {
                     float defendDist = 800;
                     std::vector<int> enemyNearby;
                     int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
-                    if(nearbyEnemyNum >= 2 && pVision->ball().X() < 2500){
+                    if(nearbyEnemyNum >= 2 && pVision->ball().X() < 1000){
                         std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
                         float passScore = passScores.front();
                         if (passScore > bestFlatPassQ) {

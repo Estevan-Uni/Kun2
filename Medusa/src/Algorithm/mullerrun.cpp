@@ -76,7 +76,8 @@ void MullerRun::adjustAreas()
     float lenthThrough = pitchl / 2 - (bx + lenthSupport / 2) > 4000 ? 4000 : pitchl / 2 - (bx + lenthSupport / 2);
     float lenthShoot = pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2) > pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH ?
                      pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH : pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2);
-    float avoidThreshold = 400;
+    float widthShoot = PARAM::Field::PENALTY_AREA_WIDTH;
+    float avoidThreshold = 300;
     float fix_shoot_x = pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - lenthSupport / 2 - 2000;
     float fix_defence_x = - pitchl / 2 + lenthSafe + lenthSupport / 2;
     float supportDiff = 1000;
@@ -95,15 +96,15 @@ void MullerRun::adjustAreas()
         baseX = fix_shoot_x;
         supportDiff = 0;
         lenthShoot = 2000;
-        lenthThrough = pitchl / 2 - (baseX + lenthSupport / 2);
+        lenthThrough = pitchl / 2 - (baseX + lenthSupport / 2) - avoidThreshold;
     }
 
     SAFE_AREA = CGeoRectangle(baseX - lenthSupport / 2 -lenthSafe, - pitchw / 2 + avoidThreshold, baseX - lenthSupport / 2, pitchw / 2 - avoidThreshold);
     SUPPORT_AREA_LEFT = CGeoRectangle(baseX - lenthSupport / 2, pitchw / 2 - widthLeft + supportDiff, baseX + lenthSupport / 2, pitchw / 2 - avoidThreshold);
-    THROUGH_AREA_LEFT = CGeoRectangle(baseX + lenthSupport / 2, 2000, baseX + lenthSupport / 2 + lenthThrough, pitchw / 2 - avoidThreshold);
+    THROUGH_AREA_LEFT = CGeoRectangle(baseX + lenthSupport / 2, widthShoot / 2 + avoidThreshold, baseX + lenthSupport / 2 + lenthThrough, pitchw / 2 - avoidThreshold);
     SUPPORT_AREA_RIGHT = CGeoRectangle(baseX - lenthSupport / 2, - pitchw / 2 + avoidThreshold, baseX + lenthSupport / 2, - pitchw / 2 + widthRight - supportDiff);
-    THROUGH_AREA_RIGHT = CGeoRectangle(baseX + lenthSupport / 2, - pitchw / 2 + avoidThreshold, baseX + lenthSupport / 2 + lenthThrough, -2000);
-    SHOOT_AREA = CGeoRectangle(baseX + lenthSupport / 2, -2000, baseX + lenthSupport / 2 + lenthShoot - avoidThreshold, 2000);
+    THROUGH_AREA_RIGHT = CGeoRectangle(baseX + lenthSupport / 2, - pitchw / 2 + avoidThreshold, baseX + lenthSupport / 2 + lenthThrough, - widthShoot / 2 - avoidThreshold);
+    SHOOT_AREA = CGeoRectangle(baseX + lenthSupport / 2, - widthShoot / 2 - avoidThreshold, baseX + lenthSupport / 2 + lenthShoot - avoidThreshold, widthShoot / 2 + avoidThreshold);
 
     ATTACK_AREA[0] = SUPPORT_AREA_LEFT;
     ATTACK_AREA[1] = THROUGH_AREA_LEFT;
@@ -208,11 +209,11 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
         dist2Teammate = dist2Teammate > Muller_Run_PARAM::maxDist2Teammate ? 1 : dist2Teammate / Muller_Run_PARAM::maxDist2Teammate;
 
         std::vector<float> scores;
-        scores.push_back(5 * distToGoal +
+        scores.push_back(7 * distToGoal +
                          5 * distToBall +
                          10 * dist2Enemy +
                          15 * dist2Teammate);
-        scores.push_back(5 * distToGoal);
+        scores.push_back(7 * distToGoal);
         scores.push_back(5 * distToBall);
         scores.push_back(10 * dist2Enemy);
         scores.push_back(15 * distToBall);

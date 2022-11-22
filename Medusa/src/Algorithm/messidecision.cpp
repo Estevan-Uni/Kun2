@@ -60,7 +60,7 @@ const int MIN_CHANGE_RECEIVER_INTERVAL = 60;
 // 传球失败时的截球时间差
 const int WRONG_LEADER_INTERTIME = 2;
 // 判断球在禁区前静止,ZBACK车辆可以拿球的时长  zak add
-const int ZBACK_GET_BALL_INTERTIME = 120;
+const int ZBACK_GET_BALL_INTERTIME = 30;
 //无人持球时判断攻守状态的界限  zak add
 const int ATTACK_X = 2000;
 const int DEFEND_X = -2000;
@@ -81,7 +81,7 @@ int CHOOSE_SHOOT_THRESHOLD = 60;
 int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
 float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
 int NO_KICK_CNT = 0;
-int MAX_NO_KICK = 10;
+int MAX_NO_KICK = 5;
 double bufferTime = 0.4;
 }
 namespace RECALCULATE {
@@ -141,7 +141,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(ONLY_FLATPOS, "Messi/ONLY_FLATPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_CHIPPOS, "Messi/ONLY_CHIPPOS", false);
     ZSS::ZParamManager::instance()->loadParam(SIGNAL_TO_CUDA, "Messi/SIGNAL_TO_CUDA", false);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 60);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 50);
     ZSS::ZParamManager::instance()->loadParam(FIX_BUF_RATIO, "Messi/FIX_BUF_RATIO", 1);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(RECALCULATE::THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.5);
@@ -517,7 +517,7 @@ bool CMessiDecision::needRunPos() {
 //        needRunPos = true;
 //    }
     //每隔一段时间更新runPos
-    else if (_cycle - _lastUpdateRunPosCycle > 45/*25*/) {
+    else if (_cycle - _lastUpdateRunPosCycle > 25) {
         needRunPos = true;
     }
     //射门时不需要算
@@ -944,7 +944,10 @@ void CMessiDecision::judgeLeaderState() {
     if ((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(_leader)) && !_canKick) PASS::NO_KICK_CNT = PASS::NO_KICK_CNT < static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) ? PASS::NO_KICK_CNT + 1 : static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK);
     else PASS::NO_KICK_CNT = 0;
     if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) || leaderPosition.x() <= -PARAM::Field::PITCH_LENGTH/3){
-        _passPos = _receiverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0);
+//        _passPos = _receiverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0)
+        // zak change: more opportunities
+        _passPos = _receiverPos = _leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
+                                                       CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
         _passVel = BallModel::instance()->chipPassVel(_pVision, _passPos);
         _isFlat = false;
         _canKick = true;

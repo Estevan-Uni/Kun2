@@ -262,25 +262,25 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         break;
     //zak add: fit mullerrun
     case SUPPORT:
-        totalWeight = PASS_PARAM::wDist + 0.25
-                + PASS_PARAM::wTurnAngle + 0.25;
+        totalWeight = PASS_PARAM::wDist + 0.35
+                + PASS_PARAM::wTurnAngle + 0.45;
         scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
                          + 0.35 * passLineDist
                          + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.3 * closestEnemyDist) + selfPassScore);
+                         + 0.45 * closestEnemyDist) + selfPassScore);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
         scores.push_back(1/totalWeight * 100 * 0.35 * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.25 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * 0.45 * closestEnemyDist);
         break;
     case BACK:
-        totalWeight = 0.25 + PASS_PARAM::wTurnAngle + 0.25;
-        scores.push_back(1/totalWeight * 100 * (0.35 * passLineDist
+        totalWeight = 0.25 + PASS_PARAM::wTurnAngle + 0.55;
+        scores.push_back(1/totalWeight * 100 * (0.25 * passLineDist
                          + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.3 * closestEnemyDist) + selfPassScore);
+                         + 0.55 * closestEnemyDist) + selfPassScore);
         scores.push_back(1/totalWeight * 100 * 0.35 * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.25 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * 0.55 * closestEnemyDist);
         break;
     }
     return scores;
