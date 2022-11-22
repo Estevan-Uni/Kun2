@@ -2,6 +2,7 @@ syntax = "proto2";
 
 package ZSS.Protocol;
 
+import "zss_geometry.proto";
 import "zss_debug.proto";
 
 message RecMessages {

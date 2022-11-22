@@ -25,7 +25,7 @@ void CGDebugEngine::gui_debug_x(const CGeoPoint& p, int debug_color,int RGB_valu
 void CGDebugEngine::gui_debug_points(const std::vector<CGeoPoint> points, int debug_color,int RGB_value){
     debugMutex.lock();
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
-    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_Points);
+    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_POINTS);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
     if(debug_color==COLOR_USE_RGB)  msg->set_rgb_value(RGB_value);
     ZSS::Protocol::Debug_Points* debugPoints = msg->mutable_points();
@@ -66,9 +66,8 @@ void CGDebugEngine::gui_debug_arc(const CGeoPoint& p, double r, double start_ang
        }
     ZSS::Protocol::Debug_Arc* arc = msg->mutable_arc();
 	arc->set_start(start_angle);
-	arc->set_end(span_angle);
-	arc->set_fill(false);
-    ZSS::Protocol::Rectangle* rec = arc->mutable_rectangle();
+    arc->set_span(span_angle);
+    ZSS::Protocol::Rectangle* rec = arc->mutable_rect();
     ZSS::Protocol::Point
 		*p1 = rec->mutable_point1(),
 		*p2 = rec->mutable_point2();
@@ -144,19 +143,28 @@ void CGDebugEngine::gui_debug_msg(const CGeoPoint& p, const char* msgstr, int de
     text->set_text(msgstr);
     debugMutex.unlock();
 }
-void CGDebugEngine::gui_debug_curve(const double num, const double maxLimit, const double minLimit, int debug_color,int RGB_value)
-{
+void CGDebugEngine::gui_debug_curve(const CGeoPoint &start, const CGeoPoint &p1, const CGeoPoint &p2, const CGeoPoint &end, int debug_color, int RGB_value){
     debugMutex.lock();
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
-    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_CURVE);
+    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_BEZIER);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
     if(debug_color == COLOR_USE_RGB) {
            msg->set_rgb_value(RGB_value);
        }
-    ZSS::Protocol::Debug_Curve_* curve = msg->mutable_curve();
-	curve->set_num(num);
-	curve->set_minlimit(minLimit);
-	curve->set_maxlimit(maxLimit);
+    ZSS::Protocol::Debug_CubicBezier* curve = msg->mutable_bezier();
+    ZSS::Protocol::Point
+        *pos1 = curve->mutable_start(),
+        *pos2 = curve->mutable_c1(),
+        *pos3 = curve->mutable_c2(),
+        *pos4 = curve->mutable_end();
+    pos1->set_x(start.x());
+    pos1->set_y(start.y());
+    pos2->set_x(p1.x());
+    pos2->set_y(p1.y());
+    pos3->set_x(p2.x());
+    pos3->set_y(p2.y());
+    pos4->set_x(end.x());
+    pos4->set_y(end.y());
     debugMutex.unlock();
 }
 void CGDebugEngine::send(){

@@ -22,7 +22,7 @@ class CDrawScore {
     void sendPackages();
 private:
     std::vector <RawScore> rawScores;
-    ZSS::Protocol::Debug_Scores scores;
+    ZSS::Protocol::Debug_Heatmap scores;
     QUdpSocket scoreSend;
     bool isYellow;
     bool messiDebug;

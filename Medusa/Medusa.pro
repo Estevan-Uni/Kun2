@@ -353,6 +353,7 @@ SOURCES += \
     share/proto/cpp/vision_detection.pb.cc \
     share/proto/cpp/zss_cmd.pb.cc \
     share/proto/cpp/zss_debug.pb.cc \
+    share/proto/cpp/zss_geometry.pb.cc \
     share/parammanager.cpp \
     share/geometry.cpp \
     src/Strategy/bayes/BayesFilter.cpp \
@@ -552,6 +553,7 @@ HEADERS += \
     share/proto/cpp/vision_detection.pb.h \
     share/proto/cpp/zss_cmd.pb.h \
     share/proto/cpp/zss_debug.pb.h \
+    share/proto/cpp/zss_geometry.pb.h \
     share/parammanager.h \
     share/singleton.hpp \
     share/geometry.h \

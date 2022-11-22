@@ -29,13 +29,13 @@ void CDrawScore::sendPackages() {
     // if (messiDebug)
     //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100, 380), QString("MaxScore: %1  MinScore: %2").arg(QString::number(rawScores.back().score)).arg(QString::number(rawScores.begin()->score)).toLatin1(),COLOR_ORANGE);
     //将点均分为若干个颜色,现在情况为把所有点按分值大小分配为256部分，每部分对应一个颜色
-    ZSS::Protocol::Debug_Score* score;
+    ZSS::Protocol::Debug_Heatmap::Heat* score;
     ZSS::Protocol::Point* p;
     int color_size = rawScores.size();
     for (int m = 0; m < COLOR_RANGE; m++) {
         for (int n = m*color_size/COLOR_RANGE; n < (m+1)*color_size/COLOR_RANGE; n++) {
-            score = scores.add_scores();
-            score->set_color(m);
+            score = scores.add_points();
+            score->set_value(m);
             p = score->add_p();
             p->set_x(rawScores.at(n).x);
             p->set_y(rawScores.at(n).y);
@@ -53,5 +53,5 @@ void CDrawScore::toProtobuf() {
     QByteArray result(size, 0);
     scores.SerializeToArray(result.data(), size);
     /*qDebug() << "size sent: " <<*/ scoreSend.writeDatagram(result.data(), size, QHostAddress(ZSS::LOCAL_ADDRESS), ZSS::Medusa::DEBUG_SCORE_SEND[isYellow ? 1 : 0]);
-    scores.clear_scores();
+    scores.clear_points();
 }

@@ -888,10 +888,10 @@ void Field::drawDebugMessages(int team) {
         QPainterPath newpath;
         switch(msg.type()) {
         case ZSS::Protocol::Debug_Msg_Debug_Type_ARC:
-            x1 = msg.arc().rectangle().point1().x();
-            x2 = msg.arc().rectangle().point2().x();
-            y1 = msg.arc().rectangle().point1().y();
-            y2 = msg.arc().rectangle().point2().y();
+            x1 = msg.arc().rect().point1().x();
+            x2 = msg.arc().rect().point2().x();
+            y1 = msg.arc().rect().point1().y();
+            y2 = msg.arc().rect().point2().y();
             minx = std::min(x1,x2);
             miny = std::min(y1,y2);
             maxx = std::max(x1,x2);
@@ -901,13 +901,13 @@ void Field::drawDebugMessages(int team) {
                                           ::w((maxx - minx)),
                                           ::h((maxy - miny))),
                                   msg.arc().start() * 16,
-                                  msg.arc().end() * 16);
+                                  msg.arc().span() * 16);
 
             break;
         case ZSS::Protocol::Debug_Msg_Debug_Type_LINE:
             imagePainter.drawLine(::x(msg.line().start().x()), ::y(msg.line().start().y()), ::x(msg.line().end().x()), ::y(msg.line().end().y()));
             break;
-        case ZSS::Protocol::Debug_Msg_Debug_Type_Points: {
+        case ZSS::Protocol::Debug_Msg_Debug_Type_POINTS: {
             QVector<QLine> lines;
             for(int i = 0; i < msg.points().point_size(); i++) {
                 lines.push_back(QLine(::x((msg.points().point(i).x() + debugPointSize)), ::y((msg.points().point(i).y() + debugPointSize)), ::x((msg.points().point(i).x() - debugPointSize)), ::y((msg.points().point(i).y() - debugPointSize))));
@@ -917,12 +917,8 @@ void Field::drawDebugMessages(int team) {
             break;
         }
         case ZSS::Protocol::Debug_Msg_Debug_Type_TEXT:
-            if(msg.text().has_size()){
-                font.setPointSizeF(::w(msg.text().size()));
-            }
-            if(msg.text().has_weight()){
-                font.setWeight(msg.text().weight());
-            }
+            font.setPointSizeF(::w(msg.text().size()));
+            font.setWeight(msg.text().weight());
             imagePainter.setFont(font);
             imagePainter.drawText(QPointF(::x(msg.text().pos().x()), ::y(msg.text().pos().y())), QString::fromStdString(msg.text().text()));
             break;
@@ -931,15 +927,15 @@ void Field::drawDebugMessages(int team) {
             break;
         //case Debug_Msg_Debug_Type_CURVE:
         //case Debug_Msg_Debug_Type_POLYGON:
-        case ZSS::Protocol::Debug_Msg_Debug_Type_NEW_CURVE:
-            x1 = msg.curve_new().start().x();
-            y1 = msg.curve_new().start().y();
-            x2 = msg.curve_new().p1().x();
-            y2 = msg.curve_new().p1().y();
-            x3 = msg.curve_new().end().x();
-            y3 = msg.curve_new().end().y();
-            x4 = msg.curve_new().p2().x();
-            y4 = msg.curve_new().p2().y();
+        case ZSS::Protocol::Debug_Msg_Debug_Type_BEZIER:
+            x1 = msg.bezier().start().x();
+            y1 = msg.bezier().start().y();
+            x2 = msg.bezier().c1().x();
+            y2 = msg.bezier().c1().y();
+            x3 = msg.bezier().end().x();
+            y3 = msg.bezier().end().y();
+            x4 = msg.bezier().c2().x();
+            y4 = msg.bezier().c2().y();
             newpath.moveTo(QPointF(::x(x1), ::y(y1)));
             newpath.cubicTo(QPointF(::x(x2),::y(y2)), QPointF(::x(x4), ::y(y4)), QPointF(::x(x3), ::y(y3)));
             imagePainter.drawPath(newpath);
@@ -992,15 +988,15 @@ void Field::receiveScore() {
 }
 void Field::parseScores(QUdpSocket* const socket) {
     static QByteArray datagram;
-    static ZSS::Protocol::Debug_Scores scores;
+    static ZSS::Protocol::Debug_Heatmap scores;
     while (socket->state() == QUdpSocket::BoundState && socket->hasPendingDatagrams()) {
         datagram.resize(socket->pendingDatagramSize());
         socket->readDatagram(datagram.data(), datagram.size());
         scores.ParseFromArray(datagram.data(), datagram.size());
-        auto size = scores.scores_size();
+        auto size = scores.points_size();
         for(int i = 0; i < size; i++) {
-            auto score = scores.scores(i);
-            auto color = score.color();
+            auto score = scores.points(i);
+            auto color = score.value();
             if(color < 0 || color >= COLOR_LEVEL) {
                 std::cerr << "DEBUG_SCORE : not correct color : " << color << std::endl;
                 continue;

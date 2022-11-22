@@ -101,6 +101,7 @@ HEADERS += \
     ../Medusa/share/proto/cpp/vision_detection.pb.h \
     ../Medusa/share/proto/cpp/zss_cmd.pb.h \
     ../Medusa/share/proto/cpp/zss_debug.pb.h \
+    ../Medusa/share/proto/cpp/zss_geometry.pb.h \
     ../Medusa/share/proto/cpp/zss_rec.pb.h \
     ../Medusa/share/proto/cpp/zss_kickparam.pb.h \
     ../Medusa/share/proto/cpp/log_labeler_data.pb.h \
@@ -174,6 +175,7 @@ SOURCES += \
     ../Medusa/share/proto/cpp/vision_detection.pb.cc \
     ../Medusa/share/proto/cpp/zss_cmd.pb.cc \
     ../Medusa/share/proto/cpp/zss_debug.pb.cc \
+    ../Medusa/share/proto/cpp/zss_geometry.pb.cc \
     ../Medusa/share/proto/cpp/zss_rec.pb.cc \
     ../Medusa/share/proto/cpp/zss_kickparam.pb.cc \
     ../Medusa/share/proto/cpp/log_labeler_data.pb.cc \
