@@ -526,6 +526,7 @@ bool CUDAModule::routeSafeCheck(CGeoPoint candi)
         return true;
     else if(posTowardOutField(candi))
         return true;
+    return false;
 //    else if(posCollideTeammate(candi))
 //        return true;
 }
