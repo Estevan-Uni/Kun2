@@ -134,7 +134,6 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     bool avoidBallCircle = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick" && isBack);
     //需要躲避对方放球的椭圆区域
     bool avoidTheirBallPlacementArea = (WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement" && !(task().player.flag&PlayerStatus::NOT_AVOID_PENALTY));
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0) + CVector(100, 0) * vecNumber, QString("%1").arg(avoidTheirBallPlacementArea).toLatin1());
     CGeoPoint finalTargetPos = task().player.pos;
     const bool shrinkTheirPenalty = Utils::InTheirPenaltyArea(finalTargetPos, 40*10) || Utils::InTheirPenaltyArea(myPos, 40*10);
     //设置运行参数
