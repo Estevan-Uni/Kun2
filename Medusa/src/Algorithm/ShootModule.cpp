@@ -14,6 +14,7 @@
 namespace {
     bool TEST_PASS;
     bool FORCE_SHOOT;
+    bool AGRESSIVE_SHOOT;   //zak add: ignore backs and goalkeeper
     bool VERBOSE_MODE = false;
     bool isDebug = false;
     bool SHOWALLINFOR = false;
@@ -25,7 +26,8 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
 {
     reset();
     ZSS::ZParamManager::instance()->loadParam(TEST_PASS, "Messi/NoShoot", false);
-    ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", true);
+    ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
+    ZSS::ZParamManager::instance()->loadParam(AGRESSIVE_SHOOT, "Messi/AGRESSIVE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(_needBallVel, "KickLimit/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 200);    //有待提升，即应该根据kicker位置，自适应tolerance
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
@@ -202,7 +204,9 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
             if(intersect.Intersectant()) {
                 CGeoPoint tempTarget = intersect.IntersectPoint();
                 double interTime;
-                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime);
+//                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime);
+                //zak modify: add options of a more agressive shoot choice
+                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime, AGRESSIVE_SHOOT?200:-9999, AGRESSIVE_SHOOT, AGRESSIVE_SHOOT);
                 //interTime = (lastInterTime + nowInterTime) / 2;
                 interTime = nowInterTime;
                 if(isDebug && SHOWALLINFOR) {
