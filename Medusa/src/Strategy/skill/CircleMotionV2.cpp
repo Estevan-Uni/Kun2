@@ -13,7 +13,7 @@
 #include "parammanager.h"
 
 namespace  {
-    const double MAX_ACC = 3500;
+    const double MAX_ACC = 4500;
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
@@ -233,7 +233,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         double dot_vw_2 = 0.9*pow(ffmax,2)/(m_car*radius*radius+I_car);
         double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
         double aw_real, time_acc, time_dec, time_flat, time_all;
-        double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot ,acc_factor for sim should be 3.5
+        double acc_factor = isSim ? 3.0 : 3.0;  //if not overshoot ,acc_factor for sim should be 3.5
         compute_motion_1d(-angle_dist, rotVel, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
         rotVel += aw_real*delt;
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
@@ -284,7 +284,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     vn0_vec = vn1_vec;
     if (vn_vec.mod()>= vnmax) vn_vec = vn_vec.unit()*vnmax;
     //calculate vx
-    double a_factor = 2.0, vel_factor = 2.0; //vel_factor used to be 2.8
+    double a_factor = 1.0, vel_factor = 1.0; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.unit(), v_closetarget, MAX_ACC, MAX_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X); //4.21
     double v_alongline;

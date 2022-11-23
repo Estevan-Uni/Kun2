@@ -361,7 +361,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         else
             inVel = ball.Vel().mod();
         double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir());
-        double alpha = atan2(power * sin(beta) / 0.4 + 1e-5, inVel + power * cos(beta) / 0.4 + 1e-5);
+        double alpha = atan2(power * sin(beta) / 0.88 + 1e-5, inVel + power * cos(beta) / 0.88 + 1e-5);
         //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
         getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
 

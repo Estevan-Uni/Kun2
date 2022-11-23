@@ -98,6 +98,8 @@ bool IGNORE_THEIR_GUARD = true;
 const int MAX_INVALID_CNT = 30;
 }
 bool CHIP_GETBALL_DEBUG;
+bool sim_game;
+int _last_cycle = -1;
 }
 
 CMessiDecision::CMessiDecision()
@@ -110,7 +112,7 @@ CMessiDecision::CMessiDecision()
     , _lastChangeLeaderCycle(-9999)
     , _lastUpdateRunPosCycle(-9999)
     , _lastBallInZbackCycle(-9999)//zak debug: zbacks not becoming leader when ball is between them
-    //, _timeToGetResult(-9999) //可以拿傳球點結果的時間
+    , _timeToGetResult(-9999) //可以拿傳球點結果的時間
     , _passVel(0)
     , inValidPassCnt(0)
     , inValidShootCnt(0)
@@ -129,6 +131,7 @@ CMessiDecision::CMessiDecision()
     , _chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , _chipShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , _pVision(nullptr) {
+    ZSS::ZParamManager::instance()->loadParam(sim_game,"Alert/SIM_GAME",false);
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(USE_CHIPSOLVER, "chipsolver/USE_CHIPSOLVER_IN_MEDUSA", false);
     ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
@@ -528,7 +531,11 @@ bool CMessiDecision::needRunPos() {
 // 计算Receiver跑位点
 void CMessiDecision::generateReceiverAndPos() {
 #ifdef USE_CUDA_MODULE
-    if(needReceivePos()){
+    int dt = 0;
+    if (sim_game) dt = -1;
+
+    if(needReceivePos()&&_cycle - _last_cycle > dt){
+        _last_cycle = _cycle;
         if (USE_MUTI){
             ZACCModule::instance()->setLeader(_leader);
             ZACCModule::instance()->setLeaderPos(_leaderPos);

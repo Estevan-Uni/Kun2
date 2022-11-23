@@ -87,7 +87,7 @@ private:
     int _lastChangeLeaderCycle;
     int _lastUpdateRunPosCycle;
     int _lastBallInZbackCycle;  //zak add
-    //int _timeToGetResult;
+    int _timeToGetResult;
     int inValidPassCnt;
     int inValidShootCnt;
     int otherPosChangeCnt;
