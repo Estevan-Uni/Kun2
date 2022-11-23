@@ -23,7 +23,7 @@ namespace {
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
     const double DELTA_T = /*8.0*/16.0 / PARAM::Vision::FRAME_RATE;
-    const double ourResponseTime = 0.2;
+    const double ourResponseTime = 0.25;
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
     bool CHIP_GETBALL_DEBUG;
@@ -304,6 +304,7 @@ bool SkillUtils::predictedChipInterTime(const CVisionModule* pVision, int robotN
 
     // old point not available, calculate new point using violence search
     if(!useLastPoint){
+        responseTime = 0.3;
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
             testVel = rollvel.mod() - ballAcc * ballArriveTime; //v_0-at
             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (rollvel.mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
@@ -586,11 +587,11 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
                 cnt++;
                 if(cnt%30==0) GDebugEngine::Instance()->gui_debug_x(ballPos);
             }
-            // 判断截球点是否合理
-            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
-            // zak debug: 将判断上提到此处，不合理的点不再计算，减少计算量
-            if (!interPosValid)
-                break;
+//            // 判断截球点是否合理
+//            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
+//            // zak debug: 将判断上提到此处，不合理的点不再计算，减少计算量
+//            if (!interPosValid)
+//                break;
             //该车无法在场内截球，跳出循环
             if (!Utils::IsInField(ballPos) || ballMoveDist >= passLineDist) {
                 break;
@@ -603,8 +604,8 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
             if(oneInterTime < oneWorstInterTime)
                 oneWorstInterTime = oneInterTime;
 
-//            // 判断截球点是否合理
-//            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
+            // 判断截球点是否合理
+            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
             if(interPosValid && ballMoveDist < passLineDist && (ballVel < 1e-8 ||oneInterTime < 0)){
                 if(DEBUG_MODE) GDebugEngine::Instance()->gui_debug_msg(ballPos, QString("%1 %2").arg(enemyArriveTime).arg(ballMoveTime).toLatin1(), COLOR_CYAN);
                 break;
