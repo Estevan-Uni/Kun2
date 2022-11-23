@@ -14,7 +14,7 @@ namespace  {
     // 传球点的参数
     namespace PASS_PARAM {
     const float wDist = 0.15f;             //0.15f;
-    const float wPassLineDist = 0;
+    const float wPassLineDist = 0.1;
     const float wTurnAngle = 0.1; //0.1;
     const float wClosestEnemyDist = 0.10f;
     const float wUnderPass = 0;  //0
@@ -200,7 +200,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     refracAngle = defDist < PARAM::Field::PITCH_LENGTH/2 ? 1 - refracAngle/PARAM::Math::PI : 0;  // 折射角在一定范围内给固定奖励
     defDist = 1 - defDist/PARAM::Field::PITCH_LENGTH;
     Angle2Goal = 1 - Angle2Goal/PARAM::Math::PI;
-    passLineDist = passLineDist > 300 ? 1 : passLineDist / 300;
+    passLineDist = passLineDist > 2000 ? 1 : passLineDist / 2000;
     turnAngle = turnAngle < PARAM::Math::PI/12 ? PARAM::Math::PI/12 : turnAngle;
     turnAngle = 1 - turnAngle/PARAM::Math::PI;
     closestEnemyDist = closestEnemyDist > 150 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/100);

@@ -31,6 +31,7 @@ CONFIG(release, debug|release) {
     MOC_DIR = ./temp
     OBJECTS_DIR = ./temp
     QMAKE_CFLAGS_RELEASE += -O3
+    CONFIG += optimize_full
 }
 
 win32 {

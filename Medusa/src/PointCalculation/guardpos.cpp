@@ -11,8 +11,9 @@ const CGeoPoint GOAL_LEFT = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Fie
 const CGeoPoint GOAL_RIGHT = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::GOAL_WIDTH/2);
 const CGeoSegment GOAL_LINE = CGeoSegment(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::GOAL_WIDTH/2-200), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::GOAL_WIDTH/2+200));
 const double MIN_DIST_TO_PENALTY = PARAM::Vehicle::V2::PLAYER_SIZE*2;
-const double MIN_DIST_TO_TEAMMATE = PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE*2;
+//const double MIN_DIST_TO_TEAMMATE = PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE*2;
 // 后卫的运动范围
+double MIN_DIST_TO_TEAMMATE = PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE*2;
 CGeoPoint PENALTY_RIGHT_UP(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + MIN_DIST_TO_PENALTY, -(PARAM::Field::PENALTY_AREA_WIDTH/2 + MIN_DIST_TO_PENALTY));
 CGeoPoint PENALTY_RIGHT_DOWN(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + MIN_DIST_TO_PENALTY, PARAM::Field::PENALTY_AREA_WIDTH/2 + MIN_DIST_TO_PENALTY);
 CGeoPoint PENALTY_LEFT_UP(-PARAM::Field::PITCH_LENGTH/2, -(PARAM::Field::PENALTY_AREA_WIDTH/2 + MIN_DIST_TO_PENALTY));
@@ -24,6 +25,7 @@ CGeoPoint RIGHTBACK_CRITICAL_POINT = CGeoPoint(-(PARAM::Field::PITCH_LENGTH/2 - 
 bool DEBUG_GUARD_POS = false;
 const double VALID_THRESHOLD = 500;
 bool DEBUG_ZBACK = false;
+bool SIM_GAME = false;  //zak add
 }
 
 CGuardPos::CGuardPos()
@@ -37,6 +39,9 @@ CGuardPos::CGuardPos()
     _cleanNum = -1;
     _state = 0;
     ZSS::ZParamManager::instance()->loadParam(DEBUG_ZBACK, "Debug/ZBack", false);
+    ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
+    if (SIM_GAME)
+        MIN_DIST_TO_TEAMMATE -= PARAM::Field::BALL_SIZE*2;
 }
 
 void CGuardPos::setCleanNum(int cleanNum){

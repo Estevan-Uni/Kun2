@@ -162,7 +162,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.max_rot_speed = MAX_ROT_SPEED;
         grabTask.player.path_plan_in_circle = true;
         grabTask.player.path_plan_circle_center = dribblePoint;
-        grabTask.player.path_plan_circle_radius = 200*10;
+        grabTask.player.path_plan_circle_radius = 90*10; // 防止挤出去
         grabTask.player.use_dir = false;
         if(is_penalty) grabTask.player.need_rot_to_angle = false;
         else grabTask.player.need_rot_to_angle = canShoot && setKick;

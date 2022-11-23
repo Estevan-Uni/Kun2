@@ -16,12 +16,13 @@ namespace {
     double PASS_AVOID_DIST = 351.0;
     double SHOOT_AVOID_DIST = 180.0;
     double AGRESSIVE_SHOOT_AVOID_DIST = 90.0;
+    double SHOOT_INTER_TOLERANCE = 0;   //zak add: increase the number for more agressive shoot decision
     constexpr double TIME_FOR_OUR = 0.3;
     constexpr double TIME_FOR_OUR_BOTH_KEEP = 0.1;
     constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
-    const double DELTA_T = 8.0 / PARAM::Vision::FRAME_RATE;
+    const double DELTA_T = /*8.0*/16.0 / PARAM::Vision::FRAME_RATE;
     const double ourResponseTime = 0.2;
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
@@ -48,6 +49,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(CHIP_INTER_DEBUG, "chipsolver/CHIP_INTER_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(AVOID_PENALTY, "GetBall/AvoidPenalty", 20.0*10);
+    ZSS::ZParamManager::instance()->loadParam(SHOOT_INTER_TOLERANCE, "Shoot/SHOOT_INTER_TOLERANCE", 0);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -584,6 +586,11 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
                 cnt++;
                 if(cnt%30==0) GDebugEngine::Instance()->gui_debug_x(ballPos);
             }
+            // 判断截球点是否合理
+            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
+            // zak debug: 将判断上提到此处，不合理的点不再计算，减少计算量
+            if (!interPosValid)
+                break;
             //该车无法在场内截球，跳出循环
             if (!Utils::IsInField(ballPos) || ballMoveDist >= passLineDist) {
                 break;
@@ -592,12 +599,12 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
             CGeoPoint testPoint = ballPos + Utils::Polar2Vector(AVOID_DIST, adjustDir.dir());
             double enemyArriveTime = predictedTheirTime(enemy, testPoint);
             //更新最差时间
-            oneInterTime = enemyArriveTime + responseTime - ballMoveTime; //大于0拦不住，小于0拦得住
+            oneInterTime = enemyArriveTime + responseTime - ballMoveTime + SHOOT_INTER_TOLERANCE; //大于0拦不住，小于0拦得住
             if(oneInterTime < oneWorstInterTime)
                 oneWorstInterTime = oneInterTime;
 
-            // 判断截球点是否合理
-            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
+//            // 判断截球点是否合理
+//            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
             if(interPosValid && ballMoveDist < passLineDist && (ballVel < 1e-8 ||oneInterTime < 0)){
                 if(DEBUG_MODE) GDebugEngine::Instance()->gui_debug_msg(ballPos, QString("%1 %2").arg(enemyArriveTime).arg(ballMoveTime).toLatin1(), COLOR_CYAN);
                 break;

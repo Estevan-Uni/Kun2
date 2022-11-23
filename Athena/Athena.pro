@@ -1,7 +1,7 @@
 TEMPLATE = app
 
 CONFIG += c++11
-
+CONFIG += optimize_full
 QT += qml quick
 
 RC_ICONS = Athena.ico

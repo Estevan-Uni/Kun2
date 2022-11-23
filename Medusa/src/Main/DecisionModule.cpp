@@ -166,5 +166,5 @@ void CDecisionModule::calculateModuleRun(){
     ZSkillUtils::instance()->run(_pVision);
     if (MessiDecision::Instance()->messiRun())
         MessiDecision::Instance()->generateAttackDecision(_pVision);
-     runSelfPass.Signal();
+//     runSelfPass.Signal();
 }

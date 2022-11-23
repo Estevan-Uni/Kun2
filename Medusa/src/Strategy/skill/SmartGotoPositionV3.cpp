@@ -153,7 +153,6 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         cout << "Oh shit!!! PathPlan circle radius is too small!!! ---SmartGotoPosition.cpp" << endl;
         onlyPlanInCircle = false;
     }
-
     /************************************************************************/
     /* 游戏环节、自身状态解析                                                  */
     /************************************************************************/
@@ -289,18 +288,19 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     }
     //第三种：其它，则重新规划
     else {
-        //需要只在自己半场规划，防止kick off的时候犯规
-        if(avoidHalfField && myPos.x() < -PARAM::Vehicle::V2::PLAYER_SIZE) {
-            planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10, avoidHalfField);
-            planner[vecNumber].planPath(&obsNew, startNew, targetNew);
-            viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
-        }
         //zbreak的时候，需要只在一个圈内进行路径规划，防止dribbling犯规
-        else if(onlyPlanInCircle) {
+        if(onlyPlanInCircle) {
+            // GDebugEngine::Instance()->gui_debug_arc(planCircleCenter,planCircleRadius, 0, 360, COLOR_CYAN );
             planner[vecNumber + PARAM::Field::MAX_PLAYER].initPlanner(100, 15, 20, 0.05, 0.0, PARAM::Vehicle::V2::PLAYER_SIZE / 2.0, false, onlyPlanInCircle, planCircleCenter, planCircleRadius);
             planner[vecNumber + PARAM::Field::MAX_PLAYER].planPath(&obsNew, startNew, targetNew);
             viaPoint[vecNumber] = planner[vecNumber + PARAM::Field::MAX_PLAYER].getPathPoints();
 //            GDebugEngine::Instance()->gui_debug_x(viaPoint[vecNumber])
+        }
+        //需要只在自己半场规划，防止kick off的时候犯规
+        else if(avoidHalfField && myPos.x() < -PARAM::Vehicle::V2::PLAYER_SIZE) {
+            planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10, avoidHalfField);
+            planner[vecNumber].planPath(&obsNew, startNew, targetNew);
+            viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
         }
         //一般情况下的rrt规划
         else {

@@ -18,9 +18,11 @@ gOppoConfig = {
 	FrontDef    = "Ref_FrontDef_8vs8",
 	KickOffDef  = "Ref_KickOffDef_8vs8",
 
-	PenaltyKick = "Ref_BIG_penalty2021", --"Ref_PenaltyKickV3_6V6", --"Ref_PenaltyKickV3",   --Ref_PenaltyKick2017V2
-	PenaltyDef  = "Ref_PenaltyDef2020V2",    --V2
-	
+	PenaltyKick = "Ref_PenaltyKickV3_8V8", --小点球
+	-- PenaltyKick = "Ref_Big_PenaltyKick_8V8", --大点球
+	-- PenaltyDef  = "Ref_Big_PenaltyDef_8V8", --大点球
+	PenaltyDef = "Ref_PenaltyDefV1_8V8", --小点球
+
 	NorPlay     = "NormalPlayMessi_8vs8",
 	IfHalfField = false,
 	USE_ZPASS = false
