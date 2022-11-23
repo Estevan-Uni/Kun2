@@ -84,7 +84,7 @@ int runLoop() {
 //    receiver = VisionReceiver::instance(option);
     vision->registerOption(option);
     vision->startReceiveThread();
-    xboxControl->startReceiveThread();
+//    xboxControl->startReceiveThread();
     decision = new CDecisionModule(vision);
     action = new CActionModule(vision, decision);
     WORLD_MODEL->registerVision(vision);
