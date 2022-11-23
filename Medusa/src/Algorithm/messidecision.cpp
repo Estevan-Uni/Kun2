@@ -1,5 +1,4 @@
-﻿
-#include "messidecision.h"
+﻿#include "messidecision.h"
 #include "receivePos.h"
 #include "SkillUtils.h"
 #include <QDebug>
@@ -35,7 +34,7 @@ bool SELF_PASS;
 bool MESSI_DEBUG;
 bool INTER_DEBUG;
 bool USE_MULLER = true;     //zak add: new otherpos calculation
-bool AGRESSIVE_DEF = true;  //zak add: enable zbacks to be leader
+bool AGGRESSIVE_DEF = true;  //zak add: enable zbacks to be leader
 bool ONLY_PASSPOS = false;
 bool ONLY_SHOOTPOS = false;
 bool ONLY_FLATPOS = false;
@@ -155,7 +154,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0); // 0:No SelfPass; 1:Only SelfPass; 2:Can SelfPass
     ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", false);
-    ZSS::ZParamManager::instance()->loadParam(AGRESSIVE_DEF, "Messi/AGRESSIVE_DEF", false);
+    ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
@@ -343,7 +342,7 @@ void CMessiDecision::confirmLeader() {
             changeLeader = true;
         }
         // 状态跳转、Getball状态、Pass时球接近静止时，选择最快截球车
-        else if ((_state != _laststate || (_state == "GetBall" && !AGRESSIVE_DEF/*zak add*/) || passstop/*zak modify*/) && _state != "fix"){
+        else if ((_state != _laststate || (_state == "GetBall" && !AGGRESSIVE_DEF/*zak add*/) || passstop/*zak modify*/) && _state != "fix"){
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
                 //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
                 // 不选择我们的后卫
