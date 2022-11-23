@@ -49,7 +49,7 @@ CGeoPoint CSelfPass::generateRandomPos(const CVisionModule* pVision)
 void::CSelfPass::plan(const CVisionModule* pVision)
 {
     int dt = 1;
-    if (sim_game&&is_yellow) dt = 3;
+    if (sim_game) dt = 1;
     if (pVision->getCycle() - last_cycle > dt)
     {
         replan_flag = true;

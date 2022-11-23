@@ -532,7 +532,7 @@ bool CMessiDecision::needRunPos() {
 void CMessiDecision::generateReceiverAndPos() {
 #ifdef USE_CUDA_MODULE
     int dt = 0;
-    if (sim_game&&is_yellow) dt = 2;
+    if (sim_game) dt = -1;
 
     if(needReceivePos()&&_cycle - _last_cycle > dt){
         _last_cycle = _cycle;
