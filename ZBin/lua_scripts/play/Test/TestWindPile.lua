@@ -107,7 +107,7 @@ local function generateMidPos()
     end
     table.remove(myPos)
     table.remove(myPos)
-    midP = midP + Utils.Polar2Vector(CAR_SIZE * 1.5, dir1)
+    midP = midP + Utils.Polar2Vector(CAR_SIZE * 1.5, dir1) --+ CVector:new_local(0, -100)
     table.insert(myPos, midP)
     local x,y
     if midP:x() < 0 then
@@ -189,10 +189,10 @@ gPlayTable.CreatePlay{
         t = 0
         index = 1
         -- if bufcnt(player.infraredOn("Kicker"), 10) then
-        --     return "run"
+            return "run"
         -- end
         -- if bufcnt(player.toTargetDist("Kicker") < 50, 10) then
-            return "run"
+            -- return "run"
         -- end
       end,
         -- Kicker = task.zget();
