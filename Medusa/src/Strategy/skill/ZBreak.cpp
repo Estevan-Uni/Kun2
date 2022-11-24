@@ -52,6 +52,9 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
 }
 
 void CZBreak::plan(const CVisionModule* pVision) {
+    static CGeoPoint last_move_point;
+    static long long _Cycle = 60;
+    _Cycle++;
     if ((pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1)){
         grabMode = DRIBBLE;
         last_mode = DRIBBLE;
@@ -136,7 +139,19 @@ void CZBreak::plan(const CVisionModule* pVision) {
     if(grabMode == SIDEMOVE) {
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Side Move", COLOR_CYAN);
         if(is_penalty)    move_point = calc_point(pVision, vecNumber, final_target,dribblePoint,isChip,canShoot,needBreakThrough, is_penalty);
-        else    move_point = calc_point(pVision, vecNumber, passTarget,dribblePoint,isChip,canShoot,needBreakThrough, is_penalty);
+        else
+        {
+            if(_Cycle > 60)
+            {
+                move_point = calc_point(pVision, vecNumber, passTarget,dribblePoint,isChip,canShoot,needBreakThrough, is_penalty);
+                _Cycle = 0;
+                last_move_point = move_point;
+            }
+            else
+            {
+                move_point = last_move_point;
+            }
+        }
         //printf("\nhahahahahwosuandianla====================\n");
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_arc(move_point, 8*10, 0.0, 360.0, COLOR_GREEN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_line(dribblePoint, move_point, COLOR_ORANGE);
@@ -390,6 +405,7 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,CGeoPoint
                         if(temp_canShoot){
                             if(temp_max_time_diff > max_time_diff)
                             {
+//                                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-1000),QString("change break point!").toLatin1(),COLOR_GREEN);
                                 max_time_diff = temp_max_time_diff;
                                 move_point = test_point;
                                 target = temp_target;
@@ -398,6 +414,7 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,CGeoPoint
                     }else{
                         if(temp_canShoot)
                         {
+//                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-1000),QString("change break point!").toLatin1(),COLOR_GREEN);
                             canShoot = true;
                             max_time_diff = temp_max_time_diff;
                             move_point = test_point;
