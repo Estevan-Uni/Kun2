@@ -132,9 +132,11 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
 }
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {\
-
+    DEBUG2022 = DEBUG_PRINT;
     double param_ball = 1.5; // 参数
-    auto& kicker = vision->ourPlayer(player);
+    auto& kicker = VisionModule::Instance()->ourPlayer(player);
+    auto& ball = vision->ball();
+    CVector car2ball = ball.Pos()-kicker.Pos();
     double vel2targetDir, needTanVel, needParalVel;
     double vel2faceDir, tanVel, paralVel, temp_ballRotVel, now_ballRotVel;//旋转线速度
     double vel2targetDir_img, needTanVel_img, needParalVel_img, paralVel_img;
@@ -169,7 +171,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     // if(isChip) {
     //     needBallVel = std::sqrt(9800.0 * needBallVel / (2 * std::tan(DRIBBLE_CHIP_DIR)));
     // }
-    
+    if (SWITCH2022) {
+        if(!IS_SIMULATION and true == usedir) {
+            vel2targetDir = Utils::Normalize(needDir - kicker.ImuDir());
+            vel2targetDir_img = Utils::Normalize(needDir - kicker.RawDir());
+        }
+        else {
+            vel2targetDir = Utils::Normalize(needDir - kicker.RawDir());
+            vel2targetDir_img = Utils::Normalize(needDir - kicker.RawDir());
+        }
+    } else
     if(!IS_SIMULATION and true == usedir) {
         vel2targetDir = Utils::Normalize(needDir - kicker.ImuDir());
         vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
@@ -180,17 +191,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     }
     //////
     if (DEBUG2022){
-        auto& ball = vision->ball();
-        CVector car2ball = ball.Pos()-kicker.Pos();
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -300),QString("vel2targetDir:%1").arg(vel2targetDir).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -450),QString("kicker.Dir():%1").arg(kicker.Dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -450),QString("kicker.RawDir():%1").arg(kicker.RawDir()).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -900),QString("needDir:%1").arg(needDir).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -750),QString("ball.Vel().dir():%1").arg(ball.Vel().dir()).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -600),QString("car2ball():%1").arg((ball.Pos()-kicker.Pos()).dir()).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(kicker.Dir()), kicker.Pos().y() + 1000*sin(kicker.Dir())), COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(ball.Vel().dir()), kicker.Pos().y() + 1000*sin(ball.Vel().dir())), COLOR_GRAY);
-        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(car2ball.dir()), kicker.Pos().y() + 1000*sin(car2ball.dir())), COLOR_YELLOW);
-        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(needDir), kicker.Pos().y() + 1000*sin(needDir)), 10, 255255255);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -600),QString("car2ball():%1").arg((ball.RawPos()-kicker.RawPos()).dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(kicker.RawDir()), kicker.RawPos().y() + 1000*sin(kicker.RawDir())), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(ball.Vel().dir()), kicker.RawPos().y() + 1000*sin(ball.Vel().dir())), COLOR_GRAY);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(car2ball.dir()), kicker.RawPos().y() + 1000*sin(car2ball.dir())), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(needDir), kicker.RawPos().y() + 1000*sin(needDir)), 10, 255255255);
+        GDebugEngine::Instance()->gui_debug_x(ball.Pos(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 0), "Now in regulateCheck", 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -150),
                                                 QString("double CKickRegulation::regulateCheck(player %1, needBallVel %2, needDir %3, isChip %4, tolerance %5, tolerance_flag %6)")
@@ -203,6 +213,15 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     needParalVel_img = needBallVel * std::cos(vel2targetDir_img);
     double vel2faceDir_img, tanVel_img;
 //    double temp_tanVel, temp_tanVel_img;
+    if (SWITCH2022) {
+        if(!IS_SIMULATION and true == usedir){
+            vel2faceDir = Utils::Normalize(kicker.RawVel().dir() - kicker.ImuDir());
+            vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.RawDir());
+        }
+        else {
+            vel2faceDir = vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.RawDir());
+        }
+    } else
     if(!IS_SIMULATION and true == usedir){
         vel2faceDir = Utils::Normalize(kicker.RawVel().dir() - kicker.ImuDir());
         vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.Dir());
@@ -222,7 +241,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     }
 
     if (DEBUG2022) {
-        now_ballRotVel *= 0.00001;
+        now_ballRotVel *= 1.5;
+//        now_ballRotVel *= std::abs(kicker.RotVel()) / 2.2;
     } else
     if(!IS_SIMULATION and true == usedir) {
         now_ballRotVel *= std::abs(kicker.ImuRotateVel()) / param_ball;
@@ -274,7 +294,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         tolerance = 0.05;
     }
     if(SWITCH2022){
-        tolerance = TEMP2022 < 0.02 ? 0.02 : TEMP2022;
+        tolerance = TEMP2022 < 0.03 ? 0.03 : TEMP2022;
     }
 //    if (IS_SIMULATION) {
 //        error_imu = act_ball2car;

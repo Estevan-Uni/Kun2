@@ -282,8 +282,35 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         {
             state_adjust = 1;
             //turn
-            myTask.player.pos = ballPos;
-            myTask.player.angle = radius;
+            double angle_dist = Utils::Normalize((target_pos-me.RawPos()).dir() - me.Dir());
+            int isAntiCircle = angle_dist>0 ? 1 : -1;
+            int center_offset = 70;
+            CVector ball2me = me.RawPos() - ballPos;
+
+            CVector v1 = Utils::Polar2Vector(1000, me.Dir());
+            CVector v2 = ballPos - me.RawPos();
+            v2 = Utils::Polar2Vector(1000, v2.dir());
+            double add_angle = v2.theta(v1);
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,100), QString("add_angle:%1").arg(add_angle).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+v1, COLOR_BLUE);
+//            GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+v2, COLOR_CYAN);
+
+            double off_angle = ball2me.rotate(isAntiCircle*PARAM::Math::PI/2 + add_angle).dir();
+            CVector center_off_vec = Utils::Polar2Vector(center_offset, off_angle);
+            CGeoPoint turn_center = ballPos + center_off_vec;
+
+            myTask.player.pos = turn_center;
+            myTask.player.angle = 150;
+            if (fabs(angle_dist) < 60*PARAM::Math::PI/180)
+            {
+                myTask.player.pos = ballPos;
+                myTask.player.angle = radius;
+            }
+//            GDebugEngine::Instance()->gui_debug_x(myTask.player.pos, COLOR_GREEN);
+
+//            myTask.player.pos = ballPos;
+//            myTask.player.angle = radius;
+
             myTask.player.ispass = 0; //usedir
             myTask.player.flag = 2; //style
             myTask.player.kick_flag = 1; //dribble_power 1
@@ -296,7 +323,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
             acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
             target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
-            myTask.player.speed_x = std::fmin(target_vel, 1000); //used  to be 500
+            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
+
             if (no_enemy) target_vel = myTask.player.speed_x = std::fmin(target_vel, 500);
             if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
 

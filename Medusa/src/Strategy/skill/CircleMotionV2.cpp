@@ -284,7 +284,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     vn0_vec = vn1_vec;
     if (vn_vec.mod()>= vnmax) vn_vec = vn_vec.unit()*vnmax;
     //calculate vx
-    double a_factor = 1.0, vel_factor = 1.0; //vel_factor used to be 2.8
+    double a_factor = 1.5, vel_factor = 1.5; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.unit(), v_closetarget, MAX_ACC, MAX_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X); //4.21
     double v_alongline;

@@ -16,7 +16,7 @@ local kick_time = 0
 
 gPlayTable.CreatePlay{
 
-firstState = "ready",
+firstState = "run1",
 
 ["ready"] = {
   switch = function()
