@@ -22,7 +22,7 @@ namespace {
     constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
-    const double DELTA_T = /*8.0*/16.0 / PARAM::Vision::FRAME_RATE;
+    const double DELTA_T = 8.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
     const double ourResponseTime = 0.25;
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
@@ -618,6 +618,7 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
         if(oneWorstInterTime < interTime)
             interTime = oneWorstInterTime;
     }
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-3000),QString("%1").arg(interTime).toLatin1(),COLOR_WHITE);
     if(interTime < 0)
         return false;
     return true;//for循环中所有车都不能截球，没有return false
@@ -760,17 +761,24 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     bool ourKeep = !our && ourTimeAdvantage > TIME_FOR_OUR_BOTH_KEEP;
     bool theirKeep = !their && ourTimeAdvantage < TIME_FOR_THEIR_BOTH_KEEP;
     //cout << "Time : ourTimeAdvantage : " << ourTimeAdvantage << endl;
-
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        const MobileVisionT ball = pVision->ball();
         auto mine = pVision->ourPlayer(i);
         if (!pVision->ourPlayer(i).Valid()) continue;
         if (RobotSensor::Instance()->IsInfraredOn(i)){
             ourBestInterRobot = i;
             ballState = ZBallState::Our;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("dhz 222 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Leader have ball", COLOR_CYAN);
             return;
         }
+    }
+    //zak debug: when vision doesn't have ball, keep last state
+    const MobileVisionT ball = pVision->ball();
+    if(!ball.Valid())
+    {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Ball invalid!!!", COLOR_ORANGE);
+        return;
     }
 
     /*for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -806,7 +814,6 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                return;
            }
     }*/
-
     // zak debug: solving problem where we consider ball ours when a robot is near the ball but the ball is actually held by opponent
     auto ourBestDist = 9999;
     auto ourBestDirErr = PARAM::Math::PI;
@@ -853,16 +860,18 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
             ballState = ZBallState::Our;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
             return;
         }
         else{
             ballState = ZBallState::Their;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
             return;
         }
     }
     else{
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,3500),"no enemy near ball");
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"No enemy near ball",COLOR_WHITE);
     }
 
     if(our)

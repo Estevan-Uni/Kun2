@@ -302,7 +302,7 @@ void CUDAModule::calculateBestPass() {
                     float defendDist = 800;
                     std::vector<int> enemyNearby;
                     int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
-                    if(nearbyEnemyNum >= 2 && pVision->ball().X() < 1000){
+                    if(/*nearbyEnemyNum >= 2 && pVision->ball().X() < 1000*/nearbyEnemyNum >= 2 || pVision->ball().X() < 2500){
                         std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
                         float passScore = passScores.front();
                         if (passScore > bestFlatPassQ) {
@@ -339,7 +339,7 @@ void CUDAModule::calculateBestPass() {
     }
     // Chip
     for(int i = PLAYER_NUM * ANGLE_NUM * DIST_NUM; i < PLAYER_NUM * ANGLE_NUM * DIST_NUM * 2; i++) {
-        if(result[i * PLAYER_NUM].interTime < 10 && result[i * PLAYER_NUM].interTime > 0) {
+        if(result[i * PLAYER_NUM].interTime < /*10*/20 && result[i * PLAYER_NUM].interTime > 0) {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
 //            if(!Utils::isValidChipPass(pVision, leaderPos, candidate)) continue;
 //            if(result[i * PLAYER_NUM].playerIndex != leader && !PassPosEvaluate::instance()->validPass(candidate,leaderPos,false)) continue;
@@ -348,13 +348,45 @@ void CUDAModule::calculateBestPass() {
             if(passValid[i - PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
             chipPoints.push_back(result[i * PLAYER_NUM]);
             // 更新最佳挑射传球点
-            std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
-            float passScore = passScores.front();
-            if (passScore > bestChipPassQ) {
-                bestChipPassQ = passScore;
-                bestChipPassPos = candidate;
-                bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
-                bestChipPassVel = result[i * PLAYER_NUM].Vel;
+            // zak add: fit mullerrun
+            if(TIKI_TAKA){
+                if(pVision->ball().X() < -2000){
+                    std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK);
+                    float passScore = passScores.front();
+                    if (passScore > bestChipPassQ) {
+                        bestChipPassQ = passScore;
+                        bestChipPassPos = candidate;
+                        bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
+                        bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                    }
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
+                }
+                else{
+                    float defendDist = 800;
+                    std::vector<int> enemyNearby;
+                    int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
+                    if(/*nearbyEnemyNum >= 2 && pVision->ball().X() < 1000*/nearbyEnemyNum >= 2 || pVision->ball().X() < 2500){
+                        std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
+                        float passScore = passScores.front();
+                        if (passScore > bestChipPassQ) {
+                            bestChipPassQ = passScore;
+                            bestChipPassPos = candidate;
+                            bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
+                            bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                        }
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
+                    }
+                }
+            }
+            else{
+                std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+                float passScore = passScores.front();
+                if (passScore > bestChipPassQ) {
+                    bestChipPassQ = passScore;
+                    bestChipPassPos = candidate;
+                    bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
+                    bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                }
             }
             // 更新最佳挑射射门点
             std::vector<float> shootScores =PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);

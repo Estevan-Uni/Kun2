@@ -45,6 +45,7 @@ bool IS_SIMULATION = false;
 bool passTwo = false;
 bool is_yellow = false;
 bool USE_MUTI = false;
+bool SIM_GAME = false;
 
 // #ifdef USE_OPENACC_MODULE
 //     USE_MUTI = true;
@@ -98,7 +99,6 @@ bool IGNORE_THEIR_GUARD = true;
 const int MAX_INVALID_CNT = 30;
 }
 bool CHIP_GETBALL_DEBUG;
-bool sim_game;
 int _last_cycle = -1;
 }
 
@@ -131,7 +131,6 @@ CMessiDecision::CMessiDecision()
     , _chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , _chipShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , _pVision(nullptr) {
-    ZSS::ZParamManager::instance()->loadParam(sim_game,"Alert/SIM_GAME",false);
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(USE_CHIPSOLVER, "chipsolver/USE_CHIPSOLVER_IN_MEDUSA", false);
     ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
@@ -156,9 +155,10 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, "Messi/IGNORE_CLOSE_ENEMY_DIST", 700);
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0); // 0:No SelfPass; 1:Only SelfPass; 2:Can SelfPass
-    ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", false);
+    ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
+    ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
     #endif
@@ -203,6 +203,12 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     }
     //获得laststate方便计算点的判断
     _laststate = _state;
+
+//    const MobileVisionT ball = pVision->ball();
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3000),QString("ball.rawpos(%1, %2)").arg(ball.RawPos().x()).arg(ball.RawPos().y()).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3200),QString("ball.rawpos(%1, %2)").arg(ball.Pos().x()).arg(ball.Pos().y()).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_x(ball.Pos(), COLOR_WHITE);
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,3000),QString("valid: %1").arg(ball.Valid()).toLatin1(),COLOR_CYAN);
 }
 
 // 确定当前的状态
@@ -337,7 +343,9 @@ void CMessiDecision::confirmLeader() {
         // kickout时change leader
 //        if (BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0)) {
         //这里的修改是为了防止硬件层面有车空踢导致踢球判断错误
-        if (RobotSensor::Instance()->IsKickerOn(_leader) > 0 && !Utils::InTheirPenaltyArea(_passPos, 0)) {
+        // zak debug: change judgement in sim games
+        if (SIM_GAME ? BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0) :
+                RobotSensor::Instance()->IsKickerOn(_leader) > 0 && !Utils::InTheirPenaltyArea(_passPos, 0)) {
 
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT: %1 ").arg(BallStatus::Instance()->IsBallKickedOut(_leader)).toLatin1(), COLOR_ORANGE);
 
@@ -532,7 +540,7 @@ bool CMessiDecision::needRunPos() {
 void CMessiDecision::generateReceiverAndPos() {
 #ifdef USE_CUDA_MODULE
     int dt = 0;
-    if (sim_game) dt = -1;
+    if (SIM_GAME) dt = -1;
 
     if(needReceivePos()&&_cycle - _last_cycle > dt){
         _last_cycle = _cycle;

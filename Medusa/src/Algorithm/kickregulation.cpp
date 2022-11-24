@@ -15,8 +15,8 @@ bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 bool usedir = false;
-bool DEBUG2022 = true;
-bool SWITCH2022 = true;
+bool DEBUG2022 = false;
+bool SWITCH2022 = false;
 double TEMP2022 = 0;
 }
 

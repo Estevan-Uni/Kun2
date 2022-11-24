@@ -47,8 +47,10 @@ namespace{
     bool checkCollision(const CVisionModule*,int,const CGeoSegment&);
 
     bool DEBUG = true;
+    bool SIM_GAME = false;
 
-    const double SAFE_ARRIVED_TIME = 0.01;
+//    const double SAFE_ARRIVED_TIME = 0.01;
+    double SAFE_ARRIVED_TIME;
     const double ARRIVED_TIME = 0.05;
 
     PlayerCapabilityT GOALIE_CAPABILITY;
@@ -62,6 +64,8 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
+    ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
+    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
 }
 
 bool CZGoalie::checkDanger(const CVisionModule* pVision){

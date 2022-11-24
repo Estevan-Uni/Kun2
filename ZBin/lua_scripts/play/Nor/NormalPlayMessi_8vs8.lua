@@ -16,6 +16,9 @@ local BUSDEFENSE = 0
 --灵活防守开关：实时匹配zback，针对在禁区两侧调度频繁的队伍
 local FLEXIBLE_DEF = 0
 
+--更多后卫
+local MORE_BACK = 0
+
 local leaderNum = function ()
     return messi:leaderNum()
 end
@@ -43,7 +46,7 @@ end
 function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel() * 1
+            return messi:passVel() * 1.05
         end
 
         return messi:passVel() * 1
@@ -157,7 +160,11 @@ local function ourBallJumpCond()
         if getOurNum() > 5 then 
             gRoleNum["Leader"] = leaderNum()
         end
-        return state..attackerAmount
+        if attackerAmount > 2 and MORE_BACK == 1 then
+            return "MOREBACK"..attackerAmount
+        else
+            return state..attackerAmount
+        end
 
     elseif state == "fix" then
         gRoleNum["Leader"] = leaderNum()
@@ -520,6 +527,24 @@ firstState = "initState",
     end,
 },
 
+["fix"] = {
+    switch = function ()
+        local nextState = ourBallJumpCond()
+        if nextState ~= "fix" then
+            return nextState
+        end
+    end,
+    Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
+    Receiver = receiverTask(),
+    Center   = task.continue(),
+    Breaker  = task.continue(),
+    Defender = task.continue(),
+    Assister = task.continue(),
+    Fronter  = task.continue(),
+    Goalie   = task.continue(),
+    match    = "{L}[R][ABCDF]"
+},
+
 ["2cardefend"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -575,22 +600,82 @@ firstState = "initState",
     match    = "{L}(CD)[A][R]" 
 },
 
-["fix"] = {
+["GoalKick"] = {
     switch = function ()
-        local nextState = ourBallJumpCond()
-        if nextState ~= "fix" then
-            return nextState
+        return ourBallJumpCond()
+    end,
+    Leader   = task.zdrag(pos.getOtherPos(1)),
+    Receiver = receiverTask(),
+    Center   = task.zdrag(pos.getOtherPos(4)),
+    Breaker  = task.zdrag(pos.getOtherPos(3)),
+    Assister = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
+    match    = "(L)[DF][RCBA]"
+},
+
+["MOREBACK3"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Center   = task.zmarking("First",_,getAttackerNum(1)),
+    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
+    Assister = task.zback(3,3),
+    Defender = task.zback(3,2),
+    Fronter  = task.zback(3,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DFA][CBR]"
+        else
+            return "{L}(DFA)[CBR]"
         end
     end,
-    Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
-    Receiver = receiverTask(),
-    Center   = task.continue(),
-    Breaker  = task.continue(),
-    Defender = task.continue(),
-    Assister = task.continue(),
-    Fronter  = task.continue(),
-    Goalie   = task.continue(),
-    match    = "{L}[R][ABCDF]"
+},
+
+["MOREBACK4"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Center   = task.zmarking("First",_,getAttackerNum(1)),
+    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
+    Assister = task.zback(3,3),
+    Defender = task.zback(3,2),
+    Fronter  = task.zback(3,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DFA][CBR]"
+        else
+            return "{L}(DFA)[CBR]"
+        end
+    end,
+},
+
+["MOREBACK5"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zmarking("First",_,getAttackerNum(1)),
+    Center   = task.zmarking("Second",_,getAttackerNum(2)),
+    Breaker  = task.zmarking("Third",_,getAttackerNum(3)),
+    Assister = task.zback(3,3),
+    Defender = task.zback(3,2),
+    Fronter  = task.zback(3,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DFA][CBR]"
+        else
+            return "{L}(DFA)[CBR]"
+        end
+    end,
 },
 
 ["BusDefense"] = {
@@ -658,21 +743,6 @@ firstState = "initState",
             return "{L}[D][R][CAB][F]"
         end
     end,
-},
-
-["GoalKick"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = task.zdrag(pos.getOtherPos(1)),
-    Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(4)),
-    Breaker  = task.zdrag(pos.getOtherPos(3)),
-    Assister = task.zdrag(pos.getOtherPos(2)),
-    Defender = task.zback(2,2),
-    Fronter  = task.zback(2,1),
-    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
-    match    = "(L)[DF][RCBA]"
 },
 
 name = "NormalPlayMessi_8vs8",
