@@ -21,6 +21,7 @@ auto zpm = ZSS::ZParamManager::instance();
 auto vpm = ZSS::VParamManager::instance();
 bool IS_SIMULATION = false; // 是否仿真
 bool NEED_SAVE_DATA = false;
+bool NEED_CHIP_REGENERATE = false;
 }
 
 Semaphore chipsolverEvent;
@@ -40,6 +41,7 @@ CVisionModule::CVisionModule(QObject *parent)
     std::fill_n(GlobalData::instance()->processControl, 3, true);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_DATA, "Alert/SaveRecMsg", false);
+    ZSS::ZParamManager::instance()->loadParam(NEED_CHIP_REGENERATE,"Sim/NeedRegenerateChipError", false);
 }
 /**
  * @brief connect UDP for receive vision
@@ -181,7 +183,7 @@ void CVisionModule::parse(void * ptr, int size) {
             if (GlobalSettings::instance()->inChosenArea(saoConvert(CGeoPoint(ball.x(), ball.y())))) {
                 // use camera projection point instead of real pos in chip simulation
                 // when chip, ball.z > 22
-                if(IS_SIMULATION && ball.z() > 22){
+                if(NEED_CHIP_REGENERATE && IS_SIMULATION && ball.z() > 22){
                     double cam_x = GlobalData::instance()->cameraMatrix[detection.camera_id()].campos.x();
                     double cam_y = GlobalData::instance()->cameraMatrix[detection.camera_id()].campos.y();
                     double cam_z = GlobalData::instance()->cameraMatrix[detection.camera_id()].height;
@@ -190,10 +192,10 @@ void CVisionModule::parse(void * ptr, int size) {
                     double x_p = (cam_z * _ball.x() - ball.z() * cam_x) / (cam_z - ball.z());
                     double y_p = (cam_z * _ball.y() - ball.z() * cam_y) / (cam_z - ball.z());
 
-                    message.addBall(CGeoPoint(x_p, y_p));
+                    message.addBall(CGeoPoint(x_p, y_p),ball.z());
                 }
                 else{
-                    message.addBall(saoConvert(CGeoPoint(ball.x(), ball.y())));
+                    message.addBall(saoConvert(CGeoPoint(ball.x(), ball.y())),ball.z());
                 }
             }
         }

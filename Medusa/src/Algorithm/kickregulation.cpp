@@ -15,6 +15,9 @@ bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 bool usedir = false;
+bool DEBUG2022 = true;
+bool SWITCH2022 = true;
+double TEMP2022 = 0;
 }
 
 CKickRegulation::CKickRegulation()
@@ -128,7 +131,8 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
     return true;
 }
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {\
+
     double param_ball = 1.5; // 参数
     auto& kicker = vision->ourPlayer(player);
     double vel2targetDir, needTanVel, needParalVel;
@@ -174,6 +178,25 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         vel2targetDir = Utils::Normalize(needDir - kicker.Dir());
         vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
     }
+    //////
+    if (DEBUG2022){
+        auto& ball = vision->ball();
+        CVector car2ball = ball.Pos()-kicker.Pos();
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -300),QString("vel2targetDir:%1").arg(vel2targetDir).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -450),QString("kicker.Dir():%1").arg(kicker.Dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -900),QString("needDir:%1").arg(needDir).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -750),QString("ball.Vel().dir():%1").arg(ball.Vel().dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -600),QString("car2ball():%1").arg((ball.Pos()-kicker.Pos()).dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(kicker.Dir()), kicker.Pos().y() + 1000*sin(kicker.Dir())), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(ball.Vel().dir()), kicker.Pos().y() + 1000*sin(ball.Vel().dir())), COLOR_GRAY);
+        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(car2ball.dir()), kicker.Pos().y() + 1000*sin(car2ball.dir())), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), CGeoPoint(kicker.Pos().x() + 1000*cos(needDir), kicker.Pos().y() + 1000*sin(needDir)), 10, 255255255);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 0), "Now in regulateCheck", 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -150),
+                                                QString("double CKickRegulation::regulateCheck(player %1, needBallVel %2, needDir %3, isChip %4, tolerance %5, tolerance_flag %6)")
+                                                .arg(player).arg(needBallVel).arg(needDir).arg(isChip).arg(tolerance).arg(tolerance_flag).toLatin1(),
+                                                4);
+    }
     needTanVel = needBallVel * std::sin(vel2targetDir);//切向速度
     needParalVel = needBallVel * std::cos(vel2targetDir);//法向速度
     needTanVel_img = needBallVel * std::sin(vel2targetDir_img);
@@ -197,12 +220,24 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         temp_ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
         now_ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     }
+
+    if (DEBUG2022) {
+        now_ballRotVel *= 0.00001;
+    } else
     if(!IS_SIMULATION and true == usedir) {
         now_ballRotVel *= std::abs(kicker.ImuRotateVel()) / param_ball;
     }
     else {
         now_ballRotVel *= std::abs(kicker.RotVel()) / param_ball;
     }
+
+    if (DEBUG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1050), QString("ballRotVel 0: %1").arg(kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1200), QString("ballRotVel 1: %1").arg(now_ballRotVel).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1350), QString("std::abs(kicker.RotVel()): %1").arg(std::abs(kicker.RotVel())).toLatin1(), 4);
+    }
+//    if(SWITCH2022) now_ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+
 //    temp_tanVel = kicker.RawVel().mod() * std::sin(vel2faceDir) + temp_ballRotVel;
 //    temp_tanVel_img = kicker.RawVel().mod() * std::sin(vel2faceDir_img) + temp_ballRotVel;
     tanVel = kicker.RawVel().mod() * std::sin(vel2faceDir) + now_ballRotVel;
@@ -232,8 +267,14 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 //    if (!IS_SIMULATION) {
     tolerance = tolerance * std::abs(imu_rovel) / 1500;
 //    }
+    if(SWITCH2022){
+        TEMP2022 = tolerance;
+    }
     if (tolerance < 0.05) {
         tolerance = 0.05;
+    }
+    if(SWITCH2022){
+        tolerance = TEMP2022 < 0.02 ? 0.02 : TEMP2022;
     }
 //    if (IS_SIMULATION) {
 //        error_imu = act_ball2car;
@@ -261,6 +302,11 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-1400), QString("ballrot: %1 error_imu: %2 error_img: %3").arg(now_ballRotVel).arg(error_imu).arg(error_img).toLatin1(),COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-1600), QString("ImuRotateVel: %1 ImuDir: %2 RawRotVel: %3 RotVel: %4 Dir: %5").arg(kicker.ImuRotateVel()).arg(Utils::Normalize(kicker.ImuDir())).arg(kicker.RawRotVel()).arg(kicker.RotVel()).arg(kicker.Dir()).toLatin1(),COLOR_GREEN);
     }
+
+    if (DEBUG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1800), QString("tolerance[%1]:%2").arg(player).arg(tolerance).toLatin1(), 4);
+    }
+
     if(tolerance_flag == 1) {
         if(Utils::Normalize(act_ball2car - now_rot2vell) < -1 * tolerance / 3) {
             return 0.0;
@@ -274,8 +320,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     else {
 
     }
+
+    if (DEBUG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1950), QString("tolerance_flag checked").toLatin1(), 4);
+    }
 //    double tolerance_img = 2 * tolerance;
     double tolerance_img = 5.0 / 180.0 * 3.14;
+
+    if(SWITCH2022){
+        tolerance_img *= 0.2;
+    }
     
     if (abs(vel2targetDir_img) > M_PI / 2 || abs(vel2targetDir) > M_PI / 2){
         if (DEBUG_PRINT){
@@ -283,6 +337,21 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
         return 0.0;
     }
+
+    if (DEBUG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2100), QString("angel checked").toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2250), QString("usedir %1 error_imu %2 imu_rovel %3 act_ball2car %4 error_img %5 tolerance_img %6").arg(usedir).arg(error_imu).arg(imu_rovel).arg(act_ball2car).arg(error_img).arg(tolerance_img).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2400), QString("error_imu > tolerance: %1").arg(error_imu > tolerance).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2550), QString("abs(imu_rovel) > 200.0: %1").arg(abs(imu_rovel) > 200.0).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2700), QString("act_ball2car * imu_rovel < 0: %1").arg(act_ball2car * imu_rovel < 0).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2850), QString("error_img > tolerance_img: %1").arg(error_img > tolerance_img).toLatin1(), 4);
+    }
+
+    if(SWITCH2022 && error_img > tolerance_img){
+        return 0.0;
+    }
+
+    if (!SWITCH2022)
     if((usedir && (error_imu > tolerance || (abs(imu_rovel) > 200.0 && act_ball2car * imu_rovel < 0))) || error_img > tolerance_img) {
         return 0.0;
     }
@@ -294,6 +363,10 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     //     needBallVel = (-paralVel + std::sqrt(paralVel * paralVel + 2 * needParalVel * 9800.0 / std::tan(DRIBBLE_CHIP_DIR))) / 2;
     //     return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);
     // }
+    if (DEBUG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1500), QString("return value: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel)).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1650), QString("tanVel: %1").arg(tanVel).toLatin1(), 4);
+    }
     if(IS_SIMULATION) {
         return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
     }

@@ -8,8 +8,9 @@ namespace{
     ZSS::Protocol::Debug_Msgs guiDebugMsgs;
 }
 CGDebugEngine::CGDebugEngine(){
-    ZSS::ZParamManager::instance()->loadParam(remote_debugger,"Alert/z_remoteDebugger",false);
+    ZSS::ZParamManager::instance()->loadParam(remote_debugger,"Alert/z_remoteADebugger",false);
     ZSS::ZParamManager::instance()->loadParam(remote_address,"Alert/z_remoteDAddr","127.0.0.1");
+    ZSS::ZParamManager::instance()->loadParam(remote_port,"Alert/z_remotePort",22001);
 }
 CGDebugEngine::~CGDebugEngine(){
 }
@@ -218,7 +219,7 @@ void CGDebugEngine::send(bool teamIsBlue){
     int port = ZSS::Medusa::DEBUG_MSG_SEND[teamIsBlue?0:1];
     sent_size = sendSocket.writeDatagram(data,data.size(),QHostAddress(ZSS::LOCAL_ADDRESS),port);
     if(remote_debugger){
-        sendSocket.writeDatagram(data,data.size(),QHostAddress(remote_address),port);
+        sendSocket.writeDatagram(data,data.size(),QHostAddress(remote_address),teamIsBlue?remote_port:remote_port+1);
     }
 //    std::cout << "size: " << data.size() << ' ' << sent_size << std::endl;
     guiDebugMsgs.clear_msgs();
