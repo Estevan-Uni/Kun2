@@ -334,7 +334,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             }
             //红外触发达到一定程度时，原地持球
             if(angle_diff<PARAM::Math::PI/8)
-                getballTask.player.pos = me.Pos()+(targetPoint-me.Pos()).unit()*50;
+                //chh changed
+                getballTask.player.pos = me.Pos();
+//                getballTask.player.pos = me.Pos()+(targetPoint-me.Pos()).unit()*50;
             if(fraredOn>20) vel = CVector(0,0);
             if(IF_DEBUG) {
                 GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,255255255);
