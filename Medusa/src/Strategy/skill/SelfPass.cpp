@@ -21,6 +21,7 @@ namespace  {
     const int upgrade_cycle = 30;  //!!!
     bool sim_game;
     bool is_yellow;
+    int selfpass_dt;
 }
 
 CSelfPass::CSelfPass()
@@ -32,6 +33,7 @@ CSelfPass::CSelfPass()
     last_cycle = 0;
     ZSS::ZParamManager::instance()->loadParam(sim_game,"Alert/SIM_GAME",false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
+    ZSS::ZParamManager::instance()->loadParam(selfpass_dt, "Messi/selfpass_dt", 1);
 }
 
 CGeoPoint CSelfPass::generateRandomPos(const CVisionModule* pVision)
@@ -48,9 +50,9 @@ CGeoPoint CSelfPass::generateRandomPos(const CVisionModule* pVision)
 
 void::CSelfPass::plan(const CVisionModule* pVision)
 {
-    int dt = 1;
-    if (sim_game) dt = 1;
-    if (pVision->getCycle() - last_cycle > dt)
+    // int dt = 1;
+    // if (sim_game) dt = 1;
+    if (pVision->getCycle() - last_cycle > selfpass_dt)
     {
         replan_flag = true;
     }

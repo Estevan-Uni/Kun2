@@ -46,7 +46,7 @@ bool passTwo = false;
 bool is_yellow = false;
 bool USE_MUTI = false;
 bool SIM_GAME = false;
-
+int messi_dt = -1;
 // #ifdef USE_OPENACC_MODULE
 //     USE_MUTI = true;
 // #endif
@@ -159,6 +159,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
+    ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
     #endif
@@ -539,10 +540,10 @@ bool CMessiDecision::needRunPos() {
 // 计算Receiver跑位点
 void CMessiDecision::generateReceiverAndPos() {
 #ifdef USE_CUDA_MODULE
-    int dt = 0;
-    if (SIM_GAME) dt = -1;
+    // int dt = 0;
+    // if (SIM_GAME) dt = -1;
 
-    if(needReceivePos()&&_cycle - _last_cycle > dt){
+    if(needReceivePos()&&_cycle - _last_cycle > messi_dt){
         _last_cycle = _cycle;
         if (USE_MUTI){
             ZACCModule::instance()->setLeader(_leader);
