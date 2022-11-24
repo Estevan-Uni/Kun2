@@ -774,12 +774,12 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     }
     //zak debug: when vision doesn't have ball, keep last state
     const MobileVisionT ball = pVision->ball();
-    if(!ball.Valid())
-    {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Ball invalid!!!", COLOR_ORANGE);
-        return;
-    }
+//    if(!ball.Valid())
+//    {
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Ball invalid!!!", COLOR_ORANGE);
+//        return;
+//    }
 
     /*for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         const MobileVisionT ball = pVision->ball();
