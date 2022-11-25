@@ -47,6 +47,8 @@ bool is_yellow = false;
 bool USE_MUTI = false;
 bool SIM_GAME = false;
 int messi_dt = -1;
+int _last_recalcu_cycle = -1;
+int force_recalcu_dt;
 // #ifdef USE_OPENACC_MODULE
 //     USE_MUTI = true;
 // #endif
@@ -160,6 +162,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
     ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
+    ZSS::ZParamManager::instance()->loadParam(force_recalcu_dt, "Messi/force_recalcu_dt", 60);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
     #endif
@@ -471,6 +474,11 @@ bool CMessiDecision::needReceivePos() {
     CGeoPoint leaderPosition = _pVision->ourPlayer(_leader ).Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, _pVision->ourPlayer(_leader).Dir());
     CGeoPoint ballPosition = _pVision->ball().Pos();
     //增加条件时写出调用哪个函数时使用，方便分辨条件之间的与或关系
+
+    if (_cycle - _last_recalcu_cycle > force_recalcu_dt){
+        _last_recalcu_cycle = _cycle;
+        return true;
+    }
 /*  // change Leader To Receiver
     if (_cycle == _lastChangeLeaderCycle) {
 //        DEBUG::recomputeCondition = "CHANGE LEADER";
@@ -546,6 +554,7 @@ void CMessiDecision::generateReceiverAndPos() {
     // if (SIM_GAME) dt = -1;
 
     if(needReceivePos()&&_cycle - _last_cycle > messi_dt){
+        if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI ON", COLOR_CYAN);
         _last_cycle = _cycle;
         if (USE_MUTI){
             ZACCModule::instance()->setLeader(_leader);
@@ -561,6 +570,7 @@ void CMessiDecision::generateReceiverAndPos() {
         ZCUDAModule::instance()->calculateBestPass();
         getPassPos();
     }
+    else if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI OFF", COLOR_CYAN);
     //wsadd
     if (SELFPASS_MODE)
     {
