@@ -592,7 +592,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(power > 0.1 && !isParamTest) {
             if(Utils::InTheirPenaltyArea(targetPoint, 0))
             {
-                if(Utils::Normalize((CGeoPoint(4500, 0) - me.Pos()).dir() - (targetPoint-me.Pos()).dir()) > 0)
+                if(Utils::Normalize((CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 0) - me.Pos()).dir() - (targetPoint-me.Pos()).dir()) > 0)
                     power = KickRegulation::instance()->regulateCheck(robotNum, power, (targetPoint-me.Pos()).dir(), chip, precision*PARAM::Math::PI/180.0, -1);
                 else
                     power = KickRegulation::instance()->regulateCheck(robotNum, power, (targetPoint-me.Pos()).dir(), chip, precision*PARAM::Math::PI/180.0, 1);
