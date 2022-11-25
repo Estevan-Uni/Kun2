@@ -372,7 +372,7 @@ void CMessiDecision::confirmLeader() {
                 string ballStatus = ZSkillUtils::instance()->getBallStatus();
                 bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
                 // zak add: allow zback to get ball when there's few attacker
-                bool backGetBall = (defenceSquence->attackerAmount()==0 || (ballInZback &&_ourBall)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
+                bool backGetBall = (defenceSquence->attackerAmount()<2 || (ballInZback)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
                 if(_pVision->ourPlayer(i).Valid() && (backGetBall || !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
