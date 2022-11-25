@@ -442,7 +442,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //        else{
 //            taskMode = TaskMode::ZBREAK;
 //        }
-        taskMode = TaskMode::ZBREAK;
+        taskMode = TaskMode::ZGET;
     }
     if(ws_debug)
     {

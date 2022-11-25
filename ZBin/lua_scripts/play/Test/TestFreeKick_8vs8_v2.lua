@@ -293,7 +293,7 @@ firstState = "initState",
 ["Holding"] = {
 	switch = function()
 		freeKickDebug()
-		if bufcnt(player.infraredCount("Leader") > 20 and player.toTargetDist("Receiver")<150, HOLDING_CNT) then
+		if bufcnt(player.infraredCount("Leader") > 20 and player.toTargetDist("Receiver")<150, HOLDING_CNT,1000) then
 			return "FixPass"
 		end
 	end,
@@ -311,7 +311,7 @@ firstState = "initState",
 ["FixPass"] = {
 	switch = function()
 		freeKickDebug()
-		if bufcnt(player.kickBall("Leader"), 1, 100) then
+		if bufcnt(player.kickBall("Leader"), 1, 1000) then
 			TimeNotUsed, FIX_CNT = cp.toTargetTime(PASS_POS)
 			if FIX_CNT <= 0 then
 				FIX_CNT = 1
