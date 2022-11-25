@@ -88,12 +88,16 @@ function DoRolePosMatch(curPlay, isPlaySwitched, isStateSwitched)
 		gRealState = gCurrentState
 	end
 	gActiveRole = {}
+	gHaveTaskNum = {}
 	for rolename, itask in pairs(curPlay[gRealState]) do
 		if(type(itask) == "function" and rolename ~= "match" and rolename~="switch") then
 			itask = itask()
 		end	
 		if type(rolename) == "function" then
 			rolename = rolename()
+		end
+		if type(rolename) == "number" then
+			table.insert(gHaveTaskNum,rolename)
 		end
 		if(type(itask) == "table" and type(rolename) == "string" and rolename ~= "match") then
 			table.insert(gActiveRole, rolename)
@@ -108,7 +112,7 @@ function DoRolePosMatch(curPlay, isPlaySwitched, isStateSwitched)
 			gRolePos[rolename] = itask[2]--curPlay[gRealState][rolename][2]()
 		end
 	end
-	UpdateRole(curPlay[gRealState].match, isPlaySwitched, isStateSwitched)
+	UpdateRole(curPlay[gRealState].match, isPlaySwitched, isStateSwitched, gHaveTaskNum)
 	-- SetRoleAndNumToCPlusPlus()
 	-- add by zhyaic for test 2013.5.24
 	-- if vision:getCurrentRefereeMsg() == "TheirIndirectKick" or
