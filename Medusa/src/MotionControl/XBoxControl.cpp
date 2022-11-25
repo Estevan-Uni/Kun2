@@ -53,7 +53,7 @@ void XBoxControl::initXBoxMsg()
         qDebug() << "xbox socket error : bindAddr";
         return ;
     }
-    qDebug() << "xbox socket init successfully";
+//    qDebug() << "xbox socket init successfully";
 }
 
 void XBoxControl::receiveXBoxMsg()
