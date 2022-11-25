@@ -506,7 +506,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             }
 
             if (!ballplacement && Utils::InTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                if (ball.Vel().mod() > 100*10)
+                    getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE,ball.Vel().dir());
+                else
+                    getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
             }
             int goalieNumber = TaskMediator::Instance()->goalie();
             if (!ballplacement && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY))
@@ -650,7 +653,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     const int kick_flag = task().player.kick_flag;
     /************** special judge *******************/
-    if (kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))){
+    if (kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && lastGetBallMode != INTER && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))){
         getBallMode = STATIC;
         return;
     }

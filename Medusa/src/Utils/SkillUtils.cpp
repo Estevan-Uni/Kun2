@@ -772,14 +772,125 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
             return;
         }
     }
-    //zak debug: when vision doesn't have ball, keep last state
     const MobileVisionT ball = pVision->ball();
-//    if(!ball.Valid())
-//    {
-//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
-//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Ball invalid!!!", COLOR_ORANGE);
-//        return;
-//    }
+    auto ourBestDist = 9999;
+    auto ourBestDirErr = PARAM::Math::PI;
+    auto theirBestDist = 9999;
+    auto theirBestDirErr = PARAM::Math::PI;
+    bool closeFlag = false;
+    const float ourDiff = 0.05;
+    //zak debug: when vision doesn't have ball, only use dist to judge
+    if(!ball.Valid())
+    {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2 + 200),"Ball invalid!!!",COLOR_WHITE);
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            const MobileVisionT ball = pVision->ball();
+            auto mine = pVision->ourPlayer(i);
+            auto ourDist = (ball.Pos() - mine.Pos()).mod();
+            auto enemy = pVision->theirPlayer(i);
+            auto dist = (ball.Pos() - enemy.Pos()).mod();
+
+            if (pVision->ourPlayer(i).Valid() && ourDist < 150){
+                closeFlag = true;
+                // normalization
+                ourDist /= 150;
+                if(ourDist < ourBestDist){
+                    ourBestDist = ourDist;
+                    ourBestInterRobot = i;
+                }
+            }
+            if (pVision->theirPlayer(i).Valid() && dist < 150){
+                closeFlag = true;
+                // normalization
+                dist /= 150;
+                if(ourDist < ourBestDist){
+                    theirBestDist = dist;
+                    theirBestInterRobot = i;
+                }
+            }
+            if(closeFlag){
+                if(theirBestDist < PARAM::Vehicle::V2::PLAYER_SIZE){
+                    ballState = ZBallState::Their;
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"They held ball",COLOR_ORANGE);
+                    return;
+                }
+                if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
+                    ballState = ZBallState::Our;
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
+                    return;
+                }
+                else{
+                    ballState = ZBallState::Their;
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
+                    return;
+                }
+            }
+        }
+    }
+    else{
+        // zak debug: solving problem where we consider ball ours when a robot is near the ball but the ball is actually held by opponent
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            const MobileVisionT ball = pVision->ball();
+            auto mine = pVision->ourPlayer(i);
+            auto ourDist = (ball.Pos() - mine.Pos()).mod();
+            auto ourDir = (ball.Pos() - mine.Pos()).dir();
+            auto ourDirError = fabs(mine.Dir() - ourDir);
+            auto enemy = pVision->theirPlayer(i);
+            auto dist = (ball.Pos() - enemy.Pos()).mod();
+            auto dir = (ball.Pos() - enemy.Pos()).dir();
+            auto dir_error = fabs(enemy.Dir() - dir);
+
+            if (pVision->ourPlayer(i).Valid() && ourDist < 150 && ourDirError < PARAM::Math::PI / 4){
+                closeFlag = true;
+                // normalization
+                ourDist /= 150;
+                ourDirError /= PARAM::Math::PI / 4;
+                if(ourDist + ourDirError < ourBestDist + ourBestDirErr){
+                    ourBestDist = ourDist;
+                    ourBestDirErr = ourDirError;
+                    ourBestInterRobot = i;
+                }
+            }
+            if (pVision->theirPlayer(i).Valid() && dist < 150 && dir_error < PARAM::Math::PI / 4){
+                closeFlag = true;
+                // normalization
+                dist /= 150;
+                dir_error /= PARAM::Math::PI / 4;
+                if(ourDist + dir_error < ourBestDist + ourBestDirErr){
+                    theirBestDist = dist;
+                    theirBestDirErr = dir_error;
+                    theirBestInterRobot = i;
+                }
+            }
+        }
+
+        if(closeFlag){
+            if(theirBestDist < PARAM::Vehicle::V2::PLAYER_SIZE){
+                ballState = ZBallState::Their;
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"They held ball",COLOR_ORANGE);
+                return;
+            }
+            if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
+                ballState = ZBallState::Our;
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
+                return;
+            }
+            else{
+                ballState = ZBallState::Their;
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
+                return;
+            }
+        }
+        else{
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2 + 200),"No enemy near ball",COLOR_WHITE);
+        }
+    }
 
     /*for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         const MobileVisionT ball = pVision->ball();
@@ -814,66 +925,6 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                return;
            }
     }*/
-    // zak debug: solving problem where we consider ball ours when a robot is near the ball but the ball is actually held by opponent
-    auto ourBestDist = 9999;
-    auto ourBestDirErr = PARAM::Math::PI;
-    auto theirBestDist = 9999;
-    auto theirBestDirErr = PARAM::Math::PI;
-    bool closeFlag = false;
-    const float ourDiff = 0.05;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        const MobileVisionT ball = pVision->ball();
-        auto mine = pVision->ourPlayer(i);
-        auto ourDist = (ball.Pos() - mine.Pos()).mod();
-        auto ourDir = (ball.Pos() - mine.Pos()).dir();
-        auto ourDirError = fabs(mine.Dir() - ourDir);
-        auto enemy = pVision->theirPlayer(i);
-        auto dist = (ball.Pos() - enemy.Pos()).mod();
-        auto dir = (ball.Pos() - enemy.Pos()).dir();
-        auto dir_error = fabs(enemy.Dir() - dir);
-
-        if (pVision->ourPlayer(i).Valid() && ourDist < 150 && ourDirError < PARAM::Math::PI / 4){
-            closeFlag = true;
-            // normalization
-            ourDist /= 150;
-            ourDirError /= PARAM::Math::PI / 4;
-            if(ourDist + ourDirError < ourBestDist + ourBestDirErr){
-                ourBestDist = ourDist;
-                ourBestDirErr = ourDirError;
-                ourBestInterRobot = i;
-            }
-        }
-        if (pVision->theirPlayer(i).Valid() && dist < 150 && dir_error < PARAM::Math::PI / 4){
-            closeFlag = true;
-            // normalization
-            dist /= 150;
-            dir_error /= PARAM::Math::PI / 4;
-            if(ourDist + dir_error < ourBestDist + ourBestDirErr){
-                theirBestDist = dist;
-                theirBestDirErr = dir_error;
-                theirBestInterRobot = i;
-            }
-        }
-    }
-
-    if(closeFlag){
-        if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
-            ballState = ZBallState::Our;
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
-            return;
-        }
-        else{
-            ballState = ZBallState::Their;
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
-            return;
-        }
-    }
-    else{
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"No enemy near ball",COLOR_WHITE);
-    }
-
     if(our)
         ballState = ZBallState::Our;
     else if(their)

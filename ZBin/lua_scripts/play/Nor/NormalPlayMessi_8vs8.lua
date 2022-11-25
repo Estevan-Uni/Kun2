@@ -187,11 +187,11 @@ function leaderTask (t, w, p, f)
     return function()
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
-        elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength + param.penaltyDepth + 1000 then
-            if player.poxY(leaderNum()) > 0 then
-                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,6300, flag.kick + flag.chip)
+        elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength + param.penaltyDepth + 1500 then
+            if player.posY(leaderNum()) > 0 then
+                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,6500, flag.kick + flag.chip)
             else
-                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,6300, flag.kick + flag.chip)
+                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,6500, flag.kick + flag.chip)
             end
         else
             return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())
