@@ -150,11 +150,13 @@ firstState = "goto",
 
 ["slowGoto"] = {
 	switch = function ()
-		if  bufcnt(generateKickDirection()==1,3,10) then
+		if  bufcnt(generateKickDirection()==1,3,60) then
+			debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==1")			
 			return "direct"
-		elseif bufcnt(generateKickDirection()==-1,3,10) then
+		elseif bufcnt(generateKickDirection()==-1,3,60) then
 			return "turn"
-		elseif  bufcnt(generateKickDirection()==0,3,10) then
+		elseif  bufcnt(generateKickDirection()==0,3,60) then
+			debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==0")
 			return "direct"
 		end
 	end,
