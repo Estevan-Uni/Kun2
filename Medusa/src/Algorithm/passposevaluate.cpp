@@ -267,29 +267,29 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     //zak add: fit mullerrun
     case SUPPORT:
         totalWeight = PASS_PARAM::wDist + 0.25/*pass line dist*/
-                + PASS_PARAM::wTurnAngle + 0.3/*closest enemy dist*/ + PASS_PARAM::wUnderPass;
+                + PASS_PARAM::wTurnAngle + 0.55/*closest enemy dist*/ /*+ PASS_PARAM::wUnderPass*/;
         scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
                          + 0.25 * passLineDist
                          + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.3 * closestEnemyDist
-                         + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
+                         + 0.55 * closestEnemyDist
+                         /*+ PASS_PARAM::wUnderPass * underPass*/) + selfPassScore);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
         scores.push_back(1/totalWeight * 100 * 0.25 * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.3 * closestEnemyDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * 0.55 * closestEnemyDist);
+//        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
         break;
     case BACK:
-        totalWeight = 0.25/*pass line dist*/ + PASS_PARAM::wTurnAngle + 0.55/*closest enemy dist*/
+        totalWeight = 0.25/*pass line dist*/ + PASS_PARAM::wTurnAngle + 0.85/*closest enemy dist*/
                 + PASS_PARAM::wFrontPass + PASS_PARAM::wUnderPass;
         scores.push_back(1/totalWeight * 100 * (0.25 * passLineDist
                          + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.55 * closestEnemyDist
+                         + 0.85 * closestEnemyDist
                          + PASS_PARAM::wFrontPass * frontPassScore
                          + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
         scores.push_back(1/totalWeight * 100 * 0.35 * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.55 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * 0.85 * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * 0.25 * frontPassScore);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
         break;
