@@ -93,6 +93,8 @@ local function ourBallJumpCond()
     local attackerAmount = defenceSquence:attackerAmount()
     if attackerAmount < 0 then 
         attackerAmount = 0
+    elseif attackerAmount > 5 then
+        attackerAmount = 5
     end
 
     if state == "Pass" and ball.inOurPenaltyCheck(50) then --zak debug: Goalie kick ball
@@ -143,9 +145,6 @@ local function ourBallJumpCond()
     end
 
     if state == "Pass" then 
-        if attackerAmount > 5 then
-            attackerAmount = 5
-        end
         --绕过match直接赋值
         local leader = leaderNum()
         local receiver = receiverNum()
@@ -165,28 +164,26 @@ local function ourBallJumpCond()
         end
 
     elseif state == "GetBall" then
-        if attackerAmount > 5 then 
-            attackerAmount = 5
-        end
 
         if getOurNum() > 5 then 
             gRoleNum["Leader"] = leaderNum()
         end
         if attackerAmount > 2 and MORE_BACK == 1 then
             return "MOREBACK"..attackerAmount
-        elseif getTheirNum() < 6 then
+        elseif getTheirNum() < 6 and getTheirNum() > 0 then
             if attackerAmount > 3 then
                 attackerAmount = 3
             end
             return "LESS"..attackerAmount
         else
-            return state..attackerAmount
+            return "GetBall"..attackerAmount
         end
 
     elseif state == "fix" then
         gRoleNum["Leader"] = leaderNum()
         return "fix"
     end
+
     return "initState"
 end
 
@@ -197,9 +194,9 @@ function leaderTask (t, w, p, f)
         elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 1000 then
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-5000,2500),"Clearance!!!")
             if player.posY(leaderNum()) > 0 then
-                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,5500, flag.kick + flag.chip)
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,6000, flag.kick + flag.chip)
             else
-                return task.zget(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,5500, flag.kick + flag.chip)
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,6000, flag.kick + flag.chip)
             end
         else
             return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())
@@ -213,9 +210,9 @@ function receiverTask (p,d)
            return task.zmarking("Zero",_,getAttackerNum(0))
         elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 1000 then
             if player.posY(leaderNum()) > 0 then
-                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),player.toBallDir,_,DSS)
+                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),player.toBallDir,_,DSS)
             else
-                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),player.toBallDir,_,DSS)
+                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),player.toBallDir,_,DSS)
             end
         end
         return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
@@ -554,6 +551,21 @@ firstState = "initState",
     end,
 },
 
+["GoalKick"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = task.zdrag(pos.getOtherPos(1)),
+    Receiver = receiverTask(),
+    Center   = task.zdrag(pos.getOtherPos(4)),
+    Breaker  = task.zdrag(pos.getOtherPos(3)),
+    Assister = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
+    match    = "(L)[DF][RCBA]"
+},
+
 ["fix"] = {
     switch = function ()
         local nextState = ourBallJumpCond()
@@ -627,19 +639,89 @@ firstState = "initState",
     match    = "{L}(CD)[A][R]" 
 },
 
-["GoalKick"] = {
+
+["LESS0"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = task.zdrag(pos.getOtherPos(1)),
+    Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(4)),
-    Breaker  = task.zdrag(pos.getOtherPos(3)),
-    Assister = task.zdrag(pos.getOtherPos(2)),
+    Center   = task.zmarking("Zero",_,getAttackerNum(0)),
+    Breaker  = task.zsupport(),
+    Assister = task.zsupport(),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
-    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
-    match    = "(L)[DF][RCBA]"
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DF][C][AB][R]"
+        else
+            return "{L}(DF)[C][AB][R]"
+        end
+    end,
+},
+
+["LESS1"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    Center   = task.zmarking("Zero",_,getAttackerNum(0)),
+    Breaker  = task.zsupport(),
+    Assister = task.zsupport(),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DF][C][AB][R]"
+        else
+            return "{L}(DF)[C][AB][R]"
+        end
+    end,
+},
+
+["LESS2"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zsupport(),
+    Center   = task.zmarking("Zero",_,getAttackerNum(0)),
+    Breaker  = task.zmarking("First",_,getAttackerNum(1)),
+    Assister = task.zmarking("First",_,getAttackerNum(1)),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DF][CB][AR]"
+        else
+            return "{L}(DF)[CB][AR]"
+        end
+    end,
+},
+
+["LESS3"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Center   = task.zmarking("Zero",_,getAttackerNum(0)),
+    Breaker  = task.zmarking("First",_,getAttackerNum(1)),
+    Assister = task.zmarking("Second",_,getAttackerNum(2)),
+    Defender = task.zback(2,2),
+    Fronter  = task.zback(2,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = function()
+        if FLEXIBLE_DEF then
+            return "{L}[DF][CBA][R]"
+        else
+            return "{L}(DF)[CBA][R]"
+        end
+    end,
 },
 
 ["MOREBACK3"] = {
