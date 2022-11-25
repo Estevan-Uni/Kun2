@@ -16,12 +16,14 @@
 
 -- gCurrentPlay = "TestFreeKick_6vs6"
 
-if math.sqrt(ball.refPosX() * ball.refPosX() + ball.refPosY() * ball.refPosY()) < 100 then
-  	gCurrentPlay = "Ref_KickOffV801"
-else
-	gCurrentPlay = "TestFreeKick_8vs8_v2"
-end
+-- if math.sqrt(ball.refPosX() * ball.refPosX() + ball.refPosY() * ball.refPosY()) < 100 then
+--   	gCurrentPlay = "Ref_KickOffV801"
+-- else
+-- 	gCurrentPlay = "TestFreeKick_8vs8_v2"
+-- end
   --end
+
+  gCurrentPlay = "TestFreeKick_8vs8_v2"
 
 -- gCurrentPlay = "TestFreeKick_6vs6_v2"
 
