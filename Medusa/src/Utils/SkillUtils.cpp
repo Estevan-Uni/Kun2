@@ -803,7 +803,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 closeFlag = true;
                 // normalization
                 dist /= 150;
-                if(ourDist < ourBestDist){
+                if(dist < theirBestDist){
                     theirBestDist = dist;
                     theirBestInterRobot = i;
                 }
@@ -815,7 +815,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"They held ball",COLOR_ORANGE);
                     return;
                 }
-                if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
+                if(ourBestDist < theirBestDist - ourDiff){
                     ballState = ZBallState::Our;
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
@@ -859,7 +859,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 // normalization
                 dist /= 150;
                 dir_error /= PARAM::Math::PI / 4;
-                if(ourDist + dir_error < ourBestDist + ourBestDirErr){
+                if(dist + dir_error < theirBestDist + theirBestDirErr){
                     theirBestDist = dist;
                     theirBestDirErr = dir_error;
                     theirBestInterRobot = i;
