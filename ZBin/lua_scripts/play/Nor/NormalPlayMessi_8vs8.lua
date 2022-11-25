@@ -194,9 +194,9 @@ function leaderTask (t, w, p, f)
         elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 1000 then
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-5000,2500),"Clearance!!!")
             if player.posY(leaderNum()) > 0 then
-                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,6000, flag.kick + flag.chip)
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,5800, flag.kick + flag.chip)
             else
-                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,6000, flag.kick + flag.chip)
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,5800, flag.kick + flag.chip)
             end
         else
             return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())

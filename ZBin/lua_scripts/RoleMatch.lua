@@ -273,7 +273,7 @@ function SetNoMatchRoleZero()
 	end	
 end
 
-function UpdateRole(matchTactic, isPlaySwitched, isStateSwitched)
+function UpdateRole(matchTactic, isPlaySwitched, isStateSwitched, haveTaskNumList)
 	if isPlaySwitched then
 		gRoleNum = {}
 	end
@@ -287,6 +287,11 @@ function UpdateRole(matchTactic, isPlaySwitched, isStateSwitched)
 		else
 			gOurExistNum[i] = -1
 		end
+	end
+
+	-- remove nums that already have tasks -- Mark 2022.10.25
+	for k,v in ipairs(haveTaskNumList) do
+		gOurExistNum[v] = -1
 	end
 		
 	for _, rolename in pairs(gRolePriority) do

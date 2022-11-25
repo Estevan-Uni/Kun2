@@ -109,6 +109,8 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
         needBallVel = 2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0;
     }
 
+
+
 //    needBallVel = needBallVel > 6000 ? 6000 : needBallVel;
 //    //射门时力度特例
 //    if (Utils::InTheirPenaltyArea(target, 0)) {
@@ -202,7 +204,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -300),QString("vel2targetDir:%1").arg(vel2targetDir).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -450),QString("kicker.RawDir():%1").arg(kicker.RawDir()).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -900),QString("needDir:%1").arg(needDir).toLatin1(), 4);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -750),QString("ball.Vel().dir():%1").arg(ball.Vel().dir()).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -750),QString("ball.Vel().dir():%1 ; ball.Vel().mod():%2").arg(ball.Vel().dir()).arg(ball.Vel().mod()).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -600),QString("car2ball():%1").arg((ball.RawPos()-kicker.RawPos()).dir()).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_x(ball.Pos(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 0), "Now in regulateCheck", 4);
@@ -217,6 +219,30 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     needParalVel_img = needBallVel * std::cos(vel2targetDir_img);
     double vel2faceDir_img, tanVel_img;
 //    double temp_tanVel, temp_tanVel_img;
+
+    // if rotacc is large, wait for other time
+    if (SWITCH2022) {
+        //take this as last some kicker.RotVel()
+        int D1 = std::abs(XboxControl::Instance()->XBox_GetFlag(52) - XboxControl::Instance()->XBox_GetFlag(51));
+        int D2 = std::abs(XboxControl::Instance()->XBox_GetFlag(53) - XboxControl::Instance()->XBox_GetFlag(52));
+        int D3 = std::abs(XboxControl::Instance()->XBox_GetFlag(54) - XboxControl::Instance()->XBox_GetFlag(53));
+        int D4 = std::abs(round(1000*kicker.RotVel() - XboxControl::Instance()->XBox_GetFlag(54)));
+        XboxControl::Instance()->XBox_SetFlag(51, XboxControl::Instance()->XBox_GetFlag(52));
+        XboxControl::Instance()->XBox_SetFlag(52, XboxControl::Instance()->XBox_GetFlag(53));
+        XboxControl::Instance()->XBox_SetFlag(53, XboxControl::Instance()->XBox_GetFlag(54));
+        XboxControl::Instance()->XBox_SetFlag(54, round(1000*kicker.RotVel()));
+        if (DEBUG2022) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3000),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
+        }
+        if (D3 > 600 || D4 > 600) return 0.0;
+    }
+
+    // when car nearly static and face to target
+    if (SWITCH2022) {
+        if (kicker.RawVel().mod() < 300 && std::abs(kicker.RotVel()) < 0.35 && std::abs(vel2targetDir) < 0.02) {
+            return needBallVel;
+        }
+    }
     if (SWITCH2022) {
         if(!IS_SIMULATION and true == usedir){
             vel2faceDir = Utils::Normalize(kicker.RawVel().dir() - kicker.ImuDir());
@@ -331,6 +357,18 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1800), QString("tolerance[%1]:%2").arg(player).arg(tolerance).toLatin1(), 4);
     }
 
+    if(SWITCH2022){
+        if(tolerance_flag == 1) {
+            if(Utils::Normalize(act_ball2car - now_rot2vell) < -1 * tolerance / 5) {
+                return 0.0;
+            }
+        }
+        else if(tolerance_flag == -1) {
+            if(Utils::Normalize(act_ball2car - now_rot2vell) > tolerance / 5) {
+                return 0.0;
+            }
+        }
+    }else
     if(tolerance_flag == 1) {
         if(Utils::Normalize(act_ball2car - now_rot2vell) < -1 * tolerance / 3) {
             return 0.0;
@@ -353,6 +391,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 
     if(SWITCH2022){
         tolerance_img *= 0.2;
+        if (kicker.RotVel() > 2) tolerance_img *= 0.4;
     }
     
     if (abs(vel2targetDir_img) > M_PI / 2 || abs(vel2targetDir) > M_PI / 2){
