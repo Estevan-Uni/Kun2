@@ -298,7 +298,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         tolerance = 0.05;
     }
     if(SWITCH2022){
-        tolerance = TEMP2022 < 0.025 ? 0.025 : TEMP2022;
+        tolerance = TEMP2022 < 0.03 ? 0.03 : TEMP2022;
     }
 //    if (IS_SIMULATION) {
 //        error_imu = act_ball2car;
