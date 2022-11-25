@@ -232,7 +232,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         XboxControl::Instance()->XBox_SetFlag(53, XboxControl::Instance()->XBox_GetFlag(54));
         XboxControl::Instance()->XBox_SetFlag(54, round(1000*kicker.RotVel()));
         if (DEBUG2022) {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -900),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3000),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
         }
         if (D3 > 600 || D4 > 600) return 0.0;
     }
