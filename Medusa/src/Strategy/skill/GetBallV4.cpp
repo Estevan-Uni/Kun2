@@ -34,9 +34,9 @@ double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
 
-double RUSH_ACC = 500.0*10;
+double RUSH_ACC = 500.0*10; //used to be 500*10
 double RUSH_SPEED = 1200;
-double RUSH_ROTATE_ACC = 160;
+double RUSH_ROTATE_ACC = 25; //used to be 160
 double RUSH_DIR = 0;
 double STATIC_ROTATE_ACC = 200;
 bool FORCE_AVOID = true;
@@ -315,16 +315,24 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
             }
             RUSH_DIR = angle;
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel,0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
+            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
         }else{
             CVector vel = (getballTask.player.pos - me.Pos()).unit()*100;
             angle = getballTask.player.angle;
             auto&& angle_diff = fabs(Utils::Normalize(me.Dir() - angle));
             double limit_angle_diff = Utils::limitRange(angle_diff,0.0,PARAM::Math::PI/4);
-            auto&& bias_dir = Utils::Normalize(me.Dir()+limit_angle_diff+PARAM::Math::PI/3);
+//            auto&& bias_dir = Utils::Normalize(me.Dir()+limit_angle_diff+PARAM::Math::PI/3);
+
+            CVector meme = Utils::Polar2Vector(1, me.Dir());
+            CVector meme2target = Utils::Polar2Vector(1, angle);
+            double me_angle_diff = meme2target.theta(meme);
+            int isAntiCircle = me_angle_diff > 0 ? 1 : -1;
+            double bias_dir = meme.rotate(-isAntiCircle*PARAM::Math::PI/2).dir();
+
             auto&& p = PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
-            auto&& limit_dist = (180+p)*angle_diff-p;
+            auto&& limit_dist = (180+p)*angle_diff*1.0-p;
             getballTask.player.pos = ball.Pos()+Utils::Polar2Vector(limit_dist, bias_dir);
+
             if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
                 getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY);
             }
@@ -342,10 +350,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,255255255);
                 GDebugEngine::Instance()->gui_debug_msg(getballTask.player.pos+Utils::Polar2Vector(400,angle),QString("d:%1 %2 %3").arg(angle_diff).arg(limit_angle_diff).arg(limit_dist).toLatin1(),10,255255255);
             }
+
             setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle,
                                               vel,0,
-                                              500*10, 50,
-                                              500*10, 50,
+                                              450*10, 40,
+                                              450*10, 40,
                                               getballTask.player.flag));
         }
     }
