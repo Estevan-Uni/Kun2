@@ -242,7 +242,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 
     // when car nearly static and face to target
     if (SWITCH2022) {
-        if (kicker.RawVel().mod() < 300 && std::abs(kicker.RotVel()) < 0.35 && std::abs(vel2targetDir) < 0.02) {
+        if (kicker.RawVel().mod()*std::abs(std::sin(vel2targetDir)) < 300 && kicker.RawVel().mod() < 700 && std::abs(kicker.RotVel()) < 0.35 && std::abs(vel2targetDir) < 0.02) {
             if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(needBallVel).toLatin1(), 4);
             return needBallVel;
         }
