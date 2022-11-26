@@ -261,12 +261,8 @@ CZAttack::CZAttack() : fraredOn(0) {
 
     ZSS::ZParamManager::instance()->loadParam(IGNORE_CLOSE_ENEMY_DIST,"Messi/IGNORE_CLOSE_ENEMY_DIST",700);
     keep_theirBall = 0;
-    testPosRightUp = CGeoPoint(3000,2000);
-    testPosLeftDown = CGeoPoint(3000,-2000);
-    CGeoPoint threadPos(2800,0);
-    CrossOverPos = threadPos;
+    CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
-//    if (lastTaskMode == TaskMode::ZSELFPASS) lastTaskMode = TaskMode::NO_TASK;
 }
 
 void CZAttack::plan(const CVisionModule* pVision) {
@@ -383,11 +379,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                                               fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
             }
             else
-            {
-//                if (me.RawPos().y() > 0) CrossOverPos = testPosRightUp;
-//                else CrossOverPos = testPosLeftDown;
-//                if (me.RawPos().dist(testPosRightUp) < 500) CrossOverPos = testPosLeftDown;
-//                if (me.RawPos().dist(testPosLeftDown) < 500) CrossOverPos = testPosRightUp;               
+            {              
                 flag_shift = 1;
                 bool canSelfPass = canSelfPassCheck(pVision, selfPass_nextPos, selfPass_nextQ);
                 if (canSelfPass && frared)
