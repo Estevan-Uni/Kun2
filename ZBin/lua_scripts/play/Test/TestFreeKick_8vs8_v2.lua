@@ -220,8 +220,8 @@ firstState = "initState",
 	Assister = task.goCmuRush(linePos(1), player.toBallDir, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(2), player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(linePos(3), player.toBallDir, _, DSS_FLAG),
-	Special  = LEFTBACK_TASK(),
-	Defender = RIGHTBACK_TASK(),
+	Special  = task.zback(2,2),
+	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match = "(L)[SD][RAFM]"
 },
@@ -237,8 +237,8 @@ firstState = "initState",
 	Assister = task.continue(),
 	Fronter  = task.continue(),
 	Middle   = task.continue(),
-	Special  = LEFTBACK_TASK(),
-	Defender = RIGHTBACK_TASK(),
+	Special  = task.zback(2,2),
+	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match = "{L}[R][SD][AFM]"
 },
@@ -267,8 +267,8 @@ firstState = "initState",
 	Assister = task.continue(),
 	Fronter  = task.continue(),
 	Middle   = task.continue(),
-	Special  = LEFTBACK_TASK(),
-	Defender = RIGHTBACK_TASK(),
+	Special  = task.zback(2,2),
+	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match = "{LR}[SD][AFM]"
 },
@@ -293,7 +293,7 @@ firstState = "initState",
 ["Holding"] = {
 	switch = function()
 		freeKickDebug()
-		if bufcnt(player.infraredCount("Leader") > 20 and player.toTargetDist("Receiver")<150, HOLDING_CNT,1000) then
+		if bufcnt(player.infraredCount("Leader") > 20 and player.toTargetDist("Receiver")<1500, HOLDING_CNT,1000) then
 			return "FixPass"
 		end
 	end,
@@ -303,8 +303,8 @@ firstState = "initState",
 	Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
 	Fronter  = task.zdrag(pos.getOtherPos(1)),
     Middle   = task.zdrag(pos.getOtherPos(0)),
-	Special  = LEFTBACK_TASK(),
-	Defender = RIGHTBACK_TASK(),
+	Special  = task.zback(2,2),
+	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match = "{LR}[SD][AFM]"
 },
@@ -327,8 +327,8 @@ firstState = "initState",
 	Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
 	Fronter  = task.zdrag(pos.getOtherPos(1)),
     Middle   = task.zdrag(pos.getOtherPos(0)),
-	Special  = LEFTBACK_TASK(),
-	Defender = RIGHTBACK_TASK(),
+	Special  = task.zback(2,2),
+	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match = "{LR}[SD][AFM]"
 },
