@@ -43,7 +43,7 @@ double Q_decide() //The higher, the more probability to SelfPass
 {
     if (SELFPASS_MODE == 0) return -1e4; //No selfpass
     else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
-    else return 58; //Can selfpass
+    else return 60; //Can selfpass
 }
 
 double CZAttack::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)

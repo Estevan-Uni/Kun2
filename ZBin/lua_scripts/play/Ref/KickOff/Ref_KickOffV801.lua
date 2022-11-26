@@ -104,7 +104,7 @@ firstState = "initial",
 		end
 	end,
 	Leader   = task.zdrag(Pass_Pos[1]),
-	Assister = task.zget(Pass_Pos[1],_,4700,flag.kick+flag.chip),
+	Assister = task.zget(Pass_Pos[1],_,4500,flag.kick+flag.chip),
 	Special  = task.zdrag(pos.getOtherPos(3)),
 	Center   = task.zdrag(pos.getOtherPos(2)),
 	Fronter  = task.zdrag(pos.getOtherPos(1)),
