@@ -77,7 +77,7 @@ void MullerRun::adjustAreas()
     float lenthShoot = pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2) > pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH ?
                      pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH : pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2);
     float widthShoot = PARAM::Field::PENALTY_AREA_WIDTH;
-    float avoidThreshold = 300;
+    float avoidThreshold = 150;
     float fix_shoot_x = pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - lenthSupport / 2 - 2000;
     float fix_defence_x = - pitchl / 2 + lenthSafe + lenthSupport / 2;
     float supportDiff = 1000;
@@ -202,6 +202,13 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
                 dist2Teammate = candidate.dist(pVision->ourPlayer(teammateNumVec.at(i)).Pos());
             }
         }
+        // 下底传中
+        bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
+                              (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
+        bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
+                                candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
+        float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
+
         // 归一化处理
         distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
         distToBall = distToBall/Muller_Run_PARAM::maxDistToBall;
@@ -212,11 +219,13 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
         scores.push_back(7 * distToGoal +
                          5 * distToBall +
                          10 * dist2Enemy +
-                         15 * dist2Teammate);
+                         15 * dist2Teammate +
+                         15 * underPass);
         scores.push_back(7 * distToGoal);
         scores.push_back(5 * distToBall);
         scores.push_back(10 * dist2Enemy);
         scores.push_back(15 * distToBall);
+        scores.push_back(15 * underPass);
         return scores;
     }
     else {
@@ -294,6 +303,13 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
             }
         }
     }
+    // 下底传中
+    bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
+                          (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
+    bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
+                            candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
+    float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
+
 
     // 归一化处理
     distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
@@ -312,7 +328,8 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
                      Muller_Run_PARAM::weight4 * angle2Goal +
                      Muller_Run_PARAM::weight5 * dist2Enemy +
                      Muller_Run_PARAM::weight6 * guardMinTime +
-                     Muller_Run_PARAM::weight7 * sectorScore);
+                     Muller_Run_PARAM::weight7 * sectorScore +
+                     Muller_Run_PARAM::weight8 * underPass);
     scores.push_back(Muller_Run_PARAM::weight1 * distToGoal);
     scores.push_back(Muller_Run_PARAM::weight2 * shootAngle);
     scores.push_back(Muller_Run_PARAM::weight3 * distToBall);
@@ -320,6 +337,7 @@ std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const C
     scores.push_back(Muller_Run_PARAM::weight5 * dist2Enemy);
     scores.push_back(Muller_Run_PARAM::weight6 * guardMinTime);
     scores.push_back(Muller_Run_PARAM::weight7 * sectorScore);
+    scores.push_back(Muller_Run_PARAM::weight8 * underPass);
     return scores;
     }
 }

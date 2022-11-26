@@ -17,7 +17,7 @@ namespace  {
     const float wPassLineDist = 0.1;
     const float wTurnAngle = 0.1; //0.1;
     const float wClosestEnemyDist = 0.10f;
-    const float wUnderPass = 0.1;  //0
+    const float wUnderPass = 0.15;  //0
     const float wFrontPass = 0.15;  //zak add: avoid dangerous pass in back field
     const float wPassDist = 0.1;    //zak add: not too close
     const float minPassDist = 1500;
@@ -26,12 +26,12 @@ namespace  {
     }
     // 射门点的参数
     namespace SHOOT_PARAM {
-    const float wShootAngle = 0.15f;
+    const float wShootAngle = 0.20f;
     const float wDist = 0.2f;
     const float wRefracAngle = 0.15f;
     const float wAngle2Goal = 0.1f;
-    const float wPassLineDist = 0;
-    const float wGuardTime = 0.073f;
+    const float wPassLineDist = 0.05;
+    const float wGuardTime = 0.07f;
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
@@ -114,17 +114,17 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     float passLineDist = 9999;
     CGeoSegment BallLine(vision->ball().Pos(), p0);
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(!vision->theirPlayer(i ).Valid())
+        if(!vision->theirPlayer(i).Valid())
             continue;
-        CGeoPoint targetPos = vision->theirPlayer(i ).Pos();
+        CGeoPoint targetPos = vision->theirPlayer(i).Pos();
         float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
         if(dist < passLineDist)
             passLineDist = dist;
     }
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(!vision->ourPlayer(i ).Valid())
+        if(!vision->ourPlayer(i).Valid())
             continue;
-        CGeoPoint targetPos = vision->ourPlayer(i ).Pos();
+        CGeoPoint targetPos = vision->ourPlayer(i).Pos();
         float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
         if(dist < passLineDist)
             passLineDist = dist;
@@ -149,12 +149,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         if(vision->theirPlayer(i).Pos().dist(leaderPos) < closestEnemyDistToMe)
             closestEnemyDistToMe = vision->theirPlayer(i).Pos().dist(leaderPos);
     }
-    // 下底传中
-    float underPass = (p0.x() < PARAM::Field::PITCH_LENGTH/2 && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 1000 &&
-            (p0.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || p0.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2)) ||
-            (p0.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
-             p0.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && p0.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2)
-            ? 1 : 0;
+    // 下底传中 zak modify to fit mullerrun and TIKI_TAKA
+    bool sideOfPenalty = (p0.x() < PARAM::Field::PITCH_LENGTH/2 && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
+                          (p0.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || p0.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
+    bool inFrontOfPenalty = (p0.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
+                            p0.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && p0.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
+//    float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
+    float underPass = 0;
+    if(sideOfPenalty)   underPass = 2.0 - (PARAM::Field::PITCH_LENGTH / 2 - p0.x()) / (PARAM::Field::PENALTY_AREA_DEPTH + 500);
+    if(inFrontOfPenalty)  underPass = 0.2;
     //预测后卫
     float guardMinTime = 9999;
 //    auto& ballp = vision->Ball().Pos();
@@ -217,7 +220,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
     frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH / 6;
-    passDist = passDist > PARAM::Field::PITCH_WIDTH / 8 ? 1 : passDist / PARAM::Field::PITCH_WIDTH / 8;
+    passDist = passDist > PARAM::Field::PITCH_WIDTH / 6 ? 1 : passDist / PARAM::Field::PITCH_WIDTH / 6;
     float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
     float totalWeight = 0;

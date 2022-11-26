@@ -25,6 +25,7 @@ const float weight4 =  5;// 4.angle to goal
 const float weight5 =  10;// 5.dist to enemy
 const float weight6 = 10;// 6.their guard time
 const float weight7 = 15;// 7.sector behind enemy
+const float weight8 = 15;
 // 场地参数简称
 const float pitchl = PARAM::Field::PITCH_LENGTH;//场地长
 const float pitchw = PARAM::Field::PITCH_WIDTH;//场地宽

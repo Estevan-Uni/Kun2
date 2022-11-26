@@ -34,6 +34,7 @@ bool SELF_PASS;
 bool MESSI_DEBUG;
 bool INTER_DEBUG;
 bool USE_MULLER = true;     //zak add: new otherpos calculation
+bool TIKI_TAKA = false;     //zak add: playstyle fit mullerrun module
 bool AGGRESSIVE_DEF = true;  //zak add: enable zbacks to be leader
 bool ONLY_PASSPOS = false;
 bool ONLY_SHOOTPOS = false;
@@ -79,7 +80,8 @@ double maxShootScore = -9999;
 double flatPassQ = -9999;
 double chipPassQ = -9999;
 int CHOOSE_FLAT_DIFF = 25;
-int CHOOSE_SHOOT_THRESHOLD = 60;
+int CHOOSE_SHOOT_THRESHOLD = 50;//60
+int CHOOSE_SHOOT_DIFF = 20; //zak add
 int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
 float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
 int NO_KICK_CNT = 0;
@@ -145,6 +147,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(ONLY_CHIPPOS, "Messi/ONLY_CHIPPOS", false);
     ZSS::ZParamManager::instance()->loadParam(SIGNAL_TO_CUDA, "Messi/SIGNAL_TO_CUDA", false);
     ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 50);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 20);
     ZSS::ZParamManager::instance()->loadParam(FIX_BUF_RATIO, "Messi/FIX_BUF_RATIO", 1);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(RECALCULATE::THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.5);
@@ -158,6 +161,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0); // 0:No SelfPass; 1:Only SelfPass; 2:Can SelfPass
     ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", true);
+    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
@@ -636,7 +640,10 @@ void CMessiDecision::getPassPos() {
         PASS::passMode = false;
     }
     else{
-        PASS::passMode = PASS::maxShootScore > PASS::CHOOSE_SHOOT_THRESHOLD ? false : true;//DEBUG::maxShootScore - DEBUG::maxPassScore > CHOOSE_SHOOT_DIFF ? false : true;
+        if(TIKI_TAKA)   //encourage passing
+            PASS::passMode = PASS::maxPassScore - PASS::maxShootScore < PASS::CHOOSE_SHOOT_DIFF  && PASS::maxShootScore > PASS::CHOOSE_SHOOT_THRESHOLD ? false : true;
+        else
+            PASS::passMode = PASS::maxShootScore > PASS::CHOOSE_SHOOT_THRESHOLD ? false : true;//DEBUG::maxShootScore - DEBUG::maxPassScore > CHOOSE_SHOOT_DIFF ? false : true;
     }
 
     // 维护最佳平射点和挑射点
