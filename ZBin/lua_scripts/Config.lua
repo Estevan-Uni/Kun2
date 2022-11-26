@@ -9,7 +9,7 @@ IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
--- gTestPlay = IS_YELLOW and "TestRun" or "" 
+-- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
 gTestPlay = "NormalPlayMessi_8vs8"
 -- gTestPlay = "TestWs"
@@ -80,7 +80,8 @@ gSkill = {
         "GoAndTurnKickV4",
         "ZDrag",
         "FetchBall",
-        "ZBack"
+        "ZBack",
+        "ZHelper"
 }
 
 gRefPlayTable = {
