@@ -13,6 +13,7 @@
 #include "RobotSensor.h"
 #include "VisionModule.h"
 #include <thread>
+#include <GDebugEngine.h>
 CCommandInterface* CCommandInterface::_instance = 0;
 namespace {
 bool side;
@@ -118,8 +119,7 @@ void CCommandInterface::sendCommands() {
         robot_command->set_velocity_y(commands[i].velocity_y);
         robot_command->set_velocity_r(commands[i].velocity_r);
         robot_command->set_dribbler_spin(commands[i].dribble_spin);
-
-        if(USEDIR && commands[i].use_dir){
+        if(/*USEDIR && */commands[i].use_dir){
             robot_command->set_use_dir(true);
             if(side){
                 robot_command->set_velocity_r(Normalize(commands[i].velocity_r+PARAM::Math::PI));
