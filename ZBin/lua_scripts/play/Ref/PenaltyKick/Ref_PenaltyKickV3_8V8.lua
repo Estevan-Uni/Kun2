@@ -40,7 +40,8 @@ end
 local function generateKickDirection()
 	local kickDirection=0
 	local theirGoalieNum = skillUtils:getTheirGoalie()
-	if theirGoalieNum==0 then
+	if theirGoalieNum==-1 then
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 900), string.format("no goalie"))
 		return 1
 	end
 	local goalieY=enemy.posY(theirGoalieNum)
@@ -207,6 +208,7 @@ firstState = "goto",
 
 ["turn"] = {
 	switch = function ()
+		print(3333)
 		-- if  bufcnt(true, 20) then
 		if  bufcnt(true, 20, 20) then
 			return "kick"
@@ -225,6 +227,7 @@ firstState = "goto",
 
 ["kick"] = {
 	switch = function ()
+		print(4444)
 		-- if  bufcnt( player.kickBall("Leader"), "normal", 10) then
 		if  player.kickBall("Leader") then
 			return "exit"

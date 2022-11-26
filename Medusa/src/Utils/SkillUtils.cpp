@@ -961,6 +961,7 @@ void SkillUtils::updateTheirGoalie(const CVisionModule* pVision) {
     const static CGeoPoint GOAL_CENTER(PARAM::Field::PITCH_LENGTH/2,0);
     double min_dist = 999999;
     bool in_penalty = false;
+    theirGoalie = -1;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         auto enemy_pos = pVision->theirPlayer(i).Pos();
         auto dist = (GOAL_CENTER-enemy_pos).mod();
