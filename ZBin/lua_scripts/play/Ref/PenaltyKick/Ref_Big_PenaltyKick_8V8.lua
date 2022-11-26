@@ -78,55 +78,26 @@ firstState = "goto1",
 
 ["goto1"] = {
     switch = function ()
-        if bufcnt(true, 70) then
-            return "goto2"
-        end
-    end,
-    Leader   = task.goCmuRush(CGeoPoint:new_local(-3000,0),math.pi,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-    match    = "[L][MSFCab]"
-},
-
-
-["goto2"] = {
-    switch = function ()
-        for i = 0, 15 do
-            if enemy.posX(i) >= 4000 and enemy.posY(i) >= -1000 and enemy.posY(i) <= 1000 then
-                defender = i
-            end
-        end
         if cond.isNormalStart() then
             return "selfpass"
         end
     end,
-    Leader   = task.goCmuRush(CGeoPoint:new_local(-3700,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-    match    = "{L}{MSFCab}"
-},
 
+    Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth - 400,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
+    match = ""
+
+},
 
 ["selfpass"] = {
 	switch = function ()
         -- if enemy.pos(defender):dist(ball.pos()) < 1500 then
         -- print(enemy.velMod(defender) , math.cos(enemy.velDir(defender)))
-        if enemy.posX(defender)  - enemy.velMod(defender) * math.cos(enemy.velDir(defender)) * 0.5 < 2000 then
-            return "chip"
-        end
+        -- if enemy.posX(defender)  - enemy.velMod(defender) * math.cos(enemy.velDir(defender)) * 0.5 < 2000 then
+        --     return "chip"
+        -- end
         -- print(defender)
         -- print(enemy.pos(defender):dist(ball.pos()), math.abs(Utils.Normalize(enemy.dir(defender))) - math.pi * 2 / 3)
-        if ball.posX() > 2400 or (enemy.isGoalie(defender) == false and enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1000) then
+        if ball.posX() > 0 or (enemy.isGoalie(defender) == false and enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1000) then
             return "shoot_getball"
         end
 		-- if bufcnt(player.kickBall("Leader"), 1 ,9999) then
@@ -134,74 +105,37 @@ firstState = "goto1",
   --       end
         -- debugEngine:gui_debug_x(passPos()(),5)
 	end,
-	Leader   = task.zget(passPos(), _, passPow(), flag.kick + flag.safe + flag.rush + flag.min_dss),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-	match    = "{L}{MSFCab}"
+	-- Leader   = task.zget(passPos(), _, passPow(), flag.kick + flag.safe + flag.rush + flag.min_dss),
+
+    Goalie   = task.zget(passPos(), _, passPow(), flag.kick + flag.safe + flag.rush + flag.min_dss),
+    match = ""
 },
-
-
-["chip"] = {
-	switch = function ()
-        if bufcnt(player.kickBall("Leader"), 1 ,9999) then
-            return "selfpass"
-        end
-        -- if ball.posX() > 2000 or (enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender)) < 1500 then
-        --     return "shoot_getball"
-        -- end
-	end,
-	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-    match    = "{L}{MSFCab}"
-},
-
 
 ["shoot_getball"] = {
     switch = function ()
-        if bufcnt(player.infraredOn("Leader"), 3, 9999) then
+        if bufcnt(player.infraredOn("Goalie"), 3, 9999) then
             return "shoot"
         end
     end,
     -- Leader   = task.zget(targetPos, _, 6300, flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-    Leader   = task.zget(ballPos(), _, _, flag.safe + flag.rush + flag.min_dss),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-    match    = "{L}{MSFCab}"
+    -- Leader   = task.zget(ballPos(), _, _, flag.safe + flag.rush + flag.min_dss),
+
+    Goalie   = task.zget(ballPos(), _, _, flag.safe + flag.rush + flag.min_dss),
+    match = ""
 },
 
 
 ["shoot"] = {
 	switch = function ()
-        if bufcnt(not player.infraredOn("Leader"), 3, 9999) then
+        if bufcnt(not player.infraredOn("Goalie"), 3, 9999) then
             return "shoot_getball"
         end
 	end,
 	-- Leader   = task.zget(targetPos, _, 6300, flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-    Leader   = task.zbreak(targetPos, _, _, _, 1),
-    Middle   = task.goCmuRush(CGeoPoint:new_local(-4250,2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Special  = task.goCmuRush(CGeoPoint:new_local(-4250,1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Fronter  = task.goCmuRush(CGeoPoint:new_local(-4250,-1500),0,_,flag.allow_dss + flag.dodge_ball),
-    Center   = task.goCmuRush(CGeoPoint:new_local(-4250,-2500),0,_,flag.allow_dss + flag.dodge_ball),
-    Goalie   = task.goCmuRush(CGeoPoint:new_local(-4250,0),0,_,flag.allow_dss + flag.dodge_ball + flag.our_ball_placement),
-    a   = task.goCmuRush(CGeoPoint:new_local(-4250, 2700),player.toBallDir,flag.allow_dss),
-    b = task.goCmuRush(CGeoPoint:new_local(-4250, -2700),player.toBallDir,flag.allow_dss),
-	match    = "{L}{MSFCab}"
+    -- Leader   = task.zbreak(targetPos, _, _, _, 1),
+
+    Goalie   = task.zbreak(targetPos, _, _, _, 1),
+    match = ""
 },
 
 name = "Ref_Big_PenaltyKick_8V8",

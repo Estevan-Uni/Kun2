@@ -1,4 +1,5 @@
 -- by yys 2014-06-10
+-- by lhm 2022-11-26
 local time = 0
 local ourgoal = CGeoPoint:new_local(-4500,0)
 local enemy = 1
@@ -46,7 +47,7 @@ firstState = "start",
   Defender = task.goCmuRush(CGeoPoint:new_local(4000, -2000),player.toBallDir,flag.allow_dss),
   a   = task.goCmuRush(CGeoPoint:new_local(4000, 2700),player.toBallDir,flag.allow_dss),
   b = task.goCmuRush(CGeoPoint:new_local(4000, -2700),player.toBallDir,flag.allow_dss),
-  Goalie   = task.goCmuRush(CGeoPoint:new_local(-4500, 250),player.toBallDir),
+  Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2,0),player.toBallDir),
   match    = "{LASMDab}"
 },
 
