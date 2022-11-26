@@ -727,11 +727,14 @@ CGeoPoint SkillUtils::getPredictPoint(int num) {
 
 void SkillUtils::run(const CVisionModule* pVision) {
     _lastCycle = pVision->getCycle();
-    ourBestInterRobot = theirBestInterRobot = theirGoalie = 1;
-    if(USE_CHIPSOLVER)
-        judgeChipResult(pVision);
-    generateInterInformation(pVision);
-    generatePredictInformation(pVision);
+    //zak debug: when vision lost sight of ball, keep last state
+    if(pVision->ball().Valid()){
+        ourBestInterRobot = theirBestInterRobot = theirGoalie = 1;
+        if(USE_CHIPSOLVER)
+            judgeChipResult(pVision);
+        generateInterInformation(pVision);
+        generatePredictInformation(pVision);
+    }
     calculateBallBelongs(pVision);
     updateTheirGoalie(pVision);
     if(DEBUG) {
