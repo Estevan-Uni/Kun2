@@ -6,8 +6,4 @@
 -- 	gCurrentPlay = "Ref_StopV2"
 -- end
 
-if CHALLENGE_WIND then
-    gCurrentPlay = "TestStopCar"
-else
-    gCurrentPlay = "Ref_StopZMarking_8vs8"
-end
+gCurrentPlay = "Ref_StopZMarking_8vs8"

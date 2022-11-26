@@ -70,7 +70,6 @@ double secpos_coef;
 const double DELTA_T = 8.0 / PARAM::Vision::FRAME_RATE;
 bool CHIP_GETBALL_DEBUG;
 const double ourResponseTime = 0.2;
-bool no_enemy;
 }
 
 CGetBallV4::CGetBallV4() {
@@ -98,7 +97,6 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(secpos_coef,"chipsolver/secpos_coef",0.5);
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
-    ZSS::ZParamManager::instance()->loadParam(no_enemy, "Shoot/no_enemy", false);
     _lastCycle = 0;
     canForwardShoot = false;
     getBallMode = STATIC;
@@ -134,6 +132,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     //    int power = task().player.rotdir;
     double power = task().player.rotdir;
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2800),QString("zget_power:%1").arg(power).toLatin1());
     const CVector me2Ball = ball.RawPos() - me.RawPos();
     const CVector ball2Me = me.RawPos() - ball.RawPos();
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
@@ -169,12 +168,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(targetPoint, 0);
     if(shootGoal && !ballplacement){//shoot goal
         power = 630*10;
-        if (no_enemy) power = 535 * 10;
-        if (no_enemy){
-            targetPoint = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 0);
-        }else{
-            ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
-        }
+        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
     }
     getballTask.player.angle = (targetPoint - me.RawPos()).dir();
     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), targetPoint, COLOR_RED);

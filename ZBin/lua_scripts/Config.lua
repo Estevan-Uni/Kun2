@@ -7,20 +7,18 @@ SAO_ACTION = CGetSettings("Alert/SaoAction","Int")
 IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
 IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
-CHALLENGE_WIND = false
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "" 
 -- gTestPlay = "TestRun"
--- gTestPlay = "NormalPlayMessi_8vs8"
+gTestPlay = "NormalPlayMessi_8vs8"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
-gTestPlay = "TestWindPile"
 
 gRoleFixNum = {
         -- ["Kicker"]   = {15},
-        ["Goalie"]   = {1},
+        ["Goalie"]   = {0},
         ["Tier"]     = {},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
@@ -161,9 +159,9 @@ gBayesPlayTable = {
         "Nor/NormalPlayZ", 
         "Nor/NormalPlayZ6", 
         "Nor/NormalPlayMessi",
-        "Nor/NormalPlayMessi_6vs6",
-        "Nor/NormalPlayMessi_8vs8",
+        "Nor/NormalPlayMessi_6vs6",  
         "Nor/NormalPlayMessi_11vs11",
+        "Nor/NormalPlayMessi_8vs8",
         -- "Nor/NormalPlay4"
 }
 
