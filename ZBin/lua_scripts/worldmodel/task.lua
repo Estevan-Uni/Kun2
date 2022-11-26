@@ -763,6 +763,11 @@ function zgoalie(target,p,f)
     return {mexe, mpos}
 end
 
+function zhelper()
+	local mexe, mpos = ZHelper{}
+	return {mexe, mpos}
+end
+
 function zcasillas(target,p,f)
     local ipower
     local itarget = target or CGeoPoint:new_local(param.pitchLength/2.0,0)

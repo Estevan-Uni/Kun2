@@ -412,6 +412,7 @@ SOURCES += \
     src/Strategy/skill/XBox.cpp \
     src/Strategy/skill/zback.cpp \
     src/Strategy/skill/zdrag.cpp \
+    src/Strategy/skill/zhelper.cpp \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
@@ -619,6 +620,7 @@ HEADERS += \
     src/Strategy/skill/XBox.h \
     src/Strategy/skill/zback.h \
     src/Strategy/skill/zdrag.h \
+    src/Strategy/skill/zhelper.h \
     src/Utils/BufferCounter.h \
     src/Utils/ClassFactory.h \
     src/Utils/DataQueue.hpp \

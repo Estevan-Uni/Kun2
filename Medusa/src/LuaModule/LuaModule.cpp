@@ -617,6 +617,13 @@ extern "C" int Skill_ZGoalie(lua_State *L){
     return 0;
 }
 
+extern "C" int Skill_ZHelper(lua_State *L){
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    CPlayerTask* pTask = PlayerRole::makeItZHelper(runner);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 extern "C" int Skill_Casillas(lua_State *L){
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
     double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
@@ -1132,6 +1139,7 @@ luaDef GUIGlue[] =
 	{"CChaseKick",			Skill_ChaseKick},
     {"CChaseKickV2",		Skill_ChaseKickV2},
     {"CZGoalie",			Skill_ZGoalie },
+    {"CZHelper",			Skill_ZHelper },
     {"CCasillas",           Skill_Casillas},
     {"CReceivePass",		Skill_ReceivePass},
 	{"CZMarking",			Skill_ZMarking},

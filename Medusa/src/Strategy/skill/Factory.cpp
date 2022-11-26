@@ -44,6 +44,7 @@
 #include "InterceptTouch.h"
 #include "OpenSpeedCircle.h"
 #include "ZGoalie.h"
+#include "zhelper.h"
 #include "ZPass.h"
 #include "FetchBall.h"
 #include "ZSupport.h"
@@ -159,6 +160,11 @@ CPlayerTask* CTaskFactoryV2::FreeKickoff(const TaskT& task) {
 CPlayerTask* CTaskFactoryV2::ZGoalie(const TaskT& task) {
     return MakeTask< CZGoalie >(task);
 }
+
+CPlayerTask* CTaskFactoryV2::ZHelper(const TaskT& task) {
+    return MakeTask< CZHelper >(task);
+}
+
 
 CPlayerTask* CTaskFactoryV2::CCasillas(const TaskT &task){
     return MakeTask< Casillas> (task);
@@ -577,6 +583,12 @@ namespace PlayerRole {
         playerTask.player.pos = pos;
         playerTask.player.kickpower = power;
         return TaskFactoryV2::Instance()->ZGoalie(playerTask);
+    }
+
+    CPlayerTask* makeItZHelper(const int runner){
+        static TaskT playerTask;
+        playerTask.executor = runner;
+        return TaskFactoryV2::Instance()->ZHelper(playerTask);
     }
 
     CPlayerTask* makeItCasillas(const int runner,const CGeoPoint& pos,const int power,const int kick_flag){

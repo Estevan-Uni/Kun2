@@ -17,7 +17,7 @@ local COLOR_GRAY = 8
 local COLOR_BLACK = 9
 local COLOR_USE_RGB =10
 
-local CAR_SIZE = 180.0 * 2
+local CAR_SIZE = 180.0 * 3
 
 local myPos = {
 
@@ -27,7 +27,7 @@ local enemyPos = {
 }
 
 -- 用于测试和黄车跑位
-local offx = 1000
+local offx = 0
 local offy = 0
 local enemyPos_s = {
     CGeoPoint:new_local(-1500 + offx,-1000 + offy),
@@ -82,16 +82,21 @@ local function generateMidPos()
             table.remove(myPos)
         end
     end
-    
-    local midP = midPoint(ball.pos(), enemyPos[1]) 
+    -- local ballp = CGeoPoint:new_local(-1500, -1200)
+    -- local ballp = CGeoPoint:new_local(-1500, -1500)
+    local ballp = enemyPos[1] + CVector:new_local(0, -500)
+    -- local midP = midPoint(ball.pos(), enemyPos[1]) 
+    local midP = midPoint(ballp, enemyPos[1]) 
     local dir, dir1, sign
     if #enemyPos % 2 == 1 then
-        sign = 1
-    else
         sign = -1
+    else
+        sign = 1
     end
-    table.insert(myPos, ball.pos())
-    dir  = (enemyPos[1] - ball.pos()):dir() - sign * math.pi/2
+    -- table.insert(myPos, ball.pos() + CVector:new_local(0, 0))
+    -- dir  = (enemyPos[1] - ball.pos()):dir() - sign * math.pi/2
+    table.insert(myPos, ballp + CVector:new_local(0, 0))
+    dir  = (enemyPos[1] - ballp):dir() - sign * math.pi/2
     table.insert(myPos, midP + Utils.Polar2Vector(CAR_SIZE, dir))
 
     for i = 1, #enemyPos-1 do
@@ -107,10 +112,10 @@ local function generateMidPos()
     end
     table.remove(myPos)
     table.remove(myPos)
-    midP = midP + Utils.Polar2Vector(CAR_SIZE * 1.5, dir1) --+ CVector:new_local(0, -100)
+    midP = midP + Utils.Polar2Vector(CAR_SIZE * 0.5, dir1) --+ CVector:new_local(0, -100)
     table.insert(myPos, midP)
     local x,y
-    if midP:x() < 0 then
+    if midP:x() > 0 then
         x = 0
     else
         x = midP:x()
@@ -137,7 +142,7 @@ local function getBezier(t, a, b, c, d)
 end
 
 local t = 0.0
-local step = 1 / 5
+local step = 1 / 7
 local index = 1
 
 local function getPos()
@@ -166,11 +171,18 @@ end
 gPlayTable.CreatePlay{
 
     firstState = (IS_YELLOW) and "for_yellow" or "ready",
-    
+    -- firstState = "zbreak",
     --- initial state ---
+    ["zbreak"] = {
+        switch = function ()
+           
+        end,
+        a = task.zbreak(),
+        match = "[a]"        
+    },
     ["for_yellow"] = {
         switch = function ()
-
+            drawPoints(enemyPos_Y)
         end,
 
         a = task.goCmuRush(enemyPos_Y[1], math.pi),
@@ -229,17 +241,19 @@ gPlayTable.CreatePlay{
         end,
         -- Kicker = task.goCmuRush(getPos(), _, _, 0),
         -- Kicker = task.goSimplePos(getPos(), getDir(), flag.dribbling),
-        Kicker = task.goChaseBall(getPos(), _),
+        -- Kicker = task.goSimplePos(getPos(), getDir()),
+        Kicker = task.goChaseBall(getPos(), getDir(), 1),
         -- Kicker = task.goSelfPass(getPos(), _, 0, 5), --需要在selfpass里开static mode 减除动态避障
         match = "(K)"
     },
     ["shoot"] = {
         switch = function ()
-            if  bufcnt(ball.velMod()>4000, 5) then
+            if  bufcnt(ball.velMod()>4000 or ball.posX()<-5500, 5) then
                 return "stop"
             end
         end,
-        Kicker = task.shoot(),
+        -- Kicker = task.shoot(),
+        Kicker = task.zget(CGeoPoint:new_local(-6000, 0), _, _, flag.kick),
         match = "(K)"
     },
     ["stop"] = {

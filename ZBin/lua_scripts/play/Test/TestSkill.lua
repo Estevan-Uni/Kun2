@@ -15,19 +15,10 @@ firstState = "run1_blue",
 
 ["run1_blue"] = {
   switch = function()
-    -- if bufcnt(player.infraredOn("Goalie"),3,210) then
-    if 1 then
-      return "run1_blue"
-    end
   end,
-  -- Goalie = task.zget(_,_,_,flag.dribbling),
-  -- Goalie = task.zpass(_,0),
-  -- Goalie = task.cmuTurnKickV1(TARGET,_,flag.kick),
-  -- Goalie = task.goAndTurnKickV4(TARGET,_,flag.kick),
-  -- Goalie = task.getBallV4(ORIGIN,POS),
-  Goalie = task.zget(),
-
-  match = ""
+  a = task.zhelper(),
+  -- a = task.goSimplePos(pos.theirBestPlayer()),
+  match = "[a]"
 },
 
 name = "TestSkill",

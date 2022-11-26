@@ -13,32 +13,22 @@ gPlayTable.CreatePlay{
 firstState = "test",
 ["test"] = {
 	switch = function()
-
+		if bufcnt(player.infraredOn("Leader"),5) then
+			return "test2"
+		end
 	end,
-	Leader = task.zback(3,1),
-	Assister = task.zback(3,2),
-	Special = task.zback(3, 3),
-	Goalie = task.zgoalie(),
-	Breaker = task.zmarking("Zero"),
-	-- Kicker = task.zmarking("Zero"),
-	-- Kicker = task.zget(testPos[2],_,_,flag.kick),
-	-- Tier = task.goCmuRush(testPos[2],0, _, DSS_FLAG),
-	-- Kicker = task.goCmuRush(testPos[1],0, _, DSS_FLAG),
-	match = "[LAS][B]"
+	Leader = task.zget(),
+	match = "[L]"
 },
 
-["test1"] = {
+["test2"] = {
 	switch = function()
-		if player.kickBall("Tier") then
+		if not player.infraredOn("Leader") then
 			return "test"
 		end
 	end,
-	-- Goalie = task.zgoalie(),
-	-- Leader = task.zmarking("First"),
-	Tier = task.zget(testPos[3],_,_,flag.kick),
-	Kicker = task.goCmuRush(testPos[3],0, _, DSS_FLAG),
-	-- Kicker = task.goCmuRush(testPos[1],0, _, DSS_FLAG),
-	match = ""
+	Leader = task.openSpeed(-800,200,3,0,flag.dribbling),
+	match = "[L]"
 },
 
 ["run1"] = {
