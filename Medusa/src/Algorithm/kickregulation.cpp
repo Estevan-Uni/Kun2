@@ -234,13 +234,20 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         if (DEBUG2022) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3000),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
         }
-        if (D3 > 600 || D4 > 600) return 0.0;
+        if (D3 > 600 || D4 > 600){
+            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
+            return 0.0;
+        }
     }
 
     // when car nearly static and face to target
     if (SWITCH2022) {
         if (kicker.RawVel().mod() < 300 && std::abs(kicker.RotVel()) < 0.35 && std::abs(vel2targetDir) < 0.02) {
+            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(needBallVel).toLatin1(), 4);
             return needBallVel;
+        }
+        if (DEBUG2022) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3150),QString("kicker.RawVel().mod():%1").arg(kicker.RawVel().mod()).toLatin1(), 4);
         }
     }
     if (SWITCH2022) {
@@ -270,7 +277,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         now_ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     }
 
-    if (DEBUG2022) {
+    if (SWITCH2022) {
         now_ballRotVel *= 1.8;
 //        now_ballRotVel *= std::abs(kicker.RotVel()) / 2.2;
     } else
@@ -360,22 +367,26 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     if(SWITCH2022){
         if(tolerance_flag == 1) {
             if(Utils::Normalize(act_ball2car - now_rot2vell) < -1 * tolerance / 5) {
+                if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
                 return 0.0;
             }
         }
         else if(tolerance_flag == -1) {
             if(Utils::Normalize(act_ball2car - now_rot2vell) > tolerance / 5) {
+                if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
                 return 0.0;
             }
         }
     }else
     if(tolerance_flag == 1) {
         if(Utils::Normalize(act_ball2car - now_rot2vell) < -1 * tolerance / 3) {
+            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
             return 0.0;
         }
     }
     else if(tolerance_flag == -1) {
         if(Utils::Normalize(act_ball2car - now_rot2vell) > tolerance / 3) {
+            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
             return 0.0;
         }
     }
@@ -398,6 +409,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         if (DEBUG_PRINT){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -800), QString("0 power:angle err").toLatin1(), COLOR_GREEN);
         }
+        if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
         return 0.0;
     }
 
@@ -410,16 +422,19 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2850), QString("error_img > tolerance_img: %1").arg(error_img > tolerance_img).toLatin1(), 4);
     }
     if (DEBUGIMG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(error_img).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()+250), QString("error_img: %1").arg(error_img).toLatin1(), 4);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()+100), QString("tolerance_img: %1").arg(tolerance_img).toLatin1(), 4);
     }
 
     if(SWITCH2022 && error_img > tolerance_img){
+        if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
         return 0.0;
     }
 
     if (!SWITCH2022)
     if((usedir && (error_imu > tolerance || (abs(imu_rovel) > 200.0 && act_ball2car * imu_rovel < 0))) || error_img > tolerance_img) {
+        if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
         return 0.0;
     }
     // debug 2022.11.2
@@ -435,10 +450,13 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -1650), QString("tanVel: %1").arg(tanVel).toLatin1(), 4);
     }
     if(IS_SIMULATION) {
+        if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel)).toLatin1(), 4);
         return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
     }
     if(needBallVel < 1100) {
+        if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel)).toLatin1(), 4);
         return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
     }
+    if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel).toLatin1(), 4);
     return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
 }

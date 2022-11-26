@@ -379,7 +379,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
             if (maxQ > Q_decide() || SelfPass_score_check)
             {
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
+                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
             }
             else
             {
