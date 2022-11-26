@@ -109,7 +109,7 @@ function penaltyTurn(d, k)
 	else
 		k = kick.none
 	end
-	local mexe, mpos = SpeedInRobot{speedW = -2.5, speedX = 0} --700 -- 点球甩飞改 speedW
+	local mexe, mpos = SpeedInRobot{speedW = -2.5 * (1), speedX = 0} --700 -- 点球甩飞改 speedW
 	return {mexe, mpos, k, d, pre.specified(10), kp.full, cp.full, flag.nothing}
 end
 

@@ -3,14 +3,15 @@ local  gInitKickDirection = 1
 local  gKickDirection = 1
 local  stateKeepNum0=0
 local  stateKeepNum1=0
+local  sign = 1 -- 如果這裡改成-1 請在 task.penaltyturn把w乘-1
 local  targetPosX = param.goalWidth/2 - 100
 local function getKickPos()
-	local targetPos = CGeoPoint:new_local(param.pitchLength/2,gKickDirection*targetPosX)
+	local targetPos = CGeoPoint:new_local(param.pitchLength/2,gKickDirection*targetPosX * sign)
 	return targetPos
 end 
 
 local function getAntiKickPos()
-	local targetPos = CGeoPoint:new_local(param.pitchLength/2,-gKickDirection*targetPosX)
+	local targetPos = CGeoPoint:new_local(param.pitchLength/2,-gKickDirection*targetPosX * sign)
 	return targetPos
 end 
 
@@ -59,18 +60,18 @@ local function generateKickDirection()
 	if goalieVelY<100 then
 		local predictGoalPosY=goalieY+goalieVelY*predictFactor
 		if predictGoalPosY>50 then
-			kickDirection=-1
+			kickDirection=-1 * sign
 		end
 		if predictGoalPosY<0 then
-			kickDirection=1
+			kickDirection=1 * sign
 		end
 	else
 		local predictGoalPosY=goalieY+goalieVelY*predictFactor
 		if predictGoalPosY>120 then
-			kickDirection=-1
+			kickDirection=-1 * sign
 		end
 		if predictGoalPosY<-50 then
-			kickDirection=1
+			kickDirection=1 * sign
 		end
 	end
 	return kickDirection
@@ -78,7 +79,7 @@ local function generateKickDirection()
 end
 
 local DirInFrontOfBall = function()
-	return (CGeoPoint:new_local(param.pitchLength/2,targetPosX) - ball.pos()):dir()
+	return (CGeoPoint:new_local(param.pitchLength/2,sign * targetPosX) - ball.pos()):dir()
 end
 
 local PosInFrontOfBall = function()
@@ -118,7 +119,7 @@ firstState = "goto",
 			return "prepare"
 		end
 	end,
-	Leader   = {SlowGetBall{pos = ball.pos, dir = player.toPointDir(CGeoPoint:new_local(param.pitchLength/2,targetPosX))}},
+	Leader   = {SlowGetBall{pos = ball.pos, dir = player.toPointDir(CGeoPoint:new_local(param.pitchLength/2,targetPosX * sign))}},
 	Middle   = task.goSpeciPos(CGeoPoint:new_local(3800,700),player.toBallDir,DSS_FLAG),
 	Special  = task.goSpeciPos(CGeoPoint:new_local(3800,-700),player.toBallDir,DSS_FLAG),
     a   = task.goSpeciPos(CGeoPoint:new_local(3500,0),player.toBallDir,DSS_FLAG),
@@ -211,7 +212,7 @@ firstState = "goto",
 			return "kick"
 		end
 	end,
-	Leader   = task.penaltyTurn(dir.specified(-30), false),
+	Leader   = task.penaltyTurn(_, false),
 	Middle   = task.goSpeciPos(CGeoPoint:new_local(3800,700),player.toBallDir,DSS_FLAG),
 	Special  = task.goSpeciPos(CGeoPoint:new_local(3800,-700),player.toBallDir,DSS_FLAG),
     a   = task.goSpeciPos(CGeoPoint:new_local(3500,0),player.toBallDir,DSS_FLAG),
