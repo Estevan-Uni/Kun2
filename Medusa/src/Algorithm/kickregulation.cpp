@@ -19,6 +19,8 @@ bool DEBUG2022 = true;
 bool DEBUGIMG2022 = true;
 bool SWITCH2022 = true;
 double TEMP2022 = 0;
+double tolerancefactor = 1.0;
+double hightolerancefactor = 1.0;
 }
 
 CKickRegulation::CKickRegulation()
@@ -30,6 +32,8 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
     ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
     ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
+    ZSS::ZParamManager::instance()->loadParam(tolerancefactor, "KickRegulation/tolerancefactor", 1.0);
+    ZSS::ZParamManager::instance()->loadParam(hightolerancefactor, "KickRegulation/hightolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
     ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "KickLimit/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
@@ -401,8 +405,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     double tolerance_img = 5.0 / 180.0 * 3.14;
 
     if(SWITCH2022){
-        tolerance_img *= 0.2;
-        if (kicker.RotVel() > 2) tolerance_img *= 0.4;
+        tolerance_img *= 0.2 * tolerancefactor;
+        if (kicker.RotVel() > 2) tolerance_img *= 0.4 * hightolerancefactor;
     }
     
     if (abs(vel2targetDir_img) > M_PI / 2 || abs(vel2targetDir) > M_PI / 2){
