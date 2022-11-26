@@ -134,15 +134,15 @@ firstState = "goto",
 
 ["prepare"] = {
 	switch = function ()
-		-- if  bufcnt(true,60+stateKeepNum1) then
-		-- if  bufcnt(player.infraredOn("Leader"),60+stateKeepNum1) then
-		-- 	return "slowGoto"
-		-- elseif  bufcnt(player.infraredOn("Leader") and generateKickDirection()==1,3) then
-		-- 	return "direct"
-		-- end
-		if  player.infraredOn("Leader") then
+		if  bufcnt(true,60+stateKeepNum1) then
+		if  bufcnt(player.infraredOn("Leader"),60+stateKeepNum1) then
 			return "slowGoto"
+		elseif  bufcnt(player.infraredOn("Leader") and generateKickDirection()==1,3) then
+			return "direct"
 		end
+		-- if  player.infraredOn("Leader") then
+		-- 	return "slowGoto"
+		-- end
 	end,
 	Leader   = {SlowGetBall{pos = ball.pos, dir = player.toPointDir(CGeoPoint:new_local(param.pitchLength/2,targetPosX))}},
 	Middle   = task.goSpeciPos(CGeoPoint:new_local(3800,700),player.toBallDir,DSS_FLAG),
@@ -158,23 +158,23 @@ firstState = "goto",
 
 ["slowGoto"] = {
 	switch = function ()
-		-- if  bufcnt(generateKickDirection()==1,3,60) then
-		-- 	debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==1")			
-		-- 	return "direct"
-		-- elseif bufcnt(generateKickDirection()==-1,3,60) then
-		-- 	return "turn"
-		-- elseif  bufcnt(generateKickDirection()==0,3,60) then
-		-- 	debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==0")
-		-- 	return "direct"
-		-- end
-		if  generateKickDirection()==1 then
+		if  bufcnt(generateKickDirection()==1,3,20) then
 			debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==1")			
 			return "direct"
-		elseif generateKickDirection()==-1 then
+		elseif bufcnt(generateKickDirection()==-1,3,20) then
 			return "turn"
-		elseif generateKickDirection()==0 then
+		elseif  bufcnt(generateKickDirection()==0,3,20) then
 			debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==0")
 			return "direct"
+		end
+		-- if  generateKickDirection()==1 then
+		-- 	debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==1")			
+		-- 	return "direct"
+		-- elseif generateKickDirection()==-1 then
+		-- 	return "turn"
+		-- elseif generateKickDirection()==0 then
+		-- 	debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,2000),"generateKickDirection()==0")
+		-- 	return "direct"
 		end
 	end,
 	Leader   = {SlowGetBall{pos = ball.pos, dir = player.toPointDir(CGeoPoint:new_local(param.pitchLength/2,targetPosX))}},
@@ -190,8 +190,8 @@ firstState = "goto",
 
 ["direct"] = {
 	switch = function ()
-		-- if  bufcnt( player.kickBall("Leader"), "normal", 10) then
-		if  player.kickBall("Leader") then
+		if  bufcnt( player.kickBall("Leader"), "normal", 10) then
+		-- if  player.kickBall("Leader") then
 			return "exit"
 		end
 	end,
@@ -209,8 +209,8 @@ firstState = "goto",
 ["turn"] = {
 	switch = function ()
 		print(3333)
-		-- if  bufcnt(true, 20) then
-		if  bufcnt(true, 20, 20) then
+		if  bufcnt(true, 19) then
+		-- if  bufcnt(true, 20, 20) then
 			return "kick"
 		end
 	end,
@@ -227,9 +227,8 @@ firstState = "goto",
 
 ["kick"] = {
 	switch = function ()
-		print(4444)
-		-- if  bufcnt( player.kickBall("Leader"), "normal", 10) then
-		if  player.kickBall("Leader") then
+		if  bufcnt( player.kickBall("Leader"), "normal", 10) then
+		-- if  player.kickBall("Leader") then
 			return "exit"
 		end
 	end,
