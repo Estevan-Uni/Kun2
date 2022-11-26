@@ -52,6 +52,10 @@ local function generateKickDirection()
 	local goalieVelY=lastGoalieVelY+acc
 	--local predictFactor=calPredictFactor(goalieVelY)
 	predictFactor=1
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 900), string.format("goalieY %.2f", goalieY))
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 1000), string.format("lastGoalieY %.2f",lastGoalieY))
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 1100), string.format("lastLastGoalieY %.2f",lastLastGoalieY))
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 1200), string.format("predictGoalPosY %.2f",goalieY+goalieVelY*predictFactor))
 	if goalieVelY<100 then
 		local predictGoalPosY=goalieY+goalieVelY*predictFactor
 		if predictGoalPosY>50 then
