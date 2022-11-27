@@ -5,4 +5,5 @@
 -- else
 -- 	gCurrentPlay = "Ref_TheirBallPlaceV2"
 -- end
-gCurrentPlay =  "Ref_BallPlace2Stop_8vs8"
+-- gCurrentPlay =  "Ref_BallPlace2Stop_8vs8"
+gCurrentPlay =  "Ref_BallPlace2Stop_11vs11"

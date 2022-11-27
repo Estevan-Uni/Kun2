@@ -6,4 +6,5 @@
 -- 	gCurrentPlay = "Ref_StopV2"
 -- end
 
-gCurrentPlay = "Ref_StopZMarking_8vs8"
+-- gCurrentPlay = "Ref_StopZMarking_8vs8"
+gCurrentPlay = "Ref_StopZMarking_11vs11"

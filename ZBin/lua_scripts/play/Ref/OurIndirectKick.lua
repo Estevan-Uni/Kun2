@@ -23,7 +23,8 @@
 -- end
   --end
 
-  gCurrentPlay = "TestFreeKick_8vs8_v2"
+  -- gCurrentPlay = "TestFreeKick_8vs8_v2"
+gCurrentPlay = "TestFreeKick_11vs11"
 
 -- gCurrentPlay = "TestFreeKick_6vs6_v2"
 

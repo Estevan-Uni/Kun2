@@ -18,8 +18,7 @@ gTestPlay = "NormalPlayMessi_8vs8"
 
 gRoleFixNum = {
         -- ["Kicker"]   = {15},
-        ["Goalie"]   = {0},
-        ["Tier"]     = {},
+        ["Goalie"]   = {15},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
@@ -90,10 +89,12 @@ gRefPlayTable = {
         "Ref/GameStop/Ref_StopZMarking",
         "Ref/GameStop/Ref_StopZMarking_6vs6",
         "Ref/GameStop/Ref_StopZMarking_8vs8",
+        "Ref/GameStop/Ref_StopZMarking_11vs11",
 -- BallPlacement
         "Ref/BallPlacement/Ref_BallPlace2Stop",
         "Ref/BallPlacement/Ref_BallPlace2Stop_6vs6",
         "Ref/BallPlacement/Ref_BallPlace2Stop_8vs8",
+        "Ref/BallPlacement/Ref_BallPlace2Stop_11vs11",
 -- Penalty
         "Ref/PenaltyDef/Ref_PenaltyDefV1",
         "Ref/PenaltyDef/Ref_PenaltyDefV1_6V6",
@@ -109,6 +110,8 @@ gRefPlayTable = {
         "Ref/PenaltyKick/Ref_PenaltyKick2017V1",
         "Ref/PenaltyKick/Ref_PenaltyKick2017V2",
         "Ref/PenaltyKick/Ref_BIG_penalty2021",
+        "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
+        "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
 -- KickOff
         "Ref/KickOffDef/Ref_KickOffDefV1",
         "Ref/KickOffDef/Ref_KickOffDef_6vs6",
@@ -116,6 +119,8 @@ gRefPlayTable = {
         "Ref/KickOff/Ref_KickOffV801",
         "Ref/KickOff/Ref_KickOffV601",
         "Ref/KickOff/Ref_KickOffV801_temp",
+        "Ref/KickOffDef/Ref_KickOffDef_11vs11",
+        "Ref/KickOff/Ref_KickOff_11V11",
 -- FreeKickDef
         "Ref/CornerDef/Ref_CornerDefV1",
         "Ref/CornerDef/Ref_CornerDefV2",
@@ -130,6 +135,7 @@ gRefPlayTable = {
         "Ref/BackDef/Ref_BackDefV1",
         "Ref/BackDef/Ref_BackDef_6vs6",
         "Ref/BackDef/Ref_BackDef_8vs8",
+        "Ref/CornerDef/Ref_CornerDef_11vs11",
 -- FreeKick
         "Ref/FrontKick/Ref_FrontKickV801",
         "Ref/FrontKick/Ref_FrontKickV802",
@@ -161,8 +167,8 @@ gBayesPlayTable = {
         "Nor/NormalPlayZ6", 
         "Nor/NormalPlayMessi",
         "Nor/NormalPlayMessi_6vs6",  
-        "Nor/NormalPlayMessi_11vs11",
         "Nor/NormalPlayMessi_8vs8",
+        "Nor/NormalPlayMessi_11vs11",
         -- "Nor/NormalPlay4"
 }
 
@@ -189,6 +195,7 @@ gTestPlayTable = {
         "Test/TestFreeKick_6vs6",
         "Test/TestFreeKick_6vs6_v2",
         "Test/TestFreeKick_8vs8_v2",
+        "Test/TestFreeKick_11vs11",
         "Test/TestFreeKick_use_chip_predict",
         "Test/TestFreeKick_TechChallenge",
         "Test/TestSkill",
