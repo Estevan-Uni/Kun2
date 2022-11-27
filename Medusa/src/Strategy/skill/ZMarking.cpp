@@ -18,9 +18,9 @@ void CZMarking::plan(const CVisionModule* pVision){
 
 	const MobileVisionT& ball = pVision->ball();
 	int vecNumber = task().executor;   //我方小车
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -2400 + 200 * vecNumber), QString("vecNum = %1").arg(vecNumber).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -2400 + 200 * vecNumber), QString("vecNum = %1").arg(vecNumber).toLatin1());
 	int enemyNum = task().ball.Sender;  //敌方
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -2400 + 200 * enemyNum), QString("enmNum = %1").arg(enemyNum).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -2400 + 200 * enemyNum), QString("enmNum = %1").arg(enemyNum).toLatin1());
     int pri = task().ball.receiver;
     int flag = task().player.flag;
     bool stop_mode = flag & PlayerStatus::AVOID_STOP_BALL_CIRCLE;

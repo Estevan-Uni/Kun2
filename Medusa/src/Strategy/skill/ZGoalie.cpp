@@ -160,15 +160,12 @@ void CZGoalie::plan(const CVisionModule* pVision){
     double time_ball_point = BallSpeedModel::Instance()->timeForDist(ball.dist(target_pos),pVision);
     if(time_ball_point < 0) time_ball_point = 9999;
     double time_player_point = predictedTime(self, target_pos);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,0),QString("%1 %2 %3").arg(intersection.intersectant()).arg(target_on_ball_line).arg((time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME)).toLatin1(),0);
     bool can_inter = intersection.intersectant() && target_on_ball_line && (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME);
 
     CVector target_vel;
     predictRushSpeed(self,target_pos,time_ball_point+0.04,GOALIE_CAPABILITY,target_vel);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,1200),QString("vel : %1").arg(target_vel.mod()).toLatin1(),0);
 
     CGeoLineLineIntersection danger_intersection(ball_line,GOAL_LINE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,-200),QString("%1 %2 %3 %4").arg(danger_intersection.Intersectant()).arg(ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint())).arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint())).arg((ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18).toLatin1(),0);
     bool danger_to_our_goal = danger_intersection.Intersectant() && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
     bool need_clear = in_our_penalty(ball,-16*10) && (ball_vel < 50*10 || _state == CLEAR);
     bool need_dribble_back;
