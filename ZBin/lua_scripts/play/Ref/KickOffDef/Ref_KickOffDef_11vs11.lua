@@ -1,16 +1,16 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_half_field + flag.avoid_stop_ball_circle
 
 local DefendPos = {
-	CGeoPoint:new_local(-500,1500),
-	CGeoPoint:new_local(-500,-1500),
-	CGeoPoint:new_local(-700,0),
-	CGeoPoint:new_local(-4000,2000),
-	CGeoPoint:new_local(-4000,-2000),
-	CGeoPoint:new_local(-4500,200),
-	CGeoPoint:new_local(-4500,-200),
-	CGeoPoint:new_local(-2500,2500),
-	CGeoPoint:new_local(-2500,-2500),
-	CGeoPoint:new_local(-2800,0),
+	CGeoPoint:new_local(-200,1500),
+	CGeoPoint:new_local(-200,-1500),
+	CGeoPoint:new_local(-1700,500),
+	CGeoPoint:new_local(-1700,-500),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+500,2000),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+500,-2000),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,200),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,-200),
+	CGeoPoint:new_local(-1600,2700),
+	CGeoPoint:new_local(-1600,-2700),
 }
 
 gPlayTable.CreatePlay{

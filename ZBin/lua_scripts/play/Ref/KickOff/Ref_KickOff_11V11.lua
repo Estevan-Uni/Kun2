@@ -1,13 +1,13 @@
 local Init_Pos = {
 	CGeoPoint:new_local(-3000,2000),
 	CGeoPoint:new_local(-3000,-2000),
-	CGeoPoint:new_local(-100,3500),
-	CGeoPoint:new_local(-100,-3500),
-	CGeoPoint:new_local(-1000,0),
-	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 500, 200),
-	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 500, -200),
-	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 700, 2000),
-	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 700, -2000),
+	CGeoPoint:new_local(-150,3500),
+	CGeoPoint:new_local(-150,-3500),
+	CGeoPoint:new_local(-1500,500),
+	CGeoPoint:new_local(-1500,-500),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, 350),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, -350),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, 0),
 }
 
 local Pass_Pos = {

@@ -1,14 +1,18 @@
+-- zak write for tech challenge 2022, have room for improvement
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 local staticDefPos  = {
-    CGeoPoint:new_local(-2000,3000),
-    CGeoPoint:new_local(-2000,2000),
-    CGeoPoint:new_local(-2000,-3000),
-    CGeoPoint:new_local(-2000,-2000),
+    CGeoPoint:new_local(-3500,3000),
+    CGeoPoint:new_local(-3500,2000),
+    CGeoPoint:new_local(-3500,-3000),
+    CGeoPoint:new_local(-3500,-2000),
 }
 
--- --大巴防守开关
--- local BUSDEFENSE = 0
+--大巴防守开关
+local BUSDEFENSE = 1
+
+--后场解围
+local KICK_OUT = 1
 
 local state = messi:nextState()
 local attackerAmount = defenceSquence:attackerAmount()
@@ -76,10 +80,10 @@ local function ourBallJumpCond()
         attackerAmount = 0
     end
 
-    -- if BUSDEFENSE == 1 then
-    --     gRoleNum["Leader"] = leaderNum() 
-    --     return "BusDefense"
-    -- end
+    if BUSDEFENSE == 1 then
+        gRoleNum["Leader"] = leaderNum() 
+        return "BusDefense"
+    end
 
     if getOurNum() == 5 then
         gRoleNum["Leader"] = leaderNum() 
@@ -141,6 +145,13 @@ function leaderTask (t, w, p, f)
     return function()
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
+        elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 500 then
+            debugEngine:gui_debug_msg(CGeoPoint:new_local(-5000,2500),"Clearance!!!")
+            if player.posY(leaderNum()) > 0 then
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),_,5400, flag.kick + flag.chip)
+            else
+                return task.zget(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),_,5400, flag.kick + flag.chip)
+            end
         else
             return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())
         end
@@ -149,9 +160,14 @@ end
 
 function receiverTask (p,d)
     return function ()
-    -- print("_ is :" , _)
-        if getOurNum() <= 6 and messi:nextState() == "GetBall" then 
+        if (getOurNum() <= 6 or BUSDEFENSE == 1) and messi:nextState() == "GetBall" then 
            return task.zmarking("Zero",_,getAttackerNum(0))
+        elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 500 then
+            if player.posY(leaderNum()) > 0 then
+                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, - param.penaltyWidth / 2 - 500),player.toBallDir,_,DSS)
+            else
+                return task.goCmuRush(CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500, param.penaltyWidth / 2 + 500),player.toBallDir,_,DSS)
+            end
         end
         return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
     end
@@ -489,6 +505,15 @@ firstState = "initState",
     match    = "{L}(efgh)[abcd][R]"
 },
 
+["2cardefend"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "[L]" 
+},
+
 ["3cardefend"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -497,15 +522,6 @@ firstState = "initState",
     Receiver = receiverTask(),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "[L][R]" 
-},
-
-["2cardefend"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "[L]" 
 },
 
 ["4car"] = {
@@ -564,6 +580,24 @@ firstState = "initState",
     h        = task.continue(),
     Goalie   = task.continue(),
     match    = "{L}[R][abcdefgh]"
+},
+
+["BusDefense"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    a        = task.zmarking("First",_,getAttackerNum(1)),
+    b        = task.zmarking("Second",_,getAttackerNum(2)),
+    c        = task.zback(6,6),
+    d        = task.zback(6,5),
+    e        = task.zback(6,4),
+    f        = task.zback(6,3),
+    g        = task.zback(6,2),
+    h        = task.zback(6,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "{L}[cdefgh][Rab]"
 },
 
 name = "NormalPlayMessi_11vs11",
