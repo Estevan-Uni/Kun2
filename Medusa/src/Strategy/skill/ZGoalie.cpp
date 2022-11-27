@@ -21,8 +21,8 @@ namespace{
     const static int MAX_Y = PARAM::Field::PENALTY_AREA_WIDTH/2;
 
     const CGeoPoint OUR_GOAL(-PARAM::Field::PITCH_LENGTH/2,0);
-    const CGeoPoint LEFT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,-PARAM::Field::GOAL_WIDTH/2 - 2);
-    const CGeoPoint RIGHT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,PARAM::Field::GOAL_WIDTH/2 + 2);
+    const CGeoPoint LEFT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,-PARAM::Field::GOAL_WIDTH/2 - 120);
+    const CGeoPoint RIGHT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,PARAM::Field::GOAL_WIDTH/2 + 120);
     const CGeoSegment GOAL_LINE(LEFT_GOAL_POST,RIGHT_GOAL_POST);
     const double DRIBBLE_TARGET_X = -PARAM::Field::PITCH_LENGTH/2+PARAM::Field::PENALTY_AREA_DEPTH/2;
     const CGeoPoint LEFT_PENALTY_CENTER(DRIBBLE_TARGET_X,-1.3*PARAM::Field::GOAL_WIDTH/2);
@@ -65,7 +65,8 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
-    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
+//    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
+    SAFE_ARRIVED_TIME = 0.01;
 }
 
 bool CZGoalie::checkDanger(const CVisionModule* pVision){
@@ -159,12 +160,15 @@ void CZGoalie::plan(const CVisionModule* pVision){
     double time_ball_point = BallSpeedModel::Instance()->timeForDist(ball.dist(target_pos),pVision);
     if(time_ball_point < 0) time_ball_point = 9999;
     double time_player_point = predictedTime(self, target_pos);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,0),QString("%1 %2 %3").arg(intersection.intersectant()).arg(target_on_ball_line).arg((time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME)).toLatin1(),0);
     bool can_inter = intersection.intersectant() && target_on_ball_line && (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME);
 
     CVector target_vel;
-    predictRushSpeed(self,target_pos,time_ball_point-SAFE_ARRIVED_TIME,GOALIE_CAPABILITY,target_vel);
+    predictRushSpeed(self,target_pos,time_ball_point+0.04,GOALIE_CAPABILITY,target_vel);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,1200),QString("vel : %1").arg(target_vel.mod()).toLatin1(),0);
 
     CGeoLineLineIntersection danger_intersection(ball_line,GOAL_LINE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,-200),QString("%1 %2 %3 %4").arg(danger_intersection.Intersectant()).arg(ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint())).arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint())).arg((ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18).toLatin1(),0);
     bool danger_to_our_goal = danger_intersection.Intersectant() && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
     bool need_clear = in_our_penalty(ball,-16*10) && (ball_vel < 50*10 || _state == CLEAR);
     bool need_dribble_back;
