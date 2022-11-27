@@ -38,6 +38,7 @@ firstState = "start",
   switch = function ()
     if cond.isGameOn() and ball.posX() <= 0 and canClean() then
       return "middle"
+      -- return "testgoalie"
     end
   end,
   Leader   = task.goCmuRush(CGeoPoint:new_local(4000, 2500),player.toBallDir,flag.allow_dss),
@@ -50,6 +51,22 @@ firstState = "start",
   Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2,0),player.toBallDir),
   match    = "{LASMDab}"
 },
+
+["testgoalie"] = {
+  switch = function ()
+    return "testgoalie"
+  end,
+  Leader   = task.goCmuRush(CGeoPoint:new_local(4000, 2500),player.toBallDir,flag.allow_dss),
+  Special  = task.goCmuRush(CGeoPoint:new_local(4000, 2300),player.toBallDir,flag.allow_dss),
+  Assister = task.goCmuRush(CGeoPoint:new_local(4000, -2300),player.toBallDir,flag.allow_dss),
+  Middle   = task.goCmuRush(CGeoPoint:new_local(4000, -2500),player.toBallDir,flag.allow_dss),
+  Defender = task.goCmuRush(CGeoPoint:new_local(4000, -2000),player.toBallDir,flag.allow_dss),
+  a   = task.goCmuRush(CGeoPoint:new_local(4000, 2700),player.toBallDir,flag.allow_dss),
+  b = task.goCmuRush(CGeoPoint:new_local(4000, -2700),player.toBallDir,flag.allow_dss),
+  Goalie   = task.zgoalie(),
+  match    = "{LASMDab}"
+},
+
 
 ["middle"] = {
   switch = function ()
