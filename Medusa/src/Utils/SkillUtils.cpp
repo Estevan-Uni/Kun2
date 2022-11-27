@@ -118,7 +118,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
             meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
-            if(meArriveTime < 0.2) {meArriveTime = 0; responseTime = 0;}
+            if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
             if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
             if(DEBUG_DETAIL){
                 GDebugEngine::Instance()->gui_debug_x(testPoint,4);
