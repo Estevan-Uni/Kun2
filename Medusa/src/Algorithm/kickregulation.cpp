@@ -225,24 +225,24 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 //    double temp_tanVel, temp_tanVel_img;
 
     // if rotacc is large, wait for other time
-    if (SWITCH2022) {
-        //take this as last some kicker.RotVel()
-        int D1 = std::abs(XboxControl::Instance()->XBox_GetFlag(52) - XboxControl::Instance()->XBox_GetFlag(51));
-        int D2 = std::abs(XboxControl::Instance()->XBox_GetFlag(53) - XboxControl::Instance()->XBox_GetFlag(52));
-        int D3 = std::abs(XboxControl::Instance()->XBox_GetFlag(54) - XboxControl::Instance()->XBox_GetFlag(53));
-        int D4 = std::abs(round(1000*kicker.RotVel() - XboxControl::Instance()->XBox_GetFlag(54)));
-        XboxControl::Instance()->XBox_SetFlag(51, XboxControl::Instance()->XBox_GetFlag(52));
-        XboxControl::Instance()->XBox_SetFlag(52, XboxControl::Instance()->XBox_GetFlag(53));
-        XboxControl::Instance()->XBox_SetFlag(53, XboxControl::Instance()->XBox_GetFlag(54));
-        XboxControl::Instance()->XBox_SetFlag(54, round(1000*kicker.RotVel()));
-        if (DEBUG2022) {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3000),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
-        }
-        if (D3 > 600 || D4 > 600){
-            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
-            return 0.0;
-        }
-    }
+//    if (SWITCH2022) {
+//        //take this as last some kicker.RotVel()
+//        int D1 = std::abs(XboxControl::Instance()->XBox_GetFlag(52) - XboxControl::Instance()->XBox_GetFlag(51));
+//        int D2 = std::abs(XboxControl::Instance()->XBox_GetFlag(53) - XboxControl::Instance()->XBox_GetFlag(52));
+//        int D3 = std::abs(XboxControl::Instance()->XBox_GetFlag(54) - XboxControl::Instance()->XBox_GetFlag(53));
+//        int D4 = std::abs(round(1000*kicker.RotVel() - XboxControl::Instance()->XBox_GetFlag(54)));
+//        XboxControl::Instance()->XBox_SetFlag(51, XboxControl::Instance()->XBox_GetFlag(52));
+//        XboxControl::Instance()->XBox_SetFlag(52, XboxControl::Instance()->XBox_GetFlag(53));
+//        XboxControl::Instance()->XBox_SetFlag(53, XboxControl::Instance()->XBox_GetFlag(54));
+//        XboxControl::Instance()->XBox_SetFlag(54, round(1000*kicker.RotVel()));
+//        if (DEBUG2022) {
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3000),QString("D %1 %2 %3 %4").arg(D1).arg(D2).arg(D3).arg(D4).toLatin1(), 4);
+//        }
+//        if (D3 > 600 || D4 > 600){
+//            if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(0.0).toLatin1(), 4);
+//            return 0.0;
+//        }
+//    }
 
     // when car nearly static and face to target
     if (SWITCH2022) {
