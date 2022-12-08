@@ -17,33 +17,15 @@ module(..., package.seeall)
 -- stopRatio = 1.1
 
 -- 8v8
--- maxPlayer   = 16
--- pitchLength = 12000
--- pitchWidth  = 9000
--- goalWidth = 1200
--- goalDepth = 200
--- freeKickAvoidBallDist = 500
--- playerRadius	= 90
--- penaltyWidth    = 2400
--- penaltyDepth	= 1200
--- penaltyRadius	= 1000
--- penaltySegment	= 500
--- playerFrontToCenter = 76
--- lengthRatio	= 1.5
--- widthRatio	= 1.5
--- stopRatio = 1.1
--- frameRate = 75
-
--- 11v11
 maxPlayer   = 16
 pitchLength = 12000
 pitchWidth  = 9000
-goalWidth = 1800
+goalWidth = 1200
 goalDepth = 200
 freeKickAvoidBallDist = 500
 playerRadius	= 90
-penaltyWidth    = 3600
-penaltyDepth	= 1800
+penaltyWidth    = 2400
+penaltyDepth	= 1200
 penaltyRadius	= 1000
 penaltySegment	= 500
 playerFrontToCenter = 76
@@ -51,6 +33,24 @@ lengthRatio	= 1.5
 widthRatio	= 1.5
 stopRatio = 1.1
 frameRate = 75
+
+-- 11v11
+-- maxPlayer   = 16
+-- pitchLength = 12000
+-- pitchWidth  = 9000
+-- goalWidth = 1800
+-- goalDepth = 200
+-- freeKickAvoidBallDist = 500
+-- playerRadius	= 90
+-- penaltyWidth    = 3600
+-- penaltyDepth	= 1800
+-- penaltyRadius	= 1000
+-- penaltySegment	= 500
+-- playerFrontToCenter = 76
+-- lengthRatio	= 1.5
+-- widthRatio	= 1.5
+-- stopRatio = 1.1
+-- frameRate = 75
 --~ -------------------------------------------
 --~ used for defense
 --~ -------------------------------------------

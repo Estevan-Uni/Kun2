@@ -22,10 +22,13 @@
 -- 	gCurrentPlay = "TestFreeKick_8vs8_v2"
 -- end
   --end
-
-  -- gCurrentPlay = "TestFreeKick_8vs8_v2"
-gCurrentPlay = "TestFreeKick_11vs11"
+-- gCurrentPlay = "TestFreeKick_11vs11"
 
 -- gCurrentPlay = "TestFreeKick_6vs6_v2"
+
+-- gOurIndirectTable.lastRefCycle = vision:getCycle()
+
+-- zak modify 2022/12/8: fit new other.lua
+gCurrentPlay = gOppoConfig.FreeKick
 
 gOurIndirectTable.lastRefCycle = vision:getCycle()

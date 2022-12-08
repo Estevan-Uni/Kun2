@@ -6,5 +6,6 @@
 -- else
 -- 	gCurrentPlay = "Ref_OurBallPlaceV3.2"
 -- end
--- gCurrentPlay = "Ref_BallPlace2Stop_8vs8"
-gCurrentPlay = "Ref_BallPlace2Stop_11vs11"
+
+-- zak modify 2022/12/8: fit new other.lua
+gCurrentPlay = gOppoConfig.Placement

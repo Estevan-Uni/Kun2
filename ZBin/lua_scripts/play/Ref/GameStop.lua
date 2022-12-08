@@ -6,5 +6,5 @@
 -- 	gCurrentPlay = "Ref_StopV2"
 -- end
 
--- gCurrentPlay = "Ref_StopZMarking_8vs8"
-gCurrentPlay = "Ref_StopZMarking_11vs11"
+-- zak modify 2022/12/8: fit new other.lua
+gCurrentPlay = gOppoConfig.Stop

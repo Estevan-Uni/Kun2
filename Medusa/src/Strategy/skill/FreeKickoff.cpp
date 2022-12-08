@@ -49,8 +49,8 @@ void CFreeKickoff::plan(const CVisionModule* pVision)
     precision = task().player.kickprecision > 0 ? task().player.kickprecision
                                                        : shootGoal ? (SHOOT_ACCURACY) : PASS_ACCURACY;
     double power = task().player.kickpower;
-    power = KickRegulation::instance()->regulateCheck(robotNum, power, (passPos-me.Pos()).dir(), needchip, precision*1.5*PARAM::Math::PI/180.0, 0);
-    if (power == 0) power = 3300;
+//    power = KickRegulation::instance()->regulateCheck(robotNum, power, (passPos-me.Pos()).dir(), needchip, precision*1.5*PARAM::Math::PI/180.0, 0);
+//    if (power == 0) power = 3300;
 
     if (!frared) // slowly get close
     {

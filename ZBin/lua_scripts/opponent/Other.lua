@@ -1,29 +1,79 @@
-gOppoConfig = {
-	CornerKick  = {801,802,803,804,805},
-	FrontKick   = {801,802,803,804,805},
-	MiddleKick  = {"Ref_FrontKickV1901"},
-	BackKick    = {801, 802},
-	CenterKick  = function()
-	    if ball.refPosX() > 0 * param.pitchLength then
-	        return {"Ref_FrontKickV802"}
-	    else
-	        return {"Ref_FrontKickV1901"}
-	    end
-	end,
-	KickOff     = "Ref_KickOff_11V11",
+--zak modify 2022/12/8: re-arrange for more convenient adjustment
+--note:only tested to fit current script system(8v8 & 11v11)
+local playerNum = 8
 
-	CornerDef   = "Ref_CornerDef_11vs11",
-	BackDef     = "Ref_CornerDef_11vs11",
-	MiddleDef   = "Ref_CornerDef_11vs11",
-	FrontDef    = "Ref_CornerDef_11vs11",
-	KickOffDef  = "Ref_KickOffDef_11vs11",
+if playerNum == 8 then
+	gOppoConfig = {
+		FreeKick    = "TestFreeKick_8vs8",
+		KickOff     = "Ref_KickOffV801",
 
-	PenaltyKick = "Ref_PenaltyKick_11V11", --小点球
-	-- PenaltyKick = "Ref_Big_PenaltyKick_8V8", --大点球
-	-- PenaltyDef  = "Ref_Big_PenaltyDef_8V8", --大点球
-	PenaltyDef = "Ref_PenaltyDef_11V11", --小点球
+		FreeKickDef = "Ref_FreeKickDef_8vs8",
+		KickOffDef  = "Ref_KickOffDef_8vs8",
 
-	NorPlay     = "NormalPlayMessi_11vs11",
-	IfHalfField = false,
-	USE_ZPASS = false
-}
+		PenaltyKick = "Ref_PenaltyKickV3_8V8",
+		PenaltyDef  = "Ref_PenaltyDefV1_8V8",
+		Shootout    = "Ref_Big_PenaltyKick_8V8",
+		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+
+		NorPlay     = "NormalPlayMessi_8vs8",
+
+		Stop   		= "Ref_StopZMarking_8vs8",
+		Placement   = "Ref_BallPlace2Stop_8vs8",
+
+		IfHalfField = false,
+		USE_ZPASS = false
+	}
+elseif playerNum == 11 then
+	gOppoConfig = {
+		KickOff     = "Ref_KickOff_11V11",
+		KickOffDef  = "Ref_KickOffDef_11vs11",
+
+		FreeKick    = "TestFreeKick_11vs11",
+		FreeKickDef = "Ref_FreeKickDef_11vs11",
+
+		PenaltyKick = "Ref_PenaltyKick_11V11",
+		PenaltyDef  = "Ref_PenaltyDef_11V11",
+		Shootout    = "Ref_Big_PenaltyKick_8V8",
+		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+
+		NorPlay     = "NormalPlayMessi_11vs11",
+
+		Stop   		= "Ref_StopZMarking_11vs11",
+		Placement   = "Ref_BallPlace2Stop_11vs11",
+		
+		IfHalfField = false,
+		USE_ZPASS = false
+	}
+end
+
+-- gOppoConfig = {
+-- 	CornerKick  = {801,802,803,804,805},
+-- 	FrontKick   = {801,802,803,804,805},
+-- 	MiddleKick  = {"Ref_FrontKickV1901"},
+-- 	BackKick    = {801, 802},
+-- 	CenterKick  = function()
+-- 	    if ball.refPosX() > 0 * param.pitchLength then
+-- 	        return {"Ref_FrontKickV802"}
+-- 	    else
+-- 	        return {"Ref_FrontKickV1901"}
+-- 	    end
+-- 	end,
+-- 	-- 8v8
+-- 	KickOff     = "Ref_KickOffV801",
+
+-- 	CornerDef   = "Ref_CornerDef_8vs8",
+-- 	BackDef     = "Ref_BackDefV1_8vs8",
+-- 	MiddleDef   = "Ref_MiddleDef_8vs8",
+-- 	FrontDef    = "Ref_FrontDef_8vs8",
+-- 	KickOffDef  = "Ref_KickOffDef_8vs8",
+
+-- 	PenaltyKick = "Ref_PenaltyKick_8V8", --小点球
+-- 	-- PenaltyKick = "Ref_Big_PenaltyKick_8V8", --大点球
+-- 	-- PenaltyDef  = "Ref_Big_PenaltyDef_8V8", --大点球
+-- 	PenaltyDef = "Ref_PenaltyDef_8V8", --小点球
+
+-- 	NorPlay     = "NormalPlayMessi_8vs8",
+
+-- 	IfHalfField = false,
+-- 	USE_ZPASS = false
+-- }

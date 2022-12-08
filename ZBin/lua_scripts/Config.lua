@@ -116,9 +116,8 @@ gRefPlayTable = {
         "Ref/KickOffDef/Ref_KickOffDefV1",
         "Ref/KickOffDef/Ref_KickOffDef_6vs6",
         "Ref/KickOffDef/Ref_KickOffDef_8vs8",
-        "Ref/KickOff/Ref_KickOffV801",
         "Ref/KickOff/Ref_KickOffV601",
-        "Ref/KickOff/Ref_KickOffV801_temp",
+        "Ref/KickOff/Ref_KickOffV801",
         "Ref/KickOffDef/Ref_KickOffDef_11vs11",
         "Ref/KickOff/Ref_KickOff_11V11",
 -- FreeKickDef
@@ -135,7 +134,9 @@ gRefPlayTable = {
         "Ref/BackDef/Ref_BackDefV1",
         "Ref/BackDef/Ref_BackDef_6vs6",
         "Ref/BackDef/Ref_BackDef_8vs8",
-        "Ref/CornerDef/Ref_CornerDef_11vs11",
+
+        "Ref/FreeKickDef/Ref_FreeKickDef_8vs8",
+        "Ref/FreeKickDef/Ref_FreeKickDef_11vs11",
 -- FreeKick
         "Ref/FrontKick/Ref_FrontKickV801",
         "Ref/FrontKick/Ref_FrontKickV802",
@@ -167,8 +168,8 @@ gBayesPlayTable = {
         "Nor/NormalPlayZ6", 
         "Nor/NormalPlayMessi",
         "Nor/NormalPlayMessi_6vs6",  
-        "Nor/NormalPlayMessi_8vs8",
         "Nor/NormalPlayMessi_11vs11",
+        "Nor/NormalPlayMessi_8vs8",     
         -- "Nor/NormalPlay4"
 }
 
@@ -194,8 +195,7 @@ gTestPlayTable = {
         "Test/TestFreeKick",
         "Test/TestFreeKick_6vs6",
         "Test/TestFreeKick_6vs6_v2",
-        "Test/TestFreeKick_8vs8_v2",
-        "Test/TestFreeKick_11vs11",
+        "Test/TestFreeKick_8vs8",
         "Test/TestFreeKick_use_chip_predict",
         "Test/TestFreeKick_TechChallenge",
         "Test/TestSkill",

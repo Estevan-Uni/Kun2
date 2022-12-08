@@ -4,10 +4,10 @@ local DefendPos = {
 	CGeoPoint:new_local(-500,1500),
 	CGeoPoint:new_local(-500,-1500),
 	CGeoPoint:new_local(-700,0),
-	CGeoPoint:new_local(-3500,2000),
-	CGeoPoint:new_local(-3500,-2000),
-	CGeoPoint:new_local(-4500,100),
-	CGeoPoint:new_local(-4500,-100),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 1000,2000),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 1000,-2000),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200,200),
+	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200,-200),
 }
 
 gPlayTable.CreatePlay{
