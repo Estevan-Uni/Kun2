@@ -132,7 +132,7 @@ firstState = "initial",
 	match    = "{LASCFMD}"
 },
 
-name = "Ref_KickOff_11V11",
+name = "Ref_KickOff_11vs11",
 applicable ={
 	exp = "a",
 	a = true

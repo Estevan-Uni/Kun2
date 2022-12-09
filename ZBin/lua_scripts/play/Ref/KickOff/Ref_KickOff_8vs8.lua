@@ -114,7 +114,7 @@ firstState = "initial",
 	match    = "{LASCFMD}"
 },
 
-name = "Ref_KickOffV801",
+name = "Ref_KickOff_8vs8",
 applicable ={
 	exp = "a",
 	a = true

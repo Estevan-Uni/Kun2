@@ -1,14 +1,14 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
-local playerNum = 8
+local playerNum = 11
 
 if playerNum == 8 then
 	gOppoConfig = {
-		FreeKick    = "TestFreeKick_8vs8",
-		KickOff     = "Ref_KickOffV801",
-
-		FreeKickDef = "Ref_FreeKickDef_8vs8",
+		KickOff     = "Ref_KickOff_8vs8",
 		KickOffDef  = "Ref_KickOffDef_8vs8",
+		
+		FreeKick    = "Ref_FreeKick_8vs8",
+		FreeKickDef = "Ref_FreeKickDef_8vs8",
 
 		PenaltyKick = "Ref_PenaltyKickV3_8V8",
 		PenaltyDef  = "Ref_PenaltyDefV1_8V8",
@@ -25,10 +25,10 @@ if playerNum == 8 then
 	}
 elseif playerNum == 11 then
 	gOppoConfig = {
-		KickOff     = "Ref_KickOff_11V11",
-		KickOffDef  = "Ref_KickOffDef_11vs11",
+		KickOff     = "Ref_KickOff_11vs11",
+		KickOffDef  = "Ref_KickOffDef_11vs11",	
 
-		FreeKick    = "TestFreeKick_11vs11",
+		FreeKick    = "Ref_FreeKick_11vs11",	
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
 		PenaltyKick = "Ref_PenaltyKick_11V11",

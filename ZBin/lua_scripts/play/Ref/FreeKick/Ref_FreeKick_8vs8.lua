@@ -284,7 +284,7 @@ firstState = "initState",
 	match    = "{R}[LASF][MD]"
 },
 
-name = "TestFreeKick_8vs8",
+name = "Ref_FreeKick_8vs8",
 applicable ={
 	exp = "a",
 	a = true

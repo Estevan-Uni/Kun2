@@ -1,7 +1,7 @@
 IS_TEST_MODE = false
 IS_SIMULATION = CGetIsSimulation()
 USE_SWITCH = false
-USE_AUTO_REFEREE = true
+USE_AUTO_REFEREE = false
 OPPONENT_NAME = "Other"
 SAO_ACTION = CGetSettings("Alert/SaoAction","Int")
 IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
@@ -116,10 +116,10 @@ gRefPlayTable = {
         "Ref/KickOffDef/Ref_KickOffDefV1",
         "Ref/KickOffDef/Ref_KickOffDef_6vs6",
         "Ref/KickOffDef/Ref_KickOffDef_8vs8",
+        "Ref/KickOffDef/Ref_KickOffDef_11vs11",        
         "Ref/KickOff/Ref_KickOffV601",
-        "Ref/KickOff/Ref_KickOffV801",
-        "Ref/KickOffDef/Ref_KickOffDef_11vs11",
-        "Ref/KickOff/Ref_KickOff_11V11",
+        "Ref/KickOff/Ref_KickOff_8vs8",
+        "Ref/KickOff/Ref_KickOff_11vs11",
 -- FreeKickDef
         "Ref/CornerDef/Ref_CornerDefV1",
         "Ref/CornerDef/Ref_CornerDefV2",
@@ -160,6 +160,9 @@ gRefPlayTable = {
         "Ref/CornerKick/Ref_CornerKickV803",
         "Ref/CornerKick/Ref_CornerKickV804",
         "Ref/CornerKick/Ref_CornerKickV805",
+
+        "Ref/FreeKick/Ref_FreeKick_8vs8",
+        "Ref/FreeKick/Ref_FreeKick_11vs11",
 }
 
 gBayesPlayTable = {
@@ -195,7 +198,6 @@ gTestPlayTable = {
         "Test/TestFreeKick",
         "Test/TestFreeKick_6vs6",
         "Test/TestFreeKick_6vs6_v2",
-        "Test/TestFreeKick_8vs8",
         "Test/TestFreeKick_use_chip_predict",
         "Test/TestFreeKick_TechChallenge",
         "Test/TestSkill",

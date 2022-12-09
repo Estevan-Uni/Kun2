@@ -394,7 +394,7 @@ firstState = "initState",
 	match = "{LR}[SDB][AFMCT]"
 },
 
-name = "TestFreeKick_11vs11",
+name = "Ref_FreeKick_11vs11",
 applicable ={
 	exp = "a",
 	a = true

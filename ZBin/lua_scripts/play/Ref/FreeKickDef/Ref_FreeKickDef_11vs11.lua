@@ -203,7 +203,7 @@ end,
 	match    = "(FCB)[RTDMSLA]"
 },
 
-name = "Ref_CornerDef_11vs11",
+name = "Ref_FreeKickDef_11vs11",
 applicable ={
 	exp = "a",
 	a   = true
