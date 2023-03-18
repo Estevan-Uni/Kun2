@@ -17,8 +17,8 @@ gTestPlay = "NormalPlayMessi_8vs8"
 -- gTestPlay = "TestPass&Shoot"
 
 gRoleFixNum = {
-        -- ["Kicker"]   = {15},
-        ["Goalie"]   = {15},
+        ["Kicker"]   = {15},
+        -- ["Goalie"]   = {15},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
@@ -215,5 +215,9 @@ gTestPlayTable = {
         "Test/TestPass&Shoot",
         "Test/TestRunXbox",
         "Test/TestWindPile",
-        "Test/TestStopCar"
+        "Test/TestStopCar",
+        "Test/AttackShow",
+        "Test/DefendShow",
+        "Test/TestCornerShow",
+        "Test/zju"
 }
