@@ -661,13 +661,14 @@ extern "C" int Skill_OpenSpeed(lua_State *L)
     double speedX = LuaModule::Instance()->GetNumberArgument(2,NULL);
     double speedY = LuaModule::Instance()->GetNumberArgument(3,NULL);
     double rotSpeed = LuaModule::Instance()->GetNumberArgument(4,NULL);
-    int usedir = LuaModule::Instance()->GetNumberArgument(5,NULL);
-    int flag   = LuaModule::Instance()->GetNumberArgument(6,NULL);
-    double posx = LuaModule::Instance()->GetNumberArgument(7,NULL);
-    double posy = LuaModule::Instance()->GetNumberArgument(8,NULL);
-    double power = LuaModule::Instance()->GetNumberArgument(9,NULL);
+    double acc = LuaModule::Instance()->GetNumberArgument(5,NULL);
+    int usedir = LuaModule::Instance()->GetNumberArgument(6,NULL);
+    int flag   = LuaModule::Instance()->GetNumberArgument(7,NULL);
+    double posx = LuaModule::Instance()->GetNumberArgument(8,NULL);
+    double posy = LuaModule::Instance()->GetNumberArgument(9,NULL);
+    double power = LuaModule::Instance()->GetNumberArgument(10,NULL);
     CGeoPoint targetPos = CGeoPoint(posx, posy);
-    CPlayerTask* pTask = PlayerRole::makeItOpenRun(runner, speedX, speedY, rotSpeed, usedir, flag, targetPos, power);
+    CPlayerTask* pTask = PlayerRole::makeItOpenRun(runner, speedX, speedY, rotSpeed, acc, usedir, flag, targetPos, power);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
     return 0;
 }

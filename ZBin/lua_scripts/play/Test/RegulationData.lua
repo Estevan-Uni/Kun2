@@ -174,7 +174,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.openSpeed(0, 0, rotspeed(), use_dir(), getflag(), SHOOT_POS, getpower()),
+    Leader = task.openSpeed(0, 0, rotspeed(), _, use_dir(), getflag(), SHOOT_POS, getpower()),
     match = "{L}"
 },
 ["slide1"] = {
@@ -215,7 +215,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.openSpeed(slidespeed(0), slidespeed(1), 0, 1, getflag(), SHOOT_POS, getpower()),
+    Leader = task.openSpeed(slidespeed(0), slidespeed(1), 0, _, 1, getflag(), SHOOT_POS, getpower()),
     match = "{L}"
 },
 
@@ -226,7 +226,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.openSpeed(0, 0, rotspeed(), use_dir(), _, SHOOT_POS, getpower()),
+    Leader = task.openSpeed(0, 0, rotspeed(), _, use_dir(), _, SHOOT_POS, getpower()),
     match = "{L}"
 },
 
@@ -237,7 +237,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.openSpeed(slidespeed(0), slidespeed(1), 0, 1, _, SHOOT_POS, getpower()),
+    Leader = task.openSpeed(slidespeed(0), slidespeed(1), 0, _, 1, _, SHOOT_POS, getpower()),
     match = "{L}"
 },
 
@@ -254,7 +254,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.openSpeed(0, 0, rottest(), 0, getflag(), SHOOT_POS, 9000),
+    Leader = task.openSpeed(0, 0, rottest(), _, 0, getflag(), SHOOT_POS, 9000),
     match = "{L}"
 },
 

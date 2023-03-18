@@ -441,13 +441,14 @@ namespace PlayerRole {
 		playerTask.player.flag = flags;
 		return TaskFactoryV2::Instance()->Speed(playerTask);
 	}
-    CPlayerTask* makeItOpenRun(const int num, const double speedX, const double speedY, const double rotSpeed, int usedir, int flag, CGeoPoint targetPos, double power)
+    CPlayerTask* makeItOpenRun(const int num, const double speedX, const double speedY, const double rotSpeed, const double acc, int usedir, int flag, CGeoPoint targetPos, double power)
     {
         static TaskT playerTask;
         playerTask.executor = num;
         playerTask.player.speed_x = speedX;
         playerTask.player.speed_y = speedY;
         playerTask.player.rotate_speed = rotSpeed;
+        playerTask.player.max_acceleration = acc;
         playerTask.player.use_dir = usedir;
         playerTask.player.flag = flag;
         playerTask.player.pos = targetPos;

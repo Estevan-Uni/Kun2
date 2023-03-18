@@ -4,6 +4,7 @@ function OpenSpeed(task)
 	local mspeedX = task.speedX or 0
 	local mspeedY = task.speedY or 0
 	local mspeedW = task.speedW or 0
+	local macc = task.acc or 0
 	local mpower = task.power
 	local targetpos = task.target or CGeoPoint:new_local(4500,0)
 	
@@ -18,6 +19,10 @@ function OpenSpeed(task)
 
 		if type(task.speedW) == "function" then
 			mspeedW = task.speedW()
+		end
+
+		if type(task.acc) == "function" then
+			macc = task.acc()
 		end
 
 		if type(task.target) == "function" then
@@ -46,7 +51,7 @@ function OpenSpeed(task)
 			mspeedX = task.mod * math.cos(mdir)
 			mspeedY = task.mod * math.sin(mdir)
 		end
-		return COpenSpeed(runner, mspeedX, mspeedY, mspeedW, usedir, mflag, targetpos:x(), targetpos:y(), mpower)
+		return COpenSpeed(runner, mspeedX, mspeedY, mspeedW, macc, usedir, mflag, targetpos:x(), targetpos:y(), mpower)
 	end
 
 	matchPos = function()

@@ -198,7 +198,7 @@ function leaderTask (t, w, p, f)
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
         elseif NE_TEST and messi:nextState() == "Pass" and player.infraredOn(leaderNum()) then
-            return task.openSpeed(-300,0,1.5,_,flag.dribble,_,_)
+            return task.openSpeed(-300,0,1.5,_,_,flag.dribble,_,_)
         elseif KICK_OUT == 1 and player.posX(leaderNum()) < - param.pitchLength / 2 + param.penaltyDepth + 1000 then
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-5000,2500),"Clearance!!!")
             if player.posY(leaderNum()) > 0 then

@@ -27,10 +27,12 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
 	double speedX = task().player.speed_x; // x方向平动速度
 	double speedY = task().player.speed_y; // y方向平动速度
 	double speedR = task().player.rotate_speed; // 转动速度
+    double acc = task().player.max_acceleration; //expected acceleration
     double dribblePower = 0;
     CVector localVelocity = VisionModule::Instance()->previousLocalCommand(num, 1);
     CVector commandVelocity = pVision->ourPlayer(num).Vel();
     CVector Acc = CVector(speedX, speedY) - localVelocity;
+    if (fabs(acc) > 1e-4) Acc = Acc.unit()*acc;
     if(Acc.mod() >= maxAcc/PARAM::Vision::FRAME_RATE) Acc = Acc.unit() *  maxAcc/PARAM::Vision::FRAME_RATE;
     else if(SAVE_DATA&&sqrt(speedX*speedX+speedY*speedY)>100&&pVision->ourPlayer(num).RawVel().mod()/sqrt(speedX*speedX+speedY*speedY)>0.75){
         std::ofstream file ("data/Speedconstant.txt",std::ios::app);

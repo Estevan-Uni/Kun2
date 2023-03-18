@@ -1137,7 +1137,7 @@ end
 
 ------------------------------------ 测试相关的skill ---------------------------------------
 
-function openSpeed(vx, vy, vdir, usedir, f, kickPos, power)
+function openSpeed(vx, vy, vdir, acc, usedir, f, kickPos, power)
 	local spdX = vx
 	local spdY = vy
 	local spdW = vdir
@@ -1151,7 +1151,7 @@ function openSpeed(vx, vy, vdir, usedir, f, kickPos, power)
 	elseif type(kickPos) == "function" then
 		mtargetPos = kickPos()
 	end
-	local mexe, mpos = OpenSpeed{speedX = spdX, speedY = spdY, speedW = spdW, useDir = musedir, flag = mflag, target = mtargetPos, power = mpower}
+	local mexe, mpos = OpenSpeed{speedX = spdX, speedY = spdY, speedW = spdW, acc = acc, useDir = musedir, flag = mflag, target = mtargetPos, power = mpower}
 	return {mexe, mpos}
 end
 

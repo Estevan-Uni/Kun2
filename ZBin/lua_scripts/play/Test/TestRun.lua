@@ -10,24 +10,12 @@ local time = 120
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 gPlayTable.CreatePlay{
 
-firstState = "test",
-["test"] = {
-	switch = function()
-		if bufcnt(player.infraredOn("Leader"),5) then
-			return "test2"
-		end
-	end,
-	Leader = task.zget(),
-	match = "[L]"
-},
+firstState = "move",
 
-["test2"] = {
+["move"] = {
 	switch = function()
-		if not player.infraredOn("Leader") then
-			return "test"
-		end
 	end,
-	Leader = task.openSpeed(-800,200,3,0,flag.dribbling),
+	Leader = task.openSpeed(4000,0,0,10),
 	match = "[L]"
 },
 
