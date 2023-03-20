@@ -11,7 +11,7 @@ gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
-gTestPlay = "NormalPlayMessi_8vs8"
+gTestPlay = "TestHoldBall"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
@@ -219,5 +219,6 @@ gTestPlayTable = {
         "Test/AttackShow",
         "Test/DefendShow",
         "Test/TestCornerShow",
-        "Test/zju"
+        "Test/zju",
+        "Test/TestHoldBall"
 }
