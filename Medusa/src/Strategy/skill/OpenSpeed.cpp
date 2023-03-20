@@ -10,24 +10,41 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <ctime>
+#include "RobotSensor.h"
+
 
 namespace  {
 bool SAVE_DATA = false;
 std::ofstream file;
 const double maxAcc = 3000;
 double SHOOT_ACCURACY;
+
+const int WRITE_DATA_TO_FILE = 1;
+const std::string TO_FILE_PATH = "/home/zjunlict/chh/kun_latast/temp/example.txt";
+int last_v = 0;
+
 }
 COpenSpeed::COpenSpeed() {
     ZSS::ZParamManager::instance()->loadParam(SAVE_DATA, "ZAutoFit/TestSpeedConstant", false);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_ACCURACY, "GetBall/ShootAccuracy", 5.0);
 }
 
+std::string openspeed_get_time () {
+    std::time_t t = time(0);   // get time now
+    tm* now = localtime(&t);
+    std::string time_string = "";
+    time_string = time_string + std::to_string(now->tm_year + 1900) + '-' + std::to_string(now->tm_mon + 1) + '-' + std::to_string(now->tm_mday) + '-' + std::to_string(now->tm_hour) + '-' + std::to_string(now->tm_min) + '-' + std::to_string(now->tm_sec) + "\n";
+    return time_string;
+}
+
 CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
-	int num = task().executor;
+    int num = task().executor;
 	double speedX = task().player.speed_x; // x方向平动速度
 	double speedY = task().player.speed_y; // y方向平动速度
-	double speedR = task().player.rotate_speed; // 转动速度
+    double speedR = task().player.rotate_speed; // 转动速度
     double acc = task().player.max_acceleration; //expected acceleration
+    if(WRITE_DATA_TO_FILE) acc = 30;
     double dribblePower = 0;
     CVector localVelocity = VisionModule::Instance()->previousLocalCommand(num, 1);
     CVector commandVelocity = pVision->ourPlayer(num).Vel();
@@ -59,5 +76,20 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
     if(task().player.flag & PlayerStatus::DRIBBLING || task().player.flag & PlayerStatus::DRIBBLE){
         dribblePower = 3;
     }
+
+    if(WRITE_DATA_TO_FILE){
+        const PlayerVisionT& me = pVision->ourPlayer(num);
+//        double frame_time = 1.0f / PARAM::Vision::FRAME_RATE;
+        std::string time_string = openspeed_get_time();
+        std::ofstream myfile;
+        myfile.open (TO_FILE_PATH.c_str(), std::ios::app);
+        // myfile.open ("example.txt");
+        myfile << " num " << num << " mod(speedx, speedy) " << sqrt(speedX*speedX+speedY*speedY) << " RawVel.mod " << me.RawVel().mod() << " speedR " << speedR << " RawRotVel " << me.RawRotVel() << " acc " << acc << " AccMod " << (me.RawVel().mod() - last_v)*PARAM::Vision::FRAME_RATE << " IsInfraredOn " << RobotSensor::Instance()->IsInfraredOn(num) <<  " " << time_string;
+        myfile.close();
+        last_v = me.RawVel().mod();
+
+//        std::cout << time_string << " num " << num << " speedX " << speedX << " speedY " << speedY << " speedR " << speedR << " acc " << acc;
+    }
+
     return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(num, speedX, speedY, speedR, task().player.use_dir, dribblePower));
 }
