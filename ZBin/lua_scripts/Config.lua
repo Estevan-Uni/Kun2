@@ -8,6 +8,7 @@ IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
 IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
+USE_AUTO_TEST = false
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
@@ -222,3 +223,91 @@ gTestPlayTable = {
         "Test/zju",
         "Test/TestHoldBall"
 }
+
+-- used for test 
+-- (USE_AUTO_TEST = true) to enter, else false
+------------------------------------------------------------
+
+--读全部
+function load(fileName)
+        assert(type(fileName) == 'string', 'Parameter "fileName" must be a string.');
+        local file = assert(io.open(fileName, 'r'), 'Error loading file : ' .. fileName);
+        local data = {};
+        local section;
+        for line in file:lines() do
+            local tempSection = line:match('^%[([^%[%]]+)%]$');
+            if(tempSection)then
+                section = tonumber(tempSection) and tonumber(tempSection) or tempSection;
+                data[section] = data[section] or {};
+            end
+            local param, value = line:match('^([%w|_]+)%s-=%s-(.+)$');
+            if(param and value ~= nil)then
+                value = string.gsub(value, '^%s*(.-)%s*$', '%1')
+                if(tonumber(value))then
+                    value = tonumber(value);
+                elseif(value == 'true')then
+                    value = true;
+                elseif(value == 'false')then
+                    value = false;
+                end
+                if(tonumber(param))then
+                    param = tonumber(param);
+                end
+                data[section][param] = value;
+            end
+        end
+        file:close();
+        return data;
+    end
+--写全部
+function save(fileName, data)
+        assert(type(fileName) == 'string', 'Parameter "fileName" must be a string.');
+        assert(type(data) == 'table', 'Parameter "data" must be a table.');
+        local file = assert(io.open(fileName, 'w+b'), 'Error loading file :' .. fileName);
+        local contents = '';
+        for section, param in pairs(data) do
+                contents = contents .. ('[%s]\n'):format(section);
+                for key, value in pairs(param) do
+                        contents = contents .. ('%s=%s\n'):format(key, tostring(value));
+                end
+                contents = contents .. '\n';
+        end
+        file:write(contents);
+        file:close();
+    end
+--读单条
+function ReadIni(IniPath,Section,Key)
+        local data=load(IniPath)
+        return data[Section][Key]
+end
+--写单条
+function WriteIni(IniPath,Section,Key,Value)
+        local data=load(IniPath)
+        data[Section][Key]=Value
+        save(IniPath, data)
+end
+    
+local function tableContains(tbl, element)
+        for _, v in ipairs(tbl) do
+                if (rawequal(v, element)) then
+                        return true;
+                end
+        end
+        return false;
+end
+
+if USE_AUTO_TEST then
+        local data = load('/home/zjunlict/chh/kun_latast/Kun2/ZBin/lua_scripts/chenv.ini')
+        local get_yellow_play = data.MAIN.yellow
+        local get_blue_play = data.MAIN.blue
+        local get_test_status = data.MAIN.test
+        IS_TEST_MODE = get_test_status
+        if not tableContains(gTestPlayTable, "Test/"..get_yellow_play) then
+                table.insert(gTestPlayTable, "Test/"..get_yellow_play)
+        end
+        if not tableContains(gTestPlayTable, "Test/"..get_blue_play) then
+                table.insert(gTestPlayTable, "Test/"..get_blue_play)
+        end
+        gTestPlay = IS_YELLOW and get_yellow_play or get_blue_play
+        
+end
