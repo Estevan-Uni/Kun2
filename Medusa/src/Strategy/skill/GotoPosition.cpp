@@ -23,6 +23,13 @@
 /*                                                                      */
 /************************************************************************/
 namespace{
+    // TestMove
+    bool IsTestMove = false;
+    ofstream outFile("move.txt");
+    int tmp_flag = 0;
+    int tmp_period = 0;
+    float last_com_vx = 0,last_com_vy = 0, last_vision_vx=0, last_vision_vy = 0;
+    float com_accX = 0,com_accY = 0,vision_accX = 0,vision_accY = 0;
     /// 调试开关
     bool DRAW_TARGET = false;
     bool DRAW_DEBUG_MSG = false;
@@ -40,7 +47,7 @@ namespace{
     double MAX_ROTATION_ACC = 15;
     double MAX_TRANSLATION_DEC = 6500;
 
-    const double TRANSLATION_ACC_LIMIT = 5000;
+    const double TRANSLATION_ACC_LIMIT = 10000;
     double TRANSLATION_SPEED_LIMIT = 3500;
     const double TRANSLATION_ROTATE_ACC_LIMIT = 50;
 
@@ -317,6 +324,31 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if (dribble) {
         dribblePower = DRIBBLE_NORAML;
     }
+
+//    // TestMove
+//    if (IsTestMove)
+//    {
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-200),QString("tsk.p.max:%1").arg(task().player.max_acceleration).toLatin1(),COLOR_RED);
+
+//        if (task().player.pos.dist(CGeoPoint(-1000,1000)) < 10)
+//        {
+//            outFile << "reset!!!!!!!!!!!!!!!!!!!" << endl;
+//        }
+
+//        outFile << "player: " << vecNumber << endl;
+//        outFile << "task().player.max_acceleration: " << task().player.max_acceleration << endl;
+//        com_accX = (localVel.x() - last_com_vx) , com_accY = (localVel.y() - last_com_vy);
+//        vision_accX = (self.VelX() - last_vision_vx), vision_accY = (self.VelY() - last_vision_vy);
+
+//        outFile << "real_dir:" << self.Dir() << ", target_dir:" << task().player.angle <<", com_vx:"<< localVel.x() << ", com_vy:" << localVel.y()<< ", vision_vx:" << self.VelX() << ", vision_vy:" << self.VelY() << ", com_accX:"<< com_accX<<", com_accY:"<< com_accY<<", vision_accX:"<<vision_accX<<", vision_accY:"<<vision_accY<< endl;
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),QString("vision_vel_x: %1").arg(self.VelX()).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,400),QString("vision_vel_y: %1").arg(self.VelY()).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,600),QString("com_vel_x: %1").arg(localVel.x()).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,800),QString("com_vel_y: %1").arg(localVel.y()).toLatin1(),COLOR_RED);
+//        last_com_vx = localVel.x(), last_com_vy = localVel.y();
+//        last_vision_vx = self.VelX() , last_vision_vy = self.VelY();
+//        outFile << "-------------------" << endl;
+//    }
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
     double commandangle = use_dir? Utils::Normalize(task().player.angle) : rotVel;
     /// 生成并返回控制指令

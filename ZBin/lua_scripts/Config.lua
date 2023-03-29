@@ -1,4 +1,4 @@
-IS_TEST_MODE = false
+IS_TEST_MODE = true
 IS_SIMULATION = CGetIsSimulation()
 USE_SWITCH = false
 USE_AUTO_REFEREE = false
@@ -10,15 +10,19 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
+if not USE_AUTO_TEST then
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
-gTestPlay = "TestHoldBall"
+gTestPlay = "GoRectangle"
+-- gTestPlay = "TestMove3"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
+end
 
 gRoleFixNum = {
-        ["Kicker"]   = {15},
+        ["Kicker"]   = {6},
+        -- ["Kicker"]   = {10},
         -- ["Goalie"]   = {15},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
@@ -178,7 +182,7 @@ gBayesPlayTable = {
 }
 
 gTestPlayTable = {
-        -- "Test/RunMilitaryBoxing",
+        "Test/RunMilitaryBoxing",
         -- "Test/TestDynamicBackKick",
         -- "Test/TestDynamicBackKick2",
         -- "Test/TestDynamicKick",
@@ -221,7 +225,11 @@ gTestPlayTable = {
         "Test/DefendShow",
         "Test/TestCornerShow",
         "Test/zju",
-        "Test/TestHoldBall"
+        "Test/TestHoldBall",
+        "Test/TestMove2",
+        "Test/TestMove3",
+        "Test/GoRectangle",
+
 }
 
 -- used for test 
@@ -301,7 +309,6 @@ if USE_AUTO_TEST then
         local get_yellow_play = data.MAIN.yellow
         local get_blue_play = data.MAIN.blue
         local get_test_status = data.MAIN.test
-        IS_TEST_MODE = get_test_status
         if not tableContains(gTestPlayTable, "Test/"..get_yellow_play) then
                 table.insert(gTestPlayTable, "Test/"..get_yellow_play)
         end

@@ -40,6 +40,14 @@ function GoCmuRush(task)
 		if type(task.sender) == "string" then
 			msender = player.num(task.sender)
 		end
+
+		if type(task.acc) == "function" then
+			macc = task.acc()
+		elseif task.acc ~= nil then
+			macc = task.acc
+		else
+			macc = 0
+		end
 		
 		if type(task.vel) == "function" then
 			mvel = task.vel()

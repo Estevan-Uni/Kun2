@@ -20,9 +20,10 @@ std::ofstream file;
 const double maxAcc = 3000;
 double SHOOT_ACCURACY;
 
-const int WRITE_DATA_TO_FILE = 1;
+const bool WRITE_DATA_TO_FILE = false;
 const std::string TO_FILE_PATH = "/home/zjunlict/chh/kun_latast/temp/example.txt";
 int last_v = 0;
+int last_v1 = 0;
 
 }
 COpenSpeed::COpenSpeed() {
@@ -44,23 +45,23 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
 	double speedY = task().player.speed_y; // y方向平动速度
     double speedR = task().player.rotate_speed; // 转动速度
     double acc = task().player.max_acceleration; //expected acceleration
-    if(WRITE_DATA_TO_FILE) acc = 30;
+//    if(WRITE_DATA_TO_FILE) acc = 30;
     double dribblePower = 0;
     CVector localVelocity = VisionModule::Instance()->previousLocalCommand(num, 1);
     CVector commandVelocity = pVision->ourPlayer(num).Vel();
     CVector Acc = CVector(speedX, speedY) - localVelocity;
     if (fabs(acc) > 1e-4) Acc = Acc.unit()*acc;
     if(Acc.mod() >= maxAcc/PARAM::Vision::FRAME_RATE) Acc = Acc.unit() *  maxAcc/PARAM::Vision::FRAME_RATE;
-    else if(SAVE_DATA&&sqrt(speedX*speedX+speedY*speedY)>100&&pVision->ourPlayer(num).RawVel().mod()/sqrt(speedX*speedX+speedY*speedY)>0.75){
-        std::ofstream file ("data/Speedconstant.txt",std::ios::app);
-        if(file.is_open()){
-            file<<" "<<num<<" "<<sqrt(speedX*speedX+speedY*speedY)<<" "<<pVision->ourPlayer(num).RawVel().mod()<<" "<<std::endl;
-            file.close();
-        }
-        else {
-            qDebug() << "file write error";
-        }
-    }
+    // else if(SAVE_DATA&&sqrt(speedX*speedX+speedY*speedY)>100&&pVision->ourPlayer(num).RawVel().mod()/sqrt(speedX*speedX+speedY*speedY)>0.75){
+    //     std::ofstream file ("data/Speedconstant.txt",std::ios::app);
+    //     if(file.is_open()){
+    //         file<<" "<<num<<" "<<sqrt(speedX*speedX+speedY*speedY)<<" "<<pVision->ourPlayer(num).RawVel().mod()<<" "<<std::endl;
+    //         file.close();
+    //     }
+    //     else {
+    //         qDebug() << "file write error";
+    //     }
+    // }
     CVector localcommand = localVelocity + Acc;
     speedX = localcommand.x();
     speedY = localcommand.y();
@@ -84,9 +85,14 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
         std::ofstream myfile;
         myfile.open (TO_FILE_PATH.c_str(), std::ios::app);
         // myfile.open ("example.txt");
-        myfile << " num " << num << " mod(speedx, speedy) " << sqrt(speedX*speedX+speedY*speedY) << " RawVel.mod " << me.RawVel().mod() << " speedR " << speedR << " RawRotVel " << me.RawRotVel() << " acc " << acc << " AccMod " << (me.RawVel().mod() - last_v)*PARAM::Vision::FRAME_RATE << " IsInfraredOn " << RobotSensor::Instance()->IsInfraredOn(num) <<  " " << time_string;
+
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("     RawVel: %1").arg(me.RawVel().mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-200), QString("     Acc.mod(): %2").arg(Acc.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-400), QString("     Accmod(): %2").arg((me.RawVel().mod() - last_v)*PARAM::Vision::FRAME_RATE).toLatin1());
+        myfile << " num " << num << " mod(speedx, speedy) " << sqrt(speedX*speedX+speedY*speedY) << " RawVel.mod " << me.RawVel().mod() << " Vel.mod " << me.Vel().mod() << " speedR " << speedR << " RawRotVel " << me.RawRotVel() << " Acc.mod " << Acc.mod() << " AccMod " << (me.Vel().mod() - last_v1)*PARAM::Vision::FRAME_RATE << " IsInfraredOn " << RobotSensor::Instance()->IsInfraredOn(num) <<  " " << time_string;
         myfile.close();
         last_v = me.RawVel().mod();
+        last_v1 = me.Vel().mod();
 
 //        std::cout << time_string << " num " << num << " speedX " << speedX << " speedY " << speedY << " speedR " << speedR << " acc " << acc;
     }
