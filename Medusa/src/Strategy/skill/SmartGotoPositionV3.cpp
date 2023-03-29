@@ -110,6 +110,12 @@ void CSmartGotoPositionV3::toStream(std::ostream& os) const
 void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 {
 
+    // testing Autest file
+//#include "AuTest.h"
+//    AUTest::Instance()->set_double(0, 10.23);
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("11111111111111111, %1").arg(AUTest::Instance()->get_double(0)).toLatin1(),  COLOR_GREEN);
+
+
     if ((lastFinalPoint[task().executor] - task().player.pos).mod() > 5*10) {
         lastPoint[task().executor] = task().player.pos;
         lastFinalPoint[task().executor] = task().player.pos;

@@ -20,6 +20,7 @@
 #include "defencesquence.h"
 #include "ZJUmotion.h"
 #include "XBoxControl.h"
+#include "AuTest.h"
 extern CVisionModule*  vision;
 extern CKickStatus*    kickStatus;
 extern CDribbleStatus* dribbleStatus;
@@ -35,5 +36,6 @@ extern CMessiDecision* messi;
 extern CDefenceSquence* defenceSquence;
 extern CZJUmotion* zjumotion;
 extern XBoxControl* xboxControl;
+extern AuTest* autest;
 void initializeSingleton();
 #endif

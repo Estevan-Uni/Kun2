@@ -426,6 +426,7 @@ SOURCES += \
     src/Vision/VisionModule.cpp \
     src/Wireless/PlayerCommandV2.cpp \
     src/Wireless/RobotSensor.cpp \
+    src/WorldModel/AuTest.cpp \
     src/WorldModel/GetLuaData.cpp \
     src/WorldModel/PlayInterface.cpp \
     src/WorldModel/RobotCapability.cpp \
@@ -649,6 +650,7 @@ HEADERS += \
     src/Wireless/PlayerCommandV2.h \
     src/Wireless/RobotCommand.h \
     src/Wireless/RobotSensor.h \
+    src/WorldModel/AuTest.h \
     src/WorldModel/DribbleStatus.h \
     src/WorldModel/GetLuaData.h \
     src/WorldModel/KickStatus.h \
