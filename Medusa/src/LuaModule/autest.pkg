@@ -1,0 +1,12 @@
+$#include "singleton.h"
+$#include "AuTest.h"
+
+class AuTest {
+    bool C_LeaderHaveFrare();
+    void set_flag(int num, bool value);
+    void set_int(int num, int value);
+    void set_double(int num, double value);
+    bool get_flag(int num);
+    int get_int(int num);
+    double get_double(int num);
+};

@@ -15,3 +15,4 @@ CDefenceInfo* defenceInfo;
 CMessiDecision* messi;
 CDefenceSquence* defenceSquence;
 XBoxControl* xboxControl;
+AuTest* autest;

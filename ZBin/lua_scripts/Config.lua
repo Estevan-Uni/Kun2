@@ -1,4 +1,4 @@
-IS_TEST_MODE = false
+IS_TEST_MODE = true
 IS_SIMULATION = CGetIsSimulation()
 USE_SWITCH = false
 USE_AUTO_REFEREE = false
@@ -13,8 +13,8 @@ USE_AUTO_TEST = false
 if not USE_AUTO_TEST then
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
-gTestPlay = "GoRectangle"
--- gTestPlay = "TestMove3"
+-- gTestPlay = "GoRectangle"
+gTestPlay = "TestMove3"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
