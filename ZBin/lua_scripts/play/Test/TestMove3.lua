@@ -43,7 +43,11 @@ local showdebug = function()
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1800),string.format("failed	%d	%d	%d	%d	%d", if_fail[1],if_fail[2],if_fail[3],if_fail[4],if_fail[5]),3)
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2000),string.format("max_v	%d	%d	%d	%d	%d", max_vel[1],max_vel[2],max_vel[3],max_vel[4],max_vel[5]),3)
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2200),string.format("max_vl	%d	%d	%d	%d	%d", max_vel_local[1],max_vel_local[2],max_vel_local[3],max_vel_local[4],max_vel_local[5]),3)
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2400),string.format("have_frare	%s", tostring(autest:C_LeaderHaveFrare())),3) -- added when testing atest file
+	
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2400),string.format("lead_frare	%s", tostring(autest:C_LeaderHaveFrare())),3) -- added when testing autest cpp file
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2600),string.format("have_frare	%s", tostring(atest.c_havefrare())),3) -- added when testing atest lua file
+	autest:set_double(0, 5.5)
+	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2800),string.format("have_frare	%f", tostring(autest:get_double(0))),3) -- added when testing atest lua file
 end
 
 local update_param = function()
