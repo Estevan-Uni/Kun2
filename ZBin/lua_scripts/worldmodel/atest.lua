@@ -23,3 +23,7 @@ function c_havefrare()
     end
     return false
 end
+
+function c_LeaderHaveFrare()
+    return autest:C_LeaderHaveFrare()
+end
