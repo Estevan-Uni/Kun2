@@ -31,6 +31,7 @@ require("bufcnt")
 require("learn")
 require("file")
 require("score")
+require("atest")
 --require("combo")
 
 for _, value in ipairs(gSkill) do
