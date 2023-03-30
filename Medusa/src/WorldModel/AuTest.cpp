@@ -4,7 +4,11 @@
 
 AuTest::AuTest()
 {
-
+    sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+    memset(&servaddr, 0, sizeof(servaddr));
+    servaddr.sin_family = AF_INET;
+    servaddr.sin_port = htons(PORT);
+    servaddr.sin_addr.s_addr = inet_addr(IP.c_str());
 }
 
 AuTest::~AuTest()
@@ -12,6 +16,13 @@ AuTest::~AuTest()
 
 }
 
+
+void AuTest::H_Send_String(char* str){
+    std::string message = str;
+    strcpy(buffer, message.c_str());
+    sendto(sockfd, buffer, strlen(buffer), 0, (const struct sockaddr*) &servaddr, sizeof(servaddr));
+    return;
+}
 
 void AuTest::set_flag(int num, bool value){
     if (num >= 100) {

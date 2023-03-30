@@ -44,11 +44,11 @@ local showdebug = function()
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2000),string.format("max_v	%d	%d	%d	%d	%d", max_vel[1],max_vel[2],max_vel[3],max_vel[4],max_vel[5]),3)
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2200),string.format("max_vl	%d	%d	%d	%d	%d", max_vel_local[1],max_vel_local[2],max_vel_local[3],max_vel_local[4],max_vel_local[5]),3)
 	
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2400),string.format("lead_frare	%s", tostring(autest:C_LeaderHaveFrare())),3) -- added when testing autest cpp file
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2600),string.format("have_frare	%s", tostring(atest.c_havefrare())),3) -- added when testing atest lua file
-	autest:set_double(0, 5.5)
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2800),string.format("get_double	%f", tostring(autest:get_double(0))),3) -- added when testing atest lua file
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,3000),string.format("lead_frare2	%s", tostring(atest.c_LeaderHaveFrare())),3) -- added when testing autest cpp file
+	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2400),string.format("lead_frare	%s", tostring(autest:C_LeaderHaveFrare())),3) -- added when testing autest cpp file
+	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2600),string.format("have_frare	%s", tostring(atest.c_havefrare())),3) -- added when testing atest lua file
+	-- autest:set_double(0, 5.5)
+	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2800),string.format("get_double	%f", tostring(autest:get_double(0))),3) -- added when testing atest lua file
+	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,3000),string.format("lead_frare2	%s", tostring(atest.c_LeaderHaveFrare())),3) -- added when testing autest cpp file
 end
 
 local update_param = function()
@@ -183,6 +183,7 @@ gPlayTable.CreatePlay{
 	},
 	["run1"] = {
 		switch = function()
+			autest:H_Send_String("xxx123")
 			check_fail()
 			showdebug()
 			get_max_vel()

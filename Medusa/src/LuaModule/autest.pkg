@@ -9,4 +9,5 @@ class AuTest {
     bool get_flag(int num);
     int get_int(int num);
     double get_double(int num);
+    void H_Send_String(char* str);
 };
