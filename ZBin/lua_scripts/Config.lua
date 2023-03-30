@@ -14,13 +14,14 @@ USE_AUTO_TEST = false
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
 -- gTestPlay = "GoRectangle"
-gTestPlay = "TestMove3"
+-- gTestPlay = "TestMove3"
+gTestPlay = "TestMove4"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
 
-AUTO_TEST_B = "TestMove3"
-AUTO_TEST_Y = "GoRectangle"
+AUTO_TEST_B = "TestMove4"
+AUTO_TEST_Y = "TestMove3"
 
 gRoleFixNum = {
         ["Kicker"]   = {15},
@@ -230,6 +231,7 @@ gTestPlayTable = {
         "Test/TestHoldBall",
         "Test/TestMove2",
         "Test/TestMove3",
+        "Test/TestMove4",
         "Test/GoRectangle",
 
 }
