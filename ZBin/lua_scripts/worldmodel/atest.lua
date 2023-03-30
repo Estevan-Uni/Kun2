@@ -27,3 +27,13 @@ end
 function c_LeaderHaveFrare()
     return autest:C_LeaderHaveFrare()
 end
+
+function h_addtopath(PATH, str)
+    local file = assert(io.open(PATH, 'a'), 'Error loading file')
+    file:write(str.."\n")
+    file:close()
+end
+
+function h_addtofile(NAME, str)
+    h_addtopath('./lua_scripts/atest_results/'..NAME, str)
+end

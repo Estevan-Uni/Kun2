@@ -183,7 +183,8 @@ gPlayTable.CreatePlay{
 	},
 	["run1"] = {
 		switch = function()
-			autest:H_Send_String("xxx123")
+			-- autest:H_Send_String("xxx123")
+			-- atest.h_addtofile("atesttest.txt", debug.getinfo(1).source:match("@?(.*/)"))
 			check_fail()
 			showdebug()
 			get_max_vel()

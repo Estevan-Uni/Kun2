@@ -24,6 +24,14 @@ void AuTest::H_Send_String(char* str){
     return;
 }
 
+
+void AuTest::H_Switch_SIDE(){
+    bool isyellow = ZSS::ZParamManager::instance()->value("ZAlert/IsYellow").toBool();
+    bool isright = ZSS::ZParamManager::instance()->value("ZAlert/IsRight").toBool();
+    ZSS::ZParamManager::instance()->changeParam("ZAlert/IsYellow", !isyellow);
+    ZSS::ZParamManager::instance()->changeParam("ZAlert/IsRight", !isright);
+}
+
 void AuTest::set_flag(int num, bool value){
     if (num >= 100) {
         std::cout << "[autest] err in set_flag, num larger than 100" << std::endl;

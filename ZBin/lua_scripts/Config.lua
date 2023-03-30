@@ -10,7 +10,7 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
-if not USE_AUTO_TEST then
+
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
 -- gTestPlay = "GoRectangle"
@@ -18,10 +18,12 @@ gTestPlay = "TestMove3"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
-end
+
+AUTO_TEST_B = "TestMove3"
+AUTO_TEST_Y = "GoRectangle"
 
 gRoleFixNum = {
-        ["Kicker"]   = {6},
+        ["Kicker"]   = {15},
         -- ["Kicker"]   = {10},
         -- ["Goalie"]   = {15},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
@@ -304,17 +306,35 @@ local function tableContains(tbl, element)
         return false;
 end
 
+function try(func)
+        local success, result = pcall(func)
+        if success then
+            return result
+        else
+            return nil, result -- return nil and error message
+        end
+    end
+
 if USE_AUTO_TEST then
-        local data = load('/home/zjunlict/chh/kun_latast/Kun2/ZBin/lua_scripts/chenv.ini')
-        local get_yellow_play = data.MAIN.yellow
-        local get_blue_play = data.MAIN.blue
-        local get_test_status = data.MAIN.test
-        if not tableContains(gTestPlayTable, "Test/"..get_yellow_play) then
-                table.insert(gTestPlayTable, "Test/"..get_yellow_play)
-        end
-        if not tableContains(gTestPlayTable, "Test/"..get_blue_play) then
-                table.insert(gTestPlayTable, "Test/"..get_blue_play)
-        end
-        gTestPlay = IS_YELLOW and get_yellow_play or get_blue_play
+        -- print(IS_YELLOW)
+        autest:H_Switch_SIDE()
+        -- IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
+        -- IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
+        table.insert(gTestPlayTable, "Test/".."AUTO_TEST_B")
+        table.insert(gTestPlayTable, "Test/".."AUTO_TEST_Y")
+        gTestPlay = IS_YELLOW and "AUTO_TEST_Y" or "AUTO_TEST_B"
+
+
+        -- local data = load('./lua_scripts/chenv.ini')
+        -- local get_yellow_play = data.MAIN.yellow
+        -- local get_blue_play = data.MAIN.blue
+        -- if not tableContains(gTestPlayTable, "Test/"..get_yellow_play) then
+        --         table.insert(gTestPlayTable, "Test/"..get_yellow_play)
+        -- end
+        -- if not tableContains(gTestPlayTable, "Test/"..get_blue_play) then
+        --         table.insert(gTestPlayTable, "Test/"..get_blue_play)
+        -- end
+        -- gTestPlay = IS_YELLOW and get_yellow_play or get_blue_play
         
 end
+

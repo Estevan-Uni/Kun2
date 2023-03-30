@@ -10,4 +10,5 @@ class AuTest {
     int get_int(int num);
     double get_double(int num);
     void H_Send_String(char* str);
+    void H_Switch_SIDE();
 };

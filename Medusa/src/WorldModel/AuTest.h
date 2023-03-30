@@ -18,6 +18,7 @@ public:
     AuTest();
     ~AuTest();
     bool C_LeaderHaveFrare();
+    void H_Switch_SIDE();
     void H_Send_String(char* str);
     void set_flag(int num, bool value);
     void set_int(int num, int value);
