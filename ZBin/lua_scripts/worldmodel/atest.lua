@@ -70,3 +70,11 @@ function h_tabletostring(tbl)
     end
     return res
 end
+
+function y_or_b()
+    if IS_YELLOW then
+        return "[YELLOW]"
+    else
+        return "[BLUE]"
+    end
+end
