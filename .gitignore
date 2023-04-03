@@ -136,6 +136,12 @@ ZBin/__pycache__
 ZBin/*.py[cod]
 ZBin/*$py.class
 
+__pycache__
+grSim_Commands_pb2.py
+grSim_Packet_pb2.py
+grSim_Replacement_pb2.py
+grSimMessage_pb2.py
+
 AUTO_TEST_B.lua
 AUTO_TEST_Y.lua
 
