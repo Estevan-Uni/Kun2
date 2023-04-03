@@ -142,8 +142,8 @@ grSim_Packet_pb2.py
 grSim_Replacement_pb2.py
 grSimMessage_pb2.py
 
-AUTO_TEST_B.lua
-AUTO_TEST_Y.lua
+ZBin/lua_scripts/play/Test/AUTO_TEST_B.lua
+ZBin/lua_scripts/play/Test/AUTO_TEST_Y.lua
 
 build*/
 
