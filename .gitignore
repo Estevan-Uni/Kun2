@@ -129,7 +129,7 @@ ZBin/Crazy
 ZBin/Crazy2018
 ZBin/ballSpeedLog.txt
 ZBin/core
-ZBin/lua_scripts/atest_results
+# ZBin/lua_scripts/atest_results
 ZBin/data/*.txt
 # python
 ZBin/__pycache__
