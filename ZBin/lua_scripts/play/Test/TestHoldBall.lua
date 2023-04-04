@@ -1,15 +1,34 @@
-local testAxis = 4 --1:x; 2:y; 3:z; 4:-x
-local testPos = {
-	CGeoPoint:new_local(3500,0),
-	CGeoPoint:new_local(3500,0),
-	CGeoPoint:new_local(0,0),
-	CGeoPoint:new_local(-3500,0)
+local testAxis = 2 --1:x; 2:y; 3:-x; 4:z
+local testDir = {
+	0,
+	math.pi/2,
+	math.pi,
+	0
 }
+local acc = 3000
+
+local w = 10
+local maxw = 0
+local sumw = 0
 local maxv = 0
+local sumv = 0
+local testCnt = 0
 
 local drawDebug = function()
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,800),maxv)
-	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,600),player.velMod("Center"))
+	if testAxis == 4 then
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1200),"W: "..w)
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1000),"MAXW: "..maxw)
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,800),"AVERAGEW: "..sumw / testCnt)
+	else
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1000),"MAXV: "..maxv)
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,800),"AVERAGEV: "..sumv / testCnt)
+	end
+end
+
+local getW = function()
+	return function()
+		return w
+	end
 end
 
 gPlayTable.CreatePlay{
@@ -25,78 +44,66 @@ firstState = "initState",
 
 ["fetch"] = {
 	switch = function()
-		if ball.toPointDist(CGeoPoint:new_local(0,0)) < 100 then
-			return "test"..testAxis
+		if ball.toPointDist(CGeoPoint:new_local(-3000,0)) < 100 then
+			return "wait"
 		end
 		drawDebug()
 	end,
-	Center = task.fetchBall(CGeoPoint:new_local(0,0),_,true),
+	Center = task.fetchBall(CGeoPoint:new_local(-3000,0),_,true),
 	match = "{C}"
 },
 
-["test1"] = {
+["wait"] = {
 	switch = function()
-		if bufcnt(not player.infraredOn("Center"),10,1000) then
-			vel.x = vel.x - 100
-			return "fetch"
-		end
-		if not ball.inFieldCheck(1500) then
-			vel.x = vel.x + 300
-			return "emergencyStop"
+		if bufcnt(true, 75) then
+			return "test"..(testAxis == 4 and "w" or "v")
 		end
 		drawDebug()
 	end,
-	-- p, d, a, f, r, v
-	Center = task.goCmuRush(CGeoPoint:new_local(3500,0),0,_,flag.dribbling,_,_),
+	Center = task.goCmuRush(CGeoPoint:new_local(-3000,0),testDir[testAxis],_,_,1,_),
 	match = "{C}"
 },
 
-["test2"] = {
-	switch = function()
-		if bufcnt(not player.infraredOn("Center"),10,1000) then
-			vel = vel - 50
-			return "fetch"
-		end
-		if not ball.inFieldCheck(1500) then
-			vel = vel + 200
-			return "emergencyStop"
-		end
-		drawDebug()
-	end,
-	-- Center = task.openSpeed(_,getVel(),_,getAcc(),_,flag.dribbling,_,_),
-	match = "{C}"
-},
-
-["test3"] = {
+["testv"] = {
 	switch = function()
 		if bufcnt(not player.infraredOn("Center"),10) then
-			vel = vel - 0.5
+			maxv = player.velMod("Center")
+			sumv = sumv + maxv
+			testCnt = testCnt + 1
 			return "fetch"
-		elseif bufcnt(true, 300) then
-			vel = vel + 1
+		end
+		if player.toPointDist("Center", CGeoPoint:new_local(3000,0)) < 100 then
+			sumv = sumv + maxv
+			testCnt = testCnt + 1
 			return "fetch"
+		end
+		if not ball.inFieldCheck(500) then
+			return "emergencyStop"
+		end
+		if player.velMod("Center") > maxv then
+			maxv = player.velMod("Center")
 		end
 		drawDebug()
 	end,
-	-- Center = task.openSpeed(_,_,getVel(),_,_,flag.dribble,_,_),
+	Center = task.goCmuRush(CGeoPoint:new_local(3000,0),testDir[testAxis],acc,_,1,_),
 	match = "{C}"
 },
 
-["test4"] = {
+["testw"] = {
 	switch = function()
-		if bufcnt(not player.infraredOn("Center"),10,1000) then
-			maxv = player.velMod("Center")
-			vel.x = vel.x + 100
+		if bufcnt(not player.infraredOn("Center"),10) then
+			sumw = sumw + maxw
+			testCnt = testCnt + 1
+			w = w - 1
 			return "fetch"
-		end
-		if not ball.inFieldCheck(1500) then
-			vel.x = vel.x - 300
-			return "emergencyStop"
+		elseif bufcnt(true, 20) then
+			maxw = w
+			w = w + 0.1
+			return "testw"
 		end
 		drawDebug()
 	end,
-	-- p, d, a, f, r, v
-	Center = task.goCmuRush(CGeoPoint:new_local(-3500,0),_,_,flag.rush,1,_),
+	Center = task.openSpeed(_,_,getW(),_,_,flag.dribble,_,_),
 	match = "{C}"
 },
 
