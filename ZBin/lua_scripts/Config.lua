@@ -13,9 +13,11 @@ USE_AUTO_TEST = false
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
--- gTestPlay = "GoRectangle"
+-- gTestPlay = "TestKeke"
+gTestPlay = "GoRectangle"
+-- gTestPlay = "MulRectagle"
 -- gTestPlay = "TestMove3"
-gTestPlay = "TestMove4"
+-- gTestPlay = "TestMove4"
 -- gTestPlay = "TestWs"
 -- gTestPlay = "TestRunXbox"
 -- gTestPlay = "TestPass&Shoot"
@@ -233,6 +235,7 @@ gTestPlayTable = {
         "Test/TestMove3",
         "Test/TestMove4",
         "Test/GoRectangle",
+        "Test/MulRectagle",
 
 }
 

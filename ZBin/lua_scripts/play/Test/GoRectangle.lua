@@ -38,7 +38,7 @@ end
 
 
 -- 需要记数据时取消注释，需要改路径
-function WriteFile()
+local WriteFile = function()
 	-- local fileName = "/home/zjunlict/chh/kun_latast/temp/points.txt"
 	-- local file = io.open(fileName,"a+")
 	-- local contents = ''
