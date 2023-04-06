@@ -4,7 +4,7 @@ import os
 from .protos_py import grSim_Packet_pb2
 
 class grSimCommunicator:
-    def __init__(self, rcv_port = 1060, send_port = 20011):
+    def __init__(self, rcv_port = 10060, send_port = 20011):
         host = socket.gethostname()
         address = (host,rcv_port)
 

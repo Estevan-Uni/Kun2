@@ -16,3 +16,4 @@ CMessiDecision* messi;
 CDefenceSquence* defenceSquence;
 XBoxControl* xboxControl;
 AuTest* autest;
+SelfTunningModule* selfTunning;

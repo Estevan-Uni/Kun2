@@ -7,9 +7,8 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 
-
-// C_xxx for recognize conditions, return true or false
-// G_xxx for calculate the grade in certain scenes
+// C_xxx for judge conditions, return true or false
+// E_xxx for evaluate functions, return a value
 // H_xxx for other functions that may help
 
 class AuTest

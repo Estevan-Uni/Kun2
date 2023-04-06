@@ -221,7 +221,9 @@ gPlayTable.CreatePlay{
 		[get_num(9)] = task.goCmuRush(get_end_pos(9), target_dir, getAcc(9)), 
 		match = ""
 	},
-
+	evaluateFunction = function()
+		return 1024
+	end,
 	name = "AUTO_TEST_B",
 	applicable ={
 		exp = "a",

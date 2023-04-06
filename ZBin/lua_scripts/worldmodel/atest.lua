@@ -52,6 +52,13 @@ function h_addtofile(NAME, str)
 end
 
 function h_reset(NAME, str)
+    local name = gCurrentPlay
+    local play = gPlayTable[name]
+    if play.evaluateFunction ~= nil then
+        selfTunning:setScore(play.evaluateFunction())
+    else
+        selfTunning:setScore(-9999)
+    end
     print("doing reset...")
     autest:H_Send_String("RESET")
     os.execute("sleep 3")

@@ -167,6 +167,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
     ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
     ZSS::ZParamManager::instance()->loadParam(force_recalcu_dt, "Messi/force_recalcu_dt", 60);
+    ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
     #endif
@@ -209,6 +210,8 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_x(_passPos, _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(_otherPos[1], QString("OtherPos:").toLatin1(), COLOR_CYAN);
     }
+    if(showSelfTunningInfo)
+        ZSelfTunningModule::Instance()->showDebugInfo();
     //获得laststate方便计算点的判断
     _laststate = _state;
 

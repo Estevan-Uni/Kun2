@@ -4,8 +4,8 @@ local all_num = 0
 local start_poses = {}
 local end_poses = {}
 local time = 50
-local target_dir = 0
--- local target_dir = math.pi/2
+-- local target_dir = 0
+local target_dir = math.pi/2
 local angle_thre = math.pi/10
 local fail_num_max = 3
 local success_num_max = 3
@@ -94,12 +94,12 @@ local get_poses = function()
 	local height = 6000
 	local length = 9000
 	local edgeX = 1500
-	local edgeY = 1000
+	local edgeY = 1300
 	local gap = (height-edgeY*2) / (all_num)
 	local posY = edgeY
 	for i = 1,all_num do
-		table.insert(start_poses, CGeoPoint:new_local(edgeX-length/2,edgeY-height/2+gap*(i-0.5)))
-		table.insert(end_poses, CGeoPoint:new_local(length/2-edgeX,edgeY-height/2+gap*(i-0.5)))
+		table.insert(start_poses, CGeoPoint:new_local(edgeX-length/2,edgeY-height/2+gap*(i)))
+		table.insert(end_poses, CGeoPoint:new_local(length/2-edgeX,edgeY-height/2+gap*(i)))
 	end
 end
 

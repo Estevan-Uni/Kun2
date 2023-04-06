@@ -1,0 +1,10 @@
+#include "singleton.h"
+#include "SelfTunningModule.h"
+
+class SelfTunningModule
+{
+    void setTunningParam(const std::string&, const float&, const float&, const float&);
+    float getParam(const std::string&);
+    void initiate(const std::string&);
+    void setScore(const double& score);
+};

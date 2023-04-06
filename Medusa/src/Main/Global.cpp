@@ -19,6 +19,7 @@ CDefenceSquence* defenceSquence;
 CZJUmotion* zjumotion;
 XBoxControl* xboxControl;
 AuTest* autest;
+SelfTunningModule* selfTunning;
 void initializeSingleton()
 {
 	vision        = VisionModule::Instance();
@@ -37,4 +38,5 @@ void initializeSingleton()
     zjumotion = CZJUMotion::Instance();
     xboxControl = XboxControl::Instance();
     autest        = AUTest::Instance();
+    selfTunning = ZSelfTunningModule::Instance();
 }

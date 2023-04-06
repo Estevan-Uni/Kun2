@@ -181,7 +181,8 @@ unix:!macx{
         -llua5.1 \
         -ldl \
         -ltolua++5.1 \
-        -lprotobuf
+        -lprotobuf \
+        -lyaml-cpp
     if(contains(DEFINES,USE_OPENACC_MODULE)){
         QMAKE_CXXFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
         QMAKE_LFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
@@ -265,6 +266,7 @@ INCLUDEPATH += \
     src/Network \
     src/PathPlan \
     src/RefereeBox \
+    src/SelfTunningModule \
     src/Simulator \
     src/Strategy \
     src/Wireless \
@@ -345,6 +347,7 @@ SOURCES += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.cc \
+    share/proto/cpp/selftunning_param_info.pb.cc \
     share/proto/cpp/ssl_game_controller_auto_ref.pb.cc \
     share/proto/cpp/ssl_game_controller_common.pb.cc \
     share/proto/cpp/ssl_game_controller_team.pb.cc \
@@ -357,6 +360,7 @@ SOURCES += \
     share/proto/cpp/zss_geometry.pb.cc \
     share/parammanager.cpp \
     share/geometry.cpp \
+    src/SelfTunningModule/SelfTunningModule.cpp \
     src/Strategy/bayes/BayesFilter.cpp \
     src/Strategy/bayes/BayesParam.cpp \
     src/Strategy/bayes/BayesReader.cpp \
@@ -547,6 +551,7 @@ HEADERS += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.h \
+    share/proto/cpp/selftunning_param_info.pb.h \
     share/proto/cpp/ssl_game_controller_auto_ref.pb.h \
     share/proto/cpp/ssl_game_controller_common.pb.h \
     share/proto/cpp/ssl_game_controller_team.pb.h \
@@ -561,6 +566,7 @@ HEADERS += \
     share/singleton.hpp \
     share/geometry.h \
     share/Semaphore.h \
+    src/SelfTunningModule/SelfTunningModule.h \
     src/Simulator/server.h \
     src/Simulator/ServerInterface.h \
     src/Strategy/bayes/BayesFilter.h \
