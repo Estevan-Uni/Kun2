@@ -140,14 +140,14 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
     ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/Debug", false);
     ZSS::ZParamManager::instance()->loadParam(INTER_DEBUG, "Messi/INTER_DEBUG", false);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "Messi/CHOOSE_FLAT_DIFF", 15);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "Messi/CHOOSE_FLAT_DIFF", -5);
     ZSS::ZParamManager::instance()->loadParam(ONLY_PASSPOS, "Messi/ONLY_PASSPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_SHOOTPOS, "Messi/ONLY_SHOOTPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_FLATPOS, "Messi/ONLY_FLATPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_CHIPPOS, "Messi/ONLY_CHIPPOS", false);
     ZSS::ZParamManager::instance()->loadParam(SIGNAL_TO_CUDA, "Messi/SIGNAL_TO_CUDA", false);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 50);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 20);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 75);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 5);
     ZSS::ZParamManager::instance()->loadParam(FIX_BUF_RATIO, "Messi/FIX_BUF_RATIO", 1);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(RECALCULATE::THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.5);
@@ -191,7 +191,8 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     //计算Receiver跑位点
     generateReceiverAndPos();
     //计算其他进攻车的跑位点
-    generateOtherRunPos();
+    if(needRunPos())    //zak debug: enable generating otherpos whenever needed by straight calling the function
+        generateOtherRunPos();
     //判断leader状态
     judgeLeaderState();
     // DEBUG INFO
@@ -577,7 +578,7 @@ void CMessiDecision::generateReceiverAndPos() {
         ZCUDAModule::instance()->calculateBestPass();
         getPassPos();
     }
-    else if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI OFF", COLOR_CYAN);
+    else if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI OFF", COLOR_WHITE);
     //wsadd
     if (SELFPASS_MODE)
     {
@@ -688,7 +689,8 @@ void CMessiDecision::getPassPos() {
     //特殊情况，CUDA平射挑射都算不出来，那么一直更新跑位点
     if (ZCUDAModule::instance()->getBestFlatPassQ() == -9999 && ZCUDAModule::instance()->getBestChipPassQ() == -9999)
     {
-        _otherPos[1] = RunPosModule::Instance()->runPos(1);
+//        _otherPos[1] = RunPosModule::Instance()->runPos(1); //zak debug
+        generateOtherRunPos();
         _lastUpdateRunPosCycle = _cycle;
         if (RECALCULATE::recomputeCondition == "PASS TO BACK")
         {
@@ -724,7 +726,9 @@ void CMessiDecision::getPassPos() {
         PASS::selfPass = false;
     if(PASS::selfPass == true)
     {
-        _receiverPos = _pVision->ourPlayer(_receiver).Pos().y() > 0 ? STATIC_POS[0] : STATIC_POS[1];
+//        _receiverPos = _pVision->ourPlayer(_receiver).Pos().y() > 0 ? STATIC_POS[0] : STATIC_POS[1];
+        //zak debug: receiver should still prepare to receiver pass
+        _receiverPos = _otherPos[0];
     }
 #else
     ReceivePosModule::Instance()->generatePassPos(_pVision, _leader);
@@ -739,7 +743,7 @@ void CMessiDecision::generateOtherRunPos() {
     if(passTwo){
         _otherPos[1] = ZACCModule::instance()->getBestOtherPos2();
     }
-    if(USE_MULLER && needRunPos()){
+    if(USE_MULLER /*&& needRunPos()*/){
         MullerRunModule::Instance()->generateRunPos(_pVision, _receiverPos, _leaderPos);
         _otherPos[0] = MullerRunModule::Instance()->runPos(0);
         if (!passTwo) _otherPos[1] = MullerRunModule::Instance()->runPos(1);
@@ -749,7 +753,7 @@ void CMessiDecision::generateOtherRunPos() {
         _otherPos[5] = MullerRunModule::Instance()->runPos(5);        
         _lastUpdateRunPosCycle = _cycle;
     }
-    else if(needRunPos() && _saoActionSwitch){
+    else if(/*needRunPos() &&*/ _saoActionSwitch){
 //    if(1){
 
 
@@ -798,7 +802,7 @@ void CMessiDecision::generateOtherRunPos() {
 
 
 
-     else if (needRunPos()) {
+     else/* if (needRunPos()) */{
 //    if(1){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) , QString("Is New OtherPos Calculated: %1 ").arg(1).toLatin1(), COLOR_ORANGE);
         NewRunPosModule::Instance()->generateRunPos(_pVision, _receiverPos, _leaderPos);

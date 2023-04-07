@@ -1,4 +1,4 @@
-#include "passposevaluate.h"
+﻿#include "passposevaluate.h"
 #include "staticparams.h"
 #include "Global.h"
 #include "ShootRangeList.h"
@@ -14,15 +14,23 @@ namespace  {
     // 传球点的参数
     namespace PASS_PARAM {
     const float wDist = 0.15f;             //0.15f;
-    const float wPassLineDist = 0.1;
+    // const float wPassLineDist = 0.1;
+    const float wAvailableAngle = 0.1;
     const float wTurnAngle = 0.1; //0.1;
     const float wClosestEnemyDist = 0.10f;
-    const float wUnderPass = 0.15;  //0
-    const float wFrontPass = 0.15;  //zak add: avoid dangerous pass in back field
-    const float wPassDist = 0.1;    //zak add: not too close
+    const float wUnderPass = 0;  //0.15
     const float minPassDist = 1500;
     const float minchipPassDist = 3000;
     const int minSelfPassDist = static_cast<int>(2*PARAM::Vehicle::V2::PLAYER_SIZE);
+    }
+    //zak add: fit tiki-taka 2023/4/6
+    namespace SUPPORT_PARAM {
+    // const float wPassLineDist = 0.3;
+    const float wAvailableAngle = 0.3;
+    const float wTurnAngle = 0.3;
+    const float wNextPassThreat = 0.5;
+    const float wClosestEnemyDist = 0.6;
+    const float wFrontPass = 0.5;
     }
     // 射门点的参数
     namespace SHOOT_PARAM {
@@ -30,8 +38,10 @@ namespace  {
     const float wDist = 0.2f;
     const float wRefracAngle = 0.15f;
     const float wAngle2Goal = 0.1f;
-    const float wPassLineDist = 0.05;
+    // const float wPassLineDist = 0.05
+    const float wAvailableAngle = 0.05;
     const float wGuardTime = 0.07f;
+    const float wClosestEnemyDist = 0.1f;
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
@@ -42,10 +52,10 @@ namespace  {
     double wAngle2Goal = 0.0;
     const float wGuardTime = 0.1f;
     const float wSector = 0.0f;
-    const float wPassLineDist = 0.8f;
+    // const float wPassLineDist = 0.8f
+    const float wAvailableAngle = 0.8f;
     double min2PenaltyDist = 500;
     }
-
 
 }
 CPassPosEvaluate::CPassPosEvaluate(){
@@ -99,43 +109,78 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     float defDist = fabs(p0.dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)));
     float Angle2Goal = fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4);
     float Angle2Goal4FreeKick = (fabs(Utils::Normalize(v2.dir())) < PARAM::Math::PI / 4.0f && fabs(Utils::Normalize(v2.dir())) > PARAM::Math::PI / 9.0f) ? 1 : 0;
-    // 計算敵方到傳球線的距離
-//    float passLineDist = 9999;
-//    CGeoSegment BallLine(vision->ball().Pos(), p0);
-//    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-//        if(!vision->theirPlayer(i ).Valid())
-//            continue;
-//        CGeoPoint targetPos = vision->theirPlayer(i ).Pos();
-//        float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
-//        if(dist < passLineDist)
-//            passLineDist = dist;
-//    }
-    //zak debug: teammate on pass line
-    float passLineDist = 9999;
-    CGeoSegment BallLine(vision->ball().Pos(), p0);
+    // zak change to passAngle 2023/4/7
+    // // 計算敵方到傳球線的距離
+    // float passLineDist = 9999;
+    // CGeoSegment BallLine(vision->ball().Pos(), p0);
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(!vision->theirPlayer(i ).Valid())
+    //         continue;
+    //     CGeoPoint targetPos = vision->theirPlayer(i ).Pos();
+    //     float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
+    //     if(dist < passLineDist)
+    //         passLineDist = dist;
+    // }
+    // zak debug zak debug: lack consideration  2023/4/6
+    // //zak debug: teammate on pass line
+    // float passLineDist = 9999;
+    // CGeoSegment BallLine(vision->ball().Pos(), p0);
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(!vision->theirPlayer(i).Valid())
+    //         continue;
+    //     CGeoPoint targetPos = vision->theirPlayer(i).Pos();
+    //     float dist = std::min(BallLine.dist2Point(targetPos), 2000.0);
+    //     if(dist < passLineDist)
+    //         passLineDist = dist;
+    // }
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(!vision->ourPlayer(i).Valid())
+    //         continue;
+    //     CGeoPoint targetPos = vision->ourPlayer(i).Pos();
+    //     float dist = std::min(BallLine.dist2Point(targetPos), 2000.0);
+    //     if(dist < passLineDist)
+    //         passLineDist = dist;
+    // }
+    // available pass angle
+    float availableAngle = 9999;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(!vision->theirPlayer(i).Valid())
             continue;
-        CGeoPoint targetPos = vision->theirPlayer(i).Pos();
-        float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
-        if(dist < passLineDist)
-            passLineDist = dist;
+        CVector leader2Them = vision->theirPlayer(i).Pos() - leaderPos;
+        CVector leader2Pass = p0 - leaderPos;
+        float passAngle = fabs(leader2Them.dir() - leader2Pass.dir());
+        passAngle = passAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - passAngle : passAngle;
+        if(passAngle < availableAngle)
+            availableAngle = passAngle;
     }
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(!vision->ourPlayer(i).Valid())
-            continue;
-        CGeoPoint targetPos = vision->ourPlayer(i).Pos();
-        float dist = std::min(BallLine.dist2Point(targetPos), 1000.0);
-        if(dist < passLineDist)
-            passLineDist = dist;
-    }
-    // 计算接球转身传球需要的角度
+    // 计算接球转身传球需要的角度  zak note: 应该表达的是leader想要传球需要转过的角度，在leader未拿球时就开始计算更方便的接球点
     CGeoPoint ballPos = vision->ball().Pos();
     CVector leaderToBall = ballPos - leaderPos;
     CVector leaderToPassPos = p0 - leaderPos;
     float turnAngle = fabs(leaderToBall.dir() - leaderToPassPos.dir());
     turnAngle = turnAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle : turnAngle;
     if(ballPos.x() < leaderPos.x()) turnAngle = PARAM::Math::PI;
+    // zak add: for supporter, calculate a score considering making next pass
+    // note: idealy, should calculate scores according to the threat to pass to a better shooter
+    // maybe use CUDA to do this, as it needs parallel calculation 2023/4/6
+    float nextPassThreat = 0;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(!vision->ourPlayer(i).Valid())
+            continue;
+        if(i == MessiDecision::Instance()->leaderNum()) continue;
+        CVector candidateToTeammate = vision->ourPlayer(i).Pos() - p0;
+        float angle = fabs(candidateToTeammate.dir() - leaderToPassPos.dir());
+        angle = angle > PARAM::Math::PI ? 2*PARAM::Math::PI - angle : angle;
+        float angleScore = angle > PARAM::Math::PI / 2 ? 0 : 1 - angle / PARAM::Math::PI / 2;
+        float dist = vision->ourPlayer(i).Pos().dist(p0);
+        float distScore = dist > 5000 ? 0 : 1 - dist / 5000;
+        float dist2Goal = vision->ourPlayer(i).Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0));
+        float dist2GoalScore = dist2Goal > 5000 ? 0 : 1 - dist2Goal / 5000;
+        float score = 0.4 * angleScore + 0.2 * distScore + 0.4 * dist2GoalScore;
+        if(score > nextPassThreat) {
+            nextPassThreat = score;
+        }
+    }
     // 安全性 计算最近的敌方车的距离
     float closestEnemyDist = 9999;
     float closestEnemyDistToMe = 9999;
@@ -149,7 +194,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         if(vision->theirPlayer(i).Pos().dist(leaderPos) < closestEnemyDistToMe)
             closestEnemyDistToMe = vision->theirPlayer(i).Pos().dist(leaderPos);
     }
-    // 下底传中 zak modify to fit mullerrun and TIKI_TAKA
+    // 下底传中 zak modify to fit mullerrun and TIKI_TAKA; temp write for 2022 national game, NOT AN IDEAL SOLUTION
     bool sideOfPenalty = (p0.x() < PARAM::Field::PITCH_LENGTH/2 && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
                           (p0.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || p0.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
     bool inFrontOfPenalty = (p0.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
@@ -204,8 +249,6 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     }
     // zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
-    // zak add: not too close
-    float passDist = (candidate - leaderPos).mod();
 
     // 归一化
     shootAngle = shootAngle > 25 ? 1 : shootAngle/25;
@@ -213,53 +256,57 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     refracAngle = defDist < PARAM::Field::PITCH_LENGTH/2 ? 1 - refracAngle/PARAM::Math::PI : 0;  // 折射角在一定范围内给固定奖励
     defDist = 1 - defDist/PARAM::Field::PITCH_LENGTH;
     Angle2Goal = 1 - Angle2Goal/PARAM::Math::PI;
-    passLineDist = passLineDist > 1500 ? 1 : passLineDist / 1500;
+    // passLineDist = passLineDist > 2000 ? 1 : passLineDist / 2000;
+    availableAngle = availableAngle > PARAM::Math::PI / 3 ? 1 : availableAngle / PARAM::Math::PI * 3;
     turnAngle = turnAngle < PARAM::Math::PI/12 ? PARAM::Math::PI/12 : turnAngle;
     turnAngle = 1 - turnAngle/PARAM::Math::PI;
-    closestEnemyDist = closestEnemyDist > 1000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/1000);
+    closestEnemyDist = closestEnemyDist > 2000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/2000);
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
-    frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH / 6;
-    passDist = passDist > PARAM::Field::PITCH_WIDTH / 6 ? 1 : passDist / PARAM::Field::PITCH_WIDTH / 6;
+    frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 6;
     float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
     float totalWeight = 0;
     switch (mode) {
     case PASS:
-        totalWeight = PASS_PARAM::wDist + PASS_PARAM::wPassLineDist + PASS_PARAM::wTurnAngle
-                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPassDist;
+        totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
+                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass;
         scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
-                         + PASS_PARAM::wPassLineDist * passLineDist
-                         + PASS_PARAM::wTurnAngle * turnAngle
-                         + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
-                         + PASS_PARAM::wUnderPass * underPass
-                         + PASS_PARAM::wPassDist * passDist) + selfPassScore);
+                        //  + PASS_PARAM::wPassLineDist * passLineDist
+                        + PASS_PARAM::wAvailableAngle * availableAngle
+                        + PASS_PARAM::wTurnAngle * turnAngle
+                        + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
+        // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassDist * passDist);
         break;
     case SHOOT:
         totalWeight = SHOOT_PARAM::wShootAngle + SHOOT_PARAM::wRefracAngle
-                + SHOOT_PARAM::wAngle2Goal + SHOOT_PARAM::wDist + SHOOT_PARAM::wPassLineDist + SHOOT_PARAM::wGuardTime;
+                + SHOOT_PARAM::wAngle2Goal + SHOOT_PARAM::wDist + /*SHOOT_PARAM::wPassLineDist*/SHOOT_PARAM::wAvailableAngle + SHOOT_PARAM::wGuardTime;
         scores.push_back(1/totalWeight * 100 * (SHOOT_PARAM::wShootAngle * shootAngle
-                         + SHOOT_PARAM::wRefracAngle * refracAngle
-                         + SHOOT_PARAM::wDist * defDist
-                         + SHOOT_PARAM::wAngle2Goal * Angle2Goal
-                         + SHOOT_PARAM::wPassLineDist * passLineDist
-                         + SHOOT_PARAM::wGuardTime * guardMinTime));
+                        + SHOOT_PARAM::wRefracAngle * refracAngle
+                        + SHOOT_PARAM::wDist * defDist
+                        + SHOOT_PARAM::wAngle2Goal * Angle2Goal
+                        // + SHOOT_PARAM::wPassLineDist * passLineDist
+                        + SHOOT_PARAM::wAvailableAngle * availableAngle
+                        + SHOOT_PARAM::wGuardTime * guardMinTime
+                        + SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist));
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wAngle2Goal * Angle2Goal);
-        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wPassLineDist * passLineDist);
+        // scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wGuardTime * guardMinTime);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist);
         break;
     case FREE_KICK:
         totalWeight = FREE_KICK_PARAM::wShootAngle + FREE_KICK_PARAM::wClosestEnemyDist + FREE_KICK_PARAM::wRefracAngle
-                + FREE_KICK_PARAM::wAngle2Goal + FREE_KICK_PARAM::wDist + FREE_KICK_PARAM::wGuardTime + FREE_KICK_PARAM::wSector + FREE_KICK_PARAM::wPassLineDist;
+                + FREE_KICK_PARAM::wAngle2Goal + FREE_KICK_PARAM::wDist + FREE_KICK_PARAM::wGuardTime + FREE_KICK_PARAM::wSector + /*FREE_KICK_PARAM::wPassLineDist*/FREE_KICK_PARAM::wAvailableAngle;
         scores.push_back(1/totalWeight * 100 * (FREE_KICK_PARAM::wShootAngle * shootAngle
                          + FREE_KICK_PARAM::wClosestEnemyDist * closestEnemyDist
                          + FREE_KICK_PARAM::wRefracAngle * refracAngle
@@ -267,7 +314,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                          + FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick
                          + FREE_KICK_PARAM::wGuardTime * guardMinTime
                          + FREE_KICK_PARAM::wSector * sectorScore
-                         + FREE_KICK_PARAM::wPassLineDist * passLineDist));
+                        //  + FREE_KICK_PARAM::wPassLineDist * passLineDist
+                         + FREE_KICK_PARAM::wAvailableAngle * availableAngle));
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wRefracAngle * refracAngle);
@@ -275,36 +323,79 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wGuardTime * guardMinTime);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wSector * sectorScore);
-        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wPassLineDist * passLineDist);
+        // scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAvailableAngle * availableAngle);
         break;
     //zak add: fit mullerrun
+    // SUPPORT: transfer between leader and another player
     case SUPPORT:
-        totalWeight = PASS_PARAM::wDist + 0.25/*pass line dist*/
-                + PASS_PARAM::wTurnAngle + 0.55/*closest enemy dist*/ + PASS_PARAM::wUnderPass;
-        scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
-                         + 0.25 * passLineDist
-                         + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.55 * closestEnemyDist
-                         + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
-        scores.push_back(1/totalWeight * 100 * 0.25 * passLineDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.55 * closestEnemyDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        totalWeight = /*SUPPORT_PARAM::wPassLineDist*/SUPPORT_PARAM::wAvailableAngle + SUPPORT_PARAM::wTurnAngle + SUPPORT_PARAM::wClosestEnemyDist
+                + SUPPORT_PARAM::wNextPassThreat;
+        scores.push_back(1/totalWeight * 100 * (
+                        // SUPPORT_PARAM::wPassLineDist * passLineDist
+                        SUPPORT_PARAM::wAvailableAngle * availableAngle
+                        + SUPPORT_PARAM::wTurnAngle * turnAngle
+                        + SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat) + selfPassScore);
+        // scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wNextPassThreat * nextPassThreat);
         break;
+    // BACK: pass in back field
     case BACK:
-        totalWeight = 0.25/*pass line dist*/ + PASS_PARAM::wTurnAngle + 0.85/*closest enemy dist*/
-                + PASS_PARAM::wFrontPass + PASS_PARAM::wUnderPass;
-        scores.push_back(1/totalWeight * 100 * (0.25 * passLineDist
-                         + PASS_PARAM::wTurnAngle * turnAngle
-                         + 0.85 * closestEnemyDist
-                         + PASS_PARAM::wFrontPass * frontPassScore
-                         + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
-        scores.push_back(1/totalWeight * 100 * 0.35 * passLineDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * 0.85 * closestEnemyDist);
-        scores.push_back(1/totalWeight * 100 * 0.25 * frontPassScore);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        totalWeight = SUPPORT_PARAM::wClosestEnemyDist + SUPPORT_PARAM::wTurnAngle + /*SUPPORT_PARAM::wPassLineDist*/SUPPORT_PARAM::wAvailableAngle
+                + SUPPORT_PARAM::wFrontPass;
+        scores.push_back(1/totalWeight * 100 * (
+                        SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + SUPPORT_PARAM::wTurnAngle * turnAngle
+                        // + SUPPORT_PARAM::wPassLineDist * passLineDist
+                        + SUPPORT_PARAM::wAvailableAngle * availableAngle
+                        + SUPPORT_PARAM::wFrontPass * frontPassScore) + selfPassScore);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
+        // scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wFrontPass * frontPassScore);
+        break;
+    // zak add: for chip pass, no need to consider passLineDist, but considering space more
+    case SUPPORT_CHIP:
+        totalWeight = SUPPORT_PARAM::wTurnAngle + SUPPORT_PARAM::wClosestEnemyDist * 1.2 + SUPPORT_PARAM::wNextPassThreat;
+        scores.push_back(1/totalWeight * 100 * (
+                        + SUPPORT_PARAM::wTurnAngle * turnAngle
+                        + SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist
+                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat) + selfPassScore);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wNextPassThreat * nextPassThreat);
+        break;
+    case BACK_CHIP:
+        totalWeight = SUPPORT_PARAM::wClosestEnemyDist * 1.2 + SUPPORT_PARAM::wTurnAngle + SUPPORT_PARAM::wFrontPass;
+        scores.push_back(1/totalWeight * 100 * (
+                        SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist
+                        + SUPPORT_PARAM::wTurnAngle * turnAngle
+                        + SUPPORT_PARAM::wFrontPass * frontPassScore) + selfPassScore);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wFrontPass * frontPassScore);
+        break;
+    case SHOOT_CHIP:
+        totalWeight = SHOOT_PARAM::wShootAngle + SHOOT_PARAM::wRefracAngle + SHOOT_PARAM::wAngle2Goal
+                        + SHOOT_PARAM::wDist + SHOOT_PARAM::wGuardTime + SHOOT_PARAM::wClosestEnemyDist * 1.2;
+        scores.push_back(1/totalWeight * 100 * (
+                        SHOOT_PARAM::wShootAngle * shootAngle
+                        + SHOOT_PARAM::wRefracAngle * refracAngle
+                        + SHOOT_PARAM::wAngle2Goal * Angle2Goal
+                        + SHOOT_PARAM::wDist * defDist
+                        + SHOOT_PARAM::wGuardTime * guardMinTime
+                        + SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist));
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wAngle2Goal * Angle2Goal);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wGuardTime * guardMinTime);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
         break;
     }
     return scores;
@@ -463,8 +554,12 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints(){
 }
 
 bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos){
-    return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x())
-            || (leaderPos.x() >= PARAM::Field::PITCH_LENGTH/6 && candidate.x() < PARAM::Field::PITCH_LENGTH/6));
+    // return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x())
+    //         || (leaderPos.x() >= PARAM::Field::PITCH_LENGTH/6 && candidate.x() < PARAM::Field::PITCH_LENGTH/6));
+    //zak change: allow pass back in the middle of the field 2023/4/6
+    return ((leaderPos.x() < -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
+            || (leaderPos.x() >= -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < -PARAM::Field::PITCH_LENGTH/6)
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < 0));
 }
 
 bool CPassPosEvaluate::pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos){

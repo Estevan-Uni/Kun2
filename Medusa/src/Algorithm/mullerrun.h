@@ -1,4 +1,4 @@
-#ifndef MULLERRUN_H
+﻿#ifndef MULLERRUN_H
 #define MULLERRUN_H
 #include "singleton.h"
 #include "geometry.h"
@@ -36,6 +36,7 @@ struct mullerRunProperties{
     int areaNum;
     float score = 0;
     bool isValid = true;
+    int posCatagory = 1;
 };
 
 
@@ -52,11 +53,11 @@ private:
     const CVisionModule* _pVision;
 
     CGeoPoint _ballPos;
-    CGeoPoint _avoidPos;
-    CGeoPoint _avoidPos2;
+    CGeoPoint _receiverPos;
+    CGeoPoint _leaderPos;
 
-    bool supportMode;
-    bool backPassMode;
+//    bool supportMode;
+//    bool backPassMode;
 
     void adjustAreas();
     void selectBestPoint(int areaNum);

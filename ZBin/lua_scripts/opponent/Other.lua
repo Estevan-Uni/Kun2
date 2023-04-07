@@ -1,6 +1,6 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
-local playerNum = 11
+local playerNum = 8
 
 if playerNum == 8 then
 	gOppoConfig = {

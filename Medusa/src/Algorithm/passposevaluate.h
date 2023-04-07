@@ -9,6 +9,9 @@ enum EvaluateMode{
     FREE_KICK = 3,
     SUPPORT = 4,
     BACK = 5,
+    SUPPORT_CHIP = 6,
+    BACK_CHIP = 7,
+    SHOOT_CHIP = 8,
 };
 class CPassPosEvaluate {
 public:

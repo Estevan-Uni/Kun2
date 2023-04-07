@@ -25,10 +25,20 @@ gTestPlay = "GoRectangle"
 AUTO_TEST_B = "TestMove4"
 AUTO_TEST_Y = "TestMove3"
 
+gSelfTunningTable = {
+        blue = {
+                -- {name, defaultvalue, lowerlimit, upperlimit}
+                {"x",2000,2000,4500},
+                {"y",1500,-1500,1500}
+        },
+        yellow = {
+                {"MIN_DIST_TO_TEAMMATE",223,180,270}
+        }
+}
+
 gRoleFixNum = {
-        ["Kicker"]   = {15},
         -- ["Kicker"]   = {10},
-        -- ["Goalie"]   = {15},
+        ["Goalie"]   = {1},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
