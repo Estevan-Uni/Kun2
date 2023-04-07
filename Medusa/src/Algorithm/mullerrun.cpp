@@ -1,4 +1,4 @@
-#include "mullerrun.h"
+﻿#include "mullerrun.h"
 #include "staticparams.h"
 #include "GDebugEngine.h"
 #include "ShootRangeList.h"
@@ -6,9 +6,17 @@
 #include "WorldModel.h"
 #include "SkillUtils.h"
 #include "parammanager.h"
+#include "passposevaluate.h"
+
+/*
+ * TODO:
+ * let pass favor better shooter
+ * future task if had time: summarize run module to be an abstract class
+*/
 
 namespace{
 bool OTHERPOS_DEBUG = false;
+bool TIKI_TAKA = false;
 const int ATTACK_AREA_NUM = 6;
 const float pitchl = PARAM::Field::PITCH_LENGTH;//场地长
 const float pitchw = PARAM::Field::PITCH_WIDTH;//场地宽
@@ -25,20 +33,21 @@ mullerRunProperties areaRawPoint[6];
 MullerRun::MullerRun():_pVision(nullptr)
 {
     ZSS::ZParamManager::instance()->loadParam(OTHERPOS_DEBUG, "Debug/OtherPos", false);
+    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA, "Messi/TIKI_TAKA", false);
     for(int i = 0; i < ATTACK_AREA_NUM; i++)
     {
         _runPos[i].pos = CGeoPoint((ATTACK_AREA[i]._point[0].x() + ATTACK_AREA[i]._point[2].x()) / 2, (ATTACK_AREA[i]._point[0].y() + ATTACK_AREA[i]._point[2].y()) / 2);
         _runPos[i].areaNum = i;
     }
-    supportMode = false;
+//    supportMode = false;
 }
 
 void MullerRun::generateRunPos(const CVisionModule* pVision, const CGeoPoint& receiverPos, const CGeoPoint& leaderPos)
 {
     _pVision = pVision;
     _ballPos = pVision->ball().Pos();
-    _avoidPos = receiverPos;
-    _avoidPos2 = leaderPos;
+    _receiverPos = receiverPos;
+    _leaderPos = leaderPos;
 
     adjustAreas();
 
@@ -71,8 +80,8 @@ void MullerRun::adjustAreas()
     if(widthLeft > pitchw / 4 * 3)
         widthLeft = pitchw / 4 * 3;
     float widthRight = pitchw - widthLeft;
-    float lenthSafe = 2500;
-    float lenthSupport = 3000;
+    float lenthSafe = pitchl / 24 * 5;
+    float lenthSupport = pitchl / 4;
     float lenthThrough = pitchl / 2 - (bx + lenthSupport / 2) > 4000 ? 4000 : pitchl / 2 - (bx + lenthSupport / 2);
     float lenthShoot = pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2) > pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH ?
                      pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH : pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH - (bx + lenthSupport / 2);
@@ -119,6 +128,7 @@ void MullerRun::selectBestPoint(int areaNum)
 {
     CGeoPoint bestPoint(9999,9999);
     float bestScore = -9999;
+    int catagoryOfPoint = 0;
     float avoidBuffer = 1500;
     float stripBuffer = 800;
     bool inStripZone = false;
@@ -130,12 +140,12 @@ void MullerRun::selectBestPoint(int areaNum)
         {
             CGeoPoint candidate(bx, by);
             // Too close to Leader or Receiver
-            if(isInRangeOfPos(candidate, _avoidPos, avoidBuffer) || isInRangeOfPos(candidate, _avoidPos2, avoidBuffer))
+            if(isInRangeOfPos(candidate, _receiverPos, avoidBuffer) || isInRangeOfPos(candidate, _leaderPos, avoidBuffer))
                 continue;
 
             std::vector<CGeoPoint> pointList;
-            pointList.push_back(_avoidPos);
-            pointList.push_back(_avoidPos2);
+            pointList.push_back(_receiverPos);
+            pointList.push_back(_leaderPos);
             pointList.push_back(_ballPos);
 
             for(int i = 0; i < pointList.size(); i++ ){
@@ -151,11 +161,26 @@ void MullerRun::selectBestPoint(int areaNum)
                 continue;
             }
 
-            std::vector<float> posScores = evaluateFunc(_pVision,candidate);
-            float score = posScores.front();
+//            std::vector<float> posScores = evaluateFunc(_pVision,candidate); //zak change: run pos sync with receiver calculation
+            std::vector<float> passScore = TIKI_TAKA ? PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SUPPORT) : PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, PASS);
+            std::vector<float> shootScore = PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SHOOT);
+            float compensate = TIKI_TAKA ? 5 : 0;
+            float score;
+            int catagory;
+            if(passScore.front() > shootScore.front() - compensate)
+            {
+                score = passScore.front();
+                catagory = PASS;
+            }
+            else
+            {
+                score = shootScore.front();
+                catagory = SHOOT;
+            }
             if(score > bestScore) {
                 bestScore = score;
                 bestPoint = candidate;
+                catagoryOfPoint = catagory;
             }
         }
     }
@@ -164,183 +189,184 @@ void MullerRun::selectBestPoint(int areaNum)
     areaRawPoint[areaNum].areaNum = areaNum;
     areaRawPoint[areaNum].score   = bestScore;
     areaRawPoint[areaNum].isValid = true;
+    areaRawPoint[areaNum].posCatagory = catagoryOfPoint;
 }
 
-std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const CGeoPoint& candidate)
-{
-    float defendDist = 800;
-    std::vector<int> enemyNearby;
-    int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(_avoidPos2, defendDist, enemyNearby);
-    supportMode = nearbyEnemyNum >= 2;
-    backPassMode = pVision->ball().X() < 0;
-    //Leader is defended by multiple enemies or is in backfield, provide support
-    if(supportMode || backPassMode)
-    {
-        if(OTHERPOS_DEBUG)
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"Otherpos supporting mode");
-        // 1.与对方球门的距离
-        CGeoPoint goal = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-        float distToGoal = (candidate - goal).mod() > Muller_Run_PARAM::maxDistToGoal ? Muller_Run_PARAM::maxDistToGoal : (candidate - goal).mod();
-        // 2.与球的距离
-        const MobileVisionT& ball = pVision->ball();
-        float distToBall = (candidate - ball.Pos()).mod() > Muller_Run_PARAM::maxDistToBall ? Muller_Run_PARAM::maxDistToBall : (candidate - ball.Pos()).mod();
-        // 3.与敌方的距离
-        float dist2Enemy = Muller_Run_PARAM::maxDist2Enemy;
-        std::vector<int> enemyNumVec;
-        int num = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Enemy, enemyNumVec);
-        for (int i = 0; i < num; i++) {
-            if (dist2Enemy > candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos())) {
-                dist2Enemy = candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos());
-            }
-        }
-        // 4.与己方的距离
-        float dist2Teammate = Muller_Run_PARAM::maxDist2Teammate;
-        std::vector<int> teammateNumVec;
-        int num_friend = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Teammate, teammateNumVec);
-        for (int i = 0; i < num_friend; i++) {
-            if (dist2Teammate > candidate.dist(pVision->ourPlayer(teammateNumVec.at(i)).Pos())) {
-                dist2Teammate = candidate.dist(pVision->ourPlayer(teammateNumVec.at(i)).Pos());
-            }
-        }
-        // 下底传中
-        bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
-                              (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
-        bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
-                                candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
-        float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
+//std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const CGeoPoint& candidate)
+//{
+//    float defendDist = 800;
+//    std::vector<int> enemyNearby;
+//    int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(_avoidPos2, defendDist, enemyNearby);
+//    supportMode = nearbyEnemyNum >= 2;
+//    backPassMode = pVision->ball().X() < 0;
+//    //Leader is defended by multiple enemies or is in backfield, provide support
+//    if(supportMode || backPassMode)
+//    {
+//        if(OTHERPOS_DEBUG)
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"Otherpos supporting mode");
+//        // 1.与对方球门的距离
+//        CGeoPoint goal = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+//        float distToGoal = (candidate - goal).mod() > Muller_Run_PARAM::maxDistToGoal ? Muller_Run_PARAM::maxDistToGoal : (candidate - goal).mod();
+//        // 2.与球的距离
+//        const MobileVisionT& ball = pVision->ball();
+//        float distToBall = (candidate - ball.Pos()).mod() > Muller_Run_PARAM::maxDistToBall ? Muller_Run_PARAM::maxDistToBall : (candidate - ball.Pos()).mod();
+//        // 3.与敌方的距离
+//        float dist2Enemy = Muller_Run_PARAM::maxDist2Enemy;
+//        std::vector<int> enemyNumVec;
+//        int num = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Enemy, enemyNumVec);
+//        for (int i = 0; i < num; i++) {
+//            if (dist2Enemy > candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos())) {
+//                dist2Enemy = candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos());
+//            }
+//        }
+//        // 4.与己方的距离
+//        float dist2Teammate = Muller_Run_PARAM::maxDist2Teammate;
+//        std::vector<int> teammateNumVec;
+//        int num_friend = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Teammate, teammateNumVec);
+//        for (int i = 0; i < num_friend; i++) {
+//            if (dist2Teammate > candidate.dist(pVision->ourPlayer(teammateNumVec.at(i)).Pos())) {
+//                dist2Teammate = candidate.dist(pVision->ourPlayer(teammateNumVec.at(i)).Pos());
+//            }
+//        }
+//        // 下底传中
+//        bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
+//                              (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
+//        bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
+//                                candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
+//        float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
 
-        // 归一化处理
-        distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
-        distToBall = distToBall/Muller_Run_PARAM::maxDistToBall;
-        dist2Enemy = dist2Enemy > Muller_Run_PARAM::maxDist2Enemy ? 1 : dist2Enemy / Muller_Run_PARAM::maxDist2Enemy;
-        dist2Teammate = dist2Teammate > Muller_Run_PARAM::maxDist2Teammate ? 1 : dist2Teammate / Muller_Run_PARAM::maxDist2Teammate;
+//        // 归一化处理
+//        distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
+//        distToBall = distToBall/Muller_Run_PARAM::maxDistToBall;
+//        dist2Enemy = dist2Enemy > Muller_Run_PARAM::maxDist2Enemy ? 1 : dist2Enemy / Muller_Run_PARAM::maxDist2Enemy;
+//        dist2Teammate = dist2Teammate > Muller_Run_PARAM::maxDist2Teammate ? 1 : dist2Teammate / Muller_Run_PARAM::maxDist2Teammate;
 
-        std::vector<float> scores;
-        scores.push_back(7 * distToGoal +
-                         5 * distToBall +
-                         10 * dist2Enemy +
-                         15 * dist2Teammate +
-                         15 * underPass);
-        scores.push_back(7 * distToGoal);
-        scores.push_back(5 * distToBall);
-        scores.push_back(10 * dist2Enemy);
-        scores.push_back(15 * distToBall);
-        scores.push_back(15 * underPass);
-        return scores;
-    }
-    else {
-    // 1.与对方球门的距离
-    CGeoPoint goal = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-    float distToGoal = (candidate - goal).mod() > Muller_Run_PARAM::maxDistToGoal ? Muller_Run_PARAM::maxDistToGoal : (candidate - goal).mod();
+//        std::vector<float> scores;
+//        scores.push_back(7 * distToGoal +
+//                         5 * distToBall +
+//                         10 * dist2Enemy +
+//                         15 * dist2Teammate +
+//                         15 * underPass);
+//        scores.push_back(7 * distToGoal);
+//        scores.push_back(5 * distToBall);
+//        scores.push_back(10 * dist2Enemy);
+//        scores.push_back(15 * distToBall);
+//        scores.push_back(15 * underPass);
+//        return scores;
+//    }
+//    else {
+//    // 1.与对方球门的距离
+//    CGeoPoint goal = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+//    float distToGoal = (candidate - goal).mod() > Muller_Run_PARAM::maxDistToGoal ? Muller_Run_PARAM::maxDistToGoal : (candidate - goal).mod();
 
-    // 2.射门有效角度
-    float shootAngle = 0;
-    CShootRangeList shootRangeList(pVision, 0, candidate);
-    const CValueRangeList& shootRange = shootRangeList.getShootRange();
-    if (shootRange.size() > 0) {
-        auto bestRange = shootRange.getMaxRangeWidth();
-        if (bestRange && bestRange->getWidth() > PARAM::Field::BALL_SIZE + 50) {	// 要求射门空档足够大
-            shootAngle = bestRange->getWidth() > Muller_Run_PARAM::maxShootAngle ? Muller_Run_PARAM::maxShootAngle : bestRange->getWidth();
-        }
-    }
+//    // 2.射门有效角度
+//    float shootAngle = 0;
+//    CShootRangeList shootRangeList(pVision, 0, candidate);
+//    const CValueRangeList& shootRange = shootRangeList.getShootRange();
+//    if (shootRange.size() > 0) {
+//        auto bestRange = shootRange.getMaxRangeWidth();
+//        if (bestRange && bestRange->getWidth() > PARAM::Field::BALL_SIZE + 50) {	// 要求射门空档足够大
+//            shootAngle = bestRange->getWidth() > Muller_Run_PARAM::maxShootAngle ? Muller_Run_PARAM::maxShootAngle : bestRange->getWidth();
+//        }
+//    }
 
-    // 3.与球的距离
-    const MobileVisionT& ball = pVision->ball();
-    float distToBall = (candidate - ball.Pos()).mod() > Muller_Run_PARAM::maxDistToBall ? Muller_Run_PARAM::maxDistToBall : (candidate - ball.Pos()).mod();
+//    // 3.与球的距离
+//    const MobileVisionT& ball = pVision->ball();
+//    float distToBall = (candidate - ball.Pos()).mod() > Muller_Run_PARAM::maxDistToBall ? Muller_Run_PARAM::maxDistToBall : (candidate - ball.Pos()).mod();
 
-    // 4.到球门角度
-    CVector v2 = goal - candidate;
-    float angle2Goal = 0;
-    if (fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4) < PARAM::Math::PI / 12) {
-        angle2Goal = PARAM::Math::PI / 12;
-    } else {
-        angle2Goal = fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4);
-    }
+//    // 4.到球门角度
+//    CVector v2 = goal - candidate;
+//    float angle2Goal = 0;
+//    if (fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4) < PARAM::Math::PI / 12) {
+//        angle2Goal = PARAM::Math::PI / 12;
+//    } else {
+//        angle2Goal = fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4);
+//    }
 
-    // 5.距离敌方位置
-    float dist2Enemy = Muller_Run_PARAM::maxDist2Enemy;
-    std::vector<int> enemyNumVec;
-    int num = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Enemy, enemyNumVec);
-    for (int i = 0; i < num; i++) {
-        if (dist2Enemy > candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos())) {
-            dist2Enemy = candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos());
-        }
-    }
+//    // 5.距离敌方位置
+//    float dist2Enemy = Muller_Run_PARAM::maxDist2Enemy;
+//    std::vector<int> enemyNumVec;
+//    int num = WorldModel::Instance()->getEnemyAmountInArea(candidate, Muller_Run_PARAM::maxDist2Enemy, enemyNumVec);
+//    for (int i = 0; i < num; i++) {
+//        if (dist2Enemy > candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos())) {
+//            dist2Enemy = candidate.dist(pVision->theirPlayer(enemyNumVec.at(i)).Pos());
+//        }
+//    }
 
-    // 6. predict their guard
-    float guardMinTime = 9999;
-    CGeoPoint p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
-    CGeoSegment shootLine1(candidate, p1), shootLine2(candidate, p2);
-    CGeoPoint p = WorldModel::Instance()->penaltyIntersection(shootLine1),
-              q = WorldModel::Instance()->penaltyIntersection(shootLine2);
-    WorldModel::Instance()->normalizeCoordinate(p);
-    WorldModel::Instance()->normalizeCoordinate(q);
-    for(int i = 1; i < PARAM::Field::MAX_PLAYER; i++) {
-        const PlayerVisionT& enemy = pVision->theirPlayer(i);
-        if (!Utils::InTheirPenaltyArea(enemy.Pos(), 0) && Utils::InTheirPenaltyArea(enemy.Pos(), 50)) {
-            float pTime = WorldModel::Instance()->preditTheirGuard(enemy, p);
-            float qTime = WorldModel::Instance()->preditTheirGuard(enemy, q);
-            if (pTime < guardMinTime) {
-                guardMinTime = pTime;
-            }
-            if (qTime < guardMinTime) {
-                guardMinTime = qTime;
-            }
-        }
-    }
-    //7. sector behind enemy
-    float sectorScore;
-    float candiDir = Muller_Run_PARAM::maxSectorDir;
-    float candiDist = Muller_Run_PARAM::maxSectorDist;
-    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(pVision->theirPlayer(i).Valid()) {
-            const PlayerVisionT& enemy = pVision->theirPlayer(i);
-            float baseDir = (enemy.Pos() - ball.Pos()).dir();
-            float baseDist = enemy.Pos().dist(ball.Pos());
-            if (fabs(Utils::Normalize((candidate - ball.Pos()).dir() - baseDir)) < Muller_Run_PARAM::maxSectorDir && candidate.dist(ball.Pos()) > baseDist) {
-                candiDir = std::min(fabs(Utils::Normalize((candidate - ball.Pos()).dir() - baseDir)), double(candiDir));
-                candiDist = std::min(candidate.dist(ball.Pos()), double(candiDist));
-            }
-        }
-    }
-    // 下底传中
-    bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
-                          (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
-    bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
-                            candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
-    float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
+//    // 6. predict their guard
+//    float guardMinTime = 9999;
+//    CGeoPoint p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+//    CGeoSegment shootLine1(candidate, p1), shootLine2(candidate, p2);
+//    CGeoPoint p = WorldModel::Instance()->penaltyIntersection(shootLine1),
+//              q = WorldModel::Instance()->penaltyIntersection(shootLine2);
+//    WorldModel::Instance()->normalizeCoordinate(p);
+//    WorldModel::Instance()->normalizeCoordinate(q);
+//    for(int i = 1; i < PARAM::Field::MAX_PLAYER; i++) {
+//        const PlayerVisionT& enemy = pVision->theirPlayer(i);
+//        if (!Utils::InTheirPenaltyArea(enemy.Pos(), 0) && Utils::InTheirPenaltyArea(enemy.Pos(), 50)) {
+//            float pTime = WorldModel::Instance()->preditTheirGuard(enemy, p);
+//            float qTime = WorldModel::Instance()->preditTheirGuard(enemy, q);
+//            if (pTime < guardMinTime) {
+//                guardMinTime = pTime;
+//            }
+//            if (qTime < guardMinTime) {
+//                guardMinTime = qTime;
+//            }
+//        }
+//    }
+//    //7. sector behind enemy
+//    float sectorScore;
+//    float candiDir = Muller_Run_PARAM::maxSectorDir;
+//    float candiDist = Muller_Run_PARAM::maxSectorDist;
+//    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+//        if(pVision->theirPlayer(i).Valid()) {
+//            const PlayerVisionT& enemy = pVision->theirPlayer(i);
+//            float baseDir = (enemy.Pos() - ball.Pos()).dir();
+//            float baseDist = enemy.Pos().dist(ball.Pos());
+//            if (fabs(Utils::Normalize((candidate - ball.Pos()).dir() - baseDir)) < Muller_Run_PARAM::maxSectorDir && candidate.dist(ball.Pos()) > baseDist) {
+//                candiDir = std::min(fabs(Utils::Normalize((candidate - ball.Pos()).dir() - baseDir)), double(candiDir));
+//                candiDist = std::min(candidate.dist(ball.Pos()), double(candiDist));
+//            }
+//        }
+//    }
+//    // 下底传中
+//    bool sideOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
+//                          (candidate.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || candidate.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
+//    bool inFrontOfPenalty = (candidate.x() < PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH && candidate.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 2500 &&
+//                            candidate.y() > -PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() < PARAM::Field::PENALTY_AREA_WIDTH / 2);
+//    float underPass =  sideOfPenalty || inFrontOfPenalty ? 1 : 0;
 
 
-    // 归一化处理
-    distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
-    shootAngle = shootAngle/Muller_Run_PARAM::maxShootAngle;
-    distToBall = distToBall/Muller_Run_PARAM::maxDistToBall;
-    angle2Goal = 1 - angle2Goal / Muller_Run_PARAM::maxAngle2Goal;
-    dist2Enemy = dist2Enemy > Muller_Run_PARAM::maxDist2Enemy ? 1 : dist2Enemy / Muller_Run_PARAM::maxDist2Enemy;
-    guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > Muller_Run_PARAM::maxGuardTime ? 1.0 : guardMinTime / Muller_Run_PARAM::maxGuardTime;
-    sectorScore = candiDir / Muller_Run_PARAM::maxSectorDir * 0.3f + candiDist / Muller_Run_PARAM::maxSectorDist * 0.7f;
+//    // 归一化处理
+//    distToGoal = 1 - distToGoal/Muller_Run_PARAM::maxDistToGoal;
+//    shootAngle = shootAngle/Muller_Run_PARAM::maxShootAngle;
+//    distToBall = distToBall/Muller_Run_PARAM::maxDistToBall;
+//    angle2Goal = 1 - angle2Goal / Muller_Run_PARAM::maxAngle2Goal;
+//    dist2Enemy = dist2Enemy > Muller_Run_PARAM::maxDist2Enemy ? 1 : dist2Enemy / Muller_Run_PARAM::maxDist2Enemy;
+//    guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > Muller_Run_PARAM::maxGuardTime ? 1.0 : guardMinTime / Muller_Run_PARAM::maxGuardTime;
+//    sectorScore = candiDir / Muller_Run_PARAM::maxSectorDir * 0.3f + candiDist / Muller_Run_PARAM::maxSectorDist * 0.7f;
 
-    // 计算得分
-    std::vector<float> scores;
-    scores.push_back(Muller_Run_PARAM::weight1 * distToGoal +
-                     Muller_Run_PARAM::weight2 * shootAngle +
-                     Muller_Run_PARAM::weight3 * distToBall +
-                     Muller_Run_PARAM::weight4 * angle2Goal +
-                     Muller_Run_PARAM::weight5 * dist2Enemy +
-                     Muller_Run_PARAM::weight6 * guardMinTime +
-                     Muller_Run_PARAM::weight7 * sectorScore +
-                     Muller_Run_PARAM::weight8 * underPass);
-    scores.push_back(Muller_Run_PARAM::weight1 * distToGoal);
-    scores.push_back(Muller_Run_PARAM::weight2 * shootAngle);
-    scores.push_back(Muller_Run_PARAM::weight3 * distToBall);
-    scores.push_back(Muller_Run_PARAM::weight4 * angle2Goal);
-    scores.push_back(Muller_Run_PARAM::weight5 * dist2Enemy);
-    scores.push_back(Muller_Run_PARAM::weight6 * guardMinTime);
-    scores.push_back(Muller_Run_PARAM::weight7 * sectorScore);
-    scores.push_back(Muller_Run_PARAM::weight8 * underPass);
-    return scores;
-    }
-}
+//    // 计算得分
+//    std::vector<float> scores;
+//    scores.push_back(Muller_Run_PARAM::weight1 * distToGoal +
+//                     Muller_Run_PARAM::weight2 * shootAngle +
+//                     Muller_Run_PARAM::weight3 * distToBall +
+//                     Muller_Run_PARAM::weight4 * angle2Goal +
+//                     Muller_Run_PARAM::weight5 * dist2Enemy +
+//                     Muller_Run_PARAM::weight6 * guardMinTime +
+//                     Muller_Run_PARAM::weight7 * sectorScore +
+//                     Muller_Run_PARAM::weight8 * underPass);
+//    scores.push_back(Muller_Run_PARAM::weight1 * distToGoal);
+//    scores.push_back(Muller_Run_PARAM::weight2 * shootAngle);
+//    scores.push_back(Muller_Run_PARAM::weight3 * distToBall);
+//    scores.push_back(Muller_Run_PARAM::weight4 * angle2Goal);
+//    scores.push_back(Muller_Run_PARAM::weight5 * dist2Enemy);
+//    scores.push_back(Muller_Run_PARAM::weight6 * guardMinTime);
+//    scores.push_back(Muller_Run_PARAM::weight7 * sectorScore);
+//    scores.push_back(Muller_Run_PARAM::weight8 * underPass);
+//    return scores;
+//    }
+//}
 
 void MullerRun::selectBestArea()
 {
@@ -375,14 +401,35 @@ void MullerRun::selectBestArea()
              //no available area
             if(OTHERPOS_DEBUG)
             {
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),"No Available Area");
+                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),"No Available Area");
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),QString("No Ideal Area").toLatin1());
             }
+            for(int k = 0; k < ATTACK_AREA_NUM; k++){
+            for(int j = 0; j < assignedArea.size(); j++)
+                if(k == assignedArea[j]){
+                    assigned = true;
+                    break;
+                }
+            if(assigned)
+            {
+                assigned = false;
+                continue;
+            }
+            float score = areaRawPoint[k].score;
+            if(score > bestScore){
+                bestScore = score;
+                bestAreaNum = k;
+            }
+        }
         }
         _runPos[i] = areaRawPoint[bestAreaNum];
         assignedArea.push_back(bestAreaNum);
         if(OTHERPOS_DEBUG){
-            GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, QString("%1 %2").arg(_runPos[i].score).arg(i).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2000 - 100 * i), QString("%1 assigned").arg(bestAreaNum).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, QString("%1 %2").arg(_runPos[i].score).arg(i).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2000 - 100 * i), QString("%1 assigned").arg(bestAreaNum).toLatin1());
+            std::string cat = _runPos[i].posCatagory == PASS ? "PASS" : "SHOOT";
+            GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, (cat + " score: " + std::to_string(_runPos[i].score)).c_str(), cat == "PASS" ? COLOR_ORANGE : COLOR_BLUE);
+            GDebugEngine::Instance()->gui_debug_x(_runPos[i].pos, cat == "PASS" ? COLOR_ORANGE : COLOR_BLUE);
         }
     }
     assignedArea.clear();
@@ -392,7 +439,15 @@ bool MullerRun::judgeAreaValid(int areaNum)
 {
     std::vector <int> ourNumVec;
     int num = WorldModel::Instance()->getOurAmountInArea(ATTACK_AREA[areaNum]._point[0].x(), ATTACK_AREA[areaNum]._point[2].x(), ATTACK_AREA[areaNum]._point[0].y(), ATTACK_AREA[areaNum]._point[2].y(), ourNumVec);
-    if(ATTACK_AREA[areaNum].HasPoint(_avoidPos2))
+    if(areaNum == 3)// for back area, ignore backs
+    {
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
+        {
+            if(_pVision->ourPlayer(i).Valid() && _pVision->ourPlayer(i).Pos().x() < -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 200)
+                num--;
+        }
+    }
+    if(ATTACK_AREA[areaNum].HasPoint(_leaderPos))
     {
         if(OTHERPOS_DEBUG)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2200),QString("%1 invalid: has leader").arg(areaNum).toLatin1());

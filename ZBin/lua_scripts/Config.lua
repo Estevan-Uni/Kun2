@@ -37,9 +37,8 @@ gSelfTunningTable = {
 }
 
 gRoleFixNum = {
-        ["Kicker"]   = {15},
         -- ["Kicker"]   = {10},
-        -- ["Goalie"]   = {15},
+        ["Goalie"]   = {1},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 

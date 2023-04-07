@@ -20,13 +20,13 @@ local FLEXIBLE_DEF = 0
 local MORE_BACK = 0
 
 --后场解围
-local KICK_OUT = 1
+local KICK_OUT = 0
 
 --更保守的进攻
-local CONSERV_ATT = 1
+local CONSERV_ATT = 0
 
 --宁工专属小开关
-local NE_DEF = 1
+local NE_DEF = false
 local NE_TEST = false
 
 local leaderNum = function ()
