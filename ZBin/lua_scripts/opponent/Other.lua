@@ -1,8 +1,29 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
-local playerNum = 8
+local playerNum = 6
 
-if playerNum == 8 then
+if playerNum == 6 then
+	gOppoConfig = {
+		KickOff     = "Ref_KickOffV601",
+		KickOffDef  = "Ref_KickOffDef_6vs6",
+		
+		FreeKick    = "TestFreeKick_6vs6_v2",
+		FreeKickDef = "Ref_CornerDef_6vs6",
+
+		PenaltyKick = "Ref_PenaltyKickV3_8V8",
+		PenaltyDef  = "Ref_PenaltyDefV1_8V8",
+		Shootout    = "Ref_Big_PenaltyKick_8V8",
+		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+
+		NorPlay     = "NormalPlayMessi_6vs6",
+
+		Stop   		= "Ref_StopZMarking_6vs6",
+		Placement   = "Ref_BallPlace2Stop_6vs6",
+
+		IfHalfField = false,
+		USE_ZPASS = false
+	}
+elseif playerNum == 8 then
 	gOppoConfig = {
 		KickOff     = "Ref_KickOff_8vs8",
 		KickOffDef  = "Ref_KickOffDef_8vs8",

@@ -136,6 +136,10 @@ private:
     std::vector<nType> passPoints;
     std::vector<nType> chipPoints;
     std::vector<nType> selfPassPoints;
+    std::vector<float> flatPassInfo;
+    std::vector<float> chipPassInfo;
+    std::vector<float> flatShootInfo;
+    std::vector<float> chipShootInfo;
 //    bool canRunDirect(const CGeoPoint start, const CGeoPoint end, float avoidDist);
 //    float rotateTime(float initDir, float finalDir);
 };

@@ -16,6 +16,7 @@
 
 class CShootRangeList{
 public:
+	CShootRangeList(const CVisionModule* pVision, const CGeoPoint& pos);	//zak add: to compute shoot range at a point WITHOUT considering the robot 2023/4/8
 	CShootRangeList(const CVisionModule* pVision, const int player, 
 					const CGeoPoint pos = CGeoPoint(5000,5000));
 	//专为防守而计算的射门角度,为了明确重载，必须传入第二个参数

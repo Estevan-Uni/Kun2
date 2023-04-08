@@ -1,4 +1,4 @@
-#include "CUDAModule.h"
+﻿#include "CUDAModule.h"
 #include <cuda.h>
 #include "cuda_runtime.h"
 #include "device_launch_parameters.h"
@@ -62,6 +62,7 @@ bool IS_SIMULATION = true;
 bool FREE_KICK_DEBUG = false;
 bool IGNORE_THEIR_GUARD = true;
 bool TIKI_TAKA = false;//zak add
+bool PASS_EVALUATE_DEBUG = false;
 // 摩擦系数
 double ROLLING_FRICTION = 40;
 double SLIDING_FRICTION = ROLLING_FRICTION * 15;
@@ -121,6 +122,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.0);
     ZSS::ZParamManager::instance()->loadParam(saveData, "Messi/needUpdateParameters", false);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
+    ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
     cudaMallocManaged((void**)&ball, sizeof(Point));
     cudaMallocManaged((void**)&rollingFraction, sizeof(float));
@@ -204,6 +206,13 @@ void CUDAModule::reset() {
     bestChipShootQ = -9999;
     passPoints.clear();
     chipPoints.clear();
+    if(PASS_EVALUATE_DEBUG)
+    {
+        flatPassInfo.clear();
+        chipPassInfo.clear();
+        flatShootInfo.clear();
+        chipShootInfo.clear();
+    }
 }
 
 void CUDAModule::calculateBestPass() {
@@ -295,6 +304,7 @@ void CUDAModule::calculateBestPass() {
                         bestFlatPassPos = candidate;
                         bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
                         bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                        flatPassInfo = passScores;
                     }
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
@@ -306,12 +316,13 @@ void CUDAModule::calculateBestPass() {
                     // int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
                     // if(nearbyEnemyNum >= 2 && pVision->ball().X() < 2500/*nearbyEnemyNum >= 2 || pVision->ball().X() < 2500*/){
                         std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
-                        float passScore = passScores.front() + 10; // 10 is the bonus for supporting
+                        float passScore = passScores.front() /*+ 5*/; // 5 is the bonus for supporting
                         if (passScore > bestFlatPassQ) {
                             bestFlatPassQ = passScore;
                             bestFlatPassPos = candidate;
                             bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
                             bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                            flatPassInfo = passScores;
                         }
                         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
                     // }
@@ -325,6 +336,7 @@ void CUDAModule::calculateBestPass() {
                     bestFlatPassPos = candidate;
                     bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
                     bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                    flatPassInfo = passScores;
                 }
             }
             // 更新最佳平射射门点
@@ -335,6 +347,7 @@ void CUDAModule::calculateBestPass() {
                 bestFlatShootPos = candidate;
                 bestFlatShootNum = result[i * PLAYER_NUM].playerIndex;
                 bestFlatShootVel = result[i * PLAYER_NUM].Vel;
+                flatShootInfo = shootScores;
             }
             }
         }
@@ -360,6 +373,7 @@ void CUDAModule::calculateBestPass() {
                         bestChipPassPos = candidate;
                         bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
                         bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                        chipPassInfo = passScores;
                     }
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
@@ -377,6 +391,7 @@ void CUDAModule::calculateBestPass() {
                             bestChipPassPos = candidate;
                             bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
                             bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                            chipPassInfo = passScores;
                         }
                         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
                     // }
@@ -389,6 +404,7 @@ void CUDAModule::calculateBestPass() {
                     bestChipShootPos = candidate;
                     bestChipShootNum = result[i * PLAYER_NUM].playerIndex;
                     bestChipShootVel = result[i * PLAYER_NUM].Vel;
+                    chipShootInfo = shootScores;
                 }
             }else{
                 std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
@@ -398,6 +414,7 @@ void CUDAModule::calculateBestPass() {
                     bestChipPassPos = candidate;
                     bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
                     bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                    chipPassInfo = passScores;
                 }
                 // 更新最佳挑射射门点
                 std::vector<float> shootScores =PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
@@ -407,6 +424,7 @@ void CUDAModule::calculateBestPass() {
                     bestChipShootPos = candidate;
                     bestChipShootNum = result[i * PLAYER_NUM].playerIndex;
                     bestChipShootVel = result[i * PLAYER_NUM].Vel;
+                    chipShootInfo = shootScores;
                 }
             }
             }
@@ -459,6 +477,25 @@ void CUDAModule::calculateBestPass() {
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y), QString("%1").arg(chipPoints[i].interTime).toLatin1(), COLOR_GREEN);
         }
         GDebugEngine::Instance()->gui_debug_points(points, COLOR_ORANGE);
+    }
+    if(PASS_EVALUATE_DEBUG)
+    {
+        for(int i = 0; i < flatPassInfo.size(); i += 1) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, 150), QString("FlatPassInfo:").toLatin1(), COLOR_BLUE);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -i * 150), std::to_string(flatPassInfo.at(i)).c_str(), COLOR_BLUE);
+        }
+        for(int i = 0; i < chipPassInfo.size(); i += 1) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 150), QString("ChipPassInfo:").toLatin1(), COLOR_ORANGE);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, - i * 150), std::to_string(chipPassInfo.at(i)).c_str(), COLOR_ORANGE);
+        }
+        for(int i = 0; i < flatShootInfo.size(); i += 1) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -850), QString("FlatShootInfo:").toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000 - i * 150), std::to_string(flatShootInfo.at(i)).c_str(), COLOR_GREEN);
+        }
+        for(int i = 0; i < chipShootInfo.size(); i += 1) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -850), QString("ChipShootInfo:").toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -1000 - i * 150), std::to_string(chipShootInfo.at(i)).c_str(), COLOR_YELLOW);
+        }
     }
 }
 

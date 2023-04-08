@@ -146,8 +146,8 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(ONLY_FLATPOS, "Messi/ONLY_FLATPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_CHIPPOS, "Messi/ONLY_CHIPPOS", false);
     ZSS::ZParamManager::instance()->loadParam(SIGNAL_TO_CUDA, "Messi/SIGNAL_TO_CUDA", false);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 75);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 5);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 70);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 10);
     ZSS::ZParamManager::instance()->loadParam(FIX_BUF_RATIO, "Messi/FIX_BUF_RATIO", 1);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(RECALCULATE::THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.5);
@@ -161,7 +161,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0); // 0:No SelfPass; 1:Only SelfPass; 2:Can SelfPass
     ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", true);
-    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
+    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);

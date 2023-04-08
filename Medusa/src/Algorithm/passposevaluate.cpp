@@ -92,7 +92,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
 
     // 計算有效射門角度
     float shootAngle = 0;
-    CShootRangeList shootRangeList(vision, 1, p0);
+    // CShootRangeList shootRangeList(vision, 1, p0); zak debug: will heavily influence the result if player 1 isn't on the field!!!
+    CShootRangeList shootRangeList(vision, p0); //added by zak, calculate the shoot range of the candidate point
     const CValueRangeList& shootRange = shootRangeList.getShootRange();
     if (shootRange.size() > 0) {
         auto bestRange = shootRange.getMaxRangeWidth();
@@ -145,6 +146,9 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     float availableAngle = 9999;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(!vision->theirPlayer(i).Valid())
+            continue;
+        // ignore if the player is farer than the potential pass pos
+        if(vision->theirPlayer(i).Pos().dist(leaderPos) > p0.dist(leaderPos) + 300)
             continue;
         CVector leader2Them = vision->theirPlayer(i).Pos() - leaderPos;
         CVector leader2Pass = p0 - leaderPos;
@@ -559,7 +563,7 @@ bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos){
     //zak change: allow pass back in the middle of the field 2023/4/6
     return ((leaderPos.x() < -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
             || (leaderPos.x() >= -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < -PARAM::Field::PITCH_LENGTH/6)
-            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < 0));
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0));
 }
 
 bool CPassPosEvaluate::pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos){

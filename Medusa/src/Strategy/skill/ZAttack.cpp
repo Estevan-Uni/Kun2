@@ -1,4 +1,4 @@
-#include "ZAttack.h"
+﻿#include "ZAttack.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -43,7 +43,7 @@ double Q_decide() //The higher, the more probability to SelfPass
 {
     if (SELFPASS_MODE == 0) return -1e4; //No selfpass
     else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
-    else return 60; //Can selfpass
+    else return 68; //Can selfpass
 }
 
 double CZAttack::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)
@@ -302,8 +302,11 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //    TaskT getballTask(task());
 
     /********  judge task mode ************/
-    auto ourTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+//    auto ourTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
     auto theirTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+    bool _theirBall = (ballStatus == "Their" || ballStatus == "TheirHolding");
     bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
 //    bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE + 5.0;
     bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE * 2;
@@ -319,13 +322,13 @@ void CZAttack::plan(const CVisionModule* pVision) {
     if (ws_debug)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000,0),QString("selfpass_score:%1").arg(Q_decide()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0),QString("ourtime:%1").arg(ourTime).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,200),QString("theirTime:%1").arg(theirTime).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,400),QString("closeOffsetTime:%1").arg(closeOffsetTime(pVision, robotNum, bestEnemyNum)).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0),QString("ourtime:%1").arg(ourTime).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,200),QString("theirTime:%1").arg(theirTime).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,400),QString("closeOffsetTime:%1").arg(closeOffsetTime(pVision, robotNum, bestEnemyNum)).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,600),  QString("me2bestenemy_dist: %1").arg(me.RawPos().dist(enemy.Pos())).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,800),  QString("bestEnemyNum: %1").arg(bestEnemyNum).toLatin1());
     }
-    if (ourTime + closeOffsetTime(pVision, robotNum, bestEnemyNum) < theirTime || fraredOn > 10){
+    if (/*ourTime + closeOffsetTime(pVision, robotNum, bestEnemyNum) < theirTime*/!_theirBall || fraredOn > 10){
         //ws
         keep_theirBall = 0;
         maxPassQ = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
