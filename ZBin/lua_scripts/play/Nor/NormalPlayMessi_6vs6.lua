@@ -13,21 +13,21 @@ end
 local receiverNum = function ()
     return messi:receiverNum()
 end
-function getPassPos()
+local function getPassPos()
     local rPos = function ()
         return messi:passPos()
     end
     return rPos
 end
 
-function goaliePassPos()
+local function goaliePassPos()
     local gPos = function ()
         return messi:goaliePassPos()
     end
     return gPos
 end
 
-function getPassVel()
+local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
             return messi:passVel() * 1
@@ -38,18 +38,18 @@ function getPassVel()
     return vel
 end
 
-function getAttackerNum(i)
+local function getAttackerNum(i)
     return function ()
         return defenceSquence:getAttackNum(i)
     end
 end
 
-function getOurNum()
+local function getOurNum()
     return vision:getValidNum()
 end
 
 
-function getFlag()
+local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
         if messi:needChip() then
@@ -170,7 +170,7 @@ function ourBallJumpCondTest()
     end
 end
 
-function leaderTask (t, w, p, f)
+local function leaderTask (t, w, p, f)
     return function()
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
@@ -180,7 +180,7 @@ function leaderTask (t, w, p, f)
     end
 end
 
-function receiverTask (p,d)
+local function receiverTask (p,d)
     return function ()
     -- print("_ is :" , _)
         if getOurNum() <= 3 and messi:nextState() == "GetBall" then 
@@ -265,7 +265,7 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
+    Center   = task.zdrag(pos.getOtherPos(1)),
     -- Defender = task.zback(2, 1),
     -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
@@ -292,7 +292,7 @@ firstState = "initState",
     Leader   = leaderTask(),
     Receiver = receiverTask(),
     -- Center   = task.zmarking("Zero",_,getAttackerNum(0)),
-    Center   = task.zdrag(pos.getOtherPos(2)),
+    Center   = task.zdrag(pos.getOtherPos(1)),
     -- Center   = task.zsupport(),
     -- Defender = task.zback(2, 1),
     -- Assister = task.zback(2, 2),

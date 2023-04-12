@@ -39,7 +39,7 @@ end
 local function generateKickDirection()
 	local kickDirection=0
 	local theirGoalieNum = skillUtils:getTheirGoalie()
-	if theirGoalieNum==0 then
+	if theirGoalieNum==-1 then
 		return 1
 	end
 	local goalieY=enemy.posY(theirGoalieNum)

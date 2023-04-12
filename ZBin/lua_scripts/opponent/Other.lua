@@ -1,17 +1,18 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
+--comment: 6v6 is now available 2023/4/13
 local playerNum = 6
 
 if playerNum == 6 then
 	gOppoConfig = {
-		KickOff     = "Ref_KickOffV601",
+		KickOff     = "Ref_KickOff_6vs6",
 		KickOffDef  = "Ref_KickOffDef_6vs6",
 		
-		FreeKick    = "TestFreeKick_6vs6_v2",
+		FreeKick    = "Ref_FreeKick_6vs6",
 		FreeKickDef = "Ref_CornerDef_6vs6",
 
-		PenaltyKick = "Ref_PenaltyKickV3_8V8",
-		PenaltyDef  = "Ref_PenaltyDefV1_8V8",
+		PenaltyKick = "Ref_PenaltyKickV3_6V6",
+		PenaltyDef  = "Ref_PenaltyDefV1_6V6",
 		Shootout    = "Ref_Big_PenaltyKick_8V8",
 		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
 

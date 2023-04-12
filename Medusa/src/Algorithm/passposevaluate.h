@@ -1,4 +1,4 @@
-#ifndef PASSPOSEVALUATE_H
+﻿#ifndef PASSPOSEVALUATE_H
 #define PASSPOSEVALUATE_H
 #include <vector>
 #include "geometry.h"
@@ -23,6 +23,7 @@ public:
     bool pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos);
     bool passTooClose(CGeoPoint candidate,CGeoPoint leaderPos,bool selfPass);
     bool chipTooClose(CGeoPoint candidate,CGeoPoint leaderPos);
+    bool passAcrossPenalty(CGeoPoint candidate,CGeoPoint leaderPos);
     bool validPass(CGeoPoint candidate,CGeoPoint leaderPos,bool chip);
     bool validSelfPass(CGeoPoint candidate,CGeoPoint leaderPos);
     float evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos);

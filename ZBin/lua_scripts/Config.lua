@@ -10,17 +10,14 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
-
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
--- gTestPlay = "TestKeke"
-gTestPlay = "GoRectangle"
--- gTestPlay = "MulRectagle"
+gTestPlay = "TestKeke"
+-- gTestPlay = "GoRectangle"
+-- gTestPlay = "SkillChallenge2023_3v3"
 -- gTestPlay = "TestMove3"
 -- gTestPlay = "TestMove4"
 -- gTestPlay = "TestWs"
--- gTestPlay = "TestRunXbox"
--- gTestPlay = "TestPass&Shoot"
 
 AUTO_TEST_B = "TestMove4"
 AUTO_TEST_Y = "TestMove3"
@@ -38,7 +35,7 @@ gSelfTunningTable = {
 
 gRoleFixNum = {
         -- ["Kicker"]   = {10},
-        ["Goalie"]   = {1},
+        ["Goalie"]   = {5},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
@@ -138,6 +135,7 @@ gRefPlayTable = {
         "Ref/KickOffDef/Ref_KickOffDef_8vs8",
         "Ref/KickOffDef/Ref_KickOffDef_11vs11",        
         "Ref/KickOff/Ref_KickOffV601",
+        "Ref/KickOff/Ref_KickOff_6vs6",
         "Ref/KickOff/Ref_KickOff_8vs8",
         "Ref/KickOff/Ref_KickOff_11vs11",
 -- FreeKickDef
@@ -181,6 +179,7 @@ gRefPlayTable = {
         "Ref/CornerKick/Ref_CornerKickV804",
         "Ref/CornerKick/Ref_CornerKickV805",
 
+        "Ref/FreeKick/Ref_FreeKick_6vs6",
         "Ref/FreeKick/Ref_FreeKick_8vs8",
         "Ref/FreeKick/Ref_FreeKick_11vs11",
 }
@@ -246,7 +245,7 @@ gTestPlayTable = {
         "Test/TestMove4",
         "Test/GoRectangle",
         "Test/MulRectagle",
-
+        "Test/SkillChallenge2023_3v3"
 }
 
 -- used for test 

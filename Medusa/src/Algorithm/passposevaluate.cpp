@@ -7,6 +7,8 @@
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
+    bool SkillChallenge2023 = false;
+
     int FREEKICK_RANGE = 1200;
 
     double BREAKTHROUGH_INCLINATION = 0.0;
@@ -64,6 +66,7 @@ CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(BREAKTHROUGH_INCLINATION, "Messi/BREAKTHROUGH_INCLINATION", 0.0);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::wAngle2Goal, "FreeKick/Angle2Goal", 0.0);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::min2PenaltyDist, "FreeKick/ToPenaltyDist", 500);
+    ZSS::ZParamManager::instance()->loadParam(SkillChallenge2023, "Messi/SkillChallenge2023", false);
 }
 
 float CPassPosEvaluate::evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos)
@@ -576,6 +579,27 @@ bool CPassPosEvaluate::passTooClose(CGeoPoint candidate, CGeoPoint leaderPos,boo
 bool CPassPosEvaluate::chipTooClose(CGeoPoint candidate, CGeoPoint leaderPos){
      return((leaderPos.dist(candidate) <PASS_PARAM::minchipPassDist));
 }
+bool CPassPosEvaluate::passAcrossPenalty(CGeoPoint candidate, CGeoPoint leaderPos){
+    double threshold = 500;
+    CGeoLine leader2Candi(leaderPos, candidate);
+    //judge pos across our penalty
+    CGeoPoint ourLeftTop(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+threshold);
+    CGeoPoint ourRightDown(-PARAM::Field::PITCH_LENGTH/2+PARAM::Field::PENALTY_AREA_DEPTH+threshold, -PARAM::Field::PENALTY_AREA_WIDTH/2-threshold);
+    CGeoRectangle ourPenaltyRectangle(ourLeftTop, ourRightDown);
+    CGeoLineRectangleIntersection melineOurPenaltyIntersection(leader2Candi, ourPenaltyRectangle);
+    bool InOurPenalty = (melineOurPenaltyIntersection.point1()-candidate)*(melineOurPenaltyIntersection.point2()-candidate) < 0;
+    bool AcrossOurPenalty = (leaderPos-melineOurPenaltyIntersection.point1())*(candidate-melineOurPenaltyIntersection.point1()) < 0 && (leaderPos-melineOurPenaltyIntersection.point2())*(candidate-melineOurPenaltyIntersection.point2()) < 0;
+    if (melineOurPenaltyIntersection.intersectant() && (InOurPenalty || AcrossOurPenalty)) return true;
+    //judge pos across their penalty
+    CGeoPoint theirLeftTop(PARAM::Field::PITCH_LENGTH/2-PARAM::Field::PENALTY_AREA_DEPTH-threshold, PARAM::Field::PENALTY_AREA_WIDTH/2+threshold);
+    CGeoPoint theirRightDown(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-threshold);
+    CGeoRectangle theirPenaltyRectangle(theirLeftTop, theirRightDown);
+    CGeoLineRectangleIntersection melineTheirPenaltyIntersection(leader2Candi, theirPenaltyRectangle);
+    bool InTheirPenalty = (melineTheirPenaltyIntersection.point1()-candidate)*(melineTheirPenaltyIntersection.point2()-candidate) < 0;
+    bool AcrossTheirPenalty = (leaderPos-melineTheirPenaltyIntersection.point1())*(candidate-melineTheirPenaltyIntersection.point1()) < 0 && (leaderPos-melineTheirPenaltyIntersection.point2())*(candidate-melineTheirPenaltyIntersection.point2()) < 0;
+    if (melineTheirPenaltyIntersection.intersectant() && (InTheirPenalty || AcrossTheirPenalty)) return true;
+    return false;
+}
 bool CPassPosEvaluate::validPass(CGeoPoint candidate, CGeoPoint leaderPos,bool flat){
     //flat pass
     if(flat&&passTooClose(candidate,leaderPos,false)) return false;
@@ -585,6 +609,7 @@ bool CPassPosEvaluate::validPass(CGeoPoint candidate, CGeoPoint leaderPos,bool f
     //common
     if(passBack(candidate,leaderPos)) return false;
     //if(pass2lowThreat(candidate,leaderPos)) return false;
+    if(SkillChallenge2023 && passAcrossPenalty(candidate, leaderPos)) return false;
     return true;
 }
 bool CPassPosEvaluate::validSelfPass(CGeoPoint candidate, CGeoPoint leaderPos){

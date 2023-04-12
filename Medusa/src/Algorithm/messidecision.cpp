@@ -1013,7 +1013,10 @@ CGeoPoint CMessiDecision::freeKickWaitPos() {
     waitPos.fill(ballPos.x() > PARAM::Field::PITCH_LENGTH / 3 ? (ballPos.x() - PARAM::Field::PITCH_LENGTH / 12) : ballPos.x() / 2 + PARAM::Field::PITCH_LENGTH / 4, //(ballPos.x() * 3.0 / 4.0 + PARAM::Field::PITCH_LENGTH / 8)
                  std::fabs(ballPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 ? 0 :
                  ballPos.y() > 0 ? PARAM::Field::PITCH_WIDTH / 4 : -PARAM::Field::PITCH_WIDTH / 4);
-    RunPosModule::Instance()->generateRunPos(vision, waitPos, _leaderPos);
+    if(USE_MULLER)
+        MullerRunModule::Instance()->generateRunPos(vision, waitPos, _leaderPos);
+    else
+        RunPosModule::Instance()->generateRunPos(vision, waitPos, _leaderPos);
     return waitPos;
 }
 

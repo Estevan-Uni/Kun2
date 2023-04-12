@@ -560,7 +560,7 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
         bool isGoalie = Utils::InTheirPenaltyArea(enemy.Pos(), 0);
         if (!enemy.Valid()) continue;
         // 忽略距离近的防守车
-        if(enemy.Pos().dist(shootPos) < ignoreCloseEnemyDist && !Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
+        if(enemy.Pos().dist(shootPos) < ignoreCloseEnemyDist && !/*Utils::InTheirPenaltyArea(enemy.Pos(), 0)*/isGoalie) continue;
         // 判断是否已经在球线上
         CGeoSegment ballLine(shootPos, target);
         if(ballLine.dist2Point(enemy.Pos()) < AVOID_DIST){
@@ -568,7 +568,7 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
             return false;
         }
         // 忽略对面的守门员
-        if(ignoreTheirGoalie && Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
+        if(ignoreTheirGoalie && /*Utils::InTheirPenaltyArea(enemy.Pos(), 0)*/isGoalie) continue;
         // 忽略对面的后卫
         if(ignoreTheirGuard && Utils::InTheirPenaltyArea(enemy.Pos(), 300)) continue;
         // 初始化球
