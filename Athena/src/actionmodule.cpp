@@ -28,6 +28,7 @@ const double LOW_CAPACITANCE = 29.0;
 auto zpm = ZSS::ZParamManager::instance();
 bool usedir;
 quint8 kickStandardization(int, quint8, bool, quint16, double);
+void speedStandardization(quint8 id, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
 const QStringList radioSendAddress2choose=  {"10.12.225.240", "10.12.225.241"};
 const QStringList radioReceiveAddress2choose =  {"10.12.225.240", "10.12.225.241"};
@@ -377,6 +378,7 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     double origin_vx = command.velocity_x() / 10.0; //mm -> cm
     double origin_vy = command.velocity_y() / 10.0; //mm -> cm
     speedRegulation(origin_vx, origin_vy, id);
+    // speedStandardization(id, origin_vx, origin_vy);
     bool use_dir = command.use_dir();
     double origin_vr = command.velocity_r();
 //    double vel_hope = command.raw_power();
@@ -470,8 +472,11 @@ void speedRegulation(double& vx, double& vy, quint8 id) {
     QSettings *read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
     key = QString("Robot%1/OPEN_SPEED").arg(id);
     constant = read_ini->value(key).toDouble();
-    vx = vx / constant;
-    vy = vy / constant;
+    if (constant < 0.0001 || constant>100000){
+        constant = 1;
+    }
+    vx = vx * constant;
+    vy = vy * constant;
 }
 quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double input_vel) {
     double new_power = 0;
@@ -533,5 +538,30 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
 //    qDebug() << "kickStandardization " << id << " " << mode << " " << vel_hope << " " << vel_real << " " << kick_kp << " " << kick_hope;
     return new_power;
 }
-} // namespace ZSS::anonymous
+
+void speedStandardization(quint8 id, double & speed_x, double & speed_y) {
+    double a, b, c;
+    double min_speed, max_speed;
+    QString key = "";
+    QSettings *read_ini;
+    
+    read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
+    
+    key = QString("Robot%1/%2_A").arg(id).arg("SPEED");
+    a = read_ini->value(key).toDouble();
+    key = QString("Robot%1/%2_B").arg(id).arg("SPEED");
+    b = read_ini->value(key).toDouble();
+    key = QString("Robot%1/%2_C").arg(id).arg("SPEED");
+    c = read_ini->value(key).toDouble();
+
+    if (b<0.5 || b>1.5) {
+        return;
+    }
+
+    speed_x = (a * speed_x * speed_x + b * speed_x + c);
+    speed_y = (a * speed_y * speed_y + b * speed_y + c);
+    // new_speed = (std::max(min_speed, std::min(new_speed, max_speed)));
+
+}
+}
 }

@@ -70,21 +70,21 @@ CAutoShootFit::~CAutoShootFit() {
 }
 
 void CAutoShootFit::run() {
-    // if (flatparamtest && !chipparamtest) {
-    //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
-    //     flatParamTest();
-    // }
-    // else if (chipparamtest && !flatparamtest) {
-    //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("ChipPARAMTEST is running").toLatin1(),COLOR_GREEN);
-    //     chipParamTest();
-    // }
-    // else if (flatparamtest && chipparamtest) {
-    //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("Flip222Chip").toLatin1(),COLOR_RED);
-    // }
-    if(true == online_collect){
+    if (flatparamtest && !chipparamtest) {
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
         flatParamTest();
+    }
+    else if (chipparamtest && !flatparamtest) {
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("ChipPARAMTEST is running").toLatin1(),COLOR_GREEN);
         chipParamTest();
     }
+    else if (flatparamtest && chipparamtest) {
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("Flip222Chip").toLatin1(),COLOR_RED);
+    }
+    // if(true == online_collect){
+    //     flatParamTest();
+    //     chipParamTest();
+    // }
 }
 
 void CAutoShootFit::reset() {

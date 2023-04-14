@@ -67,7 +67,7 @@ void CControlModel::makeZeroFinalVelocityTheta(const PlayerPoseT& start, const P
 void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode, bool use_dir)
 {
     _pathList.clear();
-    double accel_factor = 1.5;
+    double accel_factor = 2.0;
     double angle_accel_factor = 6.5;
     if(IS_SIMULATION) {
         accel_factor = 1.5;

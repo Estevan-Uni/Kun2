@@ -1,0 +1,94 @@
+import numpy as np
+from ini_outout import add_iniMsg
+
+# this file is used to fit the data 
+# (expected ball speed/pos -> kick level command; expected speed -> speed command) 
+# and output the ini file
+
+# save data in openspeed.cpp and zautoshootfit.cpp
+# fitted param used in actionmodule.cpp(in athena)
+
+# read data from file
+def read_data_flat(filename):
+    """Read data from file: y, x, id: send_power, ball_speed, id"""
+    data = np.loadtxt(filename)
+    return data[:,0], data[:,1], data[:,2]
+
+def read_data_chip(filename):
+    """Read data from file: id, send_power, ball_pos -> y, x, id"""
+    data = np.loadtxt(filename)
+    return data[:,1], data[:,2], data[:,0]
+
+def read_data_speed(filename):
+    """Read data from file: id, send_speed, car_speed"""
+    data = np.loadtxt(filename)
+    return data[:,1], data[:,2], data[:,0]
+
+# fit a Quadratic function to the data
+def fit(y, x):
+    """Fit a quadratic function to the data"""
+    A = np.vstack([x**2, x, np.ones(len(x))]).T
+    return np.linalg.lstsq(A, y)[0]
+
+def fit_speed(y, x):
+    """Fit a linear function to the data"""
+    A = np.vstack([x]).T
+    return np.linalg.lstsq(A, y)[0]
+
+if __name__ == "__main__":
+
+    # init
+    CAR_NUM = 16
+    PATH = '' # ZBin/data/level_of_kick/
+    flat_rst = np.zeros((CAR_NUM, 3))
+    chip_rst = np.zeros((CAR_NUM, 3))
+    speed_rst = np.zeros((CAR_NUM, 3))
+    ini = open(PATH + "test.ini",mode="w",encoding = "utf-8")
+
+    # flat
+    ys, xs, ids = read_data_flat(PATH + "data_online.txt") # not online in fact
+    data = [[] for i in range(CAR_NUM)]
+    for x, y, id in zip(xs, ys, ids):
+        data[int(id)].append([x, y])
+    for i in range(CAR_NUM):
+        if len(data[i])<3:
+            continue
+        x, y = zip(*data[i])
+        a, b, c = fit(np.array(y), np.array(x))
+        print(f'[flat] id: {i}, a: {a}, b: {b}, c: {c}')
+        flat_rst[i] = [a, b, c]
+
+    # chip
+    ys, xs, ids = read_data_chip(PATH + "data_chip.txt") # not online in fact
+    data = [[] for i in range(CAR_NUM)]
+    for x, y, id in zip(xs, ys, ids):
+        data[int(id)].append([x, y])
+    for i in range(CAR_NUM):
+        if len(data[i])<3:
+            continue
+        x, y = zip(*data[i])
+        a, b, c = fit(np.array(y), np.array(x))
+        print(f'[chip] id: {i}, a: {a}, b: {b}, c: {c}')
+        chip_rst[i] = [a, b, c]
+
+    # speed
+    ys, xs, ids = read_data_speed(PATH + "Speedconstant.txt") # not online in fact
+    data = [[] for i in range(CAR_NUM)]
+    for x, y, id in zip(xs, ys, ids):
+        data[int(id)].append([x, y])
+    for i in range(CAR_NUM):
+        if len(data[i])<3:
+            continue
+        x, y = zip(*data[i])
+        k = fit_speed(np.array(y), np.array(x))
+        print(f'[speed] id: {i}, k: {k}')
+        speed_rst[i] = [k]
+        # a, b, c = fit(np.array(y), np.array(x))
+        # print(f'[speed] id: {i}, a: {a}, b: {b}, c: {c}')
+        # speed_rst[i] = [a, b, c]
+
+    # save
+    for i in range(CAR_NUM):
+        add_iniMsg(ini,i,flat_rst[i],chip_rst[i],speed_rst[i])
+
+    ini.close()
