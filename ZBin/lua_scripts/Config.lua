@@ -245,7 +245,8 @@ gTestPlayTable = {
         "Test/TestMove4",
         "Test/GoRectangle",
         "Test/MulRectagle",
-        "Test/SkillChallenge2023_3v3"
+        "Test/SkillChallenge2023_3v3",
+        "Test/TestGetballGetball"
 }
 
 -- used for test 

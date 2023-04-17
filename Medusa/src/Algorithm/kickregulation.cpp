@@ -149,6 +149,14 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     double vel2faceDir, tanVel, paralVel, temp_ballRotVel, now_ballRotVel;//旋转线速度
     double vel2targetDir_img, needTanVel_img, needParalVel_img, paralVel_img;
     double imu_rovel;
+
+
+
+    if (DEBUGIMG2022){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-150), QString("need dir: %1").arg(needDir).toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-250), QString("car  dir: %1").arg(kicker.Dir()).toLatin1(), 4);
+    }
+
     if (!IS_SIMULATION and true == usedir) {
         imu_rovel = kicker.ImuRotateVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     }

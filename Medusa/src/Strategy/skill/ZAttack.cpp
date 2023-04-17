@@ -32,7 +32,7 @@ namespace {
     double FRICTION = 135;
     const int maxFrared = 100;
     double IGNORE_CLOSE_ENEMY_DIST = 1000;
-    bool ws_verbose = false;
+    bool ws_verbose = true;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
     int SELFPASS_MODE;
@@ -378,8 +378,9 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
             if (maxQ > Q_decide() || SelfPass_score_check)
             {
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
-                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
+                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
+//                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
+//                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
             }
             else
             {              

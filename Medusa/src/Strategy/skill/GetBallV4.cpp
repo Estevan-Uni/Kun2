@@ -198,12 +198,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     /*****************决策执行********************/
     /*************** Touch **************/
     if (getBallMode == WAIT_TOUCH) {
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "WAIT_TOUCH", COLOR_ORANGE);
         //        getballTask.player.angle = (targetPoint - me.RawPos()).dir() * 0.75 + (ball.RawPos() - me.RawPos()).dir() * 0.25;
         //        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_RED);
         //        double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir());
         //        double alpha = atan2(power * sin(beta) / 0.7 + 1e-5, ball.Vel().mod() + power * cos(beta) / 0.7 + 1e-5);
         //        getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
-        double inVel;
+        double inVel; // ball vel when been catched
         if(ball.Vel().mod2() > FRICTION * ball2Me.mod())
             inVel = sqrt(ball.Vel().mod2() - FRICTION * ball2Me.mod());
         else
@@ -395,7 +396,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
     }
     /*************** chase kick **************/
-    if (getBallMode == CHASE) {
+    if (getBallMode == CHASE) {  
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Chase Kick", COLOR_RED);
         canForwardShoot = judgeShootMode(pVision);
         setSubTask(PlayerRole::makeItZChaseKick(robotNum, getballTask.player.angle));
