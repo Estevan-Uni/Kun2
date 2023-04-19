@@ -33,7 +33,8 @@ def fit(y, x):
 
 def fit_speed(y, x):
     """Fit a crossing origin function to the data"""
-    A = np.vstack([x]).T
+    # A = np.vstack([x]).T
+    A = np.vstack([x**2, x]).T
     return np.linalg.lstsq(A, y, rcond=None)[0]
 
 if __name__ == "__main__":
@@ -43,7 +44,7 @@ if __name__ == "__main__":
     PATH = '' # ZBin/data/level_of_kick/
     flat_rst = np.zeros((CAR_NUM, 3))
     chip_rst = np.zeros((CAR_NUM, 3))
-    speed_rst = np.zeros((CAR_NUM, 3))
+    speed_rst = np.zeros((CAR_NUM, 2))
     ini = open(PATH + "test.ini",mode="w",encoding = "utf-8")
 
     ## flat
@@ -97,17 +98,19 @@ if __name__ == "__main__":
     ys, xs, ids = read_data_speed(PATH + "Speedconstant.txt") # not online in fact
     data = [[] for i in range(CAR_NUM)]
     for x, y, id in zip(xs, ys, ids):
+        if x < 0.9 * y or x > 1.1 * y:
+            continue
         data[int(id)].append([x, y])
     for i in range(CAR_NUM):
         if len(data[i])<3:
             continue
         x, y = zip(*data[i])
-        k = fit_speed(np.array(y), np.array(x))
-        print(f'[speed] id: {i}, k: {k}')
-        speed_rst[i] = k
-        # a, b, c = fit(np.array(y), np.array(x))
-        # print(f'[speed] id: {i}, a: {a}, b: {b}, c: {c}')
-        # speed_rst[i] = [a, b, c]
+        # k = fit_speed(np.array(y), np.array(x))
+        # print(f'[speed] id: {i}, k: {k}')
+        # speed_rst[i] = k
+        a, b = fit_speed(np.array(y), np.array(x))
+        print(f'[speed] id: {i}, a: {a}, b: {b}')
+        speed_rst[i] = [a, b]
     
     # plot
     plt.figure()
@@ -117,7 +120,7 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data[i])
         plt.plot(x, y, 'o', label=f'id: {i}')
-        plt.plot(x, speed_rst[i][0]*np.array(x), label=f'id: {i}')
+        plt.plot(x, speed_rst[i][0]*np.array(x)*np.array(x) + speed_rst[i][1]*np.array(x), label=f'id: {i}')
     plt.suptitle('speed')
 
     # save

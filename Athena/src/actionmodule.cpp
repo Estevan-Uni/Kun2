@@ -377,8 +377,8 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     quint8 id = (quint8)command.robot_id();
     double origin_vx = command.velocity_x() / 10.0; //mm -> cm
     double origin_vy = command.velocity_y() / 10.0; //mm -> cm
-    speedRegulation(origin_vx, origin_vy, id);
-    // speedStandardization(id, origin_vx, origin_vy);
+    // speedRegulation(origin_vx, origin_vy, id);
+    speedStandardization(id, origin_vx, origin_vy);
     bool use_dir = command.use_dir();
     double origin_vr = command.velocity_r();
 //    double vel_hope = command.raw_power();
@@ -551,15 +551,13 @@ void speedStandardization(quint8 id, double & speed_x, double & speed_y) {
     a = read_ini->value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg("SPEED");
     b = read_ini->value(key).toDouble();
-    key = QString("Robot%1/%2_C").arg(id).arg("SPEED");
-    c = read_ini->value(key).toDouble();
 
     if (b<0.5 || b>1.5) {
         return;
     }
 
-    speed_x = (a * speed_x * speed_x + b * speed_x + c);
-    speed_y = (a * speed_y * speed_y + b * speed_y + c);
+    speed_x = (a * speed_x * speed_x + b * speed_x);
+    speed_y = (a * speed_y * speed_y + b * speed_y);
     // new_speed = (std::max(min_speed, std::min(new_speed, max_speed)));
 
 }

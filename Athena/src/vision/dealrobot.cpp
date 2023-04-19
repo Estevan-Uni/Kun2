@@ -10,7 +10,7 @@ auto zpm = ZSS::ZParamManager::instance();
 int DIFF_VECHILE_MAX_DIFF = 1000;//1000
 float MAX_SPEED = 5000;
 // add communication latency
-const double TOTAL_LATED_FRAME = 4.2; //延时(原来为4.2) small->overshoot, big->shake
+const double TOTAL_LATED_FRAME = 1.5; //延时(原来为4.2) small->overshoot, big->shake
 const int NUM_LATENCY_FRAMES = static_cast<int>(TOTAL_LATED_FRAME);
 const float LATENCY_FRACTION  = TOTAL_LATED_FRAME - static_cast<float>(NUM_LATENCY_FRAMES);
 

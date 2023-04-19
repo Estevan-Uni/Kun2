@@ -244,6 +244,7 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
     double velFactorX = 1.0, velFactorY = 1.0;
     velFactorX = (fabs(v1.x()) > 1e-8 ? 2.8 : 1.0);
     velFactorY = (fabs(v1.y()) > 1e-8 ? 2.8 : 1.0);
+
     if(v1.mod() > 0 && mode == FAST) {
         v1.setVector(copysign(v1.mod(), v1.x()), 0);
 //        v_max = v1.mod();
@@ -486,9 +487,9 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 1.1;
+    double accel_factor = 1.5;
     if(IS_SIMULATION) {
-        accel_factor = 1.0;
+        accel_factor = 1.5;
     }
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
@@ -507,9 +508,9 @@ double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Tar
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 1.2;
+    double accel_factor = 2.0;
     if(IS_SIMULATION) {
-        accel_factor = 1.0;
+        accel_factor = 1.5;
     }
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
