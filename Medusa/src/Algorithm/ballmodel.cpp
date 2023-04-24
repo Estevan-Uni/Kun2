@@ -163,12 +163,10 @@ double CBallModel::flatPassVel(const CVisionModule *pVision, CGeoPoint passPos, 
 }
 
 double CBallModel::chipPassVel(const CVisionModule *pVision, CGeoPoint passPos){
-    static const double CHIP_DIST_RATIO = 0.8;
     double passVel = 0;
     CGeoPoint ballPos = pVision->ball().Pos();
     double distance = ballPos.dist(passPos);
-    double chipDist = distance * CHIP_DIST_RATIO;
-    passVel = chipDist / CHIP_LENGTH_RATIO;
+    passVel = distance / CHIP_LENGTH_RATIO;
     passVel = std::min(passVel, 4000.0);
     passVel = std::max(passVel, 500.0);
     return passVel;

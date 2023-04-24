@@ -857,10 +857,12 @@ CGeoPoint CMessiDecision::goaliePassPos() {
     CGeoPoint leaderPos = _pVision->ourPlayer(_leader ).Pos();
     // leader在前场时传leader
     if(leaderPos.x() > 0)
-        return leaderPos + CVector(500, 0);
+        return leaderPos;
     // 否则传到对方禁区前沿制造混乱
+    else if(_pVision->ball().Y() > 0)
+        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
     else
-        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500);
 }
 
 // 判断leader状态

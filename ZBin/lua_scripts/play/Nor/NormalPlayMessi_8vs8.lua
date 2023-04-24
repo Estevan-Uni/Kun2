@@ -35,14 +35,14 @@ end
 local receiverNum = function ()
     return messi:receiverNum()
 end
-function getPassPos()
+local function getPassPos()
     local rPos = function ()
         return messi:passPos()
     end
     return rPos
 end
 
-function goaliePassPos()
+local function goaliePassPos()
     local gPos = function ()
         if player.posX("Leader") > 0 then
             return player.pos("Leader")
@@ -53,32 +53,32 @@ function goaliePassPos()
     return gPos
 end
 
-function getPassVel()
+local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
             return messi:passVel() * 0.95
         end
 
-        return messi:passVel() * 1.2
+        return messi:passVel() * 1.0
     end
     return vel
 end
 
-function getAttackerNum(i)
+local function getAttackerNum(i)
     return function ()
         return defenceSquence:getAttackNum(i)
     end
 end
 
-function getOurNum()
+local function getOurNum()
     return vision:getValidNum()
 end
 
-function getTheirNum()
+local function getTheirNum()
     return vision:getTheirValidNum()
 end
 
-function getFlag()
+local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
         if messi:needChip() then
@@ -193,7 +193,7 @@ local function ourBallJumpCond()
     return "initState"
 end
 
-function leaderTask (t, w, p, f)
+local function leaderTask (t, w, p, f)
     return function()
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
@@ -212,7 +212,7 @@ function leaderTask (t, w, p, f)
     end
 end
 
-function receiverTask (p,d)
+local function receiverTask (p,d)
     return function ()
         if getOurNum() <= 6 and messi:nextState() == "GetBall" then 
            return task.zmarking("Zero",_,getAttackerNum(0))
@@ -227,7 +227,7 @@ function receiverTask (p,d)
     end
 end
 
-function getStaticDefPos(num)
+local function getStaticDefPos(num)
     return function()
         if ball.posY() < 0 then
             if num==0 then

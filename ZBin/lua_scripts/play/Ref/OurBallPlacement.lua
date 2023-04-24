@@ -8,5 +8,4 @@
 -- end
 
 -- zak modify 2022/12/8: fit new other.lua
--- gCurrentPlay = gOppoConfig.Placement
-gCurrentPlay = gOppoConfig.FreeKick
+gCurrentPlay = gOppoConfig.Placement

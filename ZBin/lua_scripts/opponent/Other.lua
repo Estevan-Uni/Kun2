@@ -9,11 +9,11 @@ if playerNum == 6 then
 		KickOffDef  = "Ref_KickOffDef_6vs6",
 		
 		FreeKick    = "Ref_FreeKick_6vs6",
-		FreeKickDef = "Ref_CornerDef_6vs6",
+		FreeKickDef = "Ref_FreeKickDef_6vs6",
 
 		PenaltyKick = "Ref_PenaltyKickV3_6V6",
 		PenaltyDef  = "Ref_PenaltyDefV1_6V6",
-		Shootout    = "Ref_Big_PenaltyKick_8V8",
+		Shootout    = "Ref_BIG_penalty2021",
 		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
 
 		NorPlay     = "NormalPlayMessi_6vs6",

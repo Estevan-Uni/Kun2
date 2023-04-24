@@ -11,8 +11,8 @@ local MiddlePos = CGeoPoint:new_local(-2500,0)
 local DefenderPos = CGeoPoint:new_local(-3300,0)
 
 local DefendPos = {
-	CGeoPoint:new_local(-200,1800),
-	CGeoPoint:new_local(-200,-1800),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000, param.penaltyWidth/2+1000),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000, -param.penaltyWidth/2-1000),
 }
 
 gPlayTable.CreatePlay{
@@ -65,26 +65,6 @@ end,
 },
 
 ["attacker4"] = {
-    Leader   = task.zmarking("First", DSS_FLAG),
-    Special  = task.zmarking("Second", DSS_FLAG),
-    Assister = task.zmarking("Third", DSS_FLAG),
-	Middle   = task.zback(2,1,_,flag.avoid_stop_ball_circle),
-	Defender = task.zback(2,2,_,flag.avoid_stop_ball_circle),
-    Goalie   = task.zgoalie(),
-    match    = "[DM][ALS]"
-},
-
-["attacker5"] = {
-    Leader   = task.zmarking("First", DSS_FLAG),
-    Special  = task.zmarking("Second", DSS_FLAG),
-    Assister = task.zmarking("Third", DSS_FLAG),
-	Middle   = task.zback(2,1,_,flag.avoid_stop_ball_circle),
-	Defender = task.zback(2,2,_,flag.avoid_stop_ball_circle),
-    Goalie   = task.zgoalie(),
-    match    = "[DM][ALS]"
-},
-
-["attacker6"] = {
     Leader   = task.zmarking("First", DSS_FLAG),
     Special  = task.zmarking("Second", DSS_FLAG),
     Assister = task.zmarking("Third", DSS_FLAG),

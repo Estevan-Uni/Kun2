@@ -10,9 +10,11 @@ local BUSDEFENSE = 0
 local leaderNum = function ()
     return messi:leaderNum()
 end
+
 local receiverNum = function ()
     return messi:receiverNum()
 end
+
 local function getPassPos()
     local rPos = function ()
         return messi:passPos()
@@ -22,7 +24,11 @@ end
 
 local function goaliePassPos()
     local gPos = function ()
-        return messi:goaliePassPos()
+        if player.posX("Leader") > 0 then
+            return player.pos("Leader")
+        else
+            return messi:goaliePassPos()
+        end
     end
     return gPos
 end
@@ -33,7 +39,7 @@ local function getPassVel()
             return messi:passVel() * 1
         end
 
-        return messi:passVel() * 1
+        return messi:passVel() * 0.7
     end
     return vel
 end
@@ -68,6 +74,13 @@ local function ourBallJumpCond()
     local attackerAmount = defenceSquence:attackerAmount()
     if attackerAmount < 0 then 
         attackerAmount = 0
+    end
+    if attackerAmount > 5 then 
+        attackerAmount = 5
+    end
+
+    if state == "Pass" and ball.inOurPenaltyCheck(50) then --zak debug: Goalie kick ball
+        return "GoalKick"
     end
 
     if BUSDEFENSE == 1 then
@@ -190,8 +203,11 @@ local function receiverTask (p,d)
         return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
     end
 end
+
 gPlayTable.CreatePlay{
+
 firstState = "initState",
+
 ["stop"] = {
     switch = function ()
 
@@ -217,6 +233,7 @@ firstState = "initState",
     Goalie   = task.zgoalie(),
     match    = "{L}[R][C][A][D]"
 },
+
 ["test4"] = {
     switch = function ()
         return ourBallJumpCondTest()
@@ -229,6 +246,7 @@ firstState = "initState",
     Goalie = task.zgoalie(),
     match    = "{LR}[C][A][D]"
 },
+
 ["testFix"] = {
     switch = function ()
         local nextState = ourBallJumpCondTest()
@@ -244,6 +262,7 @@ firstState = "initState",
     Goalie = task.zgoalie(),
     match    = "{L}[R][C][A][D]"
 },
+
 ["initState"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -251,8 +270,6 @@ firstState = "initState",
     Leader   = task.zget(),
     Special  = task.zback(3, 3),
     Middle   = task.zmarking("Zero",_,getAttackerNum(0)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(3,1),
     Assister = task.zback(3,2),
     Goalie   = task.zgoalie(),
@@ -266,8 +283,6 @@ firstState = "initState",
     Leader   = leaderTask(),
     Receiver = receiverTask(),
     Center   = task.zdrag(pos.getOtherPos(1)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -291,11 +306,7 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    -- Center   = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zdrag(pos.getOtherPos(1)),
-    -- Center   = task.zsupport(),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -320,9 +331,6 @@ firstState = "initState",
     Leader   = leaderTask(),
     Receiver = receiverTask(),
     Center   = task.zmarking("Zero",_,getAttackerNum(0)),
-    -- Center   = task.zdrag(pos.getOtherPos(2)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
@@ -346,60 +354,52 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    -- Center   = task.goCmuRush(pos.getBackPos(),player.toBallDir,_,DSS),
     Center   = task.zsupport(),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[DA][R][C]"
 },
+
 ["GetBall1"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    -- Leader   = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
     Receiver = receiverTask(),
     Center   = task.zmarking("Zero",_,getAttackerNum(0)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[DA][C][R]"
 },
+
 ["GetBall2"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    -- Leader   = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zmarking("First",_,getAttackerNum(1)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[DA][RC]"
 },
+
 ["GetBall3"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    -- Leader   = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zmarking("First",_,getAttackerNum(1)),
-    -- Defender = task.zback(2, 1),
-    -- Assister = task.zback(2, 2),
     Defender = task.zback(2,1),
     Assister = task.zback(2,2),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[DA][RC]"
 },
+
 ["GetBall4"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -408,11 +408,11 @@ firstState = "initState",
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
     Center   = task.zmarking("First",_,getAttackerNum(1)),
     Defender = task.zmarking("Second",_,getAttackerNum(2)),
-    -- Assister = task.zback(1, 1),
     Assister = task.zback(1,1),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[A][RCD]"
 },
+
 ["GetBall5"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -422,21 +422,21 @@ firstState = "initState",
     Center   = task.zmarking("First",_,getAttackerNum(1)),
     Defender = task.zmarking("Second",_,getAttackerNum(2)),
     Assister = task.zmarking("Third",_,getAttackerNum(3)),
-    -- Assister = task.zmarking("Fourth",_,getAttackerNum(4)),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}[RCDA]"
 },
-["GetBall6"] = {
+
+["GoalKick"] = {
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = leaderTask(),
-    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
-    Center   = task.zmarking("First",_,getAttackerNum(1)),
-    Defender = task.zmarking("Second",_,getAttackerNum(2)),
-    Assister = task.zmarking("Third",_,getAttackerNum(3)),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "{L}[RCDA]"
+    Leader   = task.zdrag(pos.getOtherPos(3)),
+    Receiver = task.zdrag(pos.getOtherPos(1)),
+    Center   = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zback(2,1),
+    Assister = task.zback(2,2),
+    Goalie   = task.zgoalie(goaliePassPos(),_,flag.kick + flag.chip),
+    match    = "[DA][LRC]"
 },
 
 ["3cardefend"] = {
@@ -469,7 +469,6 @@ firstState = "initState",
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}(C)[R]" 
 },
-
 
 ["fix"] = {
     switch = function ()
@@ -563,6 +562,7 @@ firstState = "initState",
     match    = "{L}(D)[R][A][C]"
 
 },
+
 ["AGetBall1"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -575,6 +575,7 @@ firstState = "initState",
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}(D)[C][R][A]"
 },
+
 ["AGetBall2"] = {
     switch = function ()
         return ourBallJumpCond()
@@ -587,6 +588,7 @@ firstState = "initState",
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "{L}(D)[RC][A]"
 },
+
 ["AGetBall3"] = {
     switch = function ()
         return ourBallJumpCond()

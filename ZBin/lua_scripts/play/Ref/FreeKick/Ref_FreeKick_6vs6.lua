@@ -1,7 +1,6 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.free_kick
 local AFTER_KICK_FLAG = flag.allow_dss + flag.dodge_ball
-local pass_pos = messi:freeKickPos();
-local wait_pos = messi:freeKickWaitPos()
+local pass_pos = messi:freeKickPos()
 local fake_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local roll_pos = CGeoPoint:new_local(0,0)
@@ -24,9 +23,6 @@ local BP_FINISH = false
 local PASS_POS = function ()
 	return pass_pos
 end
-local WAIT_POS = function ()
-	return wait_pos
-end
 local FAKE_POS = function ()
 	return fake_pos
 end
@@ -48,14 +44,11 @@ end
 local lineUpPos = function (num)
     return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400 * num, 0)
 end
-local BACK_ATTACK_POS = function ()
-    return MIDDLE_KICK and support_pos or RUN_FLAG and PICK_POS(2) or lineUpPos(3)
-end
 
 local initVariable = function()
 	pass_pos = messi:freeKickPos()
-	wait_pos = messi:freeKickWaitPos()
-	if wait_pos:y() > 0 then
+	ball_pos = ball.refPos()
+	if ball_pos:y() > 0 then
 		leftFlag = -1
 	else
 		leftFlag = 1
@@ -71,15 +64,20 @@ local initVariable = function()
 	CHIP_CNT      = 0
 	FIX_CNT       = 0
 	HOLDING_CNT   = 0
-	if wait_pos:x() < -param.pitchLength / 6 then
+	if ball_pos:x() < -param.pitchLength / 6 then
 		BACK_KICK = true
-	elseif wait_pos:x() < param.pitchLength / 3 then
+	elseif ball_pos:x() < param.pitchLength / 3 then
 		MIDDLE_KICK = true
 	end
 end
 
 local checkTarget = function()
-    
+    TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
+    if TO_TARGET_CNT - CHIP_CNT < 15 then
+        return true
+    else
+        return false
+    end
 end
 
 local KICKER_TASK = function(pos)
@@ -105,12 +103,31 @@ local KICKER_TASK = function(pos)
 	end
 end
 
+local RECEIVER_TASK = function()
+    return (BACK_KICK or MIDDLE_KICK) and task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG) or task.zsupport()
+end
+
 local LEFTBACK_TASK = function ()
-	return BACK_KICK and task.zback(2,1) or task.goCmuRush(BACK_ATTACK_POS(), player.toBallDir, _, DSS_FLAG)
+	return BACK_KICK and task.zback(2,1) or task.zdrag(lineUpPos(3))
 end
 
 local RIGHTBACK_TASK = function ()
 	return BACK_KICK and task.zback(2,2) or MIDDLE_KICK and task.zback(1,1) or task.goCmuRush(support_pos, player.toBallDir, _, DSS_FLAG)
+end
+
+local LEFTBACK_TASK_2 = function ()
+    return BACK_KICK and task.zback(2,1) or task.goCmuRush(support_pos, player.toBallDir, _, DSS_FLAG)
+end
+
+local RIGHTBACK_TASK_2 = function ()
+    return BACK_KICK and task.zback(2,2) or MIDDLE_KICK and task.zback(1,1) or task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG)
+end
+
+local Debug = function()
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
+    debugEngine:gui_debug_msg(target_pos, "Target")
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
 end
 
 gPlayTable.CreatePlay{
@@ -122,6 +139,7 @@ firstState = "initState",
         STOP_BALL_PLACE = false
 		BP_FINISH = false
         initVariable()
+        Debug()
 		return "Prepare"
 	end,
 	Leader   = task.stop(),
@@ -152,40 +170,43 @@ firstState = "initState",
             else
                 target_pos = pass_pos
             end
-            return "comfirmReceiver"
+            -- return "comfirmReceiver"
+            return "Judge"
         end
+        Debug()
     end,
     Leader   = KICKER_TASK(TARGET_POS),
-    Receiver = task.goCmuRush(lineUpPos(2), player.toBallDir, _, DSS_FLAG),
-    Assister = task.goCmuRush(lineUpPos(1), player.toBallDir, _, DSS_FLAG),
+    Receiver = task.zdrag(lineUpPos(2)),
+    Assister = task.zdrag(lineUpPos(1)),
     Special  = LEFTBACK_TASK,
     Defender = RIGHTBACK_TASK,
     Goalie   = task.zgoalie(),
     match    = "{L}[SD][RA]"
 },
 
-["comfirmReceiver"] = {
-	switch = function()
-		if bufcnt(true, 1) then
-			return "Judge"
-		end
-	end,
-	Leader   = task.staticGetBall(TARGET_POS),
-	Receiver = task.goCmuRush(TARGET_POS, player.toTheirGoalDir, _, DSS_FLAG),
-	Assister = task.continue(),
-	Special  = LEFTBACK_TASK,
-	Defender = RIGHTBACK_TASK,
-	Goalie   = task.zgoalie(),
-	match = "{L}[R][SD][A]"
-},
+-- ["comfirmReceiver"] = {
+-- 	switch = function()
+-- 		if bufcnt(true, 1) then
+-- 			return "Judge"
+-- 		end
+-- 	end,
+-- 	Leader   = task.staticGetBall(TARGET_POS),
+-- 	Receiver = task.goCmuRush(TARGET_POS, player.toTheirGoalDir, _, DSS_FLAG),
+-- 	Assister = task.continue(),
+-- 	Special  = LEFTBACK_TASK,
+-- 	Defender = RIGHTBACK_TASK,
+-- 	Goalie   = task.zgoalie(),
+-- 	match = "{L}[R][SD][A]"
+-- },
 
 ["Judge"] = {
 	switch = function()
 		CAN_DIRECT_SHOOT = messi:canDirectKick()
 		if bufcnt(player.infraredCount("Leader") > 20, 1, 100) then
 			BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 30
-			TO_TARGET_CNT = player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME
+			TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
 			CHIP_CNT = cp.toTargetTime(TARGET_POS)
+            CHIP_CNT = BACK_KICK and CHIP_CNT * 0.75 or CHIP_CNT * 0.65
 			if CAN_DIRECT_SHOOT then
 				return "DirectKick"
 			elseif TO_TARGET_CNT > CHIP_CNT then
@@ -193,14 +214,15 @@ firstState = "initState",
 			end
             return "Strategy"..strategy
 		end
+        Debug()
 	end,
 	Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-	Receiver = task.goCmuRush(lineUpPos(2), player.toBallDir, _, DSS_FLAG),
+	Receiver = RECEIVER_TASK,
 	Assister = task.continue(),
-	Special  = LEFTBACK_TASK,
-	Defender = RIGHTBACK_TASK,
+	Special  = LEFTBACK_TASK_2,
+	Defender = RIGHTBACK_TASK_2,
 	Goalie   = task.zgoalie(),
-	match = "{LR}[SD][A]"
+	match = "{LRSDA}"
 },
 
 ["DirectKick"] = {
@@ -208,6 +230,7 @@ firstState = "initState",
 		if bufcnt(player.kickBall("Leader"), 1,150) then
 		    return "finish" 
 		end
+        Debug()
 	end,
 	Leader   = task.zget(_, _, _, flag.kick + flag.safe + flag.norush),
 	Receiver = task.zsupport(),
@@ -220,47 +243,50 @@ firstState = "initState",
 
 ["Strategy1"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT) then
+        if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
+        Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-    Receiver = task.goCmuRush(ROLL_POS, player.toBallDir, _, DSS_FLAG),
+    Receiver = RECEIVER_TASK,
     Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
-    Special  = LEFTBACK_TASK,
-    Defender = RIGHTBACK_TASK,
+    Special  = LEFTBACK_TASK_2,
+    Defender = RIGHTBACK_TASK_2,
     Goalie   = task.zgoalie(),
-    match    = "{LR}[SD][A]"
+    match    = "{LRSDA}"
 },
 
 ["Strategy2"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT) then
+        if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
+        Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-    Receiver = task.goCmuRush(ROLL_POS, player.toBallDir, _, DSS_FLAG),
-    Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
-    Special  = LEFTBACK_TASK,
-    Defender = RIGHTBACK_TASK,
+    Receiver = RECEIVER_TASK,
+    Assister = task.goCmuRush(PASS_POS, player.toBallDir, _, DSS_FLAG),
+    Special  = LEFTBACK_TASK_2,
+    Defender = RIGHTBACK_TASK_2,
     Goalie   = task.zgoalie(),
-    match    = "{LR}[SD][A]"
+    match    = "{LRSDA}"
 },
 
 ["Strategy3"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT) then
+        if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
+        Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-    Receiver = task.goCmuRush(PASS_POS, player.toBallDir, _, DSS_FLAG),
+    Receiver = RECEIVER_TASK,
     Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
-    Special  = LEFTBACK_TASK,
-    Defender = RIGHTBACK_TASK,
+    Special  = LEFTBACK_TASK_2,
+    Defender = RIGHTBACK_TASK_2,
     Goalie   = task.zgoalie(),
-    match    = "{LR}[SD][A]"
+    match    = "{LRSDA}"
 },
 
 ["Kick"] = {
@@ -268,44 +294,31 @@ firstState = "initState",
         if player.kickBall("Leader") then
             return "Fix"
         end
+        Debug()
     end,
     Leader   = task.zfreekick(TARGET_POS,_,_,flag.kick + flag.chip),
-    Receiver = task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG),
+    Receiver = RECEIVER_TASK,
     Assister = task.continue(),
-    Special  = LEFTBACK_TASK,
-    Defender = RIGHTBACK_TASK,
+    Special  = LEFTBACK_TASK_2,
+    Defender = RIGHTBACK_TASK_2,
     Goalie   = task.zgoalie(),
-    match    = "{LR}[SD][A]"
+    match    = "{LRSDA}"
 },
 
 ["Fix"] = {
     switch = function()
         if bufcnt(true, CHIP_CNT) then
-            return "Attack"
+            return "finish"
         end
+        Debug()
     end,
     Leader   = task.goCmuRush(lineUpPos(1), player.toBallDir, _, DSS_FLAG),
-    Receiver = task.continue(),
+    Receiver = RECEIVER_TASK,
     Assister = task.continue(),
-    Special  = LEFTBACK_TASK,
-    Defender = RIGHTBACK_TASK,
+    Special  = LEFTBACK_TASK_2,
+    Defender = RIGHTBACK_TASK_2,
     Goalie   = task.zgoalie(),
-    match    = "{R}[SD][LA]"
-},
-
-["Attack"] = {
-    switch = function()
-		if bufcnt(player.kickBall("Receiver"), 1,150) then
-		    return "finish" 
-		end
-	end,
-	Leader   = task.zsupport(),
-	Receiver = task.zattack(_, _, _, flag.kick + flag.safe),
-	Assister = task.zmarking("First"),
-	Special  = task.zback(2,1),
-	Defender = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match = "{R}[SD][LA]"
+    match    = "{LRSDA}"
 },
 
 name = "Ref_FreeKick_6vs6",
