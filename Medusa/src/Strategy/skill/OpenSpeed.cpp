@@ -51,17 +51,18 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
     CVector commandVelocity = pVision->ourPlayer(num).Vel();
     CVector Acc = CVector(speedX, speedY) - localVelocity;
     if (fabs(acc) > 1e-4) Acc = Acc.unit()*acc;
-    if(Acc.mod() >= maxAcc/PARAM::Vision::FRAME_RATE) Acc = Acc.unit() *  maxAcc/PARAM::Vision::FRAME_RATE;
-    // else if(SAVE_DATA&&sqrt(speedX*speedX+speedY*speedY)>100&&pVision->ourPlayer(num).RawVel().mod()/sqrt(speedX*speedX+speedY*speedY)>0.75){
-    //     std::ofstream file ("data/Speedconstant.txt",std::ios::app);
-    //     if(file.is_open()){
-    //         file<<" "<<num<<" "<<sqrt(speedX*speedX+speedY*speedY)<<" "<<pVision->ourPlayer(num).RawVel().mod()<<" "<<std::endl;
-    //         file.close();
-    //     }
-    //     else {
-    //         qDebug() << "file write error";
-    //     }
-    // }
+    // if(Acc.mod() >= maxAcc/PARAM::Vision::FRAME_RATE) {Acc = Acc.unit() *  maxAcc/PARAM::Vision::FRAME_RATE; std::cout<<"[openspeed] acc is too large"<<std::endl;}
+    // std::cout<<"num: "<<num<<" expected speed: "<<sqrt(speedX*speedX+speedY*speedY)<<" actual speed: "<<pVision->ourPlayer(num).RawVel().mod()<<std::endl;
+    /*else*/ if(SAVE_DATA&&sqrt(speedX*speedX+speedY*speedY)>100&&pVision->ourPlayer(num).RawVel().mod()/sqrt(speedX*speedX+speedY*speedY)>0.75){
+        std::ofstream file ("data/Speedconstant.txt",std::ios::app);
+        if(file.is_open()){
+            file<<" "<<num<<" "<<sqrt(speedX*speedX+speedY*speedY)<<" "<<pVision->ourPlayer(num).RawVel().mod()<<" "<<std::endl;
+            file.close();
+        }
+        else {
+            qDebug() << "file write error";
+        }
+    }
     CVector localcommand = localVelocity + Acc;
     speedX = localcommand.x();
     speedY = localcommand.y();

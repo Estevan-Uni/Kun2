@@ -48,6 +48,7 @@ T limitRange(const T& value,const T& minValue,const T& maxValue) {
     return value > maxValue ? maxValue : (value < minValue) ? minValue : value;
 }
 bool USE_LEVEL_OF_KICK;
+bool SHOW_FIT_RESULT;
 }
 
 ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
@@ -73,6 +74,7 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_DATA, "Alert/SaveRecMsg", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);
+    ZSS::ZParamManager::instance()->loadParam(SHOW_FIT_RESULT, "ZAutoFit/SHOW_FIT_RESULT", false);
 }
 
 ActionModule::~ActionModule() {
@@ -449,6 +451,19 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     tx[num  + 17] = (abs_vx >> 1 & 0xc0) | (abs_vy >> 3 & 0x30) | (abs_vr >> 7 & 0x0f);
     tx[num  + 21] = 0x7f & power;
     tx[num  + 21] = use_dir? (tx[num + 21] | 0x80) : tx[num  + 21];
+    if (SHOW_FIT_RESULT){
+        double DEBUG_X = 0;
+        double DEBUG_SIZE = 40;
+        double DEBUG_WEIGHT = 40;
+        double DEBUG_Y_STEP = -PARAM::Field::PITCH_WIDTH / 35;
+        double DEBUG_Y = PARAM::Field::PITCH_WIDTH / 2 - 500;
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 7),QString("[F]pow").toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 8),QString("[F]vx").toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 9),QString("[F]vy").toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 7),QString("%1").arg(power).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 8),QString("%1").arg(vx*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 9),QString("%1").arg(vy*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    }
 }
 
 namespace {

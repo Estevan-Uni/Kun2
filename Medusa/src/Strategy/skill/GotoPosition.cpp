@@ -85,6 +85,7 @@ using namespace PARAM::Vehicle::V2;
 /// 构造函数 ： 参数初始化
 CGotoPositionV2::CGotoPositionV2()
 {
+    ZSS::ZParamManager::instance()->loadParam(DRAW_DEBUG_MSG,"CGotoPositionV2/Debug",false);
     ZSS::ZParamManager::instance()->loadParam(MAX_DIST_NOT_STOP,"CGotoPositionV2/MaxDistNotStop",60*10);
     ZSS::ZParamManager::instance()->loadParam(MIN_DIST_NOT_STOP,"CGotoPositionV2/MinDistNotStop",20*10);
 
@@ -140,6 +141,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     playerFlag = task().player.flag;
     const bool needBreakRotate = (playerFlag & PlayerStatus::BREAK_THROUGH);
     nonZeroMode mode =  FAST;
+    // nonZeroMode mode = ACCURATE;
     const bool isBack = TaskMediator::Instance()->isBack(vecNumber);
 
     const bool avoidBallCircle = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") || (playerFlag & PlayerStatus::AVOID_STOP_BALL_CIRCLE);
@@ -215,7 +217,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         //GET BALL RUSH 状态先转动再加速
         use_dir = false;
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-100), QString("rushrushrush").toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-200), QString("final velocity: %1").arg(task().player.vel.mod()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-200), QString("final velocity: %1").arg(task().player.vel.mod()).toLatin1());
     }
     final.SetVel(task().player.vel);
     final.SetRotVel(task().player.rotvel);
@@ -293,14 +295,16 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0), QString("slowdown").toLatin1());
     }
     if(DRAW_DEBUG_MSG) {
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("originVel: (%1, %2)  %3").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(0, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(0, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(0, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(0, 80*10), QString("targetVel: (%1, %2)").arg(task().player.vel.x()).arg(task().player.vel.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(100, 100), QString("globalVel: (%1, %2) maxspeed: %3").arg(globalVel.x()).arg(globalVel.y()).arg(capability.maxSpeed).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(100, 200), QString("targetPos: (%1, %2) maxspeed: %3").arg(target.x()).arg(target.y()).arg(capability.maxSpeed).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("localvel Dir: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(self.Dir()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
+        CVector org_v_local = self.Vel().rotate(-self.Dir());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2) maxV: %3").arg(globalVel.x()).arg(globalVel.y()).arg(capability.maxSpeed).toLatin1());
     }
 
 
