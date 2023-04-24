@@ -12,15 +12,16 @@ USE_AUTO_TEST = false
 
 -- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
 -- gTestPlay = "TestRun"
-gTestPlay = "TestKeke"
+-- gTestPlay = "TestKeke"
 -- gTestPlay = "GoRectangle"
 -- gTestPlay = "SkillChallenge2023_3v3"
--- gTestPlay = "TestMove3"
--- gTestPlay = "TestMove4"
+-- gTestPlay = "TestMove"
+-- gTestPlay = "TestMoveAuto"
 -- gTestPlay = "TestWs"
+gTestPlay = "TestGetballGetball"
 
-AUTO_TEST_B = "TestMove4"
-AUTO_TEST_Y = "TestMove3"
+AUTO_TEST_B = "TestMoveAuto"
+AUTO_TEST_Y = "TestMove"
 
 gSelfTunningTable = {
         blue = {
@@ -240,9 +241,8 @@ gTestPlayTable = {
         "Test/TestCornerShow",
         "Test/zju",
         "Test/TestHoldBall",
-        "Test/TestMove2",
-        "Test/TestMove3",
-        "Test/TestMove4",
+        "Test/TestMove",
+        "Test/TestMoveAuto",
         "Test/GoRectangle",
         "Test/MulRectagle",
         "Test/SkillChallenge2023_3v3",

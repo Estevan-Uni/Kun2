@@ -4,8 +4,8 @@ local all_num = 0
 local start_poses = {}
 local end_poses = {}
 local time = 50
-local target_dir = 0
--- local target_dir = math.pi/2
+-- local target_dir = 0
+local target_dir = math.pi/2
 local angle_thre = math.pi/10
 local fail_num_max = 3
 local success_num_max = 3
@@ -17,6 +17,25 @@ local max_vel_local = {0,0,0,0,0,0,0,0,0}
 local min_acc = {3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000}
 local max_acc = {6000,6000,6000,6000,6000,6000,6000,6000,6000,6000,6000}
 
+---------------------------------------
+local file_name = os.date("%Y-%m-%d %H:%M:%S")
+local get_data = function()
+    return {
+        min_acc1=min_acc[1],
+        max_acc1=max_acc[1],
+        time=os.date("%Y-%m-%d %H:%M:%S")
+    }
+end
+local save_data = function()
+    local data = get_data()
+    local str = atest.h_tabletostring(data)
+    atest.h_addtofile(file_name, str)
+end
+local send_data = function()
+    local data = get_data()
+    local str = atest.h_tabletostring(data)
+    autest:H_Send_String("[DATA] "..str)
+end
 
 local getAcc = function(num)
 	return function()
@@ -43,12 +62,6 @@ local showdebug = function()
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1800),string.format("failed	%d	%d	%d	%d	%d", if_fail[1],if_fail[2],if_fail[3],if_fail[4],if_fail[5]),3)
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2000),string.format("max_v	%d	%d	%d	%d	%d", max_vel[1],max_vel[2],max_vel[3],max_vel[4],max_vel[5]),3)
 	debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2200),string.format("max_vl	%d	%d	%d	%d	%d", max_vel_local[1],max_vel_local[2],max_vel_local[3],max_vel_local[4],max_vel_local[5]),3)
-	
-	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2400),string.format("lead_frare	%s", tostring(autest:C_LeaderHaveFrare())),3) -- added when testing autest cpp file
-	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2600),string.format("have_frare	%s", tostring(atest.c_havefrare())),3) -- added when testing atest lua file
-	-- autest:set_double(0, 5.5)
-	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,2800),string.format("get_double	%f", tostring(autest:get_double(0))),3) -- added when testing atest lua file
-	-- debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,3000),string.format("lead_frare2	%s", tostring(atest.c_LeaderHaveFrare())),3) -- added when testing autest cpp file
 end
 
 local update_param = function()
@@ -183,13 +196,15 @@ gPlayTable.CreatePlay{
 	},
 	["run1"] = {
 		switch = function()
-			-- autest:H_Send_String("xxx123")
-			-- atest.h_addtofile("atesttest.txt", debug.getinfo(1).source:match("@?(.*/)"))
 			check_fail()
 			showdebug()
 			get_max_vel()
+            save_data()
+            send_data()
 			if bufcnt(check_arrive(),time) then
-				return "run"..2
+				atest.h_reset()
+                update_param()
+                return "start"
 			end
 		end,
 		[get_num(1)] = task.goCmuRush(get_end_pos(1), target_dir, getAcc(1)), 
@@ -203,29 +218,8 @@ gPlayTable.CreatePlay{
 		[get_num(9)] = task.goCmuRush(get_end_pos(9), target_dir, getAcc(9)), 
 		match = ""
 	},
-	["run2"] = {
-		switch = function()
-			check_fail()
-			showdebug()
-			get_max_vel()
-			if bufcnt(check_arrive(),time) then
-				update_param()
-				return "run"..1
-			end
-		end,
-		[get_num(1)] = task.goCmuRush(get_start_pos(1), target_dir, getAcc(1)), 
-		[get_num(2)] = task.goCmuRush(get_start_pos(2), target_dir, getAcc(2)), 
-		[get_num(3)] = task.goCmuRush(get_start_pos(3), target_dir, getAcc(3)), 
-		[get_num(4)] = task.goCmuRush(get_start_pos(4), target_dir, getAcc(4)),
-		[get_num(5)] = task.goCmuRush(get_start_pos(5), target_dir, getAcc(5)),  
-		[get_num(6)] = task.goCmuRush(get_start_pos(6), target_dir, getAcc(6)), 
-		[get_num(7)] = task.goCmuRush(get_start_pos(7), target_dir, getAcc(7)), 
-		[get_num(8)] = task.goCmuRush(get_start_pos(8), target_dir, getAcc(8)), 
-		[get_num(9)] = task.goCmuRush(get_start_pos(9), target_dir, getAcc(9)), 
-		match = ""
-	},
 
-	name = "TestMove3",
+	name = "TestMoveAuto",
 	applicable ={
 		exp = "a",
 		a = true
