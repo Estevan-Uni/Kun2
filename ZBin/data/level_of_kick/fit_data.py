@@ -108,7 +108,11 @@ if __name__ == "__main__":
         # k = fit_speed(np.array(y), np.array(x))
         # print(f'[speed] id: {i}, k: {k}')
         # speed_rst[i] = k
-        a, b = fit_speed(np.array(y), np.array(x))
+        if i == 2:
+            #get last 1/4 data
+            a, b = fit_speed(np.array(y[-len(y)//4:]), np.array(x[-len(x)//4:]))
+        else:
+            a, b = fit_speed(np.array(y), np.array(x))
         print(f'[speed] id: {i}, a: {a}, b: {b}')
         speed_rst[i] = [a, b]
     
@@ -125,7 +129,7 @@ if __name__ == "__main__":
 
     # save
     for i in range(CAR_NUM):
-        add_iniMsg(ini,i,flat_rst[i],chip_rst[i],speed_rst[i])
+        add_iniMsg(ini,i,chip_rst[i],flat_rst[i],speed_rst[i])
 
     ini.close()
     
