@@ -1,4 +1,4 @@
-#ifndef __VISIONMODULE_H__
+﻿#ifndef __VISIONMODULE_H__
 #define __VISIONMODULE_H__
 
 #include <QObject>
@@ -40,6 +40,7 @@ class CVisionModule : public QObject {
     bool IF_EDGE_TEST;
     bool isupdating;
     Vision_DetectionFrame detectionFrame;
+    QString cameraSet[4];
 };
 typedef Singleton <CVisionModule> VisionModule;
 #endif // __VISIONMODULE_H__

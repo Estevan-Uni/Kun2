@@ -46,7 +46,7 @@ bool IS_SIMULATION = false;
 bool passTwo = false;
 bool is_yellow = false;
 bool USE_MUTI = false;
-bool SIM_GAME = false;
+// bool SIM_GAME = false;
 int messi_dt = -1;
 int _last_recalcu_cycle = -1;
 int force_recalcu_dt;
@@ -164,7 +164,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
-    ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
+    // ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
     ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
     ZSS::ZParamManager::instance()->loadParam(force_recalcu_dt, "Messi/force_recalcu_dt", 60);
     ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
@@ -356,7 +356,7 @@ void CMessiDecision::confirmLeader() {
 //        if (BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0)) {
         //这里的修改是为了防止硬件层面有车空踢导致踢球判断错误
         // zak debug: change judgement in sim games
-        if (SIM_GAME ? BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0) :
+        if (/*SIM_GAME ? BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0) :*/
                 RobotSensor::Instance()->IsKickerOn(_leader) > 0 && !Utils::InTheirPenaltyArea(_passPos, 0)) {
 
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT: %1 ").arg(BallStatus::Instance()->IsBallKickedOut(_leader)).toLatin1(), COLOR_ORANGE);

@@ -25,7 +25,7 @@ CGeoPoint RIGHTBACK_CRITICAL_POINT = CGeoPoint(-(PARAM::Field::PITCH_LENGTH/2 - 
 bool DEBUG_GUARD_POS = false;
 const double VALID_THRESHOLD = 500;
 bool DEBUG_ZBACK = false;
-bool SIM_GAME = false;  //zak add
+// bool SIM_GAME = false;  //zak add
 }
 
 CGuardPos::CGuardPos()
@@ -39,9 +39,9 @@ CGuardPos::CGuardPos()
     _cleanNum = -1;
     _state = 0;
     ZSS::ZParamManager::instance()->loadParam(DEBUG_ZBACK, "Debug/ZBack", false);
-    ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
-    if (SIM_GAME)
-        MIN_DIST_TO_TEAMMATE -= PARAM::Field::BALL_SIZE*2;
+    // ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
+    // if (SIM_GAME)
+    //     MIN_DIST_TO_TEAMMATE -= PARAM::Field::BALL_SIZE*2;
 }
 
 void CGuardPos::setCleanNum(int cleanNum){

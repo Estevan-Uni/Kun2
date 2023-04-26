@@ -32,7 +32,7 @@ namespace {
     double FRICTION = 135;
     const int maxFrared = 100;
     double IGNORE_CLOSE_ENEMY_DIST = 1000;
-    bool ws_verbose = true;
+    bool ws_verbose = false;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
     int SELFPASS_MODE;
@@ -43,7 +43,7 @@ double Q_decide() //The higher, the more probability to SelfPass
 {
     if (SELFPASS_MODE == 0) return -1e4; //No selfpass
     else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
-    else return 68; //Can selfpass
+    else return 72; //Can selfpass
 }
 
 double CZAttack::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)
