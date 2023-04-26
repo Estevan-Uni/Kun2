@@ -154,6 +154,7 @@ gRefPlayTable = {
         "Ref/BackDef/Ref_BackDef_6vs6",
         "Ref/BackDef/Ref_BackDef_8vs8",
 
+        "Ref/FreeKickDef/Ref_FreeKickDef_6vs6",
         "Ref/FreeKickDef/Ref_FreeKickDef_8vs8",
         "Ref/FreeKickDef/Ref_FreeKickDef_11vs11",
 -- FreeKick
