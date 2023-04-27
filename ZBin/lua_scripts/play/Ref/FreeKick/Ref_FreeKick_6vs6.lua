@@ -8,6 +8,7 @@ local support_pos = CGeoPoint:new_local(-param.pitchLength / 3, 0)
 local target_pos = CGeoPoint:new_local(0,0)
 local strategy = 0
 local leftFlag  = 1
+local kickPower = 0
 local TO_TARGET_CNT = 0
 local CHIP_CNT      = 0
 local HOLDING_CNT   = 0
@@ -45,6 +46,10 @@ local lineUpPos = function (num)
     return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400 * num, 0)
 end
 
+local POWER = function ()
+    return kickPower
+end
+
 local initVariable = function()
 	pass_pos = messi:freeKickPos()
 	ball_pos = ball.refPos()
@@ -72,12 +77,41 @@ local initVariable = function()
 end
 
 local checkTarget = function()
+    if bufcnt(true, 800) then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "FORCE_KICK")
+        return true
+    end
     TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
     if TO_TARGET_CNT - CHIP_CNT < 15 then
         return true
     else
         return false
     end
+end
+
+local computeTime = function()
+    BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 30
+    TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
+    CHIP_CNT = cp.toTargetTime(TARGET_POS)
+    CHIP_CNT = BACK_KICK and CHIP_CNT * 0.75 or CHIP_CNT * 0.65
+    if CAN_DIRECT_SHOOT then
+        return "DirectKick"
+    elseif TO_TARGET_CNT > CHIP_CNT then
+        HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
+    end
+end
+
+local chooseTarget = function()
+    math.randomseed(os.time())
+    strategy = math.random(1, 3)
+    if strategy == 1 then
+        target_pos = roll_pos
+    elseif strategy == 2 then
+        target_pos = fake_pos
+    else
+        target_pos = pass_pos
+    end
+    kickPower = cp.toTarget(target_pos)
 end
 
 local KICKER_TASK = function(pos)
@@ -162,15 +196,7 @@ firstState = "initState",
 			STOP_BALL_PLACE = true
 		end
 		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() then
-            strategy = math.random(1, 3)
-            if strategy == 1 then
-                target_pos = roll_pos
-            elseif strategy == 2 then
-                target_pos = fake_pos
-            else
-                target_pos = pass_pos
-            end
-            -- return "comfirmReceiver"
+            chooseTarget()
             return "Judge"
         end
         Debug()
@@ -184,34 +210,11 @@ firstState = "initState",
     match    = "{L}[SD][RA]"
 },
 
--- ["comfirmReceiver"] = {
--- 	switch = function()
--- 		if bufcnt(true, 1) then
--- 			return "Judge"
--- 		end
--- 	end,
--- 	Leader   = task.staticGetBall(TARGET_POS),
--- 	Receiver = task.goCmuRush(TARGET_POS, player.toTheirGoalDir, _, DSS_FLAG),
--- 	Assister = task.continue(),
--- 	Special  = LEFTBACK_TASK,
--- 	Defender = RIGHTBACK_TASK,
--- 	Goalie   = task.zgoalie(),
--- 	match = "{L}[R][SD][A]"
--- },
-
 ["Judge"] = {
 	switch = function()
 		CAN_DIRECT_SHOOT = messi:canDirectKick()
 		if bufcnt(player.infraredCount("Leader") > 20, 1, 100) then
-			BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 30
-			TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
-			CHIP_CNT = cp.toTargetTime(TARGET_POS)
-            CHIP_CNT = BACK_KICK and CHIP_CNT * 0.75 or CHIP_CNT * 0.65
-			if CAN_DIRECT_SHOOT then
-				return "DirectKick"
-			elseif TO_TARGET_CNT > CHIP_CNT then
-				HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
-			end
+			computeTime()
             return "Strategy"..strategy
 		end
         Debug()
@@ -278,6 +281,7 @@ firstState = "initState",
         if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
+        
         Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -296,7 +300,7 @@ firstState = "initState",
         end
         Debug()
     end,
-    Leader   = task.zfreekick(TARGET_POS,_,_,flag.kick + flag.chip),
+    Leader   = task.zfreekick(TARGET_POS, POWER,_, flag.kick + flag.chip, 0.6),
     Receiver = RECEIVER_TASK,
     Assister = task.continue(),
     Special  = LEFTBACK_TASK_2,
@@ -307,7 +311,7 @@ firstState = "initState",
 
 ["Fix"] = {
     switch = function()
-        if bufcnt(true, CHIP_CNT) then
+        if bufcnt(true, CHIP_CNT * 0.6) then
             return "finish"
         end
         Debug()

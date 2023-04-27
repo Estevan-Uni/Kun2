@@ -51,6 +51,7 @@ bool show_shoot_pos = true;
 bool show_other_pos_score = false;
 bool show_other_pos_score_2 = false;
 bool show_free_kick_pos = false;
+bool show_support_pos = false;
 bool show_pass_points = true;
 bool show_pass_lines = false;
 bool show_run_pos = false;
@@ -112,6 +113,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(show_other_pos_score_2, "HeatMap/ShowOtherPos2", false);
     ZSS::ZParamManager::instance()->loadParam(show_shoot_pos, "HeatMap/ShowShootPos", true);
     ZSS::ZParamManager::instance()->loadParam(show_free_kick_pos, "HeatMap/ShowFreeKickPos", true);
+    ZSS::ZParamManager::instance()->loadParam(show_support_pos, "HeatMap/ShowSupportPos", false);
     ZSS::ZParamManager::instance()->loadParam(showWeightNum, "HeatMap/ShowWeightNum", 0);
     ZSS::ZParamManager::instance()->loadParam(show_result_info, "CUDA/ShowResultInfo", false);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
@@ -180,6 +182,8 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
+                        else if (show_support_pos)
+                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
                         else
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
                     }

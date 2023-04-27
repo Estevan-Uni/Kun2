@@ -38,10 +38,8 @@ function toTarget(p)
 
 		local power = dist * 0.8
 
-		-- if power > 4100 then
-		-- 	power = 4100
-		if power > 6200 then
-			power = 6200
+		if power > 4100 then
+			power = 4100
 		elseif power < 2000 then
 			power = 2000
 		end

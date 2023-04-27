@@ -80,7 +80,7 @@ firstState = "initial",
 			return "SecondPass"
 		end
 	end,
-	Leader   = task.zfreekick(KICKOFF_POS,5500,_,flag.kick),
+	Leader   = task.zfreekick(KICKOFF_POS,_,_,flag.kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Middle   = task.zback(2,2),

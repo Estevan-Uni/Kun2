@@ -31,6 +31,15 @@ function FreeKickoff(task)
 		end
 		isChip = bit:_and(mflag,flag.chip)
 
+		if type(task.ratio) == "function" then
+			mratio = task.ratio()
+		else
+			mratio = task.ratio
+		end
+		if mratio == nil then
+			mratio = 1
+		end
+
 		-- print("task power: ", type(task.power))
 		if task.power ~= nil then
 			if type(task.power) == "function" then
@@ -49,6 +58,7 @@ function FreeKickoff(task)
 		if type(mpower) == "function" then
 			mpower = mpower(runner)
 		end
+		mpower = mpower * mratio
 
 		return CFreeKickoff(runner, mpos:x(), mpos:y(), mpower, mflag, mprecision)
 	end

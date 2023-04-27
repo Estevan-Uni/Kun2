@@ -36,14 +36,15 @@ namespace  {
     }
     // 射门点的参数
     namespace SHOOT_PARAM {
-    const float wShootAngle = 0.20f;
-    const float wDist = 0.2f;
+    const float wShootAngle = 0.25f;
+    const float wDist = 0.25f;
     const float wRefracAngle = 0.15f;
     const float wAngle2Goal = 0.1f;
     // const float wPassLineDist = 0.05
     const float wAvailableAngle = 0.05;
     const float wGuardTime = 0.07f;
-    const float wClosestEnemyDist = 0.1f;
+    const float wClosestEnemyDist = 0.05f;
+    const float wFrontPass = 0.05f;
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
@@ -301,7 +302,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         // + SHOOT_PARAM::wPassLineDist * passLineDist
                         + SHOOT_PARAM::wAvailableAngle * availableAngle
                         + SHOOT_PARAM::wGuardTime * guardMinTime
-                        + SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist));
+                        + SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + SHOOT_PARAM::wFrontPass * frontPassScore));
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
@@ -310,6 +312,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wGuardTime * guardMinTime);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wFrontPass * frontPassScore);
         break;
     case FREE_KICK:
         totalWeight = FREE_KICK_PARAM::wShootAngle + FREE_KICK_PARAM::wClosestEnemyDist + FREE_KICK_PARAM::wRefracAngle
@@ -396,13 +399,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         + SHOOT_PARAM::wAngle2Goal * Angle2Goal
                         + SHOOT_PARAM::wDist * defDist
                         + SHOOT_PARAM::wGuardTime * guardMinTime
-                        + SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist));
+                        + SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist
+                        + SHOOT_PARAM::wFrontPass * frontPassScore));
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wAngle2Goal * Angle2Goal);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wGuardTime * guardMinTime);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wFrontPass * frontPassScore);
         break;
     }
     return scores;
