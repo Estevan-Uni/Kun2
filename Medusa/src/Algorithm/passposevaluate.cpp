@@ -4,6 +4,7 @@
 #include "ShootRangeList.h"
 #include "RefereeBoxIf.h"
 #include "parammanager.h"
+#include "CUDAModule.h"
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
@@ -59,7 +60,16 @@ namespace  {
     const float wAvailableAngle = 0.8f;
     double min2PenaltyDist = 500;
     }
-
+    // self pass的参数
+    namespace SELF_PASS_PARAM {
+    const float wDist = 0.2f;
+    const float wTurnAngle4SelfPass = 0.1f;
+    const float wNextTurnAngle = 0.2f;
+    const float wReverseTurn = 0.2f;
+    const float wClosestEnemyDist = 0.25f;
+    const float wShootAngle = 0.3f;
+    const float wGuardTime = 0.07f;
+    }
 }
 CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 1000);
@@ -70,26 +80,27 @@ CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(SkillChallenge2023, "Messi/SkillChallenge2023", false);
 }
 
-float CPassPosEvaluate::evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos)
-{
-    float basic_score = 100.0;
-    float alpha_score, beta_score;
-    float alpha_factor = -30, beta_factor = -150, deduction_factor = -100;
-    CVector me2nextVec = candidate-neymarPos;
-    CVector meVec = Utils::Polar2Vector(1, neymarDir);
+// zak modify to evaluateFunc with mode SELF_PASS
+// float CPassPosEvaluate::evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos)
+// {
+//     float basic_score = 100.0;
+//     float alpha_score, beta_score;
+//     float alpha_factor = -30, beta_factor = -150, deduction_factor = -100;
+//     CVector me2nextVec = candidate-neymarPos;
+//     CVector meVec = Utils::Polar2Vector(1, neymarDir);
 
-    //turn_angle part
-    float alpha = me2nextVec.theta(meVec);
-    alpha_score = alpha_factor*fabs(alpha);
-    //reversal turn deduction
-    if (alpha*rotVel<0) alpha_score += deduction_factor*fabs(alpha*rotVel);
-    //next step turn_angle part
-    CVector next2finalVec = finalPos-candidate;
-    float beta = next2finalVec.theta(me2nextVec);
-    beta_score = beta_factor*fabs(beta);
+//     //turn_angle part
+//     float alpha = me2nextVec.theta(meVec);
+//     alpha_score = alpha_factor*fabs(alpha);
+//     //reversal turn deduction
+//     if (alpha*rotVel<0) alpha_score += deduction_factor*fabs(alpha*rotVel);
+//     //next step turn_angle part
+//     CVector next2finalVec = finalPos-candidate;
+//     float beta = next2finalVec.theta(me2nextVec);
+//     beta_score = beta_factor*fabs(beta);
 
-    return alpha_score + beta_score + basic_score;
-}
+//     return alpha_score + beta_score + basic_score;
+// }
 std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint leaderPos,EvaluateMode mode){
     std::vector<float> scores;
     CGeoPoint p0(candidate), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
@@ -165,9 +176,16 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     CGeoPoint ballPos = vision->ball().Pos();
     CVector leaderToBall = ballPos - leaderPos;
     CVector leaderToPassPos = p0 - leaderPos;
+    CVector passPosToSelfPassDest = ZCUDAModule::instance()->getSelfPassFinalPos() - p0;
+    float selfPassAngleDiff = leaderToPassPos.dir() - vision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir();
     float turnAngle = fabs(leaderToBall.dir() - leaderToPassPos.dir());
+    float turnAngle4SelfPass = fabs(selfPassAngleDiff);
     turnAngle = turnAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle : turnAngle;
+    turnAngle4SelfPass = turnAngle4SelfPass > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle4SelfPass : turnAngle4SelfPass;
     if(ballPos.x() < leaderPos.x()) turnAngle = PARAM::Math::PI;
+    float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel() > 0 ?  
+                        0 : fabs(vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel());
+    float nextTurnAngle = fabs(leaderToPassPos.dir() - passPosToSelfPassDest.dir());
     // zak add: for supporter, calculate a score considering making next pass
     // note: idealy, should calculate scores according to the threat to pass to a better shooter
     // maybe use CUDA to do this, as it needs parallel calculation 2023/4/6
@@ -266,13 +284,21 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     Angle2Goal = 1 - Angle2Goal/PARAM::Math::PI;
     // passLineDist = passLineDist > 2000 ? 1 : passLineDist / 2000;
     availableAngle = availableAngle > PARAM::Math::PI / 3 ? 1 : availableAngle / PARAM::Math::PI * 3;
-    turnAngle = turnAngle < PARAM::Math::PI/12 ? PARAM::Math::PI/12 : turnAngle;
+    // turnAngle = turnAngle < PARAM::Math::PI/12 ? PARAM::Math::PI/12 : turnAngle;
+    turnAngle = turnAngle > PARAM::Math::PI/6 ? PARAM::Math::PI/6 : turnAngle;
     turnAngle = 1 - turnAngle/PARAM::Math::PI;
+    turnAngle4SelfPass = turnAngle4SelfPass < PARAM::Math::PI/6 ? PARAM::Math::PI/6 : turnAngle4SelfPass;
+    turnAngle4SelfPass = 1 - turnAngle4SelfPass/PARAM::Math::PI;
+    nextTurnAngle = nextTurnAngle < PARAM::Math::PI/6 ? PARAM::Math::PI/6 : nextTurnAngle;
+    nextTurnAngle = 1 - nextTurnAngle/PARAM::Math::PI;
+    reverseTurn = reverseTurn > 5 ? 1 : reverseTurn / 5;
+    reverseTurn = 1 - reverseTurn;
     closestEnemyDist = closestEnemyDist > 2000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/2000);
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
     frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 6;
-    float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
+
+    // float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
     float totalWeight = 0;
     switch (mode) {
@@ -284,7 +310,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         + PASS_PARAM::wAvailableAngle * availableAngle
                         + PASS_PARAM::wTurnAngle * turnAngle
                         + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + PASS_PARAM::wUnderPass * underPass) + selfPassScore);
+                        + PASS_PARAM::wUnderPass * underPass));
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
         // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
@@ -346,7 +372,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         SUPPORT_PARAM::wAvailableAngle * availableAngle
                         + SUPPORT_PARAM::wTurnAngle * turnAngle
                         + SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat) + selfPassScore);
+                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat));
         // scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wPassLineDist * passLineDist);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
@@ -362,7 +388,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         + SUPPORT_PARAM::wTurnAngle * turnAngle
                         // + SUPPORT_PARAM::wPassLineDist * passLineDist
                         + SUPPORT_PARAM::wAvailableAngle * availableAngle
-                        + SUPPORT_PARAM::wFrontPass * frontPassScore) + selfPassScore);
+                        + SUPPORT_PARAM::wFrontPass * frontPassScore));
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
         // scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wPassLineDist * passLineDist);
@@ -375,7 +401,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * (
                         + SUPPORT_PARAM::wTurnAngle * turnAngle
                         + SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist
-                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat) + selfPassScore);
+                        + SUPPORT_PARAM::wNextPassThreat * nextPassThreat));
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wNextPassThreat * nextPassThreat);
@@ -385,7 +411,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * (
                         SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist
                         + SUPPORT_PARAM::wTurnAngle * turnAngle
-                        + SUPPORT_PARAM::wFrontPass * frontPassScore) + selfPassScore);
+                        + SUPPORT_PARAM::wFrontPass * frontPassScore));
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * SUPPORT_PARAM::wFrontPass * frontPassScore);
@@ -408,6 +434,25 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wGuardTime * guardMinTime);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wClosestEnemyDist * 1.2 * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wFrontPass * frontPassScore);
+        break;
+    case SELF_PASS:
+        totalWeight = SELF_PASS_PARAM::wShootAngle + SELF_PASS_PARAM::wDist + SELF_PASS_PARAM::wGuardTime + SELF_PASS_PARAM::wNextTurnAngle
+                        + SELF_PASS_PARAM::wReverseTurn + SELF_PASS_PARAM::wClosestEnemyDist + SELF_PASS_PARAM::wTurnAngle4SelfPass;
+        scores.push_back(1/totalWeight * 100 * (
+                        SELF_PASS_PARAM::wShootAngle * shootAngle
+                        + SELF_PASS_PARAM::wDist * defDist
+                        + SELF_PASS_PARAM::wGuardTime * guardMinTime
+                        + SELF_PASS_PARAM::wNextTurnAngle * nextTurnAngle
+                        + SELF_PASS_PARAM::wReverseTurn * reverseTurn
+                        + SELF_PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + SELF_PASS_PARAM::wTurnAngle4SelfPass * turnAngle4SelfPass));
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wShootAngle * shootAngle);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wDist * defDist);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wGuardTime * guardMinTime);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wNextTurnAngle * nextTurnAngle);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wReverseTurn * reverseTurn);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wTurnAngle4SelfPass * turnAngle4SelfPass);
         break;
     }
     return scores;

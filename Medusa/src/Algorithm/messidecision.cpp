@@ -30,7 +30,7 @@ namespace {
 double waittime_coef;
 int SELFPASS_MODE;
 bool USE_CHIPSOLVER;
-bool SELF_PASS;
+//bool SELF_PASS;
 bool MESSI_DEBUG;
 bool INTER_DEBUG;
 bool USE_MULLER = true;     //zak add: new otherpos calculation
@@ -77,6 +77,7 @@ bool passMode = true;
 bool selfPass = false;
 double maxPassScore = -9999;
 double maxShootScore = -9999;
+double selfPassScore = -9999;
 double flatPassQ = -9999;
 double chipPassQ = -9999;
 int CHOOSE_FLAT_DIFF = 25;
@@ -137,10 +138,10 @@ CMessiDecision::CMessiDecision()
     , _pVision(nullptr) {
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(USE_CHIPSOLVER, "chipsolver/USE_CHIPSOLVER_IN_MEDUSA", false);
-    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
+//    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
     ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/Debug", false);
     ZSS::ZParamManager::instance()->loadParam(INTER_DEBUG, "Messi/INTER_DEBUG", false);
-    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "Messi/CHOOSE_FLAT_DIFF", -5);
+    ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "Messi/CHOOSE_FLAT_DIFF", 0);
     ZSS::ZParamManager::instance()->loadParam(ONLY_PASSPOS, "Messi/ONLY_PASSPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_SHOOTPOS, "Messi/ONLY_SHOOTPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_FLATPOS, "Messi/ONLY_FLATPOS", false);
@@ -200,10 +201,10 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), _state.c_str() + QString("    Self Pass: %1").arg(PASS::selfPass).toLatin1() + QString("    leader: %1  receiver: %2  Cycle: %3").arg(_leader).arg(_receiver).arg(_lastChangeLeaderCycle).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(ShootModule::Instance()->canShoot(_pVision, _leaderPos)).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::selfPass ? "SelfPass" : PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2  Flat: %3  Chip: %4").arg(_isFlat).arg(_canKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), (QString("recompute cycle: %1 %2  ").arg(_lastRecomputeCycle).arg(inValidPassCnt) + QString("condition: ").append(RECALCULATE::recomputeCondition)).toLatin1(), COLOR_ORANGE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1200) * (IS_RIGHT ? -1 : 1), QString("leaderState: ").toLatin1() + _leaderState.c_str() + QString("  noKick: %1").arg(PASS::NO_KICK_CNT).toLatin1(), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1200) * (IS_RIGHT ? -1 : 1), QString("leaderState: ").toLatin1() + _leaderState.c_str() + QString("  noKick: %1").arg(PASS::NO_KICK_CNT).toLatin1() + QString(" SelfPassScore: %1").arg(PASS::selfPassScore).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(_leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(_leaderWaitPos, QString("WaitPos").toLatin1(), COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(_receiverPos, QString("ReceiverPos").toLatin1(), COLOR_CYAN);
@@ -637,6 +638,7 @@ void CMessiDecision::getPassPos() {
     // 选择射门点或者传球点
     PASS::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
     PASS::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
+    PASS::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
     if(ONLY_PASSPOS){
         PASS::passMode = true;
     }
@@ -727,7 +729,7 @@ void CMessiDecision::getPassPos() {
     if(PASS::selfPass == true)
     {
 //        _receiverPos = _pVision->ourPlayer(_receiver).Pos().y() > 0 ? STATIC_POS[0] : STATIC_POS[1];
-        //zak debug: receiver should still prepare to receiver pass
+        //zak debug: receiver should still prepare to receive pass
         _receiverPos = _otherPos[0];
     }
 #else

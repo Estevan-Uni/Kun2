@@ -44,7 +44,7 @@ extern "C" {
 }
 
 namespace {
-bool SELF_PASS;
+//bool SELF_PASS;
 bool STATIC_MODE = false;
 bool show_heatmap = false;
 bool show_shoot_pos = true;
@@ -64,6 +64,7 @@ bool FREE_KICK_DEBUG = false;
 bool IGNORE_THEIR_GUARD = true;
 bool TIKI_TAKA = false;//zak add
 bool PASS_EVALUATE_DEBUG = false;
+double SELFPASS_OFFSET = 0;
 // 摩擦系数
 double ROLLING_FRICTION = 40;
 double SLIDING_FRICTION = ROLLING_FRICTION * 15;
@@ -104,7 +105,7 @@ CUDAModule::CUDAModule()
     , passParameters({0})
     , pVision(nullptr){
 
-    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", true);
+//    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", true);
     ZSS::ZParamManager::instance()->loadParam(show_pass_points, "Alert/ShowPassPoints", false);
     ZSS::ZParamManager::instance()->loadParam(show_pass_lines, "Alert/ShowPassLines", false);
     ZSS::ZParamManager::instance()->loadParam(show_run_pos, "Alert/ShowRunPos", false);
@@ -125,6 +126,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(saveData, "Messi/needUpdateParameters", false);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
     ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
+    ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 115.0);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
     cudaMallocManaged((void**)&ball, sizeof(Point));
     cudaMallocManaged((void**)&rollingFraction, sizeof(float));
@@ -250,7 +252,8 @@ void CUDAModule::calculateBestPass() {
         //    players[i + PARAM::Field::MAX_PLAYER].isValid = false;
         //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
     }
-    if (!SELF_PASS) players[leader].isValid = false;
+//    if (!SELF_PASS) players[leader].isValid = false;
+    players[leader].isValid = false;
 
     ball->x = leaderPos.x();
     ball->y = leaderPos.y();
@@ -292,8 +295,8 @@ void CUDAModule::calculateBestPass() {
 //                if(!(PassPosEvaluate::instance()->validSelfPass(candidate,leaderPos)))continue;
 //            }
             double interTime = result[i * PLAYER_NUM].interTime;
-            if(passValid[i][0] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
-                               || PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)))   {
+            if(passValid[i][0] && (/*(SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
+                               || */PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)))   {
             passPoints.push_back(result[i * PLAYER_NUM]);
 //            if(result[i * PLAYER_NUM].playerIndex == 6) printf("catcher:%d\n",result[i * PLAYER_NUM].playerIndex);
 //            }
@@ -732,7 +735,8 @@ void CUDAModule::calculateSelfPass() {
         result[i*PLAYER_NUM].isValid = passValid[i];
         selfPassPoints.push_back(result[i*PLAYER_NUM]);
         // score evaluate
-        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
+//        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
+        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
         pointsScore.push_back(pScore);
         if (pScore > bestSelfPassQ && passValid[i])
         {

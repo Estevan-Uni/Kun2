@@ -1,4 +1,4 @@
-#include "zback.h"
+﻿#include "zback.h"
 #include "VisionModule.h"
 #include "skill/Factory.h"
 #include "guardpos.h"
@@ -382,29 +382,46 @@ bool CZBack::OthersInNormal(int playerNum) {
 }
 
 CGeoPoint CZBack::generateTarget(const CVisionModule *pVision) {
-    int countEnemyHalf= 0;
-    QVector<QPair<int, double>> docuDistToGoal;
+// zak debug 2023/4/29 after find medusa crashed with qvector: index out of range
+//    int countEnemyHalf= 0;
+//    QVector<QPair<int, double>> docuDistToGoal;
+    std::vector<std::pair<int, double>> docuDistToGoal;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(pVision->ourPlayer(i).Valid() && pVision->ourPlayer(i).Pos().x() > 0) {
-            countEnemyHalf++;
-            docuDistToGoal.push_back(QPair<int, double>(i, sqrt(pow(THEIR_GOAL.x() - pVision->ourPlayer(i).Pos().x(), 2) + pow(fabs(THEIR_GOAL.y() - pVision->ourPlayer(i).Pos().y()), 2))));
+//            countEnemyHalf++;
+//            docuDistToGoal.push_back(QPair<int, double>(i, sqrt(pow(THEIR_GOAL.x() - pVision->ourPlayer(i).Pos().x(), 2) + pow(fabs(THEIR_GOAL.y() - pVision->ourPlayer(i).Pos().y()), 2))));
+            docuDistToGoal.push_back(std::pair<int, double>(i, pVision->ourPlayer(i).Pos().dist(THEIR_GOAL)));
         }
+    }
+    //zak add
+    if(docuDistToGoal.size() == 0)
+    {
+//        std::cout << "0" << std::endl;
+        return THEIR_GOAL;
     }
     // sorting
     // qSort(docuDistToGoal.begin()->second, docuDistToGoal.begin()->second);
-    for(int i = 0; i < countEnemyHalf; i++) {
-        for(int j = i; j < countEnemyHalf - 1; j++) {
-            if(docuDistToGoal.at(j).second >= docuDistToGoal.at(j + 1).second) {
-                docuDistToGoal.swapItemsAt(j, j + 1);
-            }
-        }
-    }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, 1200), QString("Best enemyHalf -> %1, %2").arg(pVision->ourPlayer(docuDistToGoal.at(0).first).Pos().x()).arg(pVision->ourPlayer(docuDistToGoal.at(0).first).Pos().y()).toLatin1(), COLOR_WHITE);
-    for(int i = 0; i < countEnemyHalf; i++) {
-        if(isEnemyFarAway(pVision, docuDistToGoal.at(i).first)) {
-            return pVision->ourPlayer(docuDistToGoal.at(i).first).Pos();
-        }
-    }
+//    for(int i = 0; i < countEnemyHalf; i++) {
+//        for(int j = i; j < countEnemyHalf - 1; j++) {
+//            if(docuDistToGoal.at(j).second >= docuDistToGoal.at(j + 1).second) {
+//                docuDistToGoal.swapItemsAt(j, j + 1);
+//            }
+//        }
+//    }
+    for(auto i = docuDistToGoal.begin(); i != docuDistToGoal.end(); i++)
+        for(auto j = i; j != docuDistToGoal.end() - 1; j++)
+            if(j->second >= (j + 1)->second)
+                std::iter_swap(j, j + 1);
+    //zak debug: at this particular line, DID NOT check if docuDistToGoal is empty!!!
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, 1200), QString("Best enemyHalf -> %1, %2").arg(pVision->ourPlayer(docuDistToGoal.at(0).first).Pos().x()).arg(pVision->ourPlayer(docuDistToGoal.at(0).first).Pos().y()).toLatin1(), COLOR_WHITE);
+//    for(int i = 0; i < countEnemyHalf; i++) {
+//        if(isEnemyFarAway(pVision, docuDistToGoal.at(i).first)) {
+//            return pVision->ourPlayer(docuDistToGoal.at(i).first).Pos();
+//        }
+//    }
+    for(auto i = docuDistToGoal.begin(); i != docuDistToGoal.end(); i++)
+        if(isEnemyFarAway(pVision, i->first))
+            return pVision->ourPlayer(i->first).Pos();
     return THEIR_GOAL;
 }
 

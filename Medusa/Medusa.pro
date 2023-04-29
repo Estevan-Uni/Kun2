@@ -271,7 +271,7 @@ INCLUDEPATH += \
     src/Strategy \
     src/Wireless \
     src/WorldModel \
-    src/CUDAModel \
+    src/CUDAModule \
     src/Utils \
     src/Vision \
     src/Vision/mediator \

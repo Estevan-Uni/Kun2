@@ -39,12 +39,12 @@ namespace {
     double SELFPASS_Q_THREAD = -2100;
 }
 
-double Q_decide() //The higher, the more probability to SelfPass
-{
-    if (SELFPASS_MODE == 0) return -1e4; //No selfpass
-    else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
-    else return 72; //Can selfpass
-}
+// double Q_decide() //The higher, the more probability to SelfPass
+// {
+//     if (SELFPASS_MODE == 0) return -1e4; //No selfpass
+//     else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
+//     else return 72; //Can selfpass
+// }
 
 double CZAttack::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)
 {
@@ -321,7 +321,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //    bool use_zpass = (me.X() > 350*10 && fabs(me.Y()) < 220*10) && !canShootGoal;
     if (ws_debug)
     {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000,0),QString("selfpass_score:%1").arg(Q_decide()).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000,0),QString("selfpass_score:%1").arg(Q_decide()).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0),QString("ourtime:%1").arg(ourTime).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,200),QString("theirTime:%1").arg(theirTime).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,400),QString("closeOffsetTime:%1").arg(closeOffsetTime(pVision, robotNum, bestEnemyNum)).toLatin1());
@@ -376,7 +376,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
             if (SelfPass_score_check) StopSelfPass = true;
             if (ws_debug)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
-            if (maxQ > Q_decide() || SelfPass_score_check)
+            // if (maxQ > Q_decide() || SelfPass_score_check)
+            if (SELFPASS_MODE == 0 || selfPass_nextQ < maxQ && SELFPASS_MODE != 1 || SelfPass_score_check)
             {
                 taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
 //                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
