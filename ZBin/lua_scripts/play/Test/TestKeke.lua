@@ -13,10 +13,15 @@ local is_FlatChip = 0
 	-- min_power = 30
 	-- step_power = 10
 -- else
-	KICK_FLAG = flag.kick + flag.chip
-	max_power = 120
-	min_power = 40
-	step_power = 5
+	KICK_FLAG = flag.kick --+ flag.chip
+	---- high speed
+	-- max_power = 120
+	-- min_power = 40
+	-- step_power = 5
+	---- low speed
+	max_power = 60
+	min_power = 27
+	step_power = 3
 -- end
 
 local get_kicker_num = function()
@@ -53,9 +58,10 @@ local CENTER = CGeoPoint:new_local(0,0)
 
 local OFFSET = CVector:new_local(3500,2000)
 
-local ROBOT_OFFSET = CVector:new_local(0,200)
+local ROBOT_OFFSET = CVector:new_local(0,400)
 
-local FLAG = flag.dodge_ball + flag.our_ball_placement
+local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
+
 
 local get_wait_num = function(side,num)
 	return function()
@@ -130,6 +136,7 @@ local STATE = 1
 local FETCH_BALL = 1
 local WAIT_KICK = 2
 local GOTO_POS=3
+local ONLY_GETBALL=4
 
 local set_next_func = function()
 	if kicked == true then
@@ -159,13 +166,15 @@ local KICKER_TASK = function()
 	local goto_dir = (target_pos - wait_pos):dir()
 
 	local dist = player.pos(kicker_number):dist(wait_pos)
+	local ball_dist = ball.toPointDist(wait_pos)
 	local dir_diff = Utils.Normalize(player.dir(kicker_number)-goto_dir)
 	local infraredOn = player.infraredCount(kicker_number)
 
-	if player.kickBall(kicker_number) or infraredOn <= 1 then
+	if ball_dist < 200 and infraredOn<=20 then --防止球在目标点但不在嘴里 fetchball不拿球
+		STATE = ONLY_GETBALL
+	elseif player.kickBall(kicker_number) or infraredOn <= 2 then
 		STATE = FETCH_BALL
-	end
-	if infraredOn > 20 and dist < 200 then
+	elseif infraredOn > 20 and dist < 200 then
 		debugEngine:gui_debug_msg(CGeoPoint(-4000,1000),string.format("dirdiff:%.5f",dir_diff),3)
 		debugEngine:gui_debug_msg(CGeoPoint(-4000,1200),string.format("rotvel:%.5f",player.rotVel(kicker_number)),3)
 		STATE = GOTO_POS
@@ -186,6 +195,8 @@ local KICKER_TASK = function()
 		return task.goCmuRush(wait_pos,goto_dir,_,flag.dribbling)
 	elseif STATE == WAIT_KICK then
 		return task.zget(target_pos,_,power(),KICK_FLAG)
+	elseif STATE == ONLY_GETBALL then
+		return task.zget(target_pos)
 	end
 end
 
