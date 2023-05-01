@@ -126,7 +126,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(saveData, "Messi/needUpdateParameters", false);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
     ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
-    ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 115.0);
+    ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 10.0);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
     cudaMallocManaged((void**)&ball, sizeof(Point));
     cudaMallocManaged((void**)&rollingFraction, sizeof(float));
@@ -736,7 +736,7 @@ void CUDAModule::calculateSelfPass() {
         selfPassPoints.push_back(result[i*PLAYER_NUM]);
         // score evaluate
 //        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
-        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
+        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] * 0.05 + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
         pointsScore.push_back(pScore);
         if (pScore > bestSelfPassQ && passValid[i])
         {
