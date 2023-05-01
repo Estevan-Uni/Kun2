@@ -245,7 +245,7 @@ void ActionModule::readData() {
                 for (int j = 0; j < PARAM::ROBOTNUM; j++ ) {
                     QDateTime UTC(QDateTime::currentDateTimeUtc());
                     qint64 current_time = UTC.toMSecsSinceEpoch();
-                    if (current_time - last_receive_time[color][j] > 3 * VIEW_FREQUENCE * 1000 && !no_response[j]) {
+                    if (current_time - last_receive_time[color][j] > 0.5 * VIEW_FREQUENCE * 1000 && !no_response[j]) {
                         no_response[color][j] = true;
                         GlobalData::instance()->robotInfoMutex.lock();
                         GlobalData::instance()->robotInformation[color][j].infrared = false;
@@ -463,6 +463,7 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 7),QString("%1").arg(power).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 8),QString("%1").arg(vx*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 9),QString("%1").arg(vy*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 10),QString("%1").arg(id).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     }
 }
 
@@ -499,6 +500,7 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
     double min_power, max_power;
     QString key = "";
     QSettings *read_ini;
+    // kick   1 : chip   0 : flat
     if(power > 2000 or 1 == mode){
         read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
         std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
