@@ -10,15 +10,7 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
--- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
--- gTestPlay = "TestRun"
--- gTestPlay = "TestKeke"
--- gTestPlay = "GoRectangle"
--- gTestPlay = "SkillChallenge2023_3v3"
--- gTestPlay = "TestMove"
--- gTestPlay = "TestMoveAuto"
--- gTestPlay = "TestWs"
-gTestPlay = "TestGetballGetball"
+gTestPlay = "TestZGET"
 
 AUTO_TEST_B = "TestMoveAuto"
 AUTO_TEST_Y = "TestMove"
@@ -211,6 +203,7 @@ gTestPlayTable = {
         "Test/TestRun_autoshootfit",
         "Test/RunKickParamTest",
         "Test/TestRun",
+        "Test/TestZGET",
         "Test/TestRegulation",
         "Test/TestDemo",
         "Test/TestScript",

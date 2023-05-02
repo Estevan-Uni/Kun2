@@ -289,11 +289,11 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
         time_dec = time_y_dec;
         time_flat = time_y_flat;
     } else {
-        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("this").toLatin1());
         time = time_x;
         time_acc = time_x_acc;
         time_dec = time_x_dec;
         time_flat = time_x_flat;
+        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("time(x>y):%1,%2,%3").arg(time_acc).arg(time_dec).arg(time_flat).toLatin1());
     }
 }
 
@@ -434,10 +434,10 @@ void goto_point_omni( const PlayerPoseT& start,
         static double lastTimeFlat = time_flat;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-100*10, -400*10), QString("initialVel: %1").arg(start.Vel().mod()).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100*10, -400*10), QString("finalVel: %1").arg((start.Vel() + a / PARAM::Vision::FRAME_RATE).mod()).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 0.0), QString("time: %1").arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 20*10), QString("timeAcc: %1").arg(time_acc * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 40*10), QString("timeDec: %1").arg(time_dec * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 60*10), QString("timeFlat: %1").arg((lastTimeFlat - time_flat) * 1000.0).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 0.0), QString("time: %1,%2").arg(time*1000).arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 20*10), QString("timeAcc: %1,%2").arg(time_acc * 1000.0).arg((lastTimeAcc - time_acc)*1000).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 40*10), QString("timeDec: %1,%2").arg(time_dec * 1000.0).arg((lastTimeDec - time_dec)*1000).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 60*10), QString("timeFla: %1,%2").arg(time_flat * 1000.0).arg((lastTimeFlat - time_flat) * 1000.0).toLatin1(), timeDebugColor);
 
         lastTime = time;
         lastTimeAcc = time_acc;
@@ -508,7 +508,7 @@ double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Tar
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 2.0;
+    double accel_factor = 1.0;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
     }

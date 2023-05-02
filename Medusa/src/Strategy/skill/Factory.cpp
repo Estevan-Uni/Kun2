@@ -86,7 +86,7 @@ CPlayerTask* CTaskFactoryV2::MakeTask(const TaskT& task )
 //////////////////////////////////////////////////////////////////////////
 // current now debugged skill for game
 CPlayerTask* CTaskFactoryV2::GotoPosition(const TaskT& task) {
-	return MakeTask< CGotoPositionV2 >(task);
+    return MakeTask< CGotoPositionV2 >(task);
 }
 
 CPlayerTask* CTaskFactoryV2::GotoPositionNew(const TaskT& task) {

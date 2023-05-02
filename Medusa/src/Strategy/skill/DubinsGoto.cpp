@@ -166,7 +166,7 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
     myTask.player.ispass = 0; //usedir
     myTask.player.flag = 2; //style
     myTask.player.kick_flag = 0; //dribble_power
-    myTask.player.speed_x = 750;
+    myTask.player.speed_x = 1200;
     myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
     myTask.player.max_deceleration = 10; //wmax
 

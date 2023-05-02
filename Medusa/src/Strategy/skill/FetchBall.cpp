@@ -28,7 +28,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     if (pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1) {
         setState(BEGINNING);
         fraredOn = 0;
-        fraredOff = 0;
+        fraredOff = 20;
         goBackBall = true;
         notDribble = false;
 
