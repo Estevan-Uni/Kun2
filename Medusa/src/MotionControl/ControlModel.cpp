@@ -67,17 +67,25 @@ void CControlModel::makeZeroFinalVelocityTheta(const PlayerPoseT& start, const P
 void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode, bool use_dir)
 {
     _pathList.clear();
+    // we assume that these are reasonable values for the robot
     double accel_factor = 1.9;
     double angle_accel_factor = 6.5;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
         angle_accel_factor = 2.0;
     }
-
-//    cout << "ControlModel"<< endl;
-//    cout << start.X()<<" "<<start.Y()<<" "<<start.Vel().mod()<<" "<<start.RotVel()<< endl;
-//    cout << final.X() << " " << final.Y() << " " << final.Vel().mod() << endl;
-    goto_point_omni(start,final,capability,accel_factor,angle_accel_factor,_nextStep, mode, use_dir);
+    
+    double kJm = 1500;//Moment of inertia / mass need to be 2000+
+    double kw = 1.0;
+    double ang_dif = fabs(Utils::Normalize(start.Dir() - final.Dir()));
+    if (ang_dif > 0.5) {
+        kw = 1 - ang_dif / 50;
+    }
+    // calcu kv and kw to satisfy the total max acc
+    // m * v' + J * w' = generalized force
+    double new_acc_factor = capability.maxAccel / (capability.maxAccel / accel_factor + kJm * capability.maxAngularAccel / angle_accel_factor - kJm * capability.maxAngularAccel / angle_accel_factor * kw);
+    double new_angle_accel_factor = kw * angle_accel_factor;
+    goto_point_omni(start,final,capability,new_acc_factor,new_angle_accel_factor,_nextStep, mode, use_dir);
 }
 
 /// Trapezoidal control from ZJU : zero final velocity trajectory
