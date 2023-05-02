@@ -91,17 +91,17 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     {
         if (show_CircleMotionV2_plot) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), waitingPos);
         if (me.RawPos().dist(waitingPos) < 100 && me.Vel().mod()< 100) keep_danger = false;
-        setSubTask(PlayerRole::makeItSmartGoto(vecNum, waitingPos, me.Dir(), 0));
+        setSubTask(PlayerRole::makeItSmartGoto(vecNum, waitingPos, me.Dir(), task().player.flag));
         CStatedTask::plan(pVision);
     }
     else
     {
-        waitingPos = predictDanger(pVision);
+        waitingPos = predictDanger(pVision,task().player.flag);
         setSubTask(nullptr);
     }
 }
 
-CGeoPoint CCircleMotionV2::predictDanger(const CVisionModule* pVision)
+CGeoPoint CCircleMotionV2::predictDanger(const CVisionModule* pVision, const int flag)
 {
     CGeoPoint waitPos(9999,9999);
     CGeoPoint myGoalPos(-PARAM::Field::PITCH_LENGTH/2, 0);
@@ -159,6 +159,7 @@ CGeoPoint CCircleMotionV2::predictDanger(const CVisionModule* pVision)
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_x(emergencyPos);
+        GDebugEngine::Instance()->gui_debug_msg(emergencyPos,"emergencyPos");
         if (isDanger) GDebugEngine::Instance()->gui_debug_x(waitPos, 2);
     }
     if (show_CircleMotionV2_state && isDanger) GDebugEngine::Instance()->gui_debug_msg(me.RawPos(),"CV2_danger!!!");

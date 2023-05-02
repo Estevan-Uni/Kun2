@@ -551,7 +551,6 @@ namespace PlayerRole {
 		playerTask.player.flag = flags;
 		return TaskFactoryV2::Instance()->MarkingFront(playerTask);
 	}
-
     CPlayerTask* makeItGetBallV4(const int num, const int kick_flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision)
 	{
 		static TaskT playerTask;

@@ -11,7 +11,7 @@ public:
     void clearParam();
     virtual CPlayerCommand * execute(const CVisionModule *pVision);
     void driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision);
-    CGeoPoint predictDanger(const CVisionModule* pVision);
+    CGeoPoint predictDanger(const CVisionModule* pVision, const int);
     virtual bool isEmpty() const {
         return false;
     }

@@ -140,7 +140,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItMarkingFront(const int num,const int markNum,const double kickDir,const int flags);
     extern CPlayerTask* makeItStaticGetBallNew(const int num, const double dir, CVector finalVel, int flags, double StopDist, CTRL_METHOD mode);
     extern CPlayerTask* makeItGoAndTurnKickV3(const int num ,const double targetdir,int circleNum,const double fixAngle,const double maxAcc,const int radius,const int numPerCir,const double gotoPre,const double gotoDist,const double adjustPre,const double kickprecision = PARAM::Math::PI*5/180,const int flags = 0);
-    extern CPlayerTask* makeItGetBallV4(const int num, const int flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision=-1);
+    extern CPlayerTask* makeItGetBallV4(const int num, const int flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision=-1);    
     extern CPlayerTask* makeItFreeKickoff(const int num, const CGeoPoint & passPos, const double power, const int flag, const double precision = -1);
     extern CPlayerTask* makeItZGoalie(const int num,const CGeoPoint& pos,const int power,const int flag = 0);
     extern CPlayerTask* makeItZHelper(const int runner);
