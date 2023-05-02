@@ -147,8 +147,8 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 10: //bad
         {
-            KP_normal = 6;
-            KP_small = 6;
+            KP_normal = 1000;
+            KP_small = 1000;
             break;
         }
         case 11: //medium
@@ -366,7 +366,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.ispass = 0;
         myTask.player.flag = 1;
         if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
-        else myTask.player.max_speed = ball.Vel().mod()+300;
+        else myTask.player.max_speed = ball.Vel().mod()+800;
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;

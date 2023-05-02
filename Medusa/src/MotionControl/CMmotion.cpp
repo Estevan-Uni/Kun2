@@ -74,6 +74,8 @@ void compute_motion_1d(double x0, double v0, double v1,
         if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R2").toLatin1(), timeDebugColor);
         return;
     }
+
+    //v 同向且v1>v0 x方向 ， 加速度拉最大
     if(pT == MOVE_X && fabs(v1) > 1e-8
             && fabs(v0) < fabs(v1) && v0 * v1 > 0) {
         traj_accel = copysign(a_max, v1);
@@ -250,13 +252,29 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
 //        v_max = v1.mod();
     }
 
+    //calcu ky and ky to make kx^2+ky^2=1+1=2 to satisfy the total max acc
+    double kx = 1.0, ky = 1.0;
+    if(mode == FAST)
+    {
+        //if y is big , we should move faster in y
+        if(fabs(x0.y()) > 200)
+        {
+            ky = 1 + 0.3 / (1 + fabs(x0.x())/fabs(x0.y()+1e-8));
+            kx = sqrt(2 -ky*ky);
+        }else{
+            kx = 1.0;
+            ky = 1.0;
+        }
+
+    }
+
     timeItor = 0;
     isX = 1;
-    compute_motion_1d(x0.x(), v0.x(), v1.x(), a_max, d_max, v_max, a_factor, velFactorX,
+    compute_motion_1d(x0.x(), v0.x(), v1.x(), kx * a_max, kx * d_max, v_max, a_factor, velFactorX,
                       traj_accel_x, time_x, time_x_acc, time_x_dec, time_x_flat, MOVE_X, mode);
     timeItor = 0;
     isX = -1;
-    compute_motion_1d(x0.y(), v0.y(), v1.y(), a_max, d_max, v_max, a_factor, velFactorY,
+    compute_motion_1d(x0.y(), v0.y(), v1.y(), ky * a_max, ky * d_max, v_max, a_factor, velFactorY,
                       traj_accel_y, time_y, time_y_acc, time_y_dec, time_y_flat, MOVE_Y, mode);//两轴同样的最大速度、加速度独立考虑求两轴运动时间
 
     if(v1.mod() > 1e-8 && mode == ACCURATE) {
@@ -426,7 +444,7 @@ void goto_point_omni( const PlayerPoseT& start,
 
     if(DEBUG_TIME) {
         CVector acc;
-        compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
+        // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
 
         static double lastTime = time;
         static double lastTimeAcc = time_acc;
