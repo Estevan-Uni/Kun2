@@ -269,7 +269,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         }
         else {
 //            GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(task().player.max_acceleration).toLatin1(),COLOR_BLUE);
-
+            if(DRAW_DEBUG_MSG) {
+                GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(1000, 800), QString("orgCalcuVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+            }
             globalVel = tempVel;
         }
     }
@@ -294,18 +296,6 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_line(self.Pos(), self.Pos()+RushPay, 5);
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0), QString("slowdown").toLatin1());
     }
-    if(DRAW_DEBUG_MSG) {
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
-        CVector org_v_local = self.Vel().rotate(-self.Dir());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2) maxV: %3").arg(globalVel.x()).arg(globalVel.y()).arg(capability.maxSpeed).toLatin1());
-    }
 
 
     double rotVel = control.getNextStep().RotVel();				// 旋转速度
@@ -315,6 +305,18 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         rotVel /= 2;
     }
 
+    if(DRAW_DEBUG_MSG) {
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
+        CVector org_v_local = self.Vel().rotate(-self.Dir());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3, rotv:%4").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).arg(self.RotVel()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2)  %3, rotv:%4").arg(globalVel.x()).arg(globalVel.y()).arg(globalVel.mod()).arg(rotVel).toLatin1());
+    }
     // 控球
     unsigned char set_power = DribbleStatus::Instance()->getDribbleCommand(vecNumber);
 

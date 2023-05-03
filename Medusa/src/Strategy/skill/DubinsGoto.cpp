@@ -164,7 +164,7 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
     myTask.player.pos = ballPos;
     myTask.player.angle = r_dubins;
     myTask.player.ispass = 0; //usedir
-    myTask.player.flag = 2; //style
+    myTask.player.style = 2; //style
     myTask.player.kick_flag = 0; //dribble_power
     myTask.player.speed_x = 1000;
     myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
@@ -173,7 +173,7 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
 //    myTask.player.needdribble = 1;
     myTask.player.specify_path_plan_area = true; //don't avoid penalty and outfield
     setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
-
+    CStatedTask::plan(pVision);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,-500),QString("state_cir1: %1").arg(state_cir1).toLatin1());
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,-700),QString("state_str: %1").arg(state_str).toLatin1());
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,-900),QString("state_cir2: %1").arg(state_cir2).toLatin1());

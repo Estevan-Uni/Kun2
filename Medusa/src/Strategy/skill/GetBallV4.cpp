@@ -341,12 +341,15 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     myTask.player.angle = target_angle;
                     myTask.player.ispass = 0;
                     myTask.player.flag = getballTask.player.flag;
+                    // myTask.player.flag = 1;
+                    myTask.player.style = 1;
                     if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
                     else myTask.player.max_speed = ball.Vel().mod()+800;
 
                     myTask.player.max_acceleration = 4000;
                     myTask.player.rotdir = 2; //onlytrackline
-                    myTask.player.kick_flag = getballTask.player.kick_flag; //dribble power
+                    myTask.player.kick_flag = 2; //dribble power
+                    // myTask.player.kick_flag = getballTask.player.kick_flag; //dribble power
 
                     //avoid
                     double buffer = 50;

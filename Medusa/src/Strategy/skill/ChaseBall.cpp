@@ -195,7 +195,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 
     TaskT myTask(task());
 
-    myTask.player.flag = 10; //default style = 10 (nextSpeed and rotVel won't change)
+    myTask.player.style = 10; //default style = 10 (nextSpeed and rotVel won't change)
     const int robotNum = task().executor;
     myTask.executor = robotNum;
     const MobileVisionT& ball = pVision->ball();
@@ -311,7 +311,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 //            myTask.player.angle = radius;
 
             myTask.player.ispass = 0; //usedir
-            myTask.player.flag = 2; //style
+            myTask.player.style = 2; //style
             myTask.player.kick_flag = 1; //dribble_power 1
             double target_vel = 500; //used to be 200
             if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) {
@@ -364,7 +364,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
         myTask.player.angle = target_angle;
         myTask.player.ispass = 0;
-        myTask.player.flag = 1;
+        myTask.player.style = 1;
         if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
         else myTask.player.max_speed = ball.Vel().mod()+800;
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
@@ -394,7 +394,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.pos = me.RawPos();
         myTask.player.angle = me.Dir();
         myTask.player.ispass = 0;
-        myTask.player.flag = 1; //style
+        myTask.player.style = 1; //style
         myTask.player.max_speed = 0; //vclose
         myTask.player.max_acceleration = 50;
     }

@@ -48,7 +48,8 @@ struct PlayerStatus{
 	/// 控制方法 ： 用于底层运动控制 ，指定控制方法
 	bool is_specify_ctrl_method;									// 是否指定运动控制方法
 	CTRL_METHOD specified_ctrl_method;								// 指定的运动控制方法
-	
+	int style;
+
 	/// 踢球参数 ： 用于平射挑射控制 ，默认使用
 	bool needkick;													// 踢球动作执行开关
 	bool needdribble;												// 吸球动作执行开关  add by gty 16-6-15

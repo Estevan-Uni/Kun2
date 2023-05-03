@@ -87,83 +87,46 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     }
     const int vecNum = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
-    if (keep_danger && !task().player.specify_path_plan_area)
-    {
-        if (show_CircleMotionV2_plot) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), waitingPos);
-        if (me.RawPos().dist(waitingPos) < 100 && me.Vel().mod()< 100) keep_danger = false;
-        setSubTask(PlayerRole::makeItSmartGoto(vecNum, waitingPos, me.Dir(), task().player.flag));
+
+    if (predictDanger(pVision) && !task().player.specify_path_plan_area)
+    {   
+        setSubTask(PlayerRole::makeItSmartGoto(vecNum, task().player.pos, me.Dir(), task().player.flag));
         CStatedTask::plan(pVision);
     }
     else
     {
-        waitingPos = predictDanger(pVision,task().player.flag);
         setSubTask(nullptr);
     }
 }
 
-CGeoPoint CCircleMotionV2::predictDanger(const CVisionModule* pVision, const int flag)
+bool CCircleMotionV2::predictDanger(const CVisionModule* pVision)
 {
-    CGeoPoint waitPos(9999,9999);
     CGeoPoint myGoalPos(-PARAM::Field::PITCH_LENGTH/2, 0);
     CGeoPoint theirGoalPos(PARAM::Field::PITCH_LENGTH/2, 0);
     bool isDanger = false;
     const int vecNum = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     double buffer = 50;
-    double cushion = 100;
-    // emergency brake point
     double vx = me.Vel().rotate(-me.Dir()).x();
     double x_offset = vx > 0 ? pow(vx,2)/(2*0.9*MAX_ACC) : -pow(vx,2)/(2*0.9*MAX_ACC);
     CVector me2emergency = Utils::Polar2Vector(x_offset, me.Dir());
     CGeoPoint emergencyPos(me.RawPos()+me2emergency);
-    if (!Utils::IsInFieldV2(emergencyPos, buffer))
+    if (!Utils::IsInFieldV2(emergencyPos, buffer) || !Utils::IsInFieldV2(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(-PARAM::Field::PITCH_LENGTH/2+cushion, PARAM::Field::PITCH_WIDTH/2-cushion);
-        CGeoPoint rightDown(PARAM::Field::PITCH_LENGTH/2-cushion, -PARAM::Field::PITCH_WIDTH/2+cushion);
-        CGeoRectangle fieldRectangle(leftTop, rightDown);
-        CGeoLine meLine(me.RawPos(), me.Dir());
-        CGeoLineRectangleIntersection melineFieldIntersection(meLine, fieldRectangle);
-        double dist1 = me.RawPos().dist(melineFieldIntersection.point1());
-        double dist2 = me.RawPos().dist(melineFieldIntersection.point2());
-        waitPos = dist1 < dist2 ? melineFieldIntersection.point1() : melineFieldIntersection.point2();
     }
 
-    if (Utils::InOurPenaltyArea(emergencyPos, buffer))
+    if (Utils::InOurPenaltyArea(emergencyPos, buffer)||Utils::InOurPenaltyArea(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+cushion);
-        CGeoPoint rightDown(-PARAM::Field::PITCH_LENGTH/2+PARAM::Field::PENALTY_AREA_DEPTH+cushion, -PARAM::Field::PENALTY_AREA_WIDTH/2-cushion);
-        CGeoRectangle ourPenaltyRectangle(leftTop, rightDown);
-        CGeoLine me2myGoal(me.RawPos(), myGoalPos);
-        CGeoLineRectangleIntersection melineOurPenaltyIntersection(me2myGoal, ourPenaltyRectangle);
-        double dist1 = me.RawPos().dist(melineOurPenaltyIntersection.point1());
-        double dist2 = me.RawPos().dist(melineOurPenaltyIntersection.point2());
-        waitPos = dist1 < dist2 ? melineOurPenaltyIntersection.point1() : melineOurPenaltyIntersection.point2();
     }
-    if (Utils::InTheirPenaltyArea(emergencyPos, buffer))
+
+    if (Utils::InTheirPenaltyArea(emergencyPos, buffer)||Utils::InTheirPenaltyArea(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(PARAM::Field::PITCH_LENGTH/2-PARAM::Field::PENALTY_AREA_DEPTH-cushion, PARAM::Field::PENALTY_AREA_WIDTH/2+cushion);
-        CGeoPoint rightDown(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-cushion);
-        CGeoRectangle theirPenaltyRectangle(leftTop, rightDown);
-        CGeoLine me2theirGoal(me.RawPos(), theirGoalPos);
-        CGeoLineRectangleIntersection melineTheirPenaltyIntersection(me2theirGoal, theirPenaltyRectangle);
-        double dist1 = me.RawPos().dist(melineTheirPenaltyIntersection.point1());
-        double dist2 = me.RawPos().dist(melineTheirPenaltyIntersection.point2());
-        waitPos = dist1 < dist2 ? melineTheirPenaltyIntersection.point1() : melineTheirPenaltyIntersection.point2();
     }
 
-    if (isDanger) keep_danger = true;
-
-    if (show_CircleMotionV2_plot)
-    {
-        GDebugEngine::Instance()->gui_debug_x(emergencyPos);
-        GDebugEngine::Instance()->gui_debug_msg(emergencyPos,"emergencyPos");
-        if (isDanger) GDebugEngine::Instance()->gui_debug_x(waitPos, 2);
-    }
-    if (show_CircleMotionV2_state && isDanger) GDebugEngine::Instance()->gui_debug_msg(me.RawPos(),"CV2_danger!!!");
-    return waitPos;
+    return isDanger;
 }
 
 void CCircleMotionV2::driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision)
@@ -172,9 +135,6 @@ void CCircleMotionV2::driftTurn(const CGeoPoint targetPoint, const CVisionModule
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     double target_vel = me.Vel().mod() < 500? 500 : me.Vel().mod();
-//    if (fabs(me_dir.theta(targetPoint-me.RawPos())) < 0.3) {
-//        target_vel = 1500;
-//    }
     double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
     acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
     target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
@@ -324,12 +284,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
 CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (subTask()) return subTask()->execute(pVision);
-
     lastcycle = pVision->getCycle();
     //receive task
     const int vecNum = task().executor;
     const bool usedir = task().player.ispass;
-    style = task().player.flag;
+    style = task().player.style;
     vclose = task().player.max_speed;
     if (task().player.max_acceleration != 0) vmax = task().player.max_acceleration;
     if (task().player.max_deceleration != 0) wmax = task().player.max_deceleration;
@@ -583,7 +542,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (show_CircleMotionV2_msg)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2700),QString("vmax: %1").arg(vmax).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2900),QString("style: %1").arg(task().player.flag).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2900),QString("style: %1").arg(task().player.style).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3100),QString("target_cutpoint_l.x: %1").arg(task().player.pos.x()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3300),QString("target_cutpoint_l.y: %1").arg(task().player.pos.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3500),QString("target_angle_l: %1").arg(task().player.angle).toLatin1());
