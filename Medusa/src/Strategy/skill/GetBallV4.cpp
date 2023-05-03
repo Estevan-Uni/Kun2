@@ -261,6 +261,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     if(getBallMode == RUSH) {
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rush", COLOR_ORANGE);
         if (NEW_RUSH){
+
+            // new rush 
+
                 CGeoPoint target_pos = task().player.pos;
                 TaskT myTask(task());
                 myTask.player.flag = 10; //default style = 10 (nextSpeed and rotVel won't change)
@@ -333,11 +336,26 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     //from chaseball
                     CGeoPoint me_temp_pos = CGeoPoint(0,0);
                     myTask.player.pos = ballPos;
+
+                    ///// use some predict to get faster
+                    CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+                    double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 18000, 0.15); 
+                    if (ball.RawPos().dist(me.RawPos())<300 && fabs(ball.Vel().dir() - me.Dir())<0.2&&fabs(me.Vel().dir() - me.Dir())<0.2) {
+                        k_pre = 0.0;
+                    }
+                    myTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ballPos.x(), k_pre*inter.y()+(1-k_pre)*ballPos.y());
+                    
                     CVector ball_fixed_vel;
-                    if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
+                    if (ball.Vel().mod() >= vball_thread/* && ball.Vel()*(ballPos-me.RawPos())>0 */) ball_fixed_vel = ball.Vel();
                     else ball_fixed_vel = ballPos-me.RawPos();
                     CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                     double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
+                    if (IF_DEBUG){
+                        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+ball_fixed_vel.unit()*1000, COLOR_ORANGE);
+                        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+me2ball_vel*1000, COLOR_BLUE);
+                        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(1000, target_angle), COLOR_WHITE);
+                        GDebugEngine::Instance()->gui_debug_x(myTask.player.pos);
+                    }
                     myTask.player.angle = target_angle;
                     myTask.player.ispass = 0;
                     myTask.player.flag = getballTask.player.flag;
@@ -346,7 +364,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
                     else myTask.player.max_speed = ball.Vel().mod()+800;
 
-                    myTask.player.max_acceleration = 4000;
+                    myTask.player.max_acceleration = 4500;
                     myTask.player.rotdir = 2; //onlytrackline
                     myTask.player.kick_flag = 2; //dribble power
                     // myTask.player.kick_flag = getballTask.player.kick_flag; //dribble power
@@ -375,6 +393,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
         }
 
+        // old rush 
+        
         else{
 
         CVector balltoMe = ball.Pos() - me.Pos();
@@ -396,14 +416,20 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         needdribble = true;
         if(fraredOn < 3){
             CVector vel = CVector(0,0);
-            if(ball.Valid()&&ballVel.mod()>100) {
-                double temp_angle  = ball2Me.dir();
-                getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, /*temp_angle*/angle);
+            // if(ball.Valid()&&ballVel.mod()>100) {
+            //     double temp_angle  = ball2Me.dir();
+            //     getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, /*temp_angle*/angle);
+            // }
+            // else if(ballVel.mod()<=100){
+            //     getballTask.player.pos = ball.Pos();
+            // }
+            // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
+            CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+            double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2); 
+            if (ball.RawPos().dist(me.RawPos())<200 && fabs(ball.Vel().dir() - me.Dir())<0.1) {
+                k_pre = 0.0;
             }
-            else if(ballVel.mod()<=100){
-                getballTask.player.pos = ball.Pos();
-            }
-            else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
+            getballTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.RawPos().x(), k_pre*inter.y()+(1-k_pre)*ball.RawPos().y());
             double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
             double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
             if(ballVel.mod()>100) vel = Utils::Polar2Vector(RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
@@ -787,6 +813,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     const int kick_flag = task().player.kick_flag;
+    getBallMode = RUSH;
+    return;
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1").arg(kick_flag & PlayerStatus::NO_RUSH).toLatin1());
     /************** special judge *******************/
 //    if (kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && lastGetBallMode != INTER && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))){
