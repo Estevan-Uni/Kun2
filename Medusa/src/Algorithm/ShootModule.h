@@ -1,4 +1,4 @@
-#ifndef _SHOOT_MODULE_
+﻿#ifndef _SHOOT_MODULE_
 #define _SHOOT_MODULE_
 
 #include <VisionModule.h>
@@ -43,6 +43,7 @@ public:
 
 private:
     void reset();
+    void calculateTolerance(const CGeoPoint &pos);
 
 //----------避免一帧以内重复计算----
     int lastCycle;

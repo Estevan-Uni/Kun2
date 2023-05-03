@@ -293,7 +293,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     if(frared) fraredOn = fraredOn > maxFrared ? maxFrared : fraredOn + 1;
     else fraredOn = 0;
 
-    int flag_shift = 0;
+    bool flag_shift = false;
     CGeoPoint GoalPos(PARAM::Field::PITCH_LENGTH/2.0,0);
     double maxPassQ = 0, maxShootQ = 0, maxQ = 0;
 //    auto interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
@@ -377,9 +377,10 @@ void CZAttack::plan(const CVisionModule* pVision) {
             if (ws_debug)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
             // if (maxQ > Q_decide() || SelfPass_score_check)
-            if (SELFPASS_MODE == 0 || selfPass_nextQ < maxQ && SELFPASS_MODE != 1 || SelfPass_score_check)
+            if (SELFPASS_MODE == 0 || (selfPass_nextQ < maxQ && SELFPASS_MODE != 1) || SelfPass_score_check)
             {
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
+                flag_shift = theirTime < 0.50 ? true : false;
+                taskMode = flag_shift ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
 //                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
 //                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
             }
@@ -451,7 +452,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //        if (lastTaskMode == TaskMode::ZPASS && shootGoal) {
 //            taskMode = TaskMode::ZPASS;
 //        }
-        if (lastTaskMode == TaskMode::ZBREAK && flag_shift == 0/*&& !shootGoal*/) {
+        if (lastTaskMode == TaskMode::ZBREAK && !flag_shift/*&& !shootGoal*/) {
             taskMode = TaskMode::ZBREAK;
         }
         //!!!
@@ -485,7 +486,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
     if (taskMode == TaskMode::ZBREAK) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
-        ZSelfPass_ZBreak = (flag_shift == 1);
+        ZSelfPass_ZBreak = flag_shift;
         if (!ZSelfPass_ZBreak) setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
         else
         {

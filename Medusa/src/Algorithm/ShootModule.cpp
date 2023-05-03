@@ -1,4 +1,4 @@
-#include "ShootModule.h"
+﻿#include "ShootModule.h"
 #include <ShootRangeList.h>
 #include <RobotSensor.h>
 #include "BallStatus.h"
@@ -29,7 +29,7 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
     ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_SHOOT, "Messi/AGGRESSIVE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(_needBallVel, "KickLimit/FlatKickMax", 6300.0);
-    ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 200);    //有待提升，即应该根据kicker位置，自适应tolerance
+    // ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 100);    //有待提升，即应该根据kicker位置，自适应tolerance
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
     ZSS::ZParamManager::instance()->loadParam(responseTime, "Shoot/ResponseTime", 0);
     ZSS::ZParamManager::instance()->loadParam(agressiveresponseTime, "Shoot/AgressiveResponseTime", 0);
@@ -68,6 +68,14 @@ void CShootModule::reset()
 
     _kick_target = keepedBestTarget;
     _compensate_factor = 0.0;
+}
+
+void CShootModule::calculateTolerance(const CGeoPoint& pos)
+{
+    if(Utils::InTheirPenaltyArea(pos, 5 * PARAM::Vehicle::V2::PLAYER_SIZE))
+        tolerance = 100;
+    else
+        tolerance = 100 + pos.dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) / PARAM::Field::PENALTY_AREA_DEPTH * 5;
 }
 
 bool CShootModule::generateShootDir(const int player)
@@ -165,14 +173,15 @@ bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
 
 bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)
 {
-    if (pVision->getCycle() - lastCycle >= 1) {
-        isCalculated = false;
-        lastCycle = pVision->getCycle();
-        keepedCanShoot = false;
-        keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-    }
-    if(!isCalculated)
-    {
+    // if (pVision->getCycle() - lastCycle >= 1) {
+    //     isCalculated = false;
+    //     lastCycle = pVision->getCycle();
+    //     keepedCanShoot = false;
+    //     keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+    // }
+    // if(!isCalculated)
+    // {
+        calculateTolerance(pos);
         CGeoPoint startPos;
         if (std::abs(pos.x()) > 16000) {
             startPos = pVision->ball().Pos();
@@ -181,7 +190,8 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
         }
         bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
         const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2 + tolerance); // 左门柱
-        const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - 0.5 * tolerance); // 右门柱 此处不使用tolerance是因为进行stepsize时会自动留有余量，而左门柱是起点
+        // const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2); // 右门柱 此处不使用tolerance是因为进行stepsize时会自动留有余量，而左门柱是起点
+        const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - tolerance); // 右门柱 zak modify: actually original method will cause player heavily favor right post
         const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
         const double leftPostAngle = (leftPost - startPos).dir();   //vector.dir()都是弧度制
         const double rightPostAngle = (rightPost - startPos).dir();
@@ -206,7 +216,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
                 double interTime;
 //                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime);
                 //zak modify: add options of a more agressive shoot choice
-                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime, AGGRESSIVE_SHOOT?200:-9999, AGGRESSIVE_SHOOT, AGGRESSIVE_SHOOT);
+                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime, AGGRESSIVE_SHOOT?200:-9999/*, AGGRESSIVE_SHOOT, AGGRESSIVE_SHOOT*/);
                 //interTime = (lastInterTime + nowInterTime) / 2;
                 interTime = nowInterTime;
                 if(isDebug && SHOWALLINFOR) {
@@ -238,92 +248,94 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
             keepedBestTarget = bestTarget;
         }
         return keepedCanShoot;
-    }
-    else
-    {
-        bestTarget = keepedBestTarget;
-        return keepedCanShoot;
-    }
+    // }
+    // else
+    // {
+    //     bestTarget = keepedBestTarget;
+    //     return keepedCanShoot;
+    // }
 }
 
-double CShootModule::generateBestTimeDiff(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)
-{
-//    if (pVision->getCycle() - lastCycle >= 1) {
-//        isCalculated = false;
-//        lastCycle = pVision->getCycle();
-//        keepedCanShoot = false;
-//        keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-//    }
-//    if(!isCalculated)
-//    {
-        CGeoPoint startPos;
-        if (std::abs(pos.x()) > 16000) {
-            startPos = pVision->ball().Pos();
-        }else {
-            startPos = pos;
-        }
-        bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-        const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2 + tolerance); // 左门柱
-        const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - 0.5 * tolerance); // 右门柱 此处不使用tolerance是因为进行stepsize时会自动留有余量，而左门柱是起点
-        const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
-        const double leftPostAngle = (leftPost - startPos).dir();   //vector.dir()都是弧度制
-        const double rightPostAngle = (rightPost - startPos).dir();
-        const double AngleRange = abs(leftPostAngle - rightPostAngle);
-        const double responsetime = Utils::InTheirPenaltyArea(startPos, 800) ? responseTime : agressiveresponseTime;
-        if(AngleRange < 8.0 / 180 * PARAM::Math::PI)
-        {
-            keepedCanShoot = false;
-            keepedBestTarget = bestTarget;
-            return -99999.0;
-        }
-        double bestInterTime = -99999;
-        CGeoPoint lastTarget = leftPost;
-        double lastInterTime, nowInterTime;
-        ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, lastTarget, lastInterTime, responsetime);
-        for(int i = 0;  i * stepSize <= AngleRange; i++) {
-            double tempDir = leftPostAngle + (leftPostAngle > rightPostAngle ? - i * stepSize : i * stepSize);
-            CGeoLine tempLine = CGeoLine(startPos, startPos + Utils::Polar2Vector(10000, tempDir));
-            CGeoLineLineIntersection intersect = CGeoLineLineIntersection(tempLine,bottomLine);
-            if(intersect.Intersectant()) {
-                CGeoPoint tempTarget = intersect.IntersectPoint();
-                double interTime;
-                ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime);
-                //interTime = (lastInterTime + nowInterTime) / 2;
-                interTime = nowInterTime;
-                if(isDebug && SHOWALLINFOR) {
-                    GDebugEngine::Instance()->gui_debug_x(tempTarget, COLOR_BLACK);
-                    GDebugEngine::Instance()->gui_debug_msg(tempTarget, QString("%1").arg(nowInterTime).toLatin1(), COLOR_RED);
-                }
-                if(interTime > bestInterTime) {
-                    bestInterTime = interTime;
-//                    bestTarget = CGeoPoint((lastTarget.x() + tempTarget.x()) / 2, (lastTarget.y() + tempTarget.y()) / 2);
-                    bestTarget = tempTarget;
-                }
-                lastTarget = tempTarget;
-                lastInterTime = nowInterTime;
-            }
-        }
-        if(isDebug)
-        {
-//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1").arg(bestInterTime).toLatin1(), COLOR_RED);
-            GDebugEngine::Instance()->gui_debug_line(startPos, bestTarget, COLOR_RED);
-        }
-        return bestInterTime;
-//        if(bestInterTime < 0)
-//        {
-//            keepedCanShoot = false;
-//            keepedBestTarget = bestTarget;
-//        }
-//        else
-//        {
-//            keepedCanShoot = true;
-//            keepedBestTarget = bestTarget;
-//        }
-//        return keepedCanShoot;
-//    }
-//    else
-//    {
-//        bestTarget = keepedBestTarget;
-//        return keepedCanShoot;
-//    }
-}
+ double CShootModule::generateBestTimeDiff(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)
+ {
+ //    if (pVision->getCycle() - lastCycle >= 1) {
+ //        isCalculated = false;
+ //        lastCycle = pVision->getCycle();
+ //        keepedCanShoot = false;
+ //        keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+ //    }
+ //    if(!isCalculated)
+ //    {
+     calculateTolerance(pos);
+         CGeoPoint startPos;
+         if (std::abs(pos.x()) > 16000) {
+             startPos = pVision->ball().Pos();
+         }else {
+             startPos = pos;
+         }
+         bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+         const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2 + tolerance); // 左门柱
+         // const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - 0.5 * tolerance); // 右门柱 此处不使用tolerance是因为进行stepsize时会自动留有余量，而左门柱是起点
+         const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - tolerance); // 右门柱 zak modify: actually original method will cause player heavily favor right post
+         const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
+         const double leftPostAngle = (leftPost - startPos).dir();   //vector.dir()都是弧度制
+         const double rightPostAngle = (rightPost - startPos).dir();
+         const double AngleRange = abs(leftPostAngle - rightPostAngle);
+         const double responsetime = Utils::InTheirPenaltyArea(startPos, 800) ? responseTime : agressiveresponseTime;
+         if(AngleRange < 8.0 / 180 * PARAM::Math::PI)
+         {
+             keepedCanShoot = false;
+             keepedBestTarget = bestTarget;
+             return -99999.0;
+         }
+         double bestInterTime = -99999;
+         CGeoPoint lastTarget = leftPost;
+         double lastInterTime, nowInterTime;
+         ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, lastTarget, lastInterTime, responsetime);
+         for(int i = 0;  i * stepSize <= AngleRange; i++) {
+             double tempDir = leftPostAngle + (leftPostAngle > rightPostAngle ? - i * stepSize : i * stepSize);
+             CGeoLine tempLine = CGeoLine(startPos, startPos + Utils::Polar2Vector(10000, tempDir));
+             CGeoLineLineIntersection intersect = CGeoLineLineIntersection(tempLine,bottomLine);
+             if(intersect.Intersectant()) {
+                 CGeoPoint tempTarget = intersect.IntersectPoint();
+                 double interTime;
+                 ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, tempTarget, nowInterTime, responsetime);
+                 //interTime = (lastInterTime + nowInterTime) / 2;
+                 interTime = nowInterTime;
+                 if(isDebug && SHOWALLINFOR) {
+                     GDebugEngine::Instance()->gui_debug_x(tempTarget, COLOR_BLACK);
+                     GDebugEngine::Instance()->gui_debug_msg(tempTarget, QString("%1").arg(nowInterTime).toLatin1(), COLOR_RED);
+                 }
+                 if(interTime > bestInterTime) {
+                     bestInterTime = interTime;
+ //                    bestTarget = CGeoPoint((lastTarget.x() + tempTarget.x()) / 2, (lastTarget.y() + tempTarget.y()) / 2);
+                     bestTarget = tempTarget;
+                 }
+                 lastTarget = tempTarget;
+                 lastInterTime = nowInterTime;
+             }
+         }
+         if(isDebug)
+         {
+ //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1").arg(bestInterTime).toLatin1(), COLOR_RED);
+             GDebugEngine::Instance()->gui_debug_line(startPos, bestTarget, COLOR_RED);
+         }
+         return bestInterTime;
+ //        if(bestInterTime < 0)
+ //        {
+ //            keepedCanShoot = false;
+ //            keepedBestTarget = bestTarget;
+ //        }
+ //        else
+ //        {
+ //            keepedCanShoot = true;
+ //            keepedBestTarget = bestTarget;
+ //        }
+ //        return keepedCanShoot;
+ //    }
+ //    else
+ //    {
+ //        bestTarget = keepedBestTarget;
+ //        return keepedCanShoot;
+ //    }
+ }
