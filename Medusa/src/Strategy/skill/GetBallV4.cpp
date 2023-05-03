@@ -813,8 +813,6 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     const int kick_flag = task().player.kick_flag;
-    getBallMode = RUSH;
-    return;
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1").arg(kick_flag & PlayerStatus::NO_RUSH).toLatin1());
     /************** special judge *******************/
 //    if (kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && lastGetBallMode != INTER && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))){
