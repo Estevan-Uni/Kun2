@@ -264,7 +264,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 //            kick_power = 2000;
 //            if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = 200;
             KickStatus::Instance()->setKick(robotNum, kick_power);
-            myTask.player.flag = 1; //style
+            myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
             myTask.player.kick_flag = 1; //dribble_power

@@ -1,4 +1,4 @@
-IS_TEST_MODE = false
+IS_TEST_MODE = true
 IS_SIMULATION = CGetIsSimulation()
 USE_SWITCH = false
 USE_AUTO_REFEREE = false
@@ -10,7 +10,10 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
-gTestPlay = "TestZGET"
+-- gTestPlay = "TestZGET"
+gTestPlay = "NormalPlayMessi_6vs6"
+-- gTestPlay = IS_YELLOW and "TestMarking" or "TestSelfPass"
+-- gTestPlay = "TestWs"
 
 AUTO_TEST_B = "TestMoveAuto"
 AUTO_TEST_Y = "TestMove"
@@ -27,7 +30,7 @@ gSelfTunningTable = {
 }
 
 gRoleFixNum = {
-        -- ["Kicker"]   = {10},
+        ["Kicker"]   = {15},
         ["Goalie"]   = {5},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
@@ -240,7 +243,9 @@ gTestPlayTable = {
         "Test/GoRectangle",
         "Test/MulRectagle",
         "Test/SkillChallenge2023_3v3",
-        "Test/TestGetballGetball"
+        "Test/TestGetballGetball",
+        "Test/TestMarking",
+        "Test/TestSelfPass"
 }
 
 -- used for test 

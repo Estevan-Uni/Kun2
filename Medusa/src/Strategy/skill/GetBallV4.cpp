@@ -723,7 +723,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
-
+    // if(fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) >= TOUCH_ACCURACY*PARAM::Math::PI/180.0) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,-3100),QString("Angle not accurate").toLatin1(),COLOR_GREEN); //给selfpass_zget debug用
     //是否吸球
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
         DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
@@ -772,6 +772,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
     }
     else if (needkick && (getBallMode == WAIT_TOUCH || getBallMode == INTER_TOUCH || lastGetBallMode == INTER_TOUCH) && fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0) {
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, -3100), QString("TOUCH!").toLatin1(), COLOR_GREEN);  给selfpass_zget debug用
         if(!chip) KickStatus::Instance()->setKick(robotNum, power);
         else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);
     }
