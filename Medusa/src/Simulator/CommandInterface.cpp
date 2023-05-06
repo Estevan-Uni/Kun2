@@ -52,8 +52,8 @@ CCommandInterface::CCommandInterface(const COptionModule *pOption, QObject *pare
     : pOption(pOption), QObject(parent),
       receiveSocket(nullptr), command_socket(nullptr) {
     bool isYellow = false;
-    ZSS::ZParamManager::instance()->loadParam(SELF_PORT, "Ports/SimSelfPort", 30015);
-    ZSS::ZParamManager::instance()->loadParam(CHIP_ANGLE, "Simulator/ChipAngle", 45);
+    ZSS::ZParamManager::instance()->loadParam(SELF_PORT, "Sim/SimSelfPort", 30015);
+    ZSS::ZParamManager::instance()->loadParam(CHIP_ANGLE, "Sim/ChipAngle", 45);
     ZSS::ZParamManager::instance()->loadParam(isYellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(IS_SIM, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight", false);

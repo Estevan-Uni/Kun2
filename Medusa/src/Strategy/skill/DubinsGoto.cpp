@@ -162,13 +162,13 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
     CGeoPoint ballPos = (!ball.Valid() && Utils::IsInFieldV2(ball.Pos())) ? CGeoPoint(me.RawPos().x()+me2ball.x(), me.RawPos().y()+me2ball.y()) : ball.Pos();
 
     myTask.player.pos = ballPos;
-    myTask.player.angle = r_dubins;
-    myTask.player.ispass = 0; //usedir
+    myTask.player.rotate_ridus = r_dubins;
+    myTask.player.use_dir = 0; //usedir
     myTask.player.style = 2; //style
-    myTask.player.kick_flag = 0; //dribble_power
+    myTask.player.dribble_power = 0; //dribble_power
     myTask.player.speed_x = 1000;
-    myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
-    myTask.player.max_deceleration = 10; //wmax
+    myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
+    myTask.player.max_rot_speed = 10; //wmax
 
 //    myTask.player.needdribble = 1;
     myTask.player.specify_path_plan_area = true; //don't avoid penalty and outfield

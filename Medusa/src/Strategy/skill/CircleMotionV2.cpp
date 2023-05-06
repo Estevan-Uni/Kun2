@@ -11,30 +11,33 @@
 #include "staticparams.h"
 #include "CMmotion.h"
 #include "parammanager.h"
+#include "DynamicsSafetySearch.h"
 
 namespace  {
-    const double MAX_ACC = 4000;
+    double MAX_ACC = 4000;
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
     const double ffmax = 10*1000; //kg*mm/s^2  real = 10000
-    const double vnmax = 1500;
-    const double Kp_angle_c_sim = 2;
-    const double Kp_dist_c_sim = 5;
-    const double Kp_angle_l_sim = 5;
-    const double Kp_dist_l_sim = 2;
-    const double Kd_angle_l_sim = 30;
-    const double Kp_angle_c_real = 3;
-    const double Kp_dist_c_real = 8;
-    const double Kp_angle_l_real = 10;
-    const double Kd_angle_l_real = 10;
-    const double Kp_dist_l_real = 5;
-    const double Kd_dist_l_real = 5;
+    double vnmax = 1500;
+    double Kp_angle_c_sim = 2;
+    double Kp_dist_c_sim = 5;
+    double Kp_angle_l_sim = 5;
+    double Kp_dist_l_sim = 2;
+    double Kd_angle_l_sim = 30;
+    double Kp_angle_c_real = 3;
+    double Kp_dist_c_real = 8;
+    double Kp_angle_l_real = 10;
+    double Kd_angle_l_real = 10;
+    double Kp_dist_l_real = 5;
+    double Kd_dist_l_real = 5;
     const double dist_thread_small = 80;
-    const bool show_CircleMotionV2_state = false;
-    const bool show_CircleMotionV2_msg = false;
-    const bool show_CircleMotionV2_plot = false;
+    bool show_CircleMotionV2_state = false;
+    bool show_CircleMotionV2_msg = false;
+    bool show_CircleMotionV2_plot = false;
+    bool new_debug = false;
     bool isSim = false;
+    // bool useDSS = false;
     bool test_debug = false;
 }
 
@@ -44,7 +47,28 @@ CCircleMotionV2::CCircleMotionV2()
     lastcycle = 0;
     nextSpeed = CVector(0,0);
     rotVel = 0;
+
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 4000);
+    // ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/Debug", false);
+    ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
+    // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_sim, "CircleMotion/Kp_d_l_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_sim, "CircleMotion/Kp_a_l_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_sim, "CircleMotion/Kd_a_l_sim", 30);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
+
 }
 
 void CCircleMotionV2::clearParam()
@@ -287,16 +311,13 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     lastcycle = pVision->getCycle();
     //receive task
     const int vecNum = task().executor;
-    const bool usedir = task().player.ispass;
+    const bool usedir = task().player.use_dir;
     style = task().player.style;
-    vclose = task().player.max_speed;
-    if (task().player.max_acceleration != 0) vmax = task().player.max_acceleration;
-    if (task().player.max_deceleration != 0) wmax = task().player.max_deceleration;
+    vclose = task().player.vel.x();
+    if (task().player.max_speed!=0) vmax = task().player.max_speed;
+    if (task().player.max_rot_speed!=0) wmax = task().player.max_rot_speed;
     decelerateMode = task().player.rotdir;
-    int dribble_power = task().player.kick_flag;
-    vx_offset = task().player.speed_x;
-    circle_out_angle = task().player.max_rot_speed;
-
+    int dribble_power = task().player.dribble_power;
     //define
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
@@ -309,7 +330,9 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (style == 0 || style == 2)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
-        const double radius_c = task().player.angle;
+        const double radius_c = task().player.rotate_ridus;
+        circle_out_angle = task().player.angle; //max_rot_speed
+        vx_offset = task().player.speed_x;//player.speed_x
         trackCircle(target_point_c, radius_c, circleMode, pVision);
     }
     else if (style == 1 || style ==3) //line track
@@ -557,7 +580,26 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     rotVel = fmin(rotVel, wmax);
 
     if (isSim) dribble_power = 2;
-//    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, usedir, dribble_power));
+
+    // check dss only write trackline
+    if (task().player.flag & PlayerStatus::ALLOW_DSS) {
+        int priority = 0;
+        CVector globalVel = nextSpeed.rotate((me.Dir()+rotVel * delt));
+        CVector finalVel = Utils::Polar2Vector(vclose, task().player.angle);
+        CGeoPoint finalPos = task().player.pos;
+        double usedtime = predictedTime(me, finalPos, finalVel);// use compute motion 2d ,may not be accurate
+        CVector tempVel = DynamicSafetySearch::Instance()->SafetySearch(vecNum, globalVel, pVision, priority, finalPos, task().player.flag, usedtime, vmax); //may wrong
+        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) { 
+        }
+        else {
+            if (new_debug){
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos(), QString("[circle] DSS: (%1 %2) -> (%3 %4)").arg(globalVel.x()).arg(globalVel.y()).arg(tempVel.x()).arg(tempVel.y()).toLatin1());
+            }
+            globalVel = tempVel;
+        }
+        nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
+    }
+
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, usedir, dribble_power));
 }
 

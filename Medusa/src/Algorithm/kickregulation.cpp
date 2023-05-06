@@ -35,7 +35,7 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(tolerancefactor, "KickRegulation/tolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(hightolerancefactor, "KickRegulation/hightolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
-    ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "KickLimit/FlatKickMax", 6300.0);
+    ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
 }

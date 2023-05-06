@@ -267,11 +267,11 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
-            myTask.player.kick_flag = 1; //dribble_power
-            myTask.player.ispass = 0; //usedir
+            myTask.player.dribble_power = 1; //dribble_power
+            myTask.player.use_dir = 0; //usedir
             kick_cycle = pVision->getCycle();
-            myTask.player.max_speed = 800; //vclose
-            myTask.player.max_acceleration = 3000;
+            myTask.player.vel = CVector(800,0); //vclose
+            myTask.player.max_speed = 3000;
         }
         else
         {
@@ -303,16 +303,12 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             if (fabs(angle_dist) < PARAM::Math::PI/6)
             {
                 myTask.player.pos = ballPos;
-                myTask.player.angle = radius;
+                myTask.player.rotate_ridus = radius;
             }
-//            GDebugEngine::Instance()->gui_debug_x(myTask.player.pos, COLOR_GREEN);
 
-//            myTask.player.pos = ballPos;
-//            myTask.player.angle = radius;
-
-            myTask.player.ispass = 0; //usedir
+            myTask.player.use_dir = 0; //usedir
             myTask.player.style = 2; //style
-            myTask.player.kick_flag = 1; //dribble_power 1
+            myTask.player.dribble_power = 1; //dribble_power 1
             double target_vel = 500; //used to be 200
             if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) {
                 target_vel = 1500;
@@ -324,8 +320,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 
             if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
 
-            myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
-            myTask.player.max_deceleration = 10; //wmax
+            myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
+            myTask.player.max_rot_speed = 10; //wmax
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
             //decide when to stop adjusting
@@ -356,21 +352,20 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     {
         //chaseball
         me_temp_pos = CGeoPoint(0,0);
-        myTask.player.kick_flag = 1;
+        myTask.player.dribble_power = 1;
         myTask.player.pos = ballPos;
         if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
         else ball_fixed_vel = ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
         myTask.player.angle = target_angle;
-        myTask.player.ispass = 0;
+        myTask.player.use_dir = 0;
         myTask.player.style = 1;
-        if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
-        else myTask.player.max_speed = ball.Vel().mod()+800;
+        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+800,0); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
-        myTask.player.max_acceleration = 4000;
+        myTask.player.max_speed = 4000;
         myTask.player.rotdir = 2; //onlytrackline
 
 
@@ -390,13 +385,13 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     if ((!Utils::IsInFieldV2(ball.Pos(), buffer) || Utils::InOurPenaltyArea(ball.Pos(), buffer) || Utils::InTheirPenaltyArea(ball.Pos(), buffer))
             && (Utils::IsInFieldV2(me.RawPos(), buffer) && !Utils::InOurPenaltyArea(me.RawPos(), buffer) && !Utils::InTheirPenaltyArea(me.RawPos(), buffer)))
     {
-        myTask.player.kick_flag = 0; //dribble
+        myTask.player.dribble_power = 0; //dribble
         myTask.player.pos = me.RawPos();
         myTask.player.angle = me.Dir();
-        myTask.player.ispass = 0;
+        myTask.player.use_dir = 0;
         myTask.player.style = 1; //style
-        myTask.player.max_speed = 0; //vclose
-        myTask.player.max_acceleration = 50;
+        myTask.player.vel = CVector(0,0); //vclose
+        myTask.player.max_speed = 50;
     }
 
 //    //test turn

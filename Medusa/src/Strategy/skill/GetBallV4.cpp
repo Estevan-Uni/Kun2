@@ -335,7 +335,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 {
                     //from chaseball
                     CGeoPoint me_temp_pos = CGeoPoint(0,0);
-                    myTask.player.pos = ballPos;
 
                     ///// use some predict to get faster
                     CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
@@ -344,7 +343,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         k_pre = 0.0;
                     }
                     myTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ballPos.x(), k_pre*inter.y()+(1-k_pre)*ballPos.y());
-                    
+                    // myTask.player.pos = ballPos;
+
                     CVector ball_fixed_vel;
                     if (ball.Vel().mod() >= vball_thread/* && ball.Vel()*(ballPos-me.RawPos())>0 */) ball_fixed_vel = ball.Vel();
                     else ball_fixed_vel = ballPos-me.RawPos();
@@ -357,30 +357,20 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         GDebugEngine::Instance()->gui_debug_x(myTask.player.pos);
                     }
                     myTask.player.angle = target_angle;
-                    myTask.player.ispass = 0;
+                    myTask.player.use_dir = 0;
                     myTask.player.flag = getballTask.player.flag;
-                    // myTask.player.flag = 1;
+                    myTask.player.kick_flag = getballTask.player.kick_flag; 
                     myTask.player.style = 1;
-                    if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
-                    else myTask.player.max_speed = ball.Vel().mod()+800;
-
-                    myTask.player.max_acceleration = 4500;
-                    myTask.player.rotdir = 2; //onlytrackline
-                    myTask.player.kick_flag = 2; //dribble power
-                    // myTask.player.kick_flag = getballTask.player.kick_flag; //dribble power
+                    myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+800,0); //vclose
+                    myTask.player.max_speed = 4500;
+                    myTask.player.rotdir = 2; //decelerateMode -> onlytrackline
+                    myTask.player.dribble_power = 2;
 
                     //avoid
                     double buffer = 50;
                     if ((!Utils::IsInFieldV2(ball.Pos(), buffer) || Utils::InOurPenaltyArea(ball.Pos(), buffer) || Utils::InTheirPenaltyArea(ball.Pos(), buffer))
                             && (Utils::IsInFieldV2(me.RawPos(), buffer) && !Utils::InOurPenaltyArea(me.RawPos(), buffer) && !Utils::InTheirPenaltyArea(me.RawPos(), buffer)))
                     {
-                        // myTask.player.kick_flag = 0; //dribble
-                        // myTask.player.pos = me.RawPos();
-                        // myTask.player.angle = me.Dir();
-                        // myTask.player.ispass = 0;
-                        // myTask.player.flag = 1; //style
-                        // myTask.player.max_speed = 0; //vclose
-                        // myTask.player.max_acceleration = 50;
                         getballTask.player.flag |= PlayerStatus::DRIBBLING;
                         getballTask.player.flag |= PlayerStatus::RUSH;
                         getballTask.player.flag |= PlayerStatus::MIN_DSS;
@@ -392,6 +382,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     }
                 }
         }
+
 
         // old rush 
         
@@ -820,6 +811,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
 //        getBallMode = STATIC;
 //        return;
 //    }
+    getBallMode = RUSH;
+    return;
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
         getBallMode = rushMode ? RUSH : STATIC;
         if(ball.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())<150 && pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Vel().mod()<500) getBallMode = STATIC;

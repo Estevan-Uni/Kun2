@@ -165,10 +165,10 @@ CVector CDynamicSafetySearch::SafetySearch(const int player, CVector Vnext, cons
     OPP_AVOID_DIST = MIN_OPP_AVOID_DIST + factor * (MAX_OPP_AVOID_DIST - MIN_OPP_AVOID_DIST);
     BALL_AVOID_DIST = MAX_BALL_AVOID_DIST;
     if(DRAW_DEBUG_MSG)  {
-        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 200*10), QString("DSS").toLatin1(), COLOR_PURPLE);
-        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 400*10), QString("Teammate: %1").arg(TEAMMATE_AVOID_DIST).toLatin1(), COLOR_PURPLE);
-        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 600*10), QString("Opp     : %1").arg(OPP_AVOID_DIST).toLatin1(), COLOR_PURPLE);
-        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 800*10), QString("Ball    : %1").arg(BALL_AVOID_DIST).toLatin1(), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 200), QString("DSS").toLatin1(), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 400), QString("Teammate: %1").arg(TEAMMATE_AVOID_DIST).toLatin1(), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 600), QString("Opp     : %1").arg(OPP_AVOID_DIST).toLatin1(), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos() + CVector(0, 800), QString("Ball    : %1").arg(BALL_AVOID_DIST).toLatin1(), COLOR_PURPLE);
     }
     GDebugEngine::Instance()->gui_debug_arc(pVision->ourPlayer(player).Pos(), 4*10, 0.0, 360, COLOR_PURPLE);
 
