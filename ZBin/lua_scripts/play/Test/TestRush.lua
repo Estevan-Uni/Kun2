@@ -1,24 +1,38 @@
 
 ----------------
 
-local passer_number = 15
-local kicker_number = 14
+local passer_number = 14
+local kicker_number = 15
 
 ----------------
 local testPos  = {
 	CGeoPoint:new_local(6050,0),
 	CGeoPoint:new_local(3000,0),
 	-- wait pos pass car
-	CGeoPoint:new_local(-3500,2500),
-	CGeoPoint:new_local(-3500,-2500),
+	CGeoPoint:new_local(-4000,2400),
+	CGeoPoint:new_local(-4000,-2400),
 	-- target pos
 	CGeoPoint:new_local(0,0), -- 0 1000
 	CGeoPoint:new_local(0,-0), -- 0 -1000
 	-- wait pos getball car
 	CGeoPoint:new_local(-2500,2800),
 	CGeoPoint:new_local(-2500,-2800),
+
+	-- wait pos fetchball car
+	CGeoPoint:new_local(0,0),
+
+
 }
 
+local index = 1
+local centerPos = {
+	CGeoPoint:new_local(0,0),
+	CGeoPoint:new_local(-1800,-1000),
+	CGeoPoint:new_local(-1800,1000),
+	CGeoPoint:new_local(-1800,0),
+	CGeoPoint:new_local(-2500,0),
+	CGeoPoint:new_local(-2500,1000),
+}
 
 
 local getTarget = function()
@@ -44,7 +58,7 @@ local getFlag = function()
 		if CanPass() == true then
 			return flag.kick
 		else
-			return flag.safe + flag.dribble + flag.rush
+			return flag.safe + flag.dribble + flag.rush + flag.allow_dss
 		end
 	end
 end
@@ -57,13 +71,21 @@ local getWaitPos = function(num)
 			else
 				return testPos[4]
 			end
-		else
+		elseif num == 1 then
 			if player.posY(passer_number)>0 then
 				return testPos[7]
 			else
 				return testPos[8]
 			end
+		elseif num == 2 then
+			return _
 		end
+	end
+end
+
+local getCenter = function()
+	return function()
+		return centerPos[index]
 	end
 end
 
@@ -71,7 +93,12 @@ local getWaitDir = function()
 	return function()
 		-- return player.toBallDir(kicker_number)
 		-- return 0
-		return -math.pi
+		-- return -math.pi
+		if player.posY(kicker_number)>0 then
+			return -math.pi/4
+		else
+			return math.pi/4
+		end
 	end
 end
 
@@ -90,9 +117,11 @@ local kicker = function()
 end
 
 function getPassVel()
-	-- return 2000 --real
-	return 3000 --sim
+	-- return 2500 --real
+	return 5000 --sim
 end
+
+local TEST_MODE = "fast"
 
 gPlayTable.CreatePlay{
 
@@ -103,7 +132,11 @@ firstState = "init",
 		if player.toBallDist(passer_number) > player.toBallDist(kicker_number) then
 			switchrole()
 		end
-		return "fetch"
+		if TEST_MODE == "static" then
+			return "fetch_center"
+		elseif TEST_MODE == "fast" then
+			return "fetch"
+		end
 	end,
 	match = ""
 },
@@ -118,6 +151,37 @@ firstState = "init",
 		end
 	end,
 	[passer] = task.fetchBall(getWaitPos(0),_,true),
+	[kicker] = task.goCmuRush(getWaitPos(1),getWaitDir()),
+	match = ""
+},
+
+["fetch_center"] = {
+	switch = function()
+		local target = getCenter()
+		local dis = player.pos(passer_number):dist(target())
+		if bufcnt(dis< 200, 40) then
+			index = (index % #centerPos) + 1
+			return "go_side"
+		end
+	end,
+	[passer] = task.fetchBall(getCenter(),_,true),
+	[kicker] = task.goCmuRush(getWaitPos(1),getWaitDir()),
+	match = ""
+},
+
+["go_side"] = {
+	switch = function()
+		-- if bufcnt(player.toTargetDist(passer_number) < 200, 40) then
+		-- 	return "getball"
+		-- end
+		local dis1 = player.pos(passer_number):dist(testPos[3])
+		local dis2 = player.pos(passer_number):dist(testPos[4])
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(0,2000),param.pitchLength)
+		if bufcnt(dis1<200 or dis2 < 200, 40) then
+			return "getball"
+		end
+	end,
+	[passer] = task.goCmuRush(getWaitPos(0),0),
 	[kicker] = task.goCmuRush(getWaitPos(1),getWaitDir()),
 	match = ""
 },
