@@ -10,15 +10,15 @@ function OpenSpeed(task)
 	
 	execute = function(runner)
 		if type(task.speedX) == "function" then
-			mspeedX = task.speedX()
+			mspeedX = task.speedX(runner)
 		end
 
 		if type(task.speedY) == "function" then
-			mspeedY = task.speedY()
+			mspeedY = task.speedY(runner)
 		end
 
 		if type(task.speedW) == "function" then
-			mspeedW = task.speedW()
+			mspeedW = task.speedW(runner)
 		end
 
 		if type(task.acc) == "function" then

@@ -112,19 +112,23 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
     // old point not available, calculate new point using violence search
     if(!useLastPoint){
-        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += min(DELTA_T,max_time/100)) {
+        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.5 * min(DELTA_T,max_time/100)) {
             testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
+            meArriveTime = 0.65 * predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
             if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
             if(DEBUG_DETAIL){
                 GDebugEngine::Instance()->gui_debug_x(testPoint,4);
                 GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
             }
-            if (!Utils::IsInField(testPoint) || (meArriveTime + responseTime) < ballArriveTime) {
+            if ((meArriveTime + responseTime) < ballArriveTime) {
+                break;
+            }
+            if (!Utils::IsInField(testPoint)) { // testPoint get back for some length
+                testPoint = testPoint + ( -2 * Utils::Polar2Vector(50*3, ball.Vel().dir()) );
                 break;
             }
         }

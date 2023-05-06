@@ -75,6 +75,11 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
         qDebug()<<"Regulation power:"<<power;
         KickStatus::Instance()->setKick(num, power);
     }
+    if(task().player.flag & PlayerStatus::FORCE_KICK){
+        double power = task().player.kickpower;
+        qDebug()<<"power:"<<power;
+        KickStatus::Instance()->setKick(num, power);
+    }
     if(task().player.flag & PlayerStatus::DRIBBLING || task().player.flag & PlayerStatus::DRIBBLE){
         dribblePower = 3;
     }

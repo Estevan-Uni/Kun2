@@ -11,7 +11,8 @@ gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
 -- gTestPlay = "TestZGET"
-gTestPlay = "NormalPlayMessi_6vs6"
+-- gTestPlay = "NormalPlayMessi_6vs6"
+gTestPlay = "TestRegulation2"
 -- gTestPlay = IS_YELLOW and "TestMarking" or "TestSelfPass"
 -- gTestPlay = "TestWs"
 
@@ -245,7 +246,9 @@ gTestPlayTable = {
         "Test/SkillChallenge2023_3v3",
         "Test/TestGetballGetball",
         "Test/TestMarking",
-        "Test/TestSelfPass"
+        "Test/TestSelfPass",
+        "Test/TestRush",
+        "Test/TestRegulation2"
 }
 
 -- used for test 
