@@ -390,23 +390,26 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         CVector balltoMe = ball.Pos() - me.Pos();
         CVector ballVel = ball.Vel();
-        if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = -ballVel;
+        
+        // ？
+        // if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = -ballVel;
         if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*200;
         double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500).dir();
-//        if(getballTask.player.pos.dist(ball.Pos())>500 || ball.Vel().mod()<100) angle = (ball.Pos() - me.Pos()).dir();
-//        if(fabs(angle - (ball.Pos() - me.Pos()).dir()) > M_PI/25) angle = (ball.Pos() - me.Pos()).dir();
-//        if(!ball.Valid()) angle = (interPoint-me.RawPos()).dir();
+
         CVector ball2target = targetPoint - ball.RawPos();
-//        getballTask.player.angle = angle;
         if (!Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
             getballTask.player.angle = ball2target.dir();
         }
+
         getballTask.player.flag |= PlayerStatus::DRIBBLING;
         getballTask.player.flag |= PlayerStatus::RUSH;
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         needdribble = true;
+
         if(fraredOn < 3){
             CVector vel = CVector(0,0);
+
+            //// 旧的目标点
             // if(ball.Valid()&&ballVel.mod()>100) {
             //     double temp_angle  = ball2Me.dir();
             //     getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, /*temp_angle*/angle);
@@ -415,20 +418,21 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             //     getballTask.player.pos = ball.Pos();
             // }
             // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
+            
+            ///// add some prediction to make it rush faster
             CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
-            double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2); 
-            if (ball.RawPos().dist(me.RawPos())<200 && fabs(ball.Vel().dir() - me.Dir())<0.1) {
-                k_pre = 0.0;
-            }
-            getballTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.RawPos().x(), k_pre*inter.y()+(1-k_pre)*ball.RawPos().y());
-            double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
-            double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
+            // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2); 
+            // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
+            // if (ball.RawPos().dist(me.RawPos())<400 && me.Vel().mod()>RUSH_SPEED) {
+            //     k_pre = 0.0;
+            // }
+            double k_pre = 0.0;
+            getballTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
+            // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
+            // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
             if(ballVel.mod()>100) vel = Utils::Polar2Vector(RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
             else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
-            if(vel.mod() < RUSH_SPEED) vel = vel / vel.mod() * RUSH_SPEED;
-//            if(Utils::InTheirPenaltyArea(getballTask.player.pos, 80*10) || Utils::InOurPenaltyArea(getballTask.player.pos, 80*10)){
-//                vel = Utils::Polar2Vector(100*10, ball.Vel().dir());
-//            }
+
             if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                 Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                 vel = CVector(0,0);

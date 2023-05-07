@@ -377,10 +377,12 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     // num 0 ~ 3
     // id  0 ~ 15
     quint8 id = (quint8)command.robot_id();
-    double origin_vx = command.velocity_x() / 10.0; //mm -> cm
-    double origin_vy = command.velocity_y() / 10.0; //mm -> cm
+    double origin_vx = command.velocity_x(); 
+    double origin_vy = command.velocity_y(); 
     // speedRegulation(origin_vx, origin_vy, id);
     speedStandardization(id, origin_vx, origin_vy);
+    origin_vx = origin_vx / 10.0; //mm -> cm
+    origin_vy = origin_vy / 10.0; //mm -> cm
     bool use_dir = command.use_dir();
     double origin_vr = command.velocity_r();
 //    double vel_hope = command.raw_power();
