@@ -127,7 +127,9 @@ void MullerRun::adjustAreas()
 void MullerRun::selectBestPoint(int areaNum)
 {
     CGeoPoint bestPoint(9999,9999);
+    CGeoPoint backupPoint(9999,9999);
     float bestScore = -9999;
+    float backupScore = -9999;
     int catagoryOfPoint = 0;
     float avoidBuffer = 1500;
     float stripBuffer = 800;
@@ -141,6 +143,9 @@ void MullerRun::selectBestPoint(int areaNum)
             CGeoPoint candidate(bx, by);
             // Too close to Leader or Receiver
             if(isInRangeOfPos(candidate, _receiverPos, avoidBuffer) || isInRangeOfPos(candidate, _leaderPos, avoidBuffer))
+                continue;
+            // discount points in our penalty area
+            if(Utils::InOurPenaltyArea(candidate, 200))
                 continue;
 
             std::vector<CGeoPoint> pointList;
@@ -182,10 +187,15 @@ void MullerRun::selectBestPoint(int areaNum)
                 bestPoint = candidate;
                 catagoryOfPoint = catagory;
             }
+            if(score > backupScore && score < bestScore) {
+                backupScore = score;
+                backupPoint = candidate;
+            }
         }
     }
 
     areaRawPoint[areaNum].pos     = bestPoint;
+    areaRawPoint[areaNum].backupPos = backupPoint;
     areaRawPoint[areaNum].areaNum = areaNum;
     areaRawPoint[areaNum].score   = bestScore;
     areaRawPoint[areaNum].isValid = true;
@@ -370,11 +380,11 @@ void MullerRun::selectBestPoint(int areaNum)
 
 void MullerRun::selectBestArea()
 {
-    for(int i = 0; i < 6; i++)
-        _runPos[i] = areaRawPoint[i];
+    // for(int i = 0; i < 6; i++)
+    //     _runPos[i] = areaRawPoint[i];
 
     std::vector<int> assignedArea;
-    for(int i = 0; i < 5; i++){
+    for(int i = 0; i < 6; i++){
         float bestScore = -9999;
         int bestAreaNum = -1;
         bool assigned = false;
@@ -404,26 +414,17 @@ void MullerRun::selectBestArea()
                 // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),"No Available Area");
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2700),QString("No Ideal Area").toLatin1());
             }
-            for(int k = 0; k < ATTACK_AREA_NUM; k++){
-            for(int j = 0; j < assignedArea.size(); j++)
-                if(k == assignedArea[j]){
-                    assigned = true;
-                    break;
-                }
-            if(assigned)
+            int numToAssign = 6 - i;
+            for(int j = 0; j < numToAssign; j++)
             {
-                assigned = false;
-                continue;
-            }
-            float score = areaRawPoint[k].score;
-            if(score > bestScore){
-                bestScore = score;
-                bestAreaNum = k;
+                _runPos[i + j] = areaRawPoint[assignedArea[j]];
+                _runPos[i + j].pos = _runPos[i + j].backupPos;
             }
         }
+        else{
+            _runPos[i] = areaRawPoint[bestAreaNum];
+            assignedArea.push_back(bestAreaNum);
         }
-        _runPos[i] = areaRawPoint[bestAreaNum];
-        assignedArea.push_back(bestAreaNum);
         if(OTHERPOS_DEBUG){
 //            GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, QString("%1 %2").arg(_runPos[i].score).arg(i).toLatin1());
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2000 - 100 * i), QString("%1 assigned").arg(bestAreaNum).toLatin1());
@@ -447,12 +448,12 @@ bool MullerRun::judgeAreaValid(int areaNum)
                 num--;
         }
     }
-    if(ATTACK_AREA[areaNum].HasPoint(_leaderPos))
-    {
-        if(OTHERPOS_DEBUG)
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2200),QString("%1 invalid: has leader").arg(areaNum).toLatin1());
-        return false;
-    }
+    // if(ATTACK_AREA[areaNum].HasPoint(_leaderPos))
+    // {
+    //     if(OTHERPOS_DEBUG)
+    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2200),QString("%1 invalid: has leader").arg(areaNum).toLatin1());
+    //     return false;
+    // }
     if(num > 2)
     {
         if(OTHERPOS_DEBUG)

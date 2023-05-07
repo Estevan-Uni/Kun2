@@ -33,6 +33,7 @@ const float pitchw = PARAM::Field::PITCH_WIDTH;//场地宽
 
 struct mullerRunProperties{
     CGeoPoint pos;
+    CGeoPoint backupPos;
     int areaNum;
     float score = 0;
     bool isValid = true;

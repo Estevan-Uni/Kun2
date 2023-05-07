@@ -43,7 +43,7 @@ public:
 
 private:
     void reset();
-    void calculateTolerance(const CGeoPoint &pos);
+    // void calculateTolerance(const CGeoPoint &pos);
 
 //----------避免一帧以内重复计算----
     int lastCycle;

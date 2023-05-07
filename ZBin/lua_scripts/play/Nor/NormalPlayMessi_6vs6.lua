@@ -2,7 +2,7 @@ local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 
 --激进单后卫打法开关
-local AGRESSIVE = 1
+local AGRESSIVE = 0
 
 --大巴防守开关
 local BUSDEFENSE = 0
@@ -39,10 +39,18 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel() * 0.9
+            if IS_SIMULATION then
+                return messi:passVel()
+            else
+                return messi:passVel() * 0.85
+            end
         end
 
-        return messi:passVel() * 0.9
+        if IS_SIMULATION then
+            return messi:passVel()
+        else
+            return messi:passVel() * 0.85
+        end
     end
     return vel
 end
