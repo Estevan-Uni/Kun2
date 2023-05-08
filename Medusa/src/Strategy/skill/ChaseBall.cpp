@@ -198,11 +198,12 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     myTask.player.style = 10; //default style = 10 (nextSpeed and rotVel won't change)
     const int robotNum = task().executor;
     myTask.executor = robotNum;
+    myTask.player.flag = task().player.flag;
     const MobileVisionT& ball = pVision->ball();
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
-    int preciseMode = task().player.flag;
+    int preciseMode = task().player.style;
     double kick_angle_thread = preciseMode==1? precise_angle : rough_angle;
     double kick_power;
 

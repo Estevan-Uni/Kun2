@@ -628,25 +628,35 @@ void CVisionModule::showMsg(){
     QString ID = "ID";
     QString Velocity_X = "VX";
     QString Velocity_Y = "VY";
+    QString Velocity_X_L = "VXl";
+    QString Velocity_Y_L = "VYl";
     QString Velocity_R = "VR";
     QString Dir = "DIR";
 
     QTextStream ID_stream(&ID);
     QTextStream Velocity_X_stream(&Velocity_X);
     QTextStream Velocity_Y_stream(&Velocity_Y);
+    QTextStream Velocity_X_L_stream(&Velocity_X_L);
+    QTextStream Velocity_Y_L_stream(&Velocity_Y_L);
     QTextStream Velocity_R_stream(&Velocity_R);
     QTextStream Dir_stream(&Dir);
 
+
     for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
+        CVector local_vel = ourPlayer(i).Vel().rotate(-ourPlayer(i).Dir());
         ID_stream << qSetFieldWidth(6) << i;
-        Velocity_X_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().x(),'f',0);
-        Velocity_Y_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().y(),'f',0);
+        // Velocity_X_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().x(),'f',0);
+        // Velocity_Y_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().y(),'f',0);
+        Velocity_X_L_stream << qSetFieldWidth(6) << QString::number(local_vel.x(),'f',0);
+        Velocity_Y_L_stream << qSetFieldWidth(6) << QString::number(local_vel.y(),'f',0);
         Velocity_R_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).RotVel(),'f',2);
         Dir_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Dir(),'f',2);
     }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * -1), ID.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 2), Velocity_R.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 3), Dir.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
 }

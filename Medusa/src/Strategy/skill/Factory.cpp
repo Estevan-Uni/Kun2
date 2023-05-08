@@ -802,10 +802,10 @@ namespace PlayerRole {
         static TaskT playerTask;
         playerTask.executor = num;
         playerTask.player.pos = center;
-        playerTask.player.angle = radius;
-        playerTask.player.max_rot_speed = circle_out_angle;
-        playerTask.player.ispass = use_dir;
-        playerTask.player.flag = style;
+        playerTask.player.rotate_ridus = radius;
+        playerTask.player.angle = circle_out_angle;
+        playerTask.player.use_dir = use_dir;
+        playerTask.player.style = style;
         return TaskFactoryV2::Instance()->CircleMoveV2(playerTask);
     }
 
@@ -814,7 +814,7 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.pos = pos;
         playerTask.player.angle = angle;
-        playerTask.player.flag = preciseMode;
+        playerTask.player.style = preciseMode;
         return TaskFactoryV2::Instance()->ChaseBall(playerTask);
     }
 
@@ -831,7 +831,7 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.pos = pos;
         playerTask.player.angle = angle;
-        playerTask.player.flag = preciseMode;
+        playerTask.player.style = preciseMode;
         playerTask.player.kickpower = power;
         return TaskFactoryV2::Instance()->SelfPass(playerTask);
     }

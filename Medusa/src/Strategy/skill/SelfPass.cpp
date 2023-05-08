@@ -88,7 +88,8 @@ void::CSelfPass::plan(const CVisionModule* pVision)
 
     //sendtask
 //    next_pos = final_pos;
-    myTask.player.flag = task().player.flag;  //preciseMode
+    myTask.player.style = task().player.style;  //preciseMode
+    myTask.player.flag = task().player.flag; 
     myTask.player.pos = next_pos;
     myTask.player.angle = next_angle;
     myTask.player.kickpower = task().player.kickpower;
