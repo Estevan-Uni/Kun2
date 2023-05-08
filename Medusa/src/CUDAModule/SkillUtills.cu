@@ -1,4 +1,4 @@
-#include <cuda.h>
+﻿#include <cuda.h>
 #include "cuda_runtime.h"
 #include "device_launch_parameters.h"
 #include "cuda_runtime.h"
@@ -43,7 +43,7 @@
 #define FIELD_BUFFER (300.0)
 #define PENALTY_BUFFER (200.0)
 //摩擦參數
-#define ROLLING_FRACTION_REAL (800)
+#define ROLLING_FRACTION_REAL (630)
 #define ROLLING_FRACTION_SIM (1520)
 #define SLIDING_FRACTION_REAL (ROLLING_FRACTION_REAL * 15.0)
 #define SLIDING_FRACTION_SIM (ROLLING_FRACTION_SIM * 15.0)
@@ -79,7 +79,7 @@
 #define THEIR_MAX_ACC (4500)
 #define THEIR_MAX_DEC (4500)
 
-#define OUR_PREDICT_BUFFER_TIME (0.0)
+#define OUR_PREDICT_BUFFER_TIME (0.2)
 #define THEIR_PREDICT_BUFFER_TIME (0.5)
 
 #define MAX_FLAT_VEL (5000.0)

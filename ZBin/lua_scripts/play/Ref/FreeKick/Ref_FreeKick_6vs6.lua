@@ -217,6 +217,9 @@ firstState = "initState",
 			computeTime()
             return "Strategy"..strategy
 		end
+        if cond.ballMoved() then
+            return "exit"
+        end
         Debug()
 	end,
 	Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -233,6 +236,9 @@ firstState = "initState",
 		if bufcnt(player.kickBall("Leader"), 1,150) then
 		    return "finish" 
 		end
+        if cond.ballMoved() then
+            return "exit"
+        end
         Debug()
 	end,
 	Leader   = task.zget(_, _, _, flag.kick + flag.safe + flag.norush),
@@ -248,6 +254,9 @@ firstState = "initState",
     switch = function()
         if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
+        end
+        if cond.ballMoved() then
+            return "exit"
         end
         Debug()
     end,
@@ -265,6 +274,9 @@ firstState = "initState",
         if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
+        if cond.ballMoved() then
+            return "exit"
+        end
         Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -281,7 +293,9 @@ firstState = "initState",
         if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
-        
+        if cond.ballMoved() then
+            return "exit"
+        end
         Debug()
     end,
     Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -297,6 +311,9 @@ firstState = "initState",
     switch = function()
         if player.kickBall("Leader") then
             return "Fix"
+        end
+        if cond.ballMoved() then
+            return "exit"
         end
         Debug()
     end,

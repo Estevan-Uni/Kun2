@@ -493,6 +493,7 @@ void CMessiDecision::confirmLeader() {
                 if(_leader != bestChipPlayer && bestChipPlayer != -1){
                     _leader = bestChipPlayer;
                     changeLeader = true;
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Leader for Chip!!!", COLOR_PURPLE);
                 }
             }
         }

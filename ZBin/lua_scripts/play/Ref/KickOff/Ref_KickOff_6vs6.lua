@@ -13,6 +13,7 @@ local Pass_Pos = {
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 
 local randFlag = 0
+local fixTime = 0
 
 local PASS_POS = function()
     return Pass_Pos[randFlag]
@@ -64,6 +65,9 @@ firstState = "initial",
 		if bufcnt(player.toTargetDist("Leader") < 200, 10, 200) then
 			return "Pass"
 		end
+		if cond.ballMoved() then
+			return "exit"
+		end
 	end,
 	Leader   = task.staticGetBall(KICKOFF_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
 	Assister = task.continue(),
@@ -79,6 +83,9 @@ firstState = "initial",
 		if player.kickBall("Leader") then
 			return "SecondPass"
 		end
+		if cond.ballMoved() then
+			return "exit"
+		end
 	end,
 	Leader   = task.zfreekick(KICKOFF_POS,_,_,flag.kick),
 	Assister = task.continue(),
@@ -91,7 +98,11 @@ firstState = "initial",
 
 ["SecondPass"] = {
 	switch = function ()
-		if player.kickBall("Assister")then
+		if player.kickBall("Assister") then
+			fixTime = cp.toTargetTime(PASS_POS) * 0.5
+			return "Fix"
+		end
+		if bufcnt(true, 350) then
 			return "exit"
 		end
 	end,
@@ -102,6 +113,21 @@ firstState = "initial",
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
 	match    = "[AS]{LMD}"
+},
+
+["Fix"] = {
+	switch = function ()
+		if bufcnt(true, fixTime) then
+			return "exit"
+		end
+	end,
+	Leader   = task.goCmuRush(PASS_POS,player.toBallDir,_,DSS_FLAG),
+	Assister = task.zdrag(pos.getOtherPos(2)),
+	Special  = task.zdrag(pos.getOtherPos(1)),
+	Middle   = task.zback(2,2),
+	Defender = task.zback(2,1),
+	Goalie   = task.zgoalie(),
+	match    = "{LASMD}"
 },
 
 name = "Ref_KickOff_6vs6",
