@@ -609,7 +609,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         // pass ball
         else{        
             // bool SelfPass_score_check = selfPass_nextQ < SELFPASS_Q_THREAD && pVision->getValidNum() > 1;
-            bool ForceSelfPass = pVision->getValidNum() <= 2;
+            bool ForceSelfPass = pVision->getValidNum() <= 1;
             StopSelfPass = false;
             // if (SelfPass_score_check) StopSelfPass = true;
             // if (ws_debug)

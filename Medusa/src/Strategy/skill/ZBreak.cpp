@@ -1,4 +1,4 @@
-#include "ZBreak.h"
+﻿#include "ZBreak.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -226,7 +226,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //        canShoot = KickDirection::Instance()->getKickValid();
         power = ZSS::ZParamManager::instance()->value("KickLimit/FlatKickMax",630*10).toInt();
     }
-
     if (is_penalty && ShootModule::Instance()->generateBestTimeDiff(pVision,final_target,me.Pos()) < 0.2) canShoot = false;
     if (shootGoal && ShootModule::Instance()->generateBestTimeDiff(pVision,final_target,me.Pos()) < 0.8 * SHOOT_TIME_DIFF_THRESHOLD) canShoot = false;
 
