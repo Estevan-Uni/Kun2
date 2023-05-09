@@ -95,6 +95,8 @@ DEBUG_LOG
 2021/05/15 add NoOwnGoal, to avoid zback kick into our goal
 2021/05/16 buffer, avoid state jumping
 2021/05/20 add targetZback calcultion
+2023/04/29 solve crash problem in generateTarget
+2023/05/09 eliminate potential index out of range
 */
 
 CZBack::CZBack()
@@ -157,7 +159,7 @@ void CZBack::plan(const CVisionModule *pVision)
     const CGeoPoint& ballPos = ball.Pos();// L
     const PlayerVisionT& me = pVision->ourPlayer(player);
     const CGeoPoint& mePosAndDelta = me.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, PARAM::Math::PI/2.0);
-    const CGeoPoint&mePosAndDeltaThree = me.Pos() + Utils::Polar2Vector(2 * PARAM::Vehicle::V2::PLAYER_SIZE, PARAM::Math::PI/2.0);
+    const CGeoPoint& mePosAndDeltaThree = me.Pos() + Utils::Polar2Vector(2 * PARAM::Vehicle::V2::PLAYER_SIZE, PARAM::Math::PI/2.0);
 
     // task
     TaskT GuardTask(task());
@@ -670,11 +672,12 @@ void CZBack::refreshProportionDist() {
 
 bool CZBack::inGuardPosCircle(CGeoPoint guardPos, int player, const CVisionModule *pVision) {
     const CGeoPoint& playerPos = pVision->ourPlayer(player).Pos();
-    double dist = CVector(guardPos - playerPos).mod();
-    const CGeoPoint& mePosAndDeltaTwo = playerPos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, -PARAM::Vehicle::V2::PLAYER_SIZE);
+    // double dist = CVector(guardPos - playerPos).mod();
+    double dist = guardPos.dist(playerPos);
+    // const CGeoPoint& mePosAndDeltaTwo = playerPos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, -PARAM::Vehicle::V2::PLAYER_SIZE);
     if(DEBUG_GUARD_CIRCLE) {
         GDebugEngine::Instance()->gui_debug_arc(guardPos, radiusGuardPos, 0, 360, COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_msg(mePosAndDeltaTwo, QString("DIST = %1").arg(dist).toLatin1(), COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_msg(mePosAndDeltaTwo, QString("DIST = %1").arg(dist).toLatin1(), COLOR_RED);
         if(dist < radiusGuardPos)  {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, -2400), QString("IN_CIRCLE").toLatin1(), COLOR_GREEN);
         }
@@ -692,73 +695,113 @@ bool CZBack::inGuardPosCircle(CGeoPoint guardPos, int player, const CVisionModul
     return false;
 }
 
-double CZBack::TimeEnemyFetchBall(int enemyNum) {
-    return ZSkillUtils::instance()->getTheirInterTime(enemyNum);
-}
+// zak change: calculate them inside the function or use skillutils' results
+// double CZBack::TimeEnemyFetchBall(int enemyNum) {
+//     return ZSkillUtils::instance()->getTheirInterTime(enemyNum);
+// }
 
-double CZBack::TimeMeFetchBall(int playerNum) {
-    return ZSkillUtils::instance()->getOurInterTime(playerNum);
-}
+// double CZBack::TimeMeFetchBall(int playerNum) {
+//     return ZSkillUtils::instance()->getOurInterTime(playerNum);
+// }
 
-double CZBack::distEnemyToBall(int enemyNum, const CVisionModule *pVision) {
-    const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
-    const MobileVisionT& ball = pVision->ball();
-    double dist = CVector(enemy.Pos() - ball.Pos()).mod();
-    return dist;
-}
+// double CZBack::distEnemyToBall(int enemyNum, const CVisionModule *pVision) {
+//     const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
+//     const MobileVisionT& ball = pVision->ball();
+//     double dist = CVector(enemy.Pos() - ball.Pos()).mod();
+//     return dist;
+// }
 
-double CZBack::distMeToBall(int playerNum, const CVisionModule *pVision) {
-    const PlayerVisionT& player = pVision->ourPlayer(playerNum);
-    const MobileVisionT& ball = pVision->ball();
-    double dist = CVector(player.Pos() - ball.Pos()).mod();
-    return dist;
-}
+// double CZBack::distMeToBall(int playerNum, const CVisionModule *pVision) {
+//     const PlayerVisionT& player = pVision->ourPlayer(playerNum);
+//     const MobileVisionT& ball = pVision->ball();
+//     double dist = CVector(player.Pos() - ball.Pos()).mod();
+//     return dist;
+// }
 
 void CZBack::setShortestTimeEnemy() {
     //or use
     //double time = ZSkillUtils::instance()->getTheirBestInterTime();
-    int retNum = 0;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(TimeEnemyFetchBall(retNum + 1) >= TimeEnemyFetchBall(i + 1))
-            retNum = i;
-    }
-    // calculate the delta of last frame and current frame
-    DeltashortestEnemy = TimeEnemyFetchBall(retNum + 1) - shortestTimeEnemy;
-    shortestTimeEnemy = TimeEnemyFetchBall(retNum + 1);
+    // zak debug: why not use skillutils?
+    // int retNum = 0;
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(TimeEnemyFetchBall(retNum + 1) >= TimeEnemyFetchBall(i + 1)) //zak debug: why add 1? would cause index out of range!
+    //         retNum = i;
+    // }
+    // // calculate the delta of last frame and current frame
+    // DeltashortestEnemy = TimeEnemyFetchBall(retNum + 1) - shortestTimeEnemy;
+    // shortestTimeEnemy = TimeEnemyFetchBall(retNum + 1);
 //    if(DEBUG_ENVIRONMENT) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1600), QString("NUM = %1").arg(retNum + 1).toLatin1(), COLOR_WHITE);
+    double time = ZSkillUtils::instance()->getTheirBestInterTime();
+    DeltashortestEnemy = time - shortestTimeEnemy;
+    shortestTimeEnemy = time;
 }
 
 void CZBack::setShortestTimeMe() {
     //or use
     //double time = ZSkillUtils::instance()->getOurBestInterTime();
-    int retNum = 0;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(TimeMeFetchBall(retNum + 1) >= TimeMeFetchBall(i + 1))
-            retNum = i;
-    }
-    DeltashortestMe = TimeMeFetchBall(retNum + 1) - shortestTimeMe;
-    shortestTimeMe = TimeMeFetchBall(retNum + 1);
+    // zak debug: why not use skillutils?
+    // int retNum = 0;
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(TimeMeFetchBall(retNum + 1) >= TimeMeFetchBall(i + 1))
+    //         retNum = i;
+    // }
+    // DeltashortestMe = TimeMeFetchBall(retNum + 1) - shortestTimeMe;
+    // shortestTimeMe = TimeMeFetchBall(retNum + 1);
 //    if(DEBUG_ENVIRONMENT) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1400), QString("NUM = %1").arg(retNum + 1).toLatin1(), COLOR_WHITE);
+    int bestNum = 0;
+    double bestTime = ZSkillUtils::instance()->getOurInterTime(bestNum);
+    for(int i = 1; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(ZSkillUtils::instance()->getOurInterTime(i) < bestTime) {
+            bestNum = i;
+            bestTime = ZSkillUtils::instance()->getOurInterTime(i);
+        }
+    }
+    DeltashortestMe = bestTime - shortestTimeMe;
+    shortestTimeMe = bestTime;
 }
 
 void CZBack::setNearestBallEnemy(const CVisionModule *pVision) {
-    int retNum = 0;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(distEnemyToBall(retNum + 1, pVision) >= distEnemyToBall(i + 1, pVision))
-            retNum = i;
-    }
-    DeltaNearestEnemy = distEnemyToBall(retNum + 1, pVision) - NearestEnemyNum;
-    NearestEnemyNum = distEnemyToBall(retNum + 1, pVision);
+    // zak debug: potential index out of range
+    // int retNum = 0;
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(distEnemyToBall(retNum + 1, pVision) >= distEnemyToBall(i + 1, pVision))
+    //         retNum = i;
+    // }
+    // DeltaNearestEnemy = distEnemyToBall(retNum + 1, pVision) - NearestEnemyNum;
+    // NearestEnemyNum = distEnemyToBall(retNum + 1, pVision);
 //    if(DEBUG_ENVIRONMENT) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1200), QString("NUM = %1").arg(retNum + 1).toLatin1(), COLOR_WHITE);
+    CGeoPoint ballPos = pVision->ball().Pos();
+    int bestNum = 0;
+    double bestDist = 9999;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(pVision->theirPlayer(i).Valid() && pVision->theirPlayer(i).Pos().dist(ballPos) < bestDist) {
+            bestNum = i;
+            bestDist = pVision->theirPlayer(i).Pos().dist(ballPos);
+        }
+    }
+    DeltaNearestEnemy = bestDist - NearestEnemyNum;
+    NearestEnemyNum = bestDist;
 }
 
 void CZBack::setNearestBallMe(const CVisionModule *pVision) {
-    int retNum = 0;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(distMeToBall(retNum + 1, pVision) >= distMeToBall(i + 1, pVision))
-            retNum = i;
-    }
-    DeltaNearestMe = distMeToBall(retNum + 1, pVision) - NearestMeNum;
-    NearestMeNum = distMeToBall(retNum + 1, pVision);
+    // zak debug: potential index out of range
+    // int retNum = 0;
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(distMeToBall(retNum + 1, pVision) >= distMeToBall(i + 1, pVision))
+    //         retNum = i;
+    // }
+    // DeltaNearestMe = distMeToBall(retNum + 1, pVision) - NearestMeNum;
+    // NearestMeNum = distMeToBall(retNum + 1, pVision);
 //    if(DEBUG_ENVIRONMENT) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1000), QString("NUM = %1").arg(retNum + 1).toLatin1(), COLOR_WHITE);
+    CGeoPoint ballPos = pVision->ball().Pos();
+    int bestNum = 0;
+    double bestDist = 9999;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(pVision->ourPlayer(i).Valid() && pVision->ourPlayer(i).Pos().dist(ballPos) < bestDist) {
+            bestNum = i;
+            bestDist = pVision->ourPlayer(i).Pos().dist(ballPos);
+        }
+    }
+    DeltaNearestMe = bestDist - NearestMeNum;
+    NearestMeNum = bestDist;
 }

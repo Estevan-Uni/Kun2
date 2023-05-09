@@ -1,4 +1,4 @@
-#ifndef CZBACK_H
+﻿#ifndef CZBACK_H
 #define CZBACK_H
 #include "skill/PlayerTask.h"
 
@@ -33,10 +33,10 @@ public:
 
     // L
     virtual void initializationEnvironment(const CVisionModule *pVision);
-    virtual double TimeEnemyFetchBall(int enemyNum); // SkillUtils
-    virtual double TimeMeFetchBall(int playerNum);
-    virtual double distEnemyToBall(int enemyNum, const CVisionModule *pVision);
-    virtual double distMeToBall(int playerNum, const CVisionModule *pVision);
+//    virtual double TimeEnemyFetchBall(int enemyNum); // SkillUtils
+//    virtual double TimeMeFetchBall(int playerNum);
+//    virtual double distEnemyToBall(int enemyNum, const CVisionModule *pVision);
+//    virtual double distMeToBall(int playerNum, const CVisionModule *pVision);
     virtual void setShortestTimeEnemy();
     virtual void setShortestTimeMe();
     virtual void setNearestBallEnemy(const CVisionModule *pVision);
