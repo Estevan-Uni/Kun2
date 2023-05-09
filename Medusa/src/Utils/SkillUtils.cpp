@@ -111,39 +111,51 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
 
     // old point not available, calculate new point using violence search
+    CGeoPoint testPointLast = ball.Pos();
+    double meArriveTimeLast = 9999;
     if(!useLastPoint){
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.5 * min(DELTA_T,max_time/100)) {
             testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = 0.65 * predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
+            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
+            //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
+            if(!Utils::InOurPenaltyArea(me.Pos(), 0)&&checkObs(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, false)){
+               meArriveTime += 0.5;
+            }
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
             if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
-            if(DEBUG_DETAIL){
-                GDebugEngine::Instance()->gui_debug_x(testPoint,4);
-                GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
+            // if(DEBUG_DETAIL){
+            //     GDebugEngine::Instance()->gui_debug_x(testPoint,4);
+            //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
+            // }
+            if (!Utils::IsInField(testPoint)||Utils::InOurPenaltyArea(testPoint, 0)) { 
+                testPoint = testPointLast;
+                meArriveTime = meArriveTimeLast;
+                break;
             }
             if ((meArriveTime + responseTime) < ballArriveTime) {
                 break;
             }
-            if (!Utils::IsInField(testPoint)) { // testPoint get back for some length
-                testPoint = testPoint + ( -2 * Utils::Polar2Vector(50*3, ball.Vel().dir()) );
-                break;
-            }
+            testPointLast = testPoint;
+            meArriveTimeLast = meArriveTime;
         }
         interceptPoint = testPoint;
-        interTime = predictedTime(me, interceptPoint);//截球时间
-    }
-    // 避免快接到球的时候截球点突然往后跳
-    if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-        interceptPoint = ballLineProjection;
-        interTime = predictedTime(me, interceptPoint);//截球时间
+        interTime = meArriveTime + responseTime;//截球时间
         if(DEBUG_DETAIL){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+            GDebugEngine::Instance()->gui_debug_x(interceptPoint,2);
         }
     }
+    // 避免快接到球的时候截球点突然往后跳
+    // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
+    //     interceptPoint = ballLineProjection;
+    //     interTime = predictedTime(me, interceptPoint);//截球时间
+    //     if(DEBUG_DETAIL){
+    //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+    //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+    //     }
+    // }
 
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;
@@ -202,6 +214,52 @@ bool SkillUtils::predictedTheirInterTime(const CVisionModule* pVision, int robot
     interceptPoint = testPoint;//截球点
     interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint));//截球时间
     return true;
+}
+
+//粗糙估计运动是否经过障碍物
+bool SkillUtils::checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate){
+    
+    //check opponent
+    CGeoSegment seg(start, end);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        const PlayerVisionT& obs = pVision->theirPlayer(i);
+        if (!obs.Valid()) continue;
+        if (seg.dist2Point(obs.Pos())<r) return true;
+    }
+
+    //check teammate
+    if (checkTeammate){
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (i == playerNum) continue;
+            const PlayerVisionT& obs = pVision->ourPlayer(i);
+            if (!obs.Valid()) continue;
+            if (seg.dist2Point(obs.Pos())<r) return true;
+        }
+    }
+
+    //check their penalty
+    CGeoPoint p1(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2);
+    CGeoPoint p2(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2);
+    CGeoPoint p3(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2);
+    CGeoPoint p4(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2);
+    CGeoSegment seg1(p1, p2);
+    CGeoSegment seg2(p2, p4);
+    CGeoSegment seg3(p1, p3);
+    CGeoSegment seg4(p3, p4);
+    if (seg.dist2Segment(seg1)<r || seg.dist2Segment(seg2)<r || seg.dist2Segment(seg3)<r || seg.dist2Segment(seg4)<r) return true;
+
+    //check our penalty
+    p1 = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2);
+    p2 = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2);
+    p3 = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2);
+    p4 = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2);
+    CGeoSegment seg5(p1, p2);
+    CGeoSegment seg6(p2, p4);
+    CGeoSegment seg7(p1, p3);
+    CGeoSegment seg8(p3, p4);
+    if (seg.dist2Segment(seg5)<r || seg.dist2Segment(seg6)<r || seg.dist2Segment(seg7)<r || seg.dist2Segment(seg8)<r) return true;
+
+    return false;
 }
 
 void SkillUtils::judgeChipResult(const CVisionModule* pVision){

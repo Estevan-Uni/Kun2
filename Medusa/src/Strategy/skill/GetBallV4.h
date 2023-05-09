@@ -34,6 +34,7 @@ private:
 //    void meanFilter(int robotNum, double &interTime, CGeoPoint &interPoint);
 //    bool hysteresisPredict(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double buffer=0.2);
 	int _lastCycle;
+    int _lastUpdate;
 	int getBallMode;
     int lastGetBallMode;
 	int cnt = 0;

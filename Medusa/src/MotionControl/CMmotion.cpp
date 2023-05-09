@@ -34,6 +34,7 @@ double OUR_MAX_DEC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNor
 bool DISPLAY_ROTATION_LIMIT = ZSS::ZParamManager::instance()->value("Debug/RotationLimit",QVariant(false)).toBool();//true;
 bool DEBUG_TIME = ZSS::ZParamManager::instance()->value("Debug/TimePredict", QVariant(false)).toBool();
 bool addComp = true;
+double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
 int timeDebugColor = COLOR_GREEN;
 int timeItor = 0;
 int isX = 1;
@@ -505,7 +506,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 1.5;
+    double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
     }

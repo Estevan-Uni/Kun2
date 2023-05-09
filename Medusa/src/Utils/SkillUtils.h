@@ -123,6 +123,9 @@ class SkillUtils {
     //返回zmarking的点
     CGeoPoint getZMarkingPos(const CVisionModule* pVision, const int robotNum, const int enemyNum, const int pri, const int flag=0);
 
+    //粗糙判断运动是否经过障碍物（我方车，敌方车，禁区）
+    bool checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate);
+
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 

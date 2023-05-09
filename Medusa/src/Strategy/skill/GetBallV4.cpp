@@ -29,7 +29,7 @@ double PASS_ACCURACY = 3.0;       //射门精度，角度制
 double TOUCH_ACCURACY = 6.0;       //Touch射门精度，角度制
 double NORMAL_CHASE_DIR = 45.0;   //根据球踢出后偏移的角度判断是否要chase
 double NORMAL_TOUCH_DIR = 60.0;   //根据球踢出后偏移的角度判断是否要touch
-const double MIN_BALL_MOVING_VEL = 70*10;  // 球速小于这个值就算不在滚
+const double MIN_BALL_MOVING_VEL = 700;  // 球速小于这个值就算不在滚 //used to be 700 only in judgemode for challenge for the ball
 double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个值就rush
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
@@ -72,7 +72,7 @@ const double DELTA_T = 8.0 / PARAM::Vision::FRAME_RATE;
 bool CHIP_GETBALL_DEBUG;
 const double ourResponseTime = 0.2;
 const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-const double vball_thread = 50;
+int low_speed_cnt = 0;
 }
 
 CGetBallV4::CGetBallV4() {
@@ -103,6 +103,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(NEW_RUSH, "GetBall/NEW_RUSH", false);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     _lastCycle = 0;
+    _lastUpdate = 0;
     canForwardShoot = false;
     getBallMode = STATIC;
     RUSH_DIR = 0;
@@ -111,6 +112,9 @@ CGetBallV4::CGetBallV4() {
 
 void CGetBallV4::plan(const CVisionModule* pVision) {
     const int robotNum = task().executor;
+    const MobileVisionT& ball = pVision->ball();
+    const PlayerVisionT& me = pVision->ourPlayer(robotNum);
+
     // new call
     if (pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1) {
         setState(BEGINNING);
@@ -130,10 +134,15 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         //        }
         //        inters.clear();
     }
+    if (pVision->getCycle() - _lastUpdate > PARAM::Vision::FRAME_RATE * 0.2 && ball.Pos().dist(interPoint) > 800) {
+        interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+        interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+        _lastUpdate = pVision->getCycle();
+    }
+
 
     /******************视觉初步处理****************************/
-    const MobileVisionT& ball = pVision->ball();
-    const PlayerVisionT& me = pVision->ourPlayer(robotNum);
+    
 
     //    int power = task().player.rotdir;
     double power = task().player.rotdir;
@@ -346,7 +355,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     // myTask.player.pos = ballPos;
 
                     CVector ball_fixed_vel;
-                    if (ball.Vel().mod() >= vball_thread/* && ball.Vel()*(ballPos-me.RawPos())>0 */) ball_fixed_vel = ball.Vel();
+                    //以下第二个判断条件是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
+                    if (ball.Vel().mod() >= 50 && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
                     else ball_fixed_vel = ballPos-me.RawPos();
                     CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                     double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
@@ -391,8 +401,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector balltoMe = ball.Pos() - me.Pos();
         CVector ballVel = ball.Vel();
         
-        // ？
+        // ？ if ball rolls to me reverse the ball vel
         // if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = -ballVel;
+        if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
+        //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
+
         if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*200;
         double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500).dir();
 
@@ -815,7 +828,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
 //        getBallMode = STATIC;
 //        return;
 //    }
-    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
+    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL) low_speed_cnt++; else low_speed_cnt = 0;
+    if (low_speed_cnt >= 3 || (lastGetBallMode==STATIC && fraredOff < 5)) {
         getBallMode = rushMode ? RUSH : STATIC;
         if(ball.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())<150 && pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Vel().mod()<500) getBallMode = STATIC;
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
