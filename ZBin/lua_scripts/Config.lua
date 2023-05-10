@@ -10,7 +10,7 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
-gTestPlay = "TestZGET"
+gTestPlay = "TestRegulationData"
 
 AUTO_TEST_B = "TestMoveAuto"
 AUTO_TEST_Y = "TestMove"
@@ -244,7 +244,7 @@ gTestPlayTable = {
         "Test/TestMarking",
         "Test/TestSelfPass",
         "Test/TestRush",
-        "Test/TestRegulation2"
+        "Test/TestRegulationData"
 }
 
 -- used for test 
