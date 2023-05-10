@@ -32,7 +32,7 @@ end,
 	Middle   = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Defender = task.zback(2,1),
 	Assister = task.zback(2,2),
-	Goalie   = task.zgoalie(),
+	Goalie   = task.zgoalie(_,_,flag.dodge_ball),
 	match    = "(DA)[LSM]"
 },
 
@@ -42,7 +42,7 @@ end,
 	Middle   = task.zmarking("First", flag.avoid_stop_ball_circle+flag.free_kick),
 	Defender = task.zback(2,1),
 	Assister = task.zback(2,2),
-	Goalie   = task.zgoalie(),
+	Goalie   = task.zgoalie(_,_,flag.dodge_ball),
 	match    = "(DA)[M][LS]"
 },
 
@@ -52,7 +52,7 @@ end,
 	Middle   = task.zmarking("First", flag.avoid_stop_ball_circle+flag.free_kick),
 	Defender = task.zback(2,1),
 	Assister = task.zback(2,2),
-	Goalie   = task.zgoalie(),
+	Goalie   = task.zgoalie(_,_,flag.dodge_ball),
 	match    = "(DA)[MS][L]"
 },
 
@@ -62,7 +62,7 @@ end,
 	Middle   = task.zmarking("First", flag.avoid_stop_ball_circle+flag.free_kick),
 	Defender = task.zback(2,1),
 	Assister = task.zback(2,2),
-	Goalie   = task.zgoalie(),
+	Goalie   = task.zgoalie(_,_,flag.dodge_ball),
 	match    = "(DA)[MS][L]"
 },
 

@@ -6,6 +6,7 @@ local pick_pos = CGeoPoint:new_local(0,0)
 local roll_pos = CGeoPoint:new_local(0,0)
 local support_pos = CGeoPoint:new_local(-param.pitchLength / 3, 0)
 local target_pos = CGeoPoint:new_local(0,0)
+local option_pos = CGeoPoint:new_local(0,0)
 local strategy = 0
 local leftFlag  = 1
 local kickPower = 0
@@ -40,7 +41,11 @@ local ROLL_POS = function ()
     return roll_pos
 end
 local TARGET_POS = function ()
-    return target_pos
+    if type(target_pos) == "function" then
+        return target_pos()
+    else
+        return target_pos
+    end
 end
 local lineUpPos = function (num)
     return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400 * num, 0)
@@ -61,6 +66,7 @@ local initVariable = function()
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth, leftFlag * param.penaltyWidth / 2)
     roll_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 100, leftFlag * (param.penaltyWidth / 2 + 200))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 300, -leftFlag * (param.penaltyWidth / 2 + 200))
+    option_pos = pos.getOtherPos(1)
 	BACK_KICK     = false
 	MIDDLE_KICK   = false
 	CAN_DIRECT_SHOOT = false
@@ -80,6 +86,11 @@ local checkTarget = function()
     if bufcnt(true, 800) then
         debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "FORCE_KICK")
         return true
+    end
+    if enemy.distToPoint(target_pos) < 300 then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "ENEMY_NEAR")
+        chooseTarget()
+        return false
     end
     TO_TARGET_CNT = (BACK_KICK or MIDDLE_KICK) and player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME or player.toTargetTime(TARGET_POS, "Defender") + BUFFER_TIME
     if TO_TARGET_CNT - CHIP_CNT < 15 then
@@ -102,12 +113,20 @@ local computeTime = function()
 end
 
 local chooseTarget = function()
-    math.randomseed(os.time())
-    strategy = math.random(1, 3)
+    if strategy == 0 then --first time, randomly choose
+        math.randomseed(os.time())
+        strategy = math.random(1, 3)
+    else --change strategy
+        strategy = strategy + 1
+        if strategy > 3 then
+            strategy = 1
+        end
+        initVariable()
+    end
     if strategy == 1 then
         target_pos = roll_pos
     elseif strategy == 2 then
-        target_pos = fake_pos
+        target_pos = option_pos
     else
         target_pos = pass_pos
     end
@@ -159,7 +178,7 @@ end
 
 local Debug = function()
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
-    debugEngine:gui_debug_msg(target_pos, "Target")
+    debugEngine:gui_debug_msg(TARGET_POS(), "Target")
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
 end
@@ -312,9 +331,9 @@ firstState = "initState",
         if player.kickBall("Leader") then
             return "Fix"
         end
-        if cond.ballMoved() then
-            return "exit"
-        end
+        -- if cond.ballMoved() then
+        --     return "exit"
+        -- end
         Debug()
     end,
     Leader   = task.zfreekick(TARGET_POS, POWER,_, flag.kick + flag.chip, 0.6),

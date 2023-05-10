@@ -50,14 +50,14 @@ namespace  {
     // 任意球的参数
     namespace FREE_KICK_PARAM {
     const float wShootAngle = 0.3f;
-    const float wClosestEnemyDist = 0.1f;
-    const double wDist = 0.2;
-    const float wRefracAngle = 0.0f;
-    double wAngle2Goal = 0.0;
+    const float wClosestEnemyDist = 0.15f;
+    const double wDist = 0.25f;
+    const float wRefracAngle = 0.2f;
+    const double wAngle2Goal = 0.1f;
     const float wGuardTime = 0.1f;
     const float wSector = 0.0f;
     // const float wPassLineDist = 0.8f
-    const float wAvailableAngle = 0.8f;
+    const float wAvailableAngle = 0.0f;
     double min2PenaltyDist = 500;
     }
     // self pass的参数
@@ -75,7 +75,7 @@ CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 1000);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_DEBUG, "FreeKick/DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(BREAKTHROUGH_INCLINATION, "Messi/BREAKTHROUGH_INCLINATION", 0.0);
-    ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::wAngle2Goal, "FreeKick/Angle2Goal", 0.0);
+//    ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::wAngle2Goal, "FreeKick/Angle2Goal", 0.0);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::min2PenaltyDist, "FreeKick/ToPenaltyDist", 500);
     ZSS::ZParamManager::instance()->loadParam(SkillChallenge2023, "Messi/SkillChallenge2023", false);
 }
@@ -347,20 +347,22 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                          + FREE_KICK_PARAM::wClosestEnemyDist * closestEnemyDist
                          + FREE_KICK_PARAM::wRefracAngle * refracAngle
                          + FREE_KICK_PARAM::wDist * defDist
-                         + FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick
-                         + FREE_KICK_PARAM::wGuardTime * guardMinTime
-                         + FREE_KICK_PARAM::wSector * sectorScore
+                        //  + FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick
+                         + FREE_KICK_PARAM::wAngle2Goal * Angle2Goal
+                         + FREE_KICK_PARAM::wGuardTime * guardMinTime));
+                        //  + FREE_KICK_PARAM::wSector * sectorScore
                         //  + FREE_KICK_PARAM::wPassLineDist * passLineDist
-                         + FREE_KICK_PARAM::wAvailableAngle * availableAngle));
+                        //  + FREE_KICK_PARAM::wAvailableAngle * availableAngle));
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wDist * defDist);
-        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick);
+        // scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAngle2Goal * Angle2Goal4FreeKick);
+        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAngle2Goal * Angle2Goal);
         scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wGuardTime * guardMinTime);
-        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wSector * sectorScore);
+        // scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wSector * sectorScore);
         // scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wPassLineDist * passLineDist);
-        scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAvailableAngle * availableAngle);
+        // scores.push_back(1/totalWeight * 100 * FREE_KICK_PARAM::wAvailableAngle * availableAngle);
         break;
     //zak add: fit mullerrun
     // SUPPORT: transfer between leader and another player
