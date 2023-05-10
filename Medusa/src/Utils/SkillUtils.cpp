@@ -13,6 +13,7 @@ using namespace std;
 namespace {
     bool DEBUG = false;
     bool DEBUG_DETAIL = false;
+    bool DEBUG_PLOT = false;
     double PASS_AVOID_DIST = 351.0;
     double SHOOT_AVOID_DIST = 180.0;
     double AGRESSIVE_SHOOT_AVOID_DIST = 90.0;
@@ -23,7 +24,7 @@ namespace {
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
     const double DELTA_T = 8.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
-    const double ourResponseTime = 0.25;
+    double ourResponseTime = 0.0;//used to be 0.25
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
     bool CHIP_GETBALL_DEBUG;
@@ -43,6 +44,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(AGRESSIVE_SHOOT_AVOID_DIST, "Shoot/AgressiveShootAvoidDist", 90.0);
     ZSS::ZParamManager::instance()->loadParam(DEBUG, "Debug/InterTimeDisplay", false);
     ZSS::ZParamManager::instance()->loadParam(DEBUG_DETAIL,"Debug/InterTimeRobot0",false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_PLOT,"Debug/InterPlot",false);
     ZSS::ZParamManager::instance()->loadParam(USE_CHIPSOLVER, "chipsolver/USE_CHIPSOLVER_IN_MEDUSA", false);
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(secpos_coef,"chipsolver/secpos_coef",0.5);
@@ -50,6 +52,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(CHIP_INTER_DEBUG, "chipsolver/CHIP_INTER_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(AVOID_PENALTY, "GetBall/AvoidPenalty", 20.0*10);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_INTER_TOLERANCE, "Shoot/SHOOT_INTER_TOLERANCE", 0);
+    ZSS::ZParamManager::instance()->loadParam(ourResponseTime, "GetBall/OurResponseTime", 0.0);//used to be 0.25
 }
 SkillUtils::~SkillUtils() {
 }
@@ -108,6 +111,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("dd: %1 %2 %3 %4 %5").arg(res_time,0,'f',2).arg(diffTime,0,'f',2).arg(useLastPoint ? "T" : "F").arg(dist,0,'f',2).arg(maxRollingDist,0,'f',2).toLatin1(),0,0,200);
         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,"LP",8,0,500);
     }
+    if(DEBUG_PLOT){
+        int color = useLastPoint ? COLOR_YELLOW : COLOR_RED;
+        GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,color);
+        GDebugEngine::Instance()->gui_debug_arc(last_point_ballLineProjection, 150, 0.0f, 360.0f, color);
+    }
 
 
     // old point not available, calculate new point using violence search
@@ -130,7 +138,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             //     GDebugEngine::Instance()->gui_debug_x(testPoint,4);
             //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
             // }
-            if (!Utils::IsInField(testPoint)||Utils::InOurPenaltyArea(testPoint, 0)) { 
+            if (!Utils::IsInField(testPoint)||((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0))) { 
                 testPoint = testPointLast;
                 meArriveTime = meArriveTimeLast;
                 break;
@@ -143,8 +151,9 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
         interceptPoint = testPoint;
         interTime = meArriveTime + responseTime;//截球时间
-        if(DEBUG_DETAIL){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,2);
+        if(DEBUG_PLOT){
+            GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_CYAN);
+            GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_CYAN);
         }
     }
     // 避免快接到球的时候截球点突然往后跳
@@ -178,6 +187,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         if((ball.RawPos()-new_interceptPoint).mod() < (ball.RawPos()-interceptPoint).mod()){
             interTime = new_interTime;
             interceptPoint = new_interceptPoint;
+            if (DEBUG_PLOT){
+                GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
+                GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
+            }
         }
     }
     return true;
