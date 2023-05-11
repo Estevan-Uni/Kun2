@@ -31,6 +31,9 @@ namespace {
     bool CHIP_INTER_DEBUG;
     double waittime_coef;
     double secpos_coef;
+    double ourObsOffsetT;
+    double oppObsOffsetT;
+    double penaltyOffsetT;
 }
 SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipState(false) {
     bool isSimulation;
@@ -53,6 +56,9 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(AVOID_PENALTY, "GetBall/AvoidPenalty", 20.0*10);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_INTER_TOLERANCE, "Shoot/SHOOT_INTER_TOLERANCE", 0);
     ZSS::ZParamManager::instance()->loadParam(ourResponseTime, "GetBall/OurResponseTime", 0.0);//used to be 0.25
+    ZSS::ZParamManager::instance()->loadParam(ourObsOffsetT, "GetBall/ourObsOffsetT", 0.3);
+    ZSS::ZParamManager::instance()->loadParam(oppObsOffsetT, "GetBall/oppObsOffsetT", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(penaltyOffsetT, "GetBall/penaltyOffsetT", 0.5);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -62,6 +68,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
     static const double ballAcc = FRICTION;//球减速度
     const CGeoPoint lastInterceptPoint = interceptPoint;
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-2000),QString("ball vel: %1").arg(ball.Vel().mod()).toLatin1(),COLOR_WHITE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1800),QString("ball vel pre: %1").arg(ball.PassVel()).toLatin1(),COLOR_WHITE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1600),QString("fric: %1").arg(ball.Fric()).toLatin1(),COLOR_WHITE);
+
     if (!me.Valid()) {//车不存在
         interTime = 99999;
         interceptPoint = CGeoPoint(99999, 99999);
@@ -129,9 +139,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             CVector me2testPoint = testPoint - me.RawPos();
             meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
-            if(!Utils::InOurPenaltyArea(me.Pos(), 0)&&checkObs(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, false)){
-               meArriveTime += 0.5;
-            }
+            meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
             if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
             // if(DEBUG_DETAIL){
@@ -229,15 +237,28 @@ bool SkillUtils::predictedTheirInterTime(const CVisionModule* pVision, int robot
     return true;
 }
 
-//粗糙估计运动是否经过障碍物
-bool SkillUtils::checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate){
+//粗糙判断运动是否经过障碍物（我方车，敌方车，禁区）估算添加的时间
+double SkillUtils::ObsTimeOffset(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate){
     
+    double t = 0;
+    bool opp_flag = false;
+    bool our_flag = false;
+    bool penalty_flag = false;
+
+    //goalie
+    if (Utils::InOurPenaltyArea(start, 0)){
+        return 0;
+    }
+
     //check opponent
     CGeoSegment seg(start, end);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         const PlayerVisionT& obs = pVision->theirPlayer(i);
         if (!obs.Valid()) continue;
-        if (seg.dist2Point(obs.Pos())<r) return true;
+        if (seg.dist2Point(obs.Pos())<r){
+            opp_flag = true;
+            break;
+        }
     }
 
     //check teammate
@@ -246,7 +267,10 @@ bool SkillUtils::checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint
             if (i == playerNum) continue;
             const PlayerVisionT& obs = pVision->ourPlayer(i);
             if (!obs.Valid()) continue;
-            if (seg.dist2Point(obs.Pos())<r) return true;
+            if (seg.dist2Point(obs.Pos())<r){
+                our_flag = true;
+                break;
+            }
         }
     }
 
@@ -259,7 +283,9 @@ bool SkillUtils::checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint
     CGeoSegment seg2(p2, p4);
     CGeoSegment seg3(p1, p3);
     CGeoSegment seg4(p3, p4);
-    if (seg.dist2Segment(seg1)<r || seg.dist2Segment(seg2)<r || seg.dist2Segment(seg3)<r || seg.dist2Segment(seg4)<r) return true;
+    if (seg.dist2Segment(seg1)<r || seg.dist2Segment(seg2)<r || seg.dist2Segment(seg3)<r || seg.dist2Segment(seg4)<r){
+        penalty_flag = true;
+    }
 
     //check our penalty
     p1 = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2);
@@ -270,9 +296,14 @@ bool SkillUtils::checkObs(const CVisionModule* pVision, int playerNum, CGeoPoint
     CGeoSegment seg6(p2, p4);
     CGeoSegment seg7(p1, p3);
     CGeoSegment seg8(p3, p4);
-    if (seg.dist2Segment(seg5)<r || seg.dist2Segment(seg6)<r || seg.dist2Segment(seg7)<r || seg.dist2Segment(seg8)<r) return true;
+    if (seg.dist2Segment(seg5)<r || seg.dist2Segment(seg6)<r || seg.dist2Segment(seg7)<r || seg.dist2Segment(seg8)<r){
+        penalty_flag = true;
+    }
 
-    return false;
+    t += opp_flag ? oppObsOffsetT : 0;
+    t += our_flag ? ourObsOffsetT : 0;
+    t += penalty_flag ? penaltyOffsetT : 0;
+    return t;
 }
 
 void SkillUtils::judgeChipResult(const CVisionModule* pVision){
