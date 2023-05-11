@@ -87,7 +87,7 @@ firstState = "initial",
 			return "exit"
 		end
 	end,
-	Leader   = task.zfreekick(KICKOFF_POS,_,_,flag.kick,0.6),
+	Leader   = task.zfreekick(KICKOFF_POS,_,_,flag.kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Middle   = task.zback(2,2),

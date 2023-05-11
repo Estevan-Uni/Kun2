@@ -10,6 +10,8 @@ class SkillUtils{
     ~SkillUtils();
     int getOurBestPlayer();
     int getTheirBestPlayer();
+    double getOurBestInterTime();
+    double getTheirBestInterTime();
     int getTheirGoalie();
     bool isInFlyTime();
 };

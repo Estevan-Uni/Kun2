@@ -192,6 +192,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     else cnt = 0;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),QString("targetdist,%1,%2").arg((ballPos - target).mod()).arg(cnt).toLatin1(),COLOR_YELLOW);
     if(cnt > 70) WorldModel::Instance()->setBPFinish(true);
+    else WorldModel::Instance()->setBPFinish(false);
     GDebugEngine::Instance()->gui_debug_x(ballPos, COLOR_BLUE);
     GDebugEngine::Instance()->gui_debug_x(ballLast, COLOR_GREEN);
 //    qDebug() << cnt << '\n';

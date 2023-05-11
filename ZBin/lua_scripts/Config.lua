@@ -122,6 +122,8 @@ gRefPlayTable = {
         "Ref/PenaltyKick/Ref_BIG_penalty2021",
         "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
         "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
+        "Ref/PenaltyKick/Ref_PenaltyKick",
+        "Ref/PenaltyDef/Ref_PenaltyDef",
 -- KickOff
         "Ref/KickOffDef/Ref_KickOffDefV1",
         "Ref/KickOffDef/Ref_KickOffDef_6vs6",

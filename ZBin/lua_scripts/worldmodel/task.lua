@@ -1030,7 +1030,7 @@ function staticGetBall(p, anti, f)
 	return {mexe, mpos}
 end
 
-function zfreekick(target, p, f,freekickflag, precision, ratio)
+function zfreekick(target, p, f,freekickflag, precision)
 	local ipower
 	local itarget--目标点
     local iflag
@@ -1062,9 +1062,7 @@ function zfreekick(target, p, f,freekickflag, precision, ratio)
 
 	ifreekickflag = freekickflag
 
-	iratio = ratio
-
-	local mexe, mpos = FreeKickoff{ pos=itarget, power = ipower, flag = iflag, freekickflag = ifreekickflag, precision = iprecision, ratio = iratio, srole = "get"}
+	local mexe, mpos = FreeKickoff{ pos=itarget, power = ipower, flag = iflag, freekickflag = ifreekickflag, precision = iprecision, srole = "get"}
 	return {mexe, mpos}
 end
 

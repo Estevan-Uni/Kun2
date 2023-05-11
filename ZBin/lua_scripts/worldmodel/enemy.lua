@@ -153,7 +153,7 @@ function distToPoint(p)
 	if type(p) == "function" then
 		p = p()
 	end
-	for i=1,16 do
+	for i=0,15 do
 		local theDist = enemy.pos(i):dist(p)
 		if enemy.valid(i) and nearDist > theDist then
 			nearDist = theDist
