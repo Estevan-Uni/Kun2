@@ -620,7 +620,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
                 taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
             }
-            else if (SELFPASS_MODE == 0 || (selfPass_nextQ < maxQ && SELFPASS_MODE != 1 && !ForceSelfPass)/* || SelfPass_score_check*/)
+            else if (SELFPASS_MODE == 0 || (selfPass_nextQ < maxQ && SELFPASS_MODE != 1 && !ForceSelfPass) || MessiDecision::Instance()->leaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
             {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
                 // flag_shift = theirTime < 0.50 ? true : false;

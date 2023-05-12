@@ -18,10 +18,10 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel() * 1
+            return messi:passVel() * 0.85
         end
 
-        return messi:passVel() * 1
+        return messi:passVel() * 0.9
     end
     return vel
 end
