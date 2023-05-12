@@ -6,6 +6,7 @@
 #include "GoImmortalRush.h"
 #include "RobotSensor.h"
 #include "ballmodel.h"
+#include "BallStatus.h"
 #include <locale>
 #include "TaskMediator.h"
 #include "Global.h"
@@ -34,6 +35,7 @@ namespace {
     double ourObsOffsetT;
     double oppObsOffsetT;
     double penaltyOffsetT;
+    bool twoSegFric;
 }
 SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipState(false) {
     bool isSimulation;
@@ -59,6 +61,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(ourObsOffsetT, "GetBall/ourObsOffsetT", 0.3);
     ZSS::ZParamManager::instance()->loadParam(oppObsOffsetT, "GetBall/oppObsOffsetT", 0.5);
     ZSS::ZParamManager::instance()->loadParam(penaltyOffsetT, "GetBall/penaltyOffsetT", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(twoSegFric, "GetBall/twoSegFric", false);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -123,6 +126,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     }
     if(DEBUG_PLOT){
         int color = useLastPoint ? COLOR_YELLOW : COLOR_RED;
+        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection, QString("%1").arg(robotNum).toLatin1(), COLOR_WHITE);
         GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,color);
         GDebugEngine::Instance()->gui_debug_arc(last_point_ballLineProjection, 150, 0.0f, 360.0f, color);
     }
@@ -131,10 +135,40 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     // old point not available, calculate new point using violence search
     CGeoPoint testPointLast = ball.Pos();
     double meArriveTimeLast = 9999;
+    double acc;
+    double midVel;
+    double ballLength1, ballLength2;
+    double t1,t2;
+    double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
     if(!useLastPoint){
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.5 * min(DELTA_T,max_time/100)) {
-            testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
-            testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
+            if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
+            {
+                acc = ballAcc;
+                testVel = ball.Vel().mod() - acc * ballArriveTime; //v_0-at 末速度
+                testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
+            }else{//使用两段减速
+                if (ball.Vel().mod() < 5.0/7.0 * maxBallVel){//如果初速度在第二段折线
+                    acc = ballAcc;//纯滚动摩擦
+                    testVel = ball.Vel().mod() - acc * ballArriveTime; 
+                    testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法
+                }else{//如果初速度在第一段折线
+                    if (ball.Vel().mod() - ballAcc * 7.5 * ballArriveTime > 5.0/7.0 * maxBallVel){
+                        acc = 7.5 * ballAcc;//第一段的加速度
+                        testVel = ball.Vel().mod() - acc * ballArriveTime; 
+                        testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法
+                    }else{
+                        midVel = 5.0/7.0 * maxBallVel;
+                        t1 = (ball.Vel().mod() - midVel) / (7.5 * ballAcc);
+                        t2 = ballArriveTime - t1;
+                        testVel = midVel - ballAcc * t2;
+                        ballLength1 = (ball.Vel().mod() + midVel) * t1 / 2;
+                        ballLength2 = (midVel + testVel) * t2 / 2;
+                        testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + ballLength1 + ballLength2;
+                    }
+                }
+            }
+            
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
             meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
@@ -146,10 +180,17 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             //     GDebugEngine::Instance()->gui_debug_x(testPoint,4);
             //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
             // }
-            if (!Utils::IsInField(testPoint)||((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0))) { 
+            //如果球出界，停止扫球线 
+            if (!Utils::IsInField(testPoint)) { 
                 testPoint = testPointLast;
                 meArriveTime = meArriveTimeLast;
                 break;
+            }
+            //如果球进入禁区，不立即停止扫球线，因为可能滚出禁区
+            if ((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0)){ 
+                testPoint = testPointLast;
+                meArriveTime = meArriveTimeLast;
+                continue;
             }
             if ((meArriveTime + responseTime) < ballArriveTime) {
                 break;
@@ -854,6 +895,9 @@ void SkillUtils::run(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, -2000), QString("TheirBest : %1").arg(theirBestInterRobot).toLatin1());
     }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, PARAM::Field::PITCH_WIDTH / 2), ZBallState::toStr[ballState].c_str(), COLOR_CYAN);
+    if (twoSegFric){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(- PARAM::Field::PITCH_LENGTH/ 2, -PARAM::Field::PITCH_WIDTH/2 - 100), QString("max ball speed: %1").arg(BallStatus::Instance()->getBallMaxVel()).toLatin1(), COLOR_CYAN);
+    }
 }
 void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {

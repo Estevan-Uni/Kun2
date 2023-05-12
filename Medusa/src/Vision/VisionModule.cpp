@@ -141,7 +141,6 @@ void CVisionModule::receiveVisionMsg() {
                     visionTemp.BallLastTouch = ball.last_touch();
                     visionTemp.BallVel.setVector(ball.vel_x(), ball.vel_y());
                     visionTemp.BallRawVel.setVector(ball.raw_vel_x(), ball.raw_vel_y());
-//                    visionTemp.BallRawVel.setVector(ball.raw_x()-)
                     //chip option info
                     if(ball.has_real_x()&&ball.has_real_y()&&ball.has_real_z())
                         visionTemp.realPos.formXYZ(ball.real_x(), ball.real_y(), ball.real_z());

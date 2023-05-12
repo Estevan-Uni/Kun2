@@ -131,11 +131,17 @@ public:
     void clearKickCmd(int num, int cycle){ _kickCmd[num][cycle % MAX_CMD_STORED]->clear(); }
 	void clearKickCmd(); // 清除所有车指令
 	void initializeCmdStored();
+	double getBallMaxVel() { return _maxBallVel; }//球线上最大速度
+
 private:
     CSendCmd* _kickCmd[PARAM::Field::MAX_PLAYER][MAX_CMD_STORED];
 	bool _chipkickstate; // true为处在空中,false为已经落地
 	int _ballState;
 	int _ballStateCouter;
+	double _maxBallVel;
+	double _lastBallVel;
+	int _maxCycle;
+
 };
 
 typedef NormalSingleton< CBallStatus > BallStatus;
