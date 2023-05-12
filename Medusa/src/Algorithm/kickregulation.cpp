@@ -139,7 +139,9 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
     return true;
 }
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {\
+/*
+
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {
     DEBUG2022 = DEBUG_PRINT;
     double param_ball = 1.5; // 参数
     auto& kicker = VisionModule::Instance()->ourPlayer(player);
@@ -471,4 +473,86 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     }
     if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel).toLatin1(), 4);
     return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
+}
+
+// */
+
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {
+    // do not use isChip in the old version regulateCheck when I write this new one... --chh
+
+    // two model can get vel0 of ball
+    // one is just use ball_vel
+    // another is car_vel+R*rot_vel*polar2vec(1, car_dir+pi/2)
+
+    auto& kicker = VisionModule::Instance()->ourPlayer(player);
+    auto& ball = vision->ball();
+
+    // return value
+    double KickVel = 0.0;
+
+    // factor for calculate the vel car pass to ball, not all of the vel can be passed
+    double factor = 0.6;
+    CVector ballVel2 = kicker.Vel() + kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER * Utils::Polar2Vector(1, kicker.RawDir());
+    ballVel2 = factor * ballVel2;
+
+    // if car_dir is not possible for kick at all
+    if ( abs(Utils::Normalize(kicker.RawDir()-needDir)) > M_PI / 2 ){
+        return 0.0;
+    }
+
+    // vel if just kick with needBallVel
+    CVector direct_vel = ball.Vel() + Utils::Polar2Vector(needBallVel, kicker.Dir());
+    CVector direct_vel2 = ballVel2 + Utils::Polar2Vector(needBallVel, kicker.Dir());
+    
+    double bias = Utils::Normalize(direct_vel.dir()-needDir);
+    double bias2 = Utils::Normalize(direct_vel2.dir()-needDir);
+
+    // sometimes ball can't been seen, just use car data
+    // else car data just use for check
+    if (ball.Valid()) {
+        if ( tolerance_flag == -1 && bias < tolerance && bias > -tolerance/3 ) {
+            KickVel = needBallVel;
+        }
+        else if ( tolerance_flag == 1 && bias > -tolerance && bias < tolerance/3 ){
+            KickVel = needBallVel;
+        }
+        else if ( abs(bias) < tolerance ) {
+            KickVel = needBallVel;
+        }
+
+        if ( tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance/3) ) KickVel = 0;
+        else if ( tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance/3) ) KickVel = 0;
+        else if ( !(abs(bias2) < tolerance) ) KickVel = 0;
+    } else {
+        if ( tolerance_flag == -1 && bias2 < tolerance && bias2 > -tolerance/3 ) {
+            KickVel = needBallVel;
+        }
+        else if ( tolerance_flag == 1 && bias2 > -tolerance && bias2 < tolerance/3 ){
+            KickVel = needBallVel;
+        }
+        else if ( abs(bias2) < tolerance ) {
+            KickVel = needBallVel;
+        }
+    }
+
+    if (DEBUGIMG2022) {
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(kicker.RawDir()), kicker.RawPos().y() + 1000*sin(kicker.RawDir())), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(needDir), kicker.RawPos().y() + 1000*sin(needDir)), 10, 255255255);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel.dir()), kicker.RawPos().y() + 1000*sin(direct_vel.dir())), COLOR_BLUE);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel2.dir()), kicker.RawPos().y() + 1000*sin(direct_vel2.dir())), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()), QString("flag: %1 tolerance %2").arg(tolerance_flag).arg(tolerance).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-150), QString("bias: %1 power: %2").arg(bias).arg(KickVel).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-300), QString("ball_vel(%1,%2)").arg(ball.Vel().x()).arg(ball.Vel().y()).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-450), QString("direct_vel(%1,%2)").arg(direct_vel.x()).arg(direct_vel.y()).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-600), QString("direct_vel2(%1,%2)").arg(direct_vel2.x()).arg(direct_vel2.y()).toLatin1(), COLOR_GREEN);
+    }
+    return KickVel;
+
+    
+//    CVector CalcBallVel = ball.Vel();
+//    CVector end_vel1 = ball.Vel() + Utils::Polar2Vector(CalcBallVel, kicker.Dir());
+//    double bias = 0;
+//    if (bias < tolerance) {}
+
+    // CVector end_vel2 = ball.Vel() + Utils::Polar2Vector(needBallVel, kicker.Dir());
 }

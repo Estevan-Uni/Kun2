@@ -9,7 +9,7 @@ local face_dir = -math.pi/2
 
 local time0 = os.clock()
 
-local test_type = "ymove"
+local test_type = "x-ymove"
 
 local vel_x = -200
 local vel_y = 0
@@ -36,9 +36,9 @@ local update_param = function()
     end
     if test_type == "x-ymove" then
         if next(run_list) == nil then -- list is empty
-            for kick_power = 1300, 6300, 1000 do
+            for kick_power = 2300, 6300, 2000 do
                 for vel_y = 300, 900, 300 do
-                    for vel_x = -100, -300, -100 do
+                    for vel_x = 0, -400, -200 do
                         i = i + 1
                         run_list[i] = {vel_x, vel_y, kick_power}
                     end
@@ -73,6 +73,27 @@ local bool2num = function(x)
     if x then return 1 end
     return 0
 end
+
+local get_data = function()
+    local str = string.format(
+        "num %d vel_x %d vel_y %d kp %d rot_vel %.4f | inf %d dir %.4f rotVel %.4f velX %d velY %d ballVX %d ballVY %d time %.4f", 
+        player.num("Receiver"), 
+        vel_x, 
+        vel_y, 
+        kick_power, 
+        rot_vel,
+        bool2num(player.infraredOn("Receiver")),
+        player.dir("Receiver"), 
+        player.rawRotVel("Receiver"), 
+        player.vel("Receiver"):x(),
+        player.vel("Receiver"):y(), 
+        ball.vel():x(), 
+        ball.vel():y(), 
+        os.clock()-time0)
+    atest.h_addtofile(file_name, str)
+    debugEngine:gui_debug_msg(debug_point, str, 3)
+end
+
 
 gPlayTable.CreatePlay{
 
@@ -122,6 +143,7 @@ firstState = "init",
             return "init"
         end
         if can_kick() then
+            get_data()
             return "kick"
         end
     end,
@@ -132,24 +154,7 @@ firstState = "init",
 
 ["kick"] = {
     switch = function()
-        local str = string.format(
-            "num %d vel_x %d vel_y %d kp %d rot_vel %.4f | inf %d dir %.4f rotVel %.4f velX %d velY %d ballVX %d ballVY %d time %.4f", 
-            player.num("Receiver"), 
-            vel_x, 
-            vel_y, 
-            kick_power, 
-            rot_vel,
-            bool2num(player.infraredOn("Receiver")),
-            player.dir("Receiver"), 
-            player.rawRotVel("Receiver"), 
-            player.vel("Receiver"):x(),
-            player.vel("Receiver"):y(), 
-            ball.vel():x(), 
-            ball.vel():y(), 
-            os.clock()-time0)
-        
-        atest.h_addtofile(file_name, str)
-        debugEngine:gui_debug_msg(debug_point, str, 3)
+        get_data()
         if player.kickBall("Receiver") then
             kicked = true
         end
