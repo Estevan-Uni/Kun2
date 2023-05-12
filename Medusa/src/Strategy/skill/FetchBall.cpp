@@ -127,7 +127,8 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     notDribble = true;
                     CVector ball2me = me.RawPos() - ballPos;
                     CGeoPoint go_out_pos = target + 3 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, ball2me.dir());
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, go_out_pos, ball2me.dir(), CVector(0, 0), 0, 300, 0, 100, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY));
+                    CVector pos2Ball = ballPos - go_out_pos;
+                    setSubTask(PlayerRole::makeItGoto(vecNumber, go_out_pos, pos2Ball.dir(), CVector(0, 0), 0, 300, 0, 100, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY));
                 }
                 else if (me_to_target_anglediff > M_PI / 5 || (inDubins && me_to_target_anglediff > M_PI / 2) ){
                     if (inDubins){
