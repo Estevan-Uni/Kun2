@@ -36,7 +36,7 @@ function toTarget(p)
 
 		local dist = ball.toPointDist(tmpP)
 
-		local power = dist / 1.266 * 0.9
+		local power = dist / 1.266 * 0.88
 
 		if power > 4000 then
 			power = 4000

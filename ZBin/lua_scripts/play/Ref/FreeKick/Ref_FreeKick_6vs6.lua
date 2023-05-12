@@ -126,7 +126,7 @@ local checkTarget = function()
     if vision:getValidNum() <=2 then
         return true
     end
-    if bufcnt(true, 250) then
+    if bufcnt(true, 350) then
         debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "FORCE_KICK")
         return true
     end
@@ -152,10 +152,12 @@ local KICKER_TASK = function()
 	return function()
 		if cond.ballPlaceFinish() then
 			BP_FINISH = true
+        else
+            BP_FINISH = false
 		end
-		if cond.ballPlaceUnfinish() then
-			BP_FINISH = false
-		end
+		-- if cond.ballPlaceUnfinish() then
+		-- 	BP_FINISH = false
+		-- end
 		if cond.ourBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then
 			debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Fetch " .. (BP_FINISH and "T" or "F"),3)
 			return task.fetchBall(ball.placementPos,_,true)
@@ -363,7 +365,7 @@ firstState = "initState",
 
 ["Fix"] = {
     switch = function()
-        if bufcnt(true, CHIP_CNT * 0.6) then
+        if bufcnt(true, CHIP_CNT * 0.7) then
             return "finish"
         end
         Debug()
