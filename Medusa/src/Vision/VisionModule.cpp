@@ -471,6 +471,8 @@ void CVisionModule::updateRefereeMsg() {
         _refereeMsg = "";
     }
     _realRefereeMsg = _refereeMsg;
+    if(_refereeMsg == "GameStop" && _nextRefereeMsg == "OurIndirectKick" or _nextRefereeMsg == "OutDirectKick")
+        _refereeMsg = _nextRefereeMsg;
     if(_gameState.ourBallPlacement()){
         _realRefereeMsg = "OurBallPlacement";
     }else if(_gameState.theirBallPlacement()){

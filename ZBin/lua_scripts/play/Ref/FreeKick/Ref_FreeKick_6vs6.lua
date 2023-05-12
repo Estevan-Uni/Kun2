@@ -92,6 +92,9 @@ local computeTime = function()
     elseif TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
+    if HOLDING_CNT < 60 then
+        HOLDING_CNT = 60
+    end
     if vision:getValidNum() <=2 then
         HOLDING_CNT = 0
     end
@@ -145,7 +148,7 @@ local checkTarget = function()
     end
 end
 
-local KICKER_TASK = function(pos)
+local KICKER_TASK = function()
 	return function()
 		if cond.ballPlaceFinish() then
 			BP_FINISH = true
@@ -159,12 +162,13 @@ local KICKER_TASK = function(pos)
 		end
 
 		if cond.theirBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then 
-			return task.staticGetBall(pos, _, flag.free_kick + flag.allow_dss)
+			-- return task.staticGetBall(pos, _, flag.free_kick + flag.allow_dss)
+            return task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
 			-- return task.goCmuRush(CGeoPoint:new_local(-400, -400), player.toBallDir, _, DSS_FLAG)
 		end
 
 		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Static " .. (BP_FINISH and "T" or "F"),4)
-		return task.staticGetBall(pos, _, flag.free_kick + flag.allow_dss + flag.our_ball_placement)
+		return task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
 	end
 end
 
@@ -226,7 +230,7 @@ firstState = "initState",
             ,20 ,100) then
 			STOP_BALL_PLACE = true
 		end
-		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() then
+		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() then
             chooseTarget()
             return "Judge"
         end

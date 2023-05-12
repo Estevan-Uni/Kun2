@@ -202,6 +202,8 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
         CGeoPoint lastTarget = leftPost;
         double lastInterTime, nowInterTime;
         double leftAngle, rightAngle;
+        if(abs(leftPostAngle - rightPostAngle) < 2 * tolerance)
+            return false;
         if(leftPostAngle > rightPostAngle){
             leftAngle = leftPostAngle - tolerance;
             rightAngle = rightPostAngle + tolerance;
