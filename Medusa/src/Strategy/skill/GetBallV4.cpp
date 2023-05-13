@@ -526,6 +526,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         double alpha = atan2(power * sin(beta) / 0.88 + 1e-5, inVel + power * cos(beta) / 0.88 + 1e-5);
         //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
         getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
+        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos(getballTask.player.angle), me.RawPos().y() + 600*sin(getballTask.player.angle)), COLOR_GREEN);
 
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_CYAN);
         CVector projection2Me = me.RawPos() - ballLineProjection;

@@ -104,7 +104,8 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "fixed",
+-- firstState = "fixed",
+firstState = "single",
 
 ["fixed"] = {
 	switch = function()

@@ -5,10 +5,10 @@
 #include "parammanager.h"
 
 namespace  {
-double ROLL_FRICTION_RADIO[2] = {1.05, 1.28};
-double HIGH_REGULATION_RADIO = 3.75;
+// double ROLL_FRICTION_RADIO[2] = {1.05, 1.28};
+// double HIGH_REGULATION_RADIO = 3.75;
 double DRIBBLE_POWER_RADIO = 1;
-double FLAT_KICK_MAX = 6300.0;
+// double FLAT_KICK_MAX = 6300.0;
 bool IS_SIMULATION = false;
 bool KICK_DEBUG = true;
 bool IS_RIGHT = false;
@@ -27,15 +27,15 @@ CKickRegulation::CKickRegulation()
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
-    ZSS::ZParamManager::instance()->loadParam(DEBUG_PRINT, "Debug/KickRegulation", false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_PRINT, "Debug/KickRegulation", true);
     ZSS::ZParamManager::instance()->loadParam(DEBUGIMG2022, "Debug/RegulationIMG2022", true);
-    ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
-    ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
-    ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
+    // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
+    // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
+    // ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
     ZSS::ZParamManager::instance()->loadParam(tolerancefactor, "KickRegulation/tolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(hightolerancefactor, "KickRegulation/hightolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
-    ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
+    // ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
 }
@@ -487,6 +487,9 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     auto& kicker = VisionModule::Instance()->ourPlayer(player);
     auto& ball = vision->ball();
 
+    // config tolerance
+    tolerance = tolerancefactor * tolerance;
+
     // return value
     double KickVel = 0.0;
 
@@ -535,7 +538,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
     }
 
-    if (DEBUGIMG2022) {
+    if (DEBUG_PRINT) {
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(kicker.RawDir()), kicker.RawPos().y() + 1000*sin(kicker.RawDir())), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(needDir), kicker.RawPos().y() + 1000*sin(needDir)), 10, 255255255);
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel.dir()), kicker.RawPos().y() + 1000*sin(direct_vel.dir())), COLOR_BLUE);
