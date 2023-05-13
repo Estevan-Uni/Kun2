@@ -246,7 +246,8 @@ gTestPlayTable = {
         "Test/TestMarking",
         "Test/TestSelfPass",
         "Test/TestRush",
-        "Test/TestRegulationData"
+        "Test/TestRegulationData",
+        "Test/TestShootGoalie"
 }
 
 -- used for test 
