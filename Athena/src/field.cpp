@@ -81,6 +81,7 @@ int carDiameter;
 int carFaceWidth;
 int numberSize;
 int debugPointSize;
+int useless;
 qreal zoomRatio = 1;
 QPoint zoomStart = QPoint(0, 0);
 QRect area;
@@ -193,6 +194,9 @@ Field::Field(QQuickItem *parent)
     zpm->loadParam(carFaceWidth, "size/carFaceWidth", 120);
     zpm->loadParam(numberSize, "size/numberSize", 200);
     zpm->loadParam(debugPointSize, "size/debugPointSize", 3);
+    zpm->loadParam(useless, "zzz/useless1", 0);
+    zpm->loadParam(useless, "zzz/useless2", 0);
+    zpm->loadParam(useless, "zzz/useless3", 0);
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     //setAcceptHoverEvents(true);
     connect(GS, SIGNAL(needRepaint()), this, SLOT(repaint()));
