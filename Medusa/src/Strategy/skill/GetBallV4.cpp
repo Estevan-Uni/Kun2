@@ -829,7 +829,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
 //        getBallMode = STATIC;
 //        return;
 //    }
-    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL) low_speed_cnt++; else low_speed_cnt = 0;
+    if ((ball.Vel().mod() < MIN_BALL_MOVING_VEL && (fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))<PARAM::Math::PI/3||fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))>2 * PARAM::Math::PI/3) && fabs((ball.Pos()- me.Pos()).dir() - me.Dir())<PARAM::Math::PI/3)||(ball.Vel().mod() < MIN_BALL_MOVING_VEL/2.0)) low_speed_cnt++; else low_speed_cnt = 0;
     if (low_speed_cnt >= 3 || (lastGetBallMode==STATIC && fraredOff < 5)) {
         getBallMode = rushMode ? RUSH : STATIC;
         if(ball.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())<150 && pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Vel().mod()<500) getBallMode = STATIC;

@@ -79,6 +79,13 @@ namespace{
     double realTime[PARAM::ROBOTNUM];
     double expectedTime[PARAM::ROBOTNUM];
     CGeoPoint targetPos[PARAM::ROBOTNUM];
+
+    // 用于角度pid
+    bool use_ang_pid;
+    double ang_p;
+    double ang_i;
+    double ang_d;
+
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -114,6 +121,13 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(Y_COMPENSATE_B,"CGotoPositionV2/YCompensateB",-0.1042);
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
+
+    ZSS::ZParamManager::instance()->loadParam(use_ang_pid, "CGotoPositionV2/useAngPid", false);
+    ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 2.5);
+    ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.0);
+    ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 5.0);
+
+    ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
 }
 
 /// 输出流 ： 参数显示
@@ -298,11 +312,16 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     }
 
 
-    double rotVel = control.getNextStep().RotVel();				// 旋转速度
-
-    if ((fabs(Utils::Normalize(final.Dir() - self.Dir())) <= PARAM::Math::PI * 10 / 180)) {
-        //用前者会小幅抖动，用后三句会很稳
-        rotVel /= 2;
+    double rotVel;// 旋转速度
+    if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *20) {
+        rotVel = ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
+    }
+    else {
+        rotVel = control.getNextStep().RotVel();	
+        if ((fabs(Utils::Normalize(final.Dir() - self.Dir())) <= PARAM::Math::PI * 10 / 180)) {
+            //用前者会小幅抖动，用后三句会很稳
+            rotVel /= 2;
+        }
     }
 
     if(DRAW_DEBUG_MSG) {
@@ -492,4 +511,55 @@ CGeoPoint CGotoPositionV2::avoidPenaltyArea(const CVisionModule* pVision, const 
         }
     }
     return target;
+}
+
+pid_controller::pid_controller()
+{
+    _p = 0;
+    _i = 0;
+    _d = 0;
+    _max = 0;
+    _min = 0;
+    _pre_error = 0;
+    _integral = 0;
+}
+
+pid_controller::pid_controller(double p, double i, double d, double max, double min)
+{
+    _p = p;
+    _i = i;
+    _d = d;
+    _max = max;
+    _min = min;
+    _pre_error = 0;
+    _integral = 0;
+}
+
+double pid_controller::update(double error){
+    double pout = _p * error;
+    double iout = _i * _integral;
+    double dout = _d * (error - _pre_error);
+    double output = pout + iout + dout;
+    if(output > _max) output = _max;
+    else if(output < _min) output = _min;
+    _pre_error = error;
+    _integral += error;
+    if (_integral > _max) _integral = _max;
+    else if (_integral < _min) _integral = _min;
+    return output;
+}
+
+void pid_controller::set_param(double p, double i, double d, double max, double min)
+{
+    _p = p;
+    _i = i;
+    _d = d;
+    _max = max;
+    _min = min;
+}
+
+void pid_controller::reset()
+{
+    _pre_error = 0;
+    _integral = 0;
 }

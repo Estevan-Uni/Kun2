@@ -8,6 +8,25 @@
 
 struct PlayerCapabilityT;
 
+class pid_controller
+{
+public:
+	pid_controller();
+	pid_controller(double p, double i, double d, double max, double min);
+    ~pid_controller(){};
+	double update(double error);
+	void reset();
+	void set_param(double p, double i, double d, double max, double min);
+private:
+	double _p;
+	double _i;
+	double _d;
+	double _max;
+	double _min;
+	double _pre_error;
+	double _integral;
+};
+
 class CGotoPositionV2 : public CPlayerTask{
 public:
 	CGotoPositionV2();
@@ -23,6 +42,8 @@ protected:
 private:
 	CGeoPoint _target;
     int playerFlag;
+	pid_controller ang_pid;
 };
+
 
 #endif
