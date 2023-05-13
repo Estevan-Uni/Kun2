@@ -162,3 +162,19 @@ function distToPoint(p)
 	end
 	return nearDist
 end
+
+function closestToPos(p)
+	local nearDist = 99999
+	local nearNum = 0
+	if type(p) == "function" then
+		p = p()
+	end
+	for i=0,15 do
+		local theDist = enemy.pos(i):dist(p)
+		if enemy.valid(i) and nearDist > theDist then
+			nearDist = theDist
+			nearNum = i
+		end
+	end
+	return nearNum
+end
