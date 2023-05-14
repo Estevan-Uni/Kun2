@@ -19,6 +19,8 @@ bool DEBUG2022 = true;
 bool DEBUGIMG2022 = true;
 bool SWITCH2022 = true;
 double TEMP2022 = 0;
+double tolerance_factor = 1.0;
+double side_tolerance_factor = 0.15;
 double tolerancefactor = 1.0;
 double hightolerancefactor = 1.0;
 }
@@ -29,6 +31,8 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
     ZSS::ZParamManager::instance()->loadParam(DEBUG_PRINT, "Debug/KickRegulation", true);
     ZSS::ZParamManager::instance()->loadParam(DEBUGIMG2022, "Debug/RegulationIMG2022", true);
+    ZSS::ZParamManager::instance()->loadParam(tolerance_factor, "KickRegulation/tolerance_factor", 1.0);
+    ZSS::ZParamManager::instance()->loadParam(side_tolerance_factor, "KickRegulation/side_tolerance_factor", 0.15);
     // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
     // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
     // ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
@@ -488,7 +492,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     auto& ball = vision->ball();
 
     // config tolerance
-    tolerance = tolerancefactor * tolerance;
+    tolerance = tolerance_factor * tolerance;
 
     // return value
     double KickVel = 0.0;
@@ -513,24 +517,24 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     // sometimes ball can't been seen, just use car data
     // else car data just use for check
     if (ball.Valid()) {
-        if ( tolerance_flag == -1 && bias < tolerance && bias > -tolerance/3 ) {
+        if ( tolerance_flag == -1 && bias < tolerance && bias > -tolerance * side_tolerance_factor ) {
             KickVel = needBallVel;
         }
-        else if ( tolerance_flag == 1 && bias > -tolerance && bias < tolerance/3 ){
+        else if ( tolerance_flag == 1 && bias > -tolerance && bias < tolerance * side_tolerance_factor ){
             KickVel = needBallVel;
         }
         else if ( abs(bias) < tolerance ) {
             KickVel = needBallVel;
         }
 
-        if ( tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance/3) ) KickVel = 0;
-        else if ( tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance/3) ) KickVel = 0;
+        if ( tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor) ) KickVel = 0;
+        else if ( tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor) ) KickVel = 0;
         else if ( !(abs(bias2) < tolerance) ) KickVel = 0;
     } else {
-        if ( tolerance_flag == -1 && bias2 < tolerance && bias2 > -tolerance/3 ) {
+        if ( tolerance_flag == -1 && bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor ) {
             KickVel = needBallVel;
         }
-        else if ( tolerance_flag == 1 && bias2 > -tolerance && bias2 < tolerance/3 ){
+        else if ( tolerance_flag == 1 && bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor ){
             KickVel = needBallVel;
         }
         else if ( abs(bias2) < tolerance ) {

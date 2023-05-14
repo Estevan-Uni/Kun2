@@ -75,8 +75,8 @@ const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
 int low_speed_cnt = 0;
 
 // for touch
-double kn = 0.5; // [-1, 1] -1 for just vel addition ; 1 for perfact reflaction
-double kt = 0.5; // [ 0, 1]   v_y_out / v_y_in
+double kn = 0.3; // [-1, 1] -1 for just vel addition ; 1 for perfact reflaction
+double kt = 0.6; // [ 0, 1]   v_y_out / v_y_in
 
 }
 
@@ -106,8 +106,8 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(secpos_coef,"chipsolver/secpos_coef",0.5);
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(NEW_RUSH, "GetBall/NEW_RUSH", false);
-    ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.5);
-    ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.3);
+    ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.6);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     _lastCycle = 0;
     _lastUpdate = 0;
