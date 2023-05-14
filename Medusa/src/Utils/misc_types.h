@@ -64,7 +64,7 @@ struct PlayerStatus{
 	double speed_x;													// 全局x方向平动速度
 	double speed_y;													// 全局y方向平动速度
 	double rotate_speed;											// 转动速度
-	double rotate_ridus;											// 转动半径
+    double rotate_radius;											// 转动半径
     bool use_dir;                                                   // 下发指令是到底是用角度还是角速度 by cxw
     ///规划参数 ： 用于将路径规划限制在一个圆内
     bool path_plan_in_circle;

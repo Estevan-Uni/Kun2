@@ -69,7 +69,7 @@ void CFreeKickoff::plan(const CVisionModule* pVision)
     {
         myTask.player.pos = ballPos_valid; //center
 //        myTask.player.angle = 1.25*radius; //radius
-        myTask.player.rotate_ridus = ballPos_valid.dist(me.RawPos());
+        myTask.player.rotate_radius = ballPos_valid.dist(me.RawPos());
         myTask.player.use_dir = 0; //usedir
         myTask.player.style = 2; //style
         myTask.player.dribble_power = 1; //dribble_power

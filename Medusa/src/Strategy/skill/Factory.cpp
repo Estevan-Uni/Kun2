@@ -802,7 +802,7 @@ namespace PlayerRole {
         static TaskT playerTask;
         playerTask.executor = num;
         playerTask.player.pos = center;
-        playerTask.player.rotate_ridus = radius;
+        playerTask.player.rotate_radius = radius;
         playerTask.player.angle = circle_out_angle;
         playerTask.player.use_dir = use_dir;
         playerTask.player.style = style;

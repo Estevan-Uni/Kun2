@@ -330,7 +330,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (style == 0 || style == 2)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
-        const double radius_c = task().player.rotate_ridus;
+        const double radius_c = task().player.rotate_radius;
         circle_out_angle = task().player.angle; //max_rot_speed
         vx_offset = task().player.speed_x;//player.speed_x
         trackCircle(target_point_c, radius_c, circleMode, pVision);

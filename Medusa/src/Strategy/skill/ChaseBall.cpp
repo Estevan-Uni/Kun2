@@ -299,13 +299,16 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 
             CGeoPoint turn_center = ballPos + Utils::Polar2Vector(limit_dist, bias_dir);
 
-            myTask.player.pos = turn_center;
-            myTask.player.angle = /*0.2*fabs(me.Vel().rotate(me.Dir()).x())*/ 130;
-            if (fabs(angle_dist) < PARAM::Math::PI/6)
-            {
-                myTask.player.pos = ballPos;
-                myTask.player.rotate_ridus = radius;
-            }
+//            myTask.player.pos = turn_center;
+//            myTask.player.rotate_radius = /*0.2*fabs(me.Vel().rotate(me.Dir()).x())*/ 130;
+//            if (fabs(angle_dist) < PARAM::Math::PI/6)
+//            {
+//                myTask.player.pos = ballPos;
+//                myTask.player.rotate_radius = radius;
+//            }
+
+            myTask.player.pos = ballPos;
+            myTask.player.rotate_radius = radius;
 
             myTask.player.use_dir = 0; //usedir
             myTask.player.style = 2; //style
@@ -317,8 +320,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
             acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
             target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
-            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
 
+            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
             if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
 
             myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
