@@ -1,18 +1,35 @@
 
 
 local chip_kick = false
+-- local revposes = {
+-- 	CGeoPoint:new_local(1300,- 750),
+-- 	CGeoPoint:new_local(1300,- 750),
+-- 	CGeoPoint:new_local(1300,- 750),
+-- }
+
 local revposes = {
 	CGeoPoint:new_local(1000,    0),
 	CGeoPoint:new_local(1300,- 750),
 	CGeoPoint:new_local(2000, 1250),
 	CGeoPoint:new_local(3000, 1000),
 }
+-- local revposes = {
+-- 	CGeoPoint:new_local(1000,   0),
+-- 	CGeoPoint:new_local(1300, 750),
+-- 	CGeoPoint:new_local(2000,-1250),
+-- 	CGeoPoint:new_local(3000,-1000),
+-- }
+
 
 local goal_point = CGeoPoint:new_local(4500, 0)
 
 local poses = {
 	CGeoPoint:new_local(3500,-2000),
 }
+
+-- local poses = {
+-- 	CGeoPoint:new_local(3500, 2000),
+-- }
 
 local function getPassVel()
     local vel = function ()

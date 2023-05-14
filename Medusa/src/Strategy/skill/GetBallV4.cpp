@@ -73,6 +73,11 @@ bool CHIP_GETBALL_DEBUG;
 const double ourResponseTime = 0.2;
 const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
 int low_speed_cnt = 0;
+
+// for touch
+double kn = 0.5; // [-1, 1] -1 for just vel addition ; 1 for perfact reflaction
+double kt = 0.5; // [ 0, 1]   v_y_out / v_y_in
+
 }
 
 CGetBallV4::CGetBallV4() {
@@ -101,6 +106,8 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(secpos_coef,"chipsolver/secpos_coef",0.5);
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(NEW_RUSH, "GetBall/NEW_RUSH", false);
+    ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.5);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     _lastCycle = 0;
     _lastUpdate = 0;
@@ -224,9 +231,15 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         else
             inVel = ball.Vel().mod();
         double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir());
-        double alpha = atan2(power * sin(beta) / 0.4 + 1e-5, inVel + power * cos(beta) / 0.4 + 1e-5);
-        //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
-        getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
+        // double alpha = atan2(power * sin(beta) / 0.4 + 1e-5, inVel + power * cos(beta) / 0.4 + 1e-5);
+        // //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
+        // getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
+
+        double alpha = beta/2;
+        for (int j = 0; j < 5; j++) {
+            alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
+        }
+        getballTask.player.angle = (targetPoint - me.RawPos()).dir() + alpha;
 
         CGeoLine ballVelLine(ball.Pos(), ball.Vel().dir());//球线
         double perpendicularDir = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI / 2);//垂直球线的方向
@@ -523,10 +536,24 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         else
             inVel = ball.Vel().mod();
         double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir());
-        double alpha = atan2(power * sin(beta) / 0.88 + 1e-5, inVel + power * cos(beta) / 0.88 + 1e-5);
-        //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
-        getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
+
+        // double alpha = atan2(power * sin(beta) / 0.88 + 1e-5, inVel + power * cos(beta) / 0.88 + 1e-5);
+        // //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
+        // getballTask.player.angle = (targetPoint - me.RawPos()).dir() + beta - alpha;
+
+        // new version, have kn, kt two factors, kn, kt = 1,1 means perfact reflaction, -1, 1 means no reflaction, just vel add
+        // find alpha, kp*sin(alpha) + kn*v0*sin(alpha)*cos(beta-alpha) - kt*v0*cos(alpha)sin(beta-alpha) = 0
+        // calc with newton method
+        // added by chh
+
+        double alpha = beta/2;
+        for (int j = 0; j < 5; j++) {
+            alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
+        }
+        getballTask.player.angle = (targetPoint - me.RawPos()).dir() + alpha;
+
         GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos(getballTask.player.angle), me.RawPos().y() + 600*sin(getballTask.player.angle)), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos((targetPoint - me.RawPos()).dir()), me.RawPos().y() + 600*sin((targetPoint - me.RawPos()).dir())), 10, 255255255);
 
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_CYAN);
         CVector projection2Me = me.RawPos() - ballLineProjection;
