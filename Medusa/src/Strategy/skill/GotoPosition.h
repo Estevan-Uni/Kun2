@@ -14,7 +14,8 @@ public:
 	pid_controller();
 	pid_controller(double p, double i, double d, double max, double min);
     ~pid_controller(){};
-	double update(double error);
+	void update(double error);
+	double get();
 	void reset();
 	void set_param(double p, double i, double d, double max, double min);
 private:
@@ -25,6 +26,7 @@ private:
 	double _min;
 	double _pre_error;
 	double _integral;
+	double _output;
 };
 
 class CGotoPositionV2 : public CPlayerTask{

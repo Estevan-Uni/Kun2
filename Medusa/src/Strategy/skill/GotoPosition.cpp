@@ -123,9 +123,9 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
 
     ZSS::ZParamManager::instance()->loadParam(use_ang_pid, "CGotoPositionV2/useAngPid", false);
-    ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 2.5);
-    ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.0);
-    ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 5.0);
+    ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
+    ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.05);//0.05
+    ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 9);//8
 
     ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
 }
@@ -313,8 +313,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 
 
     double rotVel;// 旋转速度
-    if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *20) {
-        rotVel = ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
+
+    ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
+
+    if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *10) {
+        rotVel = ang_pid.get();
     }
     else {
         rotVel = control.getNextStep().RotVel();	
@@ -522,6 +525,7 @@ pid_controller::pid_controller()
     _min = 0;
     _pre_error = 0;
     _integral = 0;
+    _output = 0;
 }
 
 pid_controller::pid_controller(double p, double i, double d, double max, double min)
@@ -533,9 +537,10 @@ pid_controller::pid_controller(double p, double i, double d, double max, double 
     _min = min;
     _pre_error = 0;
     _integral = 0;
+    _output = 0;
 }
 
-double pid_controller::update(double error){
+void pid_controller::update(double error){
     double pout = _p * error;
     double iout = _i * _integral;
     double dout = _d * (error - _pre_error);
@@ -544,9 +549,15 @@ double pid_controller::update(double error){
     else if(output < _min) output = _min;
     _pre_error = error;
     _integral += error;
+    _integral *= 0.9;
     if (_integral > _max) _integral = _max;
     else if (_integral < _min) _integral = _min;
-    return output;
+    _output = output;
+}
+
+double pid_controller::get()
+{
+    return _output;
 }
 
 void pid_controller::set_param(double p, double i, double d, double max, double min)
@@ -562,4 +573,5 @@ void pid_controller::reset()
 {
     _pre_error = 0;
     _integral = 0;
+    _output = 0;
 }

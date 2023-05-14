@@ -70,6 +70,7 @@ namespace{
     bool useImmortal[PARAM::Field::MAX_PLAYER + 1] = {};
     static double dirBias[PARAM::Field::MAX_PLAYER];
     bool USE_DIR;
+    bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -97,6 +98,9 @@ CSmartGotoPositionV3::CSmartGotoPositionV3()
     ZSS::ZParamManager::instance()->loadParam(DRAW_OBSTACLES, "Debug/DrawObst", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_RRT_TREE,"CGotoPositionV2/drawRrtTree",false);
     ZSS::ZParamManager::instance()->loadParam(USE_DIR, "IMU/useDir", true);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    }
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
 }
 
@@ -404,7 +408,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(!USE_DIR){
         newTask.player.use_dir = 0;
     }
-    else{
+    else if(use_imu[vecNumber]){
         newTask.player.use_dir = 1;
     }
 //     GDebugEngine::Instance()->gui_debug_line(pVision->ourPlayer(task().executor).Pos(),pVision->ourPlayer(task().executor).Pos()+Utils::Polar2Vector(150, task().player.angle));

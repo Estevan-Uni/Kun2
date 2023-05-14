@@ -1,8 +1,8 @@
 
 ----------------
 
-local passer_number = 14
-local kicker_number = 15
+local passer_number = 0
+local kicker_number = 6
 
 ----------------
 local testPos  = {
@@ -62,7 +62,15 @@ local getFlag = function()
 		end
 	end
 end
-
+local fixPos = function(pos)
+	if (pos-ball.pos()):mod() < 500 then
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,-1200),"pos2 changed",3)
+		local ball2medir = (pos - ball.pos()):dir()
+		return pos + Utils.Polar2Vector(500, Utils.Normalize(ball2medir))
+	else
+		return pos
+	end
+end
 local getWaitPos = function(num)
 	return function()
 		if num == 0 then
@@ -73,9 +81,9 @@ local getWaitPos = function(num)
 			end
 		elseif num == 1 then
 			if player.posY(passer_number)>0 then
-				return testPos[7]
+				return fixPos(testPos[7])
 			else
-				return testPos[8]
+				return fixPos(testPos[8])
 			end
 		elseif num == 2 then
 			return _
@@ -117,8 +125,8 @@ local kicker = function()
 end
 
 function getPassVel()
-	-- return 2500 --real
-	return 5000 --sim
+	return 2500 --real
+	-- return 5000 --sim
 end
 
 local TEST_MODE = "fast"

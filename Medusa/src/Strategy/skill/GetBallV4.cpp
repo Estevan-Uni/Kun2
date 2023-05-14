@@ -29,14 +29,14 @@ double PASS_ACCURACY = 3.0;       //射门精度，角度制
 double TOUCH_ACCURACY = 6.0;       //Touch射门精度，角度制
 double NORMAL_CHASE_DIR = 45.0;   //根据球踢出后偏移的角度判断是否要chase
 double NORMAL_TOUCH_DIR = 60.0;   //根据球踢出后偏移的角度判断是否要touch
-const double MIN_BALL_MOVING_VEL = 700;  // 球速小于这个值就算不在滚 //used to be 700 only in judgemode for challenge for the ball
+const double MIN_BALL_MOVING_VEL = 500;  // 球速小于这个值就算不在滚 //used to be 700 only in judgemode for challenge for the ball
 double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个值就rush
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
 
 double RUSH_ACC = 500.0*10; //used to be 500*10
 double RUSH_SPEED = 1200;
-double RUSH_ROTATE_ACC = 25; //used to be 160
+double RUSH_ROTATE_ACC = 40; //used to be 160
 double RUSH_DIR = 0;
 double STATIC_ROTATE_ACC = 200;
 bool FORCE_AVOID = true;
@@ -409,7 +409,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         // old rush 
         
-        else{
+         else{
 
         CVector balltoMe = ball.Pos() - me.Pos();
         CVector ballVel = ball.Vel();
@@ -419,8 +419,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
         //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
 
-        if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*200;
-        double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500).dir();
+        if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*50;
+        double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
 
         CVector ball2target = targetPoint - ball.RawPos();
         if (!Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
@@ -432,7 +432,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         needdribble = true;
 
-        if(fraredOn < 3){
+        if(fraredOn < 8){
             CVector vel = CVector(0,0);
 
             //// 旧的目标点
@@ -493,15 +493,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             auto&& p = PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
             auto&& limit_dist = (180+p)*angle_diff*1.0-p;
-            getballTask.player.pos = ball.Pos()+Utils::Polar2Vector(limit_dist, bias_dir);
+            getballTask.player.pos = ball.Pos();//+Utils::Polar2Vector(limit_dist, bias_dir);
 
-            if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-                getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY);
-            }
-            int goalieNumber = TaskMediator::Instance()->goalie();
-            if (!getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-                getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY);
-            }
             //红外触发达到一定程度时，原地持球
             if(angle_diff<PARAM::Math::PI/8)
                 //chh changed
@@ -515,8 +508,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle,
                                               vel,0,
-                                              450*10, 40,
-                                              450*10, 40,
+                                              450*10, RUSH_ROTATE_ACC / 2.0,
+                                              450*10, 10,
                                               getballTask.player.flag));
         }
         }
@@ -856,7 +849,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
 //        getBallMode = STATIC;
 //        return;
 //    }
-    if ((ball.Vel().mod() < MIN_BALL_MOVING_VEL && (fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))<PARAM::Math::PI/3||fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))>2 * PARAM::Math::PI/3) && fabs((ball.Pos()- me.Pos()).dir() - me.Dir())<PARAM::Math::PI/3)||(ball.Vel().mod() < MIN_BALL_MOVING_VEL/2.0)) low_speed_cnt++; else low_speed_cnt = 0;
+    // if ((ball.Vel().mod() < MIN_BALL_MOVING_VEL && (fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))<PARAM::Math::PI/3||fabs(Utils::Normalize(ball.Vel().dir() - me.Dir()))>2 * PARAM::Math::PI/3) && fabs((ball.Pos()- me.Pos()).dir() - me.Dir())<PARAM::Math::PI/3)||(ball.Vel().mod() < MIN_BALL_MOVING_VEL/2.0)) low_speed_cnt++; else low_speed_cnt = 0;
+    if (ball.Vel().mod()<MIN_BALL_MOVING_VEL) low_speed_cnt++; else low_speed_cnt = 0;
     if (low_speed_cnt >= 3 || (lastGetBallMode==STATIC && fraredOff < 5)) {
         getBallMode = rushMode ? RUSH : STATIC;
         if(ball.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())<150 && pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Vel().mod()<500) getBallMode = STATIC;
