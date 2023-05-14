@@ -24,11 +24,11 @@ local KICKOFF_POS = function()
 end
 
 local ASSISTER_TASK = function()
-	return randFlag == 1 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+	return (randFlag == 1 or vision:getValidNum() <= 2) and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
 end
 
 local Special_TASK = function()
-	return randFlag == 2 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+	return (randFlag == 2 or vision:getValidNum() <= 2) and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
 end
 
 gPlayTable.CreatePlay{
@@ -37,6 +37,9 @@ firstState = "initial",
 
 ["initial"] = {
 	switch = function ()
+		if vision:getValidNum() ==1 then
+			return "Direct"
+		end
         math.randomseed(os.time())
         randFlag = math.random(2)
 		return "Start"
@@ -47,7 +50,40 @@ firstState = "initial",
 	Middle   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
 	Defender = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
+},
+
+["Direct"] = {
+	switch = function ()
+		if cond.isNormalStart() then
+			return "DirectKick"
+		end
+	end,
+	Leader   = task.staticGetBall(CGeoPoint:new_local(param.pitchLength / 2, 0), _, DSS_FLAG),
+	Assister = task.goCmuRush(Init_Pos[1],_,_,DSS_FLAG),
+	Special  = task.goCmuRush(Init_Pos[2],_,_,DSS_FLAG),
+	Middle   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
+	Defender = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
+	Goalie   = task.zgoalie(),
+	match    = "{L}{ASMD}"
+},
+
+["DirectKick"] = {
+	switch = function ()
+		if player.kickBall("Leader") then
+			return "exit"
+		end
+		if cond.ballMoved() then
+			return "exit"
+		end
+	end,
+	Leader   = task.zfreekick(CGeoPoint:new_local(param.pitchLength / 2, 0), 4000,_,flag.kick + flag.chip),
+	Assister = task.goCmuRush(Init_Pos[1],_,_,DSS_FLAG),
+	Special  = task.goCmuRush(Init_Pos[2],_,_,DSS_FLAG),
+	Middle   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
+	Defender = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
+	Goalie   = task.zgoalie(),
+	match    = "{L}{ASMD}"
 },
 
 ["Start"] = {
@@ -65,7 +101,7 @@ firstState = "initial",
 	Middle   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
 	Defender = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
 },
 
 ["Getdir"] = {
@@ -83,7 +119,7 @@ firstState = "initial",
 	Middle   = task.continue(),
 	Defender = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
 },
 
 ["Pass"] = {
@@ -101,7 +137,7 @@ firstState = "initial",
 	Middle   = task.zback(2,2),
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
 },
 
 ["SecondPass"] = {
@@ -120,7 +156,7 @@ firstState = "initial",
 	Middle   = task.zback(2,2),
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
 },
 
 ["Fix"] = {
@@ -135,7 +171,7 @@ firstState = "initial",
 	Middle   = task.zback(2,2),
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "{LASMD}"
+	match    = "{L}{ASMD}"
 },
 
 name = "Ref_KickOff_6vs6",

@@ -397,7 +397,7 @@ void CMessiDecision::confirmLeader() {
                 bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
                 // zak add: allow zback to get ball when there's few attacker
                 bool backGetBall = (defenceSquence->attackerAmount()<2 || (ballInZback)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
-                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE)*/)){
+                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) && !TaskMediator::Instance()->isGoalie(i))){ /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){*/
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
@@ -436,8 +436,9 @@ void CMessiDecision::confirmLeader() {
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
                     double theirTime = ZSkillUtils::instance()->getTheirBestInterTime();
                     // if(Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
-                    if(TaskMediator::Instance()->isBack(i) && !(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 1300) && _pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos().dist(_pVision->ball().Pos()) < 150)){
-                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && (interTime > theirTime + 0.2 || ballInZback)) {
+                    if(TaskMediator::Instance()->isBack(i)){
+                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && ((interTime > theirTime + 0.2 && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 1300) 
+                                && _pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos().dist(_pVision->ball().Pos()) < 150) || ballInZback)) {
                             bestInterPlayer = i;
                             bestInterTime = interTime;
                             bestInterPointDist = newInterPointDist;
@@ -466,7 +467,8 @@ void CMessiDecision::confirmLeader() {
                 double bestChipDist = 99999;
                 double bestChipTime = 99999;
                 for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                    if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    // if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    if(_pVision->ourPlayer(i).Valid() && (AGGRESSIVE_DEF || !TaskMediator::Instance()->isBack(i)) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0)){
                         CGeoPoint chipInterPoint = ZSkillUtils::instance()->getChipInterPoint(i);
                         double dist = _pVision->ourPlayer(i).Pos().dist(chipInterPoint);
 //                        CVector inter2player = _pVision->ourPlayer(i).Pos() - chipInterPoint;
