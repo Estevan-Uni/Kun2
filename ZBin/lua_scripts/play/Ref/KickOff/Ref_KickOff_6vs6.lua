@@ -23,6 +23,14 @@ local KICKOFF_POS = function()
     return Init_Pos[randFlag]
 end
 
+local ASSISTER_TASK = function()
+	return randFlag == 1 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+end
+
+local Special_TASK = function()
+	return randFlag == 2 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+end
+
 gPlayTable.CreatePlay{
 
 firstState = "initial",
@@ -107,12 +115,12 @@ firstState = "initial",
 		end
 	end,
 	Leader   = task.zdrag(PASS_POS),
-	Assister = task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip),
-	Special  = task.zdrag(pos.getOtherPos(1)),
+	Assister = ASSISTER_TASK,
+	Special  = SPECIAL_TASK,
 	Middle   = task.zback(2,2),
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "(AS){LMD}"
+	match    = "{LASMD}"
 },
 
 ["Fix"] = {

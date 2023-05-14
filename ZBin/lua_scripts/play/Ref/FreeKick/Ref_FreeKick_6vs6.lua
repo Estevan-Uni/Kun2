@@ -175,7 +175,7 @@ local KICKER_TASK = function()
 end
 
 local RECEIVER_TASK = function()
-    return BACK_KICK and task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG) or task.zsupport()
+    return (BACK_KICK or vision:getValidNum() <= 2) and task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG) or task.zsupport()
 end
 
 local LEFTBACK_TASK = function ()
