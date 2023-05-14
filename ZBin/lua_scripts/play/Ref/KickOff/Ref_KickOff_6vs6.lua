@@ -112,7 +112,7 @@ firstState = "initial",
 	Middle   = task.zback(2,2),
 	Defender = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "[AS]{LMD}"
+	match    = "(AS){LMD}"
 },
 
 ["Fix"] = {

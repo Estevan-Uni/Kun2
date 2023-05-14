@@ -2,7 +2,7 @@ local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 
 --激进单后卫打法开关
-local AGRESSIVE = 0
+local AGRESSIVE = 1
 
 --大巴防守开关
 local BUSDEFENSE = 0
@@ -27,7 +27,7 @@ end
 
 local function goaliePassPos()
     local gPos = function ()
-        if player.posX("Leader") > 0 then
+        if player.posX("Leader") > 0 and player.posX("Leader") < param.pitchLength then
             return player.pos("Leader")
         else
             return messi:goaliePassPos()
@@ -234,9 +234,9 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(), 
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Assister = task.zdrag(pos.getOtherPos(1)),
-    Defender = task.zdrag(pos.getOtherPos(0)),
+    Center   = task.zdrag(pos.getOtherPos(1)),
+    Assister = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zdrag(pos.getOtherPos(3)),
     Goalie   = task.zgoalie(),
     match    = "{L}[R][C][A][D]"
 },
@@ -247,9 +247,9 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),--task.zattack(pos.getPassPos(), _, getPassVel(), getFlag()),
     Receiver = receiverTask(), --task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS),
-    Center  = task.zdrag(pos.getOtherPos(2)),
-    Assister = task.zdrag(pos.getOtherPos(1)),
-    Defender = task.zdrag(pos.getOtherPos(0)),
+    Center  = task.zdrag(pos.getOtherPos(1)),
+    Assister = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zdrag(pos.getOtherPos(3)),
     Goalie = task.zgoalie(),
     match    = "{LR}[C][A][D]"
 },

@@ -19,6 +19,7 @@
 #include "defencesquence.h"
 #include "BallPredictor.h"
 #include "CMmotion.h"
+#include "TaskMediator.h"
 #ifdef USE_CUDA_MODULE
 #include "CUDAModule/CUDAModule.h"
 Semaphore messi_to_cuda(0);
@@ -388,7 +389,7 @@ void CMessiDecision::confirmLeader() {
             }
         }
         // 状态跳转、Getball状态、Pass时球接近静止时，选择最快截球车
-        else if ((_state != _laststate || (_state == "GetBall" && !AGGRESSIVE_DEF/*zak add*/) || passstop/*zak modify*/) && _state != "fix"){
+        else if ((_state != _laststate || (_state == "GetBall" && !AGGRESSIVE_DEF) || passstop) && _state != "fix"){
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
                 //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
                 // 不选择我们的后卫
@@ -396,7 +397,7 @@ void CMessiDecision::confirmLeader() {
                 bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
                 // zak add: allow zback to get ball when there's few attacker
                 bool backGetBall = (defenceSquence->attackerAmount()<2 || (ballInZback)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
-                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){
+                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE)*/)){
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
@@ -404,7 +405,7 @@ void CMessiDecision::confirmLeader() {
                         bestInterPlayer = i;
                         bestInterTime = interTime;
                         bestInterPointDist = newInterPointDist;
-                        if(ballInZback)
+                        if(backGetBall)
                             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Zback Get Ball!!!", COLOR_WHITE);
                     }
                 }
@@ -429,13 +430,14 @@ void CMessiDecision::confirmLeader() {
         {
             //激进的打法，选择最快截球车包括后卫，针对chasekick等从对方后场的反击，可以删去，把上面的if语句注释掉的加回来
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0) && !(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 1300) && _pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos().dist(_pVision->ball().Pos()) < 150)){
+                if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0)){
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
                     double theirTime = ZSkillUtils::instance()->getTheirBestInterTime();
-                    if(Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
-                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && (interTime > theirTime + 0.2 || ballInZback) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0)) {
+                    // if(Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    if(TaskMediator::Instance()->isBack(i) && !(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 1300) && _pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos().dist(_pVision->ball().Pos()) < 150)){
+                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && (interTime > theirTime + 0.2 || ballInZback)) {
                             bestInterPlayer = i;
                             bestInterTime = interTime;
                             bestInterPointDist = newInterPointDist;
@@ -493,7 +495,7 @@ void CMessiDecision::confirmLeader() {
                 if(_leader != bestChipPlayer && bestChipPlayer != -1){
                     _leader = bestChipPlayer;
                     changeLeader = true;
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Leader for Chip!!!", COLOR_PURPLE);
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,400),"New Leader for Chip!!!", COLOR_PURPLE);
                 }
             }
         }
