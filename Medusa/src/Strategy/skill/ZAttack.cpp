@@ -37,6 +37,7 @@ namespace {
     bool Aggressive_Mode = false;
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
+    double shoot_limit = 0;
     // bool selfPassTouch_debug = false;//wzf
     // bool ZSelfPass_ZGet = false;
     // const double SELFPASS_POS_LIMIT = 20000;
@@ -267,6 +268,7 @@ CZAttack::CZAttack() : fraredOn(0) {
     keep_theirBall = 0;
     CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
+    ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
 }
 
 // bool SPPosStabilityCheck(CGeoPoint new_pos)//检查selfPassPos是否稳定 wzf
@@ -762,7 +764,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     /************ set sub-task *************/
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
-        if(shootGoal) power = 630*10;
+        if(shootGoal) power = shoot_limit;
         // if(ZSelfPass_ZGet) //wzf
         // {
         //     // power = 630*10; // for test

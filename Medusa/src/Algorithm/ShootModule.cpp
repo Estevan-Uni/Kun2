@@ -28,7 +28,7 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
     ZSS::ZParamManager::instance()->loadParam(TEST_PASS, "Messi/NoShoot", false);
     ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_SHOOT, "Messi/AGGRESSIVE_SHOOT", false);
-    ZSS::ZParamManager::instance()->loadParam(_needBallVel, "KickLimit/FlatKickMax", 6300.0);
+    ZSS::ZParamManager::instance()->loadParam(_needBallVel, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 2);    //zak modify: now represent angle tolerance
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
     ZSS::ZParamManager::instance()->loadParam(responseTime, "Shoot/ResponseTime", 0);

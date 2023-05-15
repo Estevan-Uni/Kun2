@@ -73,7 +73,7 @@ bool CHIP_GETBALL_DEBUG;
 const double ourResponseTime = 0.2;
 const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
 int low_speed_cnt = 0;
-
+double shoot_limit = 0;
 // for touch
 double kn = 0.3; // [-1, 1] -1 for just vel addition ; 1 for perfact reflaction
 double kt = 0.6; // [ 0, 1]   v_y_out / v_y_in
@@ -109,6 +109,8 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.3);
     ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.6);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
+
     _lastCycle = 0;
     _lastUpdate = 0;
     canForwardShoot = false;
@@ -188,7 +190,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     bool shootGoal = Utils::InTheirPenaltyArea(targetPoint, 0);
     if(shootGoal && !ballplacement){//shoot goal
-        power = 630*10;
+        power = shoot_limit;
         ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
     }
     getballTask.player.angle = (targetPoint - me.RawPos()).dir();

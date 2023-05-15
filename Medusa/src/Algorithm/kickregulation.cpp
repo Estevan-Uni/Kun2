@@ -542,18 +542,29 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
     }
 
+
+    CVector end_vector = Utils::Polar2Vector(KickVel, needDir);
+    CVector kick_vector = end_vector - ball.Vel();
+
+    double kick_power = KickVel;
+    if (KickVel > 500) {
+        kick_power = kick_vector.mod();
+    }
+
+
     if (DEBUG_PRINT) {
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(kicker.RawDir()), kicker.RawPos().y() + 1000*sin(kicker.RawDir())), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(needDir), kicker.RawPos().y() + 1000*sin(needDir)), 10, 255255255);
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel.dir()), kicker.RawPos().y() + 1000*sin(direct_vel.dir())), COLOR_BLUE);
         GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel2.dir()), kicker.RawPos().y() + 1000*sin(direct_vel2.dir())), COLOR_PURPLE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()), QString("flag: %1 tolerance %2").arg(tolerance_flag).arg(tolerance).toLatin1(), COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-150), QString("bias: %1 power: %2").arg(bias).arg(KickVel).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-150), QString("bias: %1 power: %2").arg(bias).arg(kick_power).toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-300), QString("ball_vel(%1,%2)").arg(ball.Vel().x()).arg(ball.Vel().y()).toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-450), QString("direct_vel(%1,%2)").arg(direct_vel.x()).arg(direct_vel.y()).toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(), kicker.RawPos().y()-600), QString("direct_vel2(%1,%2)").arg(direct_vel2.x()).arg(direct_vel2.y()).toLatin1(), COLOR_GREEN);
     }
-    return KickVel;
+
+    return kick_power;
 
     
 //    CVector CalcBallVel = ball.Vel();
