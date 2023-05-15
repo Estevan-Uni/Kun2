@@ -271,8 +271,10 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.dribble_power = 1; //dribble_power
             myTask.player.use_dir = 0; //usedir
             kick_cycle = pVision->getCycle();
+            locked_angle = (target_pos-me.RawPos()).dir();
             myTask.player.vel = CVector(800,0); //vclose
             myTask.player.max_speed = 3000;
+            
         }
         else
         {
@@ -362,7 +364,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         else ball_fixed_vel = ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
-        myTask.player.angle = target_angle;
+        myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
+        // myTask.player.angle = target_angle;
         myTask.player.use_dir = 0;
         myTask.player.style = 1;
         myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+800,0); //vclose
@@ -382,7 +385,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     if (kick_cycle+15 > pVision->getCycle()) kick_flag = 1;
     else kick_flag = 0;
     //judge dribble
-    if (kick_flag) myTask.player.kick_flag = 0; //dribble power
+    if (kick_flag) myTask.player.dribble_power = 0; //dribble power
 
     //avoid
     double buffer = 50;

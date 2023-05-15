@@ -220,6 +220,8 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
         auto enemy = pVision->theirPlayer(i);
         if(!enemy.Valid()) continue;
+        //if enemy in their penalty area, ignore it
+        if(Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
         CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();
         CVector ball2enemy = enemy.Pos() - ball.RawPos();
         if(enemy2ballLine.mod() < 1200 && (fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir()))<PARAM::Math::PI/6) && enemy.Vel().mod() < 2000 && (ball2enemy.mod() < ball.Vel().mod2()/FRICTION)){

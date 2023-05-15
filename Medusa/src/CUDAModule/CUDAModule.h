@@ -23,6 +23,7 @@ typedef struct {
     Point Pos;
     Vector Vel;
     bool isValid;
+    float dir;
 } Player;
 
 typedef struct {

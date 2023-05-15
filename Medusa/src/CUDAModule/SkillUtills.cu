@@ -60,9 +60,11 @@
 #define STEP_NUM (10)
 #define PLAYER_NUM (16)
 #define SAMPLE_NUM (17)
-#define ANGLE_NUM (12)
+#define ANGLE_NUM (14)
 #define DIST_NUM (8)
+#define POINT_TYPES (2)
 #define STEP_DIST (175)
+#define LEADER_STEP (200)
 #define FOOT_DIST (350)
 #define SAFE_DIST (3.9*PLAYER_SIZE)
 #define IGNORE_DIST (4*PLAYER_SIZE)
@@ -139,6 +141,7 @@ typedef struct {
     Point Pos;
     Vector Vel;
     bool isValid;
+    float dir;
 } Player;
 
 typedef struct {
@@ -822,8 +825,9 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
 
     int catcherIndex = blockIdx.x;
     int angleIndex = blockIdx.y;
-    int distanceIndex =  threadIdx.x / PLAYER_NUM;
-    int blockerIndex = threadIdx.x % PLAYER_NUM;
+    int distanceIndex =  threadIdx.x / POINT_TYPES / PLAYER_NUM;
+    int blockerIndex = threadIdx.x / POINT_TYPES % PLAYER_NUM;
+    int pointType = threadIdx.x % POINT_TYPES;
     bool flatSecurity = true;
     bool chipSecurity = true;
     bool canInter;
@@ -831,20 +835,23 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
     Point interPoint;
 
     Point catchPoint;
-    catchPoint.x = players[catcherIndex].Pos.x + (distanceIndex + 2) * STEP_DIST * cospi(2.0 * angleIndex / ANGLE_NUM);
-    catchPoint.y = players[catcherIndex].Pos.y + (distanceIndex + 2) * STEP_DIST * sinpi(2.0 * angleIndex / ANGLE_NUM);
+    if (pointType == 1) {
+        // -pi/6 - pi/6/(ANGLE_NUM/2)(7); 2-18*STEP_DIST2(225)
+        int disIdx = distanceIndex * (1 + angleIndex / (ANGLE_NUM / 2)); // 0~15
+        int angIdx = angleIndex % (ANGLE_NUM / 2); //0-6
+        catchPoint.x = players[leader].Pos.x + (disIdx + 2) * LEADER_STEP * cospi(players[leader].dir/(PI) - 1.0 / 6.0 + (1.0 / 3.0) * angIdx / (ANGLE_NUM / 2 - 1));
+        catchPoint.y = players[leader].Pos.y + (disIdx + 2) * LEADER_STEP * sinpi(players[leader].dir/(PI) - 1.0 / 6.0 + (1.0 / 3.0) * angIdx / (ANGLE_NUM / 2 - 1));
+    }
+    else {
+        // 0-2pi/ANGLE_NUM(14); 2-9*STEP_DIST(175)
+        catchPoint.x = players[catcherIndex].Pos.x + (distanceIndex + 2) * STEP_DIST * cospi(2.0 * angleIndex / ANGLE_NUM);
+        catchPoint.y = players[catcherIndex].Pos.y + (distanceIndex + 2) * STEP_DIST * sinpi(2.0 * angleIndex / ANGLE_NUM);
+    }
 
     if(!IsInField(catchPoint) || IsInPenalty(catchPoint) || !players[catcherIndex].isValid){
         flatSecurity = chipSecurity = false;
     }
 
-    double selfPassBuffer = 1000.0;
-    if(catcherIndex == leader && (IsInPenalty(catchPoint, selfPassBuffer) || !IsInField(catchPoint, selfPassBuffer))) flatSecurity = chipSecurity = false;
-
-    if(catcherIndex == leader && distanceIndex != 2) flatSecurity = chipSecurity = false;
-//    if(catcherIndex == leader && angleIndex > 3 && angleIndex < 9) flatSecurity = chipSecurity = false;
-    if(catcherIndex == leader && blockerIndex != leader && Dist(players[blockerIndex].Pos, catchPoint) < 900)
-        flatSecurity = chipSecurity = false;
     float catchtime = CUDA_predictedTime(players[catcherIndex].Pos.x, players[catcherIndex].Pos.y, catchPoint.x, catchPoint.y, players[catcherIndex].Vel.x, players[catcherIndex].Vel.y, False);
     float ballLineDist = sqrt((catchPoint.x - ballPos->x) * (catchPoint.x - ballPos->x) + (catchPoint.y - ballPos->y) * (catchPoint.y - ballPos->y));
     float ballLineAngle = atan2(catchPoint.y - ballPos->y, catchPoint.x - ballPos->x);
@@ -864,7 +871,6 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
                                         INITIAL_VALUE, &catchPoint,&catchtime,OUR_RESPONSE_TIME,false,isSim);
         }
     }
-//    if (catcherIndex == leader) ballFlatSpeed = 1000.0;
     float ballChipSpeed = calculateChipVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME, isSim);
     if(IsOutOfLimit(ballChipSpeed, MAX_CHIP_VEL, MIN_CHIP_VEL, 0.05)){
         chipSecurity = false;
@@ -890,7 +896,7 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
                          enemyRole,theirChipResponseTime,IGNORE_GUARD,isSim);
     }
 
-    int offset = catcherIndex * ANGLE_NUM * DIST_NUM * PLAYER_NUM + angleIndex * DIST_NUM * PLAYER_NUM + distanceIndex * PLAYER_NUM + blockerIndex;
+    int offset = catcherIndex * ANGLE_NUM * DIST_NUM * PLAYER_NUM * POINT_TYPES + angleIndex * DIST_NUM * PLAYER_NUM * POINT_TYPES + distanceIndex * PLAYER_NUM * POINT_TYPES + pointType * PLAYER_NUM  + blockerIndex ;
 
     bestPass[offset].interPos = catchPoint;
     bestPass[offset].interTime = catchtime;
@@ -899,7 +905,7 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
     bestPass[offset].Vel = flatSecurity? ballFlatSpeed: 0;
     bestPass[offset].isValid = flatSecurity;
 
-    offset += PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM;
+    offset += PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM * POINT_TYPES;
 
     bestPass[offset].interPos = catchPoint;
     bestPass[offset].interTime = catchtime;
@@ -1082,7 +1088,7 @@ extern "C" void BestSelfPass(Player* players, Point* ball, Point target, Point p
 
 extern "C" void BestPass(Player* players, Point* ball, nType* result, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim) {
     nType *pointInfor;
-    cudaMallocManaged((void**)&pointInfor, 2*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM*sizeof(nType));
+    cudaMallocManaged((void**)&pointInfor, 2*POINT_TYPES*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM*sizeof(nType));//传球方式*撒点方式*传球球员*传球角度*传球距离*防守球员
 //    cudaEvent_t start, stop;
 //    cudaEventCreate(&start);
 //    cudaEventCreate(&stop);
@@ -1092,7 +1098,7 @@ extern "C" void BestPass(Player* players, Point* ball, nType* result, int leader
     //printf("angleNum%d,playerNum%d,distanceNum%d\n",params->angleNum,params->playerNum,params->distanceNum);
 
     dim3 blocks(PLAYER_NUM, ANGLE_NUM);
-    calculateAllInterInfoV10 <<<blocks, DIST_NUM * PLAYER_NUM>>> (players,ball,pointInfor, leader, theirFlatResponseTime, theirChipResponseTime,isSim);
+    calculateAllInterInfoV10 <<<blocks, DIST_NUM * PLAYER_NUM * POINT_TYPES>>> (players,ball,pointInfor, leader, theirFlatResponseTime, theirChipResponseTime,isSim);
     cudaDeviceSynchronize();
     cudaError_t cudaStatus = cudaGetLastError();
     if (cudaStatus != cudaSuccess){
@@ -1100,7 +1106,7 @@ extern "C" void BestPass(Player* players, Point* ball, nType* result, int leader
         printf("Error Name: %s\n", cudaGetErrorName(cudaStatus));
         printf("Description: %s\n", cudaGetErrorString(cudaStatus));
     }
-    for(int i = 0; i < 2*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM; ++i)
+    for(int i = 0; i < 2*POINT_TYPES*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM; ++i)
         result[i] = pointInfor[i];
 
 //    cudaEventRecord(stop);
