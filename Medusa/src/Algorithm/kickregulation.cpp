@@ -523,13 +523,13 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         else if ( tolerance_flag == 1 && bias > -tolerance && bias < tolerance * side_tolerance_factor ){
             KickVel = needBallVel;
         }
-        else if ( abs(bias) < tolerance ) {
+        else if ( tolerance_flag == 0 && abs(bias) < tolerance ) {
             KickVel = needBallVel;
         }
 
         if ( tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor) ) KickVel = 0;
         else if ( tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor) ) KickVel = 0;
-        else if ( !(abs(bias2) < tolerance) ) KickVel = 0;
+        else if ( tolerance_flag == 0 && !(abs(bias2) < tolerance) ) KickVel = 0;
     } else {
         if ( tolerance_flag == -1 && bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor ) {
             KickVel = needBallVel;
@@ -537,7 +537,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         else if ( tolerance_flag == 1 && bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor ){
             KickVel = needBallVel;
         }
-        else if ( abs(bias2) < tolerance ) {
+        else if ( tolerance_flag == 0 && abs(bias2) < tolerance ) {
             KickVel = needBallVel;
         }
     }
@@ -547,7 +547,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     CVector kick_vector = end_vector - ball.Vel();
 
     double kick_power = KickVel;
-    if (KickVel > 500) {
+    if (KickVel > needBallVel / 3) {
         kick_power = kick_vector.mod();
     }
 
