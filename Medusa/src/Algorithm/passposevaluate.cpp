@@ -616,8 +616,7 @@ bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos){
     // return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x())
     //         || (leaderPos.x() >= PARAM::Field::PITCH_LENGTH/6 && candidate.x() < PARAM::Field::PITCH_LENGTH/6));
     //zak change: allow pass back in the middle of the field 2023/4/6
-    return ((leaderPos.x() < -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
-            || (leaderPos.x() >= -PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < -PARAM::Field::PITCH_LENGTH/6)
+    return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
             || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0));
 }
 
