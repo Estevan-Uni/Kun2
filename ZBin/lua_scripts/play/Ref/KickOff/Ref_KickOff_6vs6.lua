@@ -24,11 +24,11 @@ local KICKOFF_POS = function()
 end
 
 local ASSISTER_TASK = function()
-	return (randFlag == 1 or vision:getValidNum() <= 2) and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+	return randFlag == 1 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
 end
 
-local Special_TASK = function()
-	return (randFlag == 2 or vision:getValidNum() <= 2) and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
+local SPECIAL_TASK = function()
+	return randFlag == 2 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(1))
 end
 
 gPlayTable.CreatePlay{
@@ -37,7 +37,7 @@ firstState = "initial",
 
 ["initial"] = {
 	switch = function ()
-		if vision:getValidNum() ==1 then
+		if vision:getValidNum() <= 2 then
 			return "Direct"
 		end
         math.randomseed(os.time())
