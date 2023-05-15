@@ -589,6 +589,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
+            // if ball closed to me, dribble
+            if (me2Ball.mod() < 300) {
+                getballTask.player.flag |= PlayerStatus::DRIBBLING;
+                needdribble = true;
+            }
         }
         //普通情况，计算接球点
         else {
@@ -863,7 +868,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     } else {
         getBallMode = INTER; //as default
     }
-    if (isTouch) {//Touch优先级最高,进行一次判断，若不能touch，则isTouch为false
+    if (isTouch&&!chip) {//Touch优先级最高,进行一次判断，若不能touch，则isTouch为false
         getBallMode = WAIT_TOUCH;
         return;
     }
@@ -915,10 +920,10 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
 
     if(fraredOn < 4 && ballAngleDiff < judgeInterAngle * PARAM::Math::PI / 180) { // May touch
         if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
-            if((targetPoint - ball.Pos()).mod() < 60.0) getBallMode = INTER;
+            if(((targetPoint - ball.Pos()).mod() < 60.0)||(((ball.Pos()-me.Pos()).mod() < 500.0) && lastGetBallMode != INTER_TOUCH)||chip) getBallMode = INTER;
             else getBallMode = lastGetBallMode;
         }else{
-            if((targetPoint - ball.Pos()).mod() < 60.0) getBallMode = INTER;
+            if(((targetPoint - ball.Pos()).mod() < 60.0)||(((ball.Pos()-me.Pos()).mod() < 500.0) && lastGetBallMode != INTER_TOUCH)||chip) getBallMode = INTER;
             else getBallMode = INTER_TOUCH;
         }
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
