@@ -508,8 +508,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     }
 
     // vel if just kick with needBallVel
-    CVector direct_vel = ball.Vel() + Utils::Polar2Vector(needBallVel, kicker.Dir());
-    CVector direct_vel2 = ballVel2 + Utils::Polar2Vector(needBallVel, kicker.Dir());
+    CVector direct_vel = ball.Vel() + Utils::Polar2Vector(needBallVel, kicker.RawDir());
+    CVector direct_vel2 = ballVel2 + Utils::Polar2Vector(needBallVel, kicker.RawDir());
     
     double bias = Utils::Normalize(direct_vel.dir()-needDir);
     double bias2 = Utils::Normalize(direct_vel2.dir()-needDir);

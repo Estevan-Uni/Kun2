@@ -18,6 +18,8 @@ public:
 	double get();
 	void reset();
 	void set_param(double p, double i, double d, double max, double min);
+	void show_after(CGeoPoint pos);
+	void show_before(CGeoPoint pos);
 private:
 	double _p;
 	double _i;

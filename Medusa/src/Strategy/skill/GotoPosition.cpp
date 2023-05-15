@@ -85,6 +85,7 @@ namespace{
     double ang_p;
     double ang_i;
     double ang_d;
+    bool ang_pid_debug = false;
 
 }
 using namespace PARAM::Vehicle::V2;
@@ -314,8 +315,14 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 
     double rotVel;// 旋转速度
 
+    if (use_ang_pid && ang_pid_debug){
+        GDebugEngine::Instance()->gui_debug_msg(vecPos+ CVector(-1000, 1300), QString("target %1, now %2").arg(final.Dir()).arg(self.Dir()).toLatin1());
+        ang_pid.show_before(vecPos);
+    }
     ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
-
+    if (use_ang_pid && ang_pid_debug){
+        ang_pid.show_after(vecPos);
+    }    
     if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *10) {
         rotVel = ang_pid.get();
     }
@@ -574,4 +581,14 @@ void pid_controller::reset()
     _pre_error = 0;
     _integral = 0;
     _output = 0;
+}
+
+void pid_controller::show_before(CGeoPoint pos)
+{
+    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1100), QString("I:%1, pre_e:%2").arg(_integral).arg(_pre_error).toLatin1());
+}
+
+void pid_controller::show_after(CGeoPoint pos)
+{
+    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1200), QString("e:%1, out:%2").arg(_pre_error).arg(_output).toLatin1());
 }
