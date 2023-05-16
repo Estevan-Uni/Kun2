@@ -81,15 +81,14 @@ namespace{
     CGeoPoint targetPos[PARAM::ROBOTNUM];
 
     // 用于角度pid
-    bool use_ang_pid;
     double ang_p;
     double ang_i;
     double ang_d;
     bool ang_pid_debug = false;
     bool USE_IMU;
     bool use_imu[PARAM::Field::MAX_PLAYER] = {};
-    bool use_imu_flag;
-
+    bool DIR_DEBUG;
+    bool VISION_PID;
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -126,7 +125,7 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
 
-    ZSS::ZParamManager::instance()->loadParam(use_ang_pid, "CGotoPositionV2/useAngPid", false);
+    ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 9);//8
@@ -134,7 +133,7 @@ CGotoPositionV2::CGotoPositionV2()
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
-
+    ZSS::ZParamManager::instance()->loadParam(DIR_DEBUG, "CGotoPositionV2/DirDebug", false);
     ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
 }
 
@@ -225,8 +224,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     ///
     // bool use_dir = task().player.use_dir;
     bool use_dir = playerFlag & PlayerStatus::USE_DIR;
-    use_ang_pid = use_ang_pid && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
-    use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    bool use_ang_pid = VISION_PID && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
+    bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    if(DIR_DEBUG){
+        GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
+    }
 
     PlayerPoseT final;
     final.SetPos(target);

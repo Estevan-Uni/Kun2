@@ -332,7 +332,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
             }
             double dirScore = 1 - abs(dirDiff) / PARAM::Math::PI;
             double turnScore = me.RotVel() * dirDiff > 0 ? me.RotVel() / 10 : 0;
-            double score = interTime * 0.5 + dirScore * 0.3 + turnScore * 0.2;
+            double score = interTime * 0.65 + dirScore * 0.25 + turnScore * 0.1;
             if(score > bestScore) {
                 bestScore = score;
                 bestTarget = tempTarget;

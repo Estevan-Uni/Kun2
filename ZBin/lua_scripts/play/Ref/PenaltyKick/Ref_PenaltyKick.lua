@@ -13,17 +13,15 @@ local function chipPow()
 end
 
 local function passPos()
-    return function()
-        if enemy.posX(defender) > ball.posX() and enemy.pos(defender):dist(ball.pos()) < 2000 and
-        math.abs(enemy.posY(defender) - ball.posY()) < 200 and enemy.isGoalie(defender) == false then
-            if enemy.posY(defender) <= ball.posY() then
-                return CGeoPoint:new_local(ball.posX() + 120, ball.posY() + 150)
-            else
-                return CGeoPoint:new_local(ball.posX() + 120, ball.posY() - 150)
-            end
+    if enemy.posX(defender) > ball.posX() and enemy.pos(defender):dist(ball.pos()) < 2000 and
+    math.abs(enemy.posY(defender) - ball.posY()) < 500 and enemy.isGoalie(defender) == false then
+        if enemy.posY(defender) <= ball.posY() then
+            return CGeoPoint:new_local(ball.posX() + 120, ball.posY() + 150)
         else
-            return CGeoPoint:new_local(ball.posX() + 150, ball.posY())
+            return CGeoPoint:new_local(ball.posX() + 120, ball.posY() - 150)
         end
+    else
+        return CGeoPoint:new_local(ball.posX() + 150, ball.posY())
     end
 end
 
@@ -70,11 +68,58 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 then
-            return "PrepareShoot"
+        if ball.posX() > 0 then
+            return "Judge"
         end
 	end,
-	Leader   = task.goChaseBall(passPos()),
+	Leader   = task.goChaseBall(passPos),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
+	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
+    match    = "{LRAFMCTBSD}"
+},
+
+["Judge"] = {
+    switch = function ()
+        if keeperComeOut() then
+            return "Chip"
+        end
+        if bufcnt(player.infraredOn("Leader"), 50) then
+            return "SecondStage"
+        end
+	end,
+	Leader   = task.zget(_, _, _, flag.dribble + flag.safe + flag.rush),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
+	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
+    match    = "{LRAFMCTBSD}"
+},
+
+["SecondStage"] = {
+    switch = function()
+        if keeperComeOut() then
+            return "Chip"
+        end
+        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 
+                or passPos():x() > param.pitchLength / 2 - param.penaltyDepth - 500 then
+            return "PrepareShoot"
+        end
+    end,
+    Leader   = task.goChaseBall(passPos),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

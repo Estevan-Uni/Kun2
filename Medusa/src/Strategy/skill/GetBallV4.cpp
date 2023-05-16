@@ -217,6 +217,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     fraredOn = RobotSensor::Instance()->fraredOn(robotNum);
     fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
+    // do not use dir when chase ball or fetchball
+    if(fraredOn > 10 && !ballplacement){
+        getballTask.player.flag |= PlayerStatus::USE_DIR;
+    }
+        
     /********* 判断方式 **********/
     judgeMode(pVision);
     /*****************决策执行********************/

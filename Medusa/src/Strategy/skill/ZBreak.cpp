@@ -170,6 +170,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }else{
             grabTask.player.flag = PlayerStatus::DRIBBLING | PlayerStatus::BREAK_THROUGH;
         }
+        if(fraredOn > 5) grabTask.player.flag |= PlayerStatus::USE_DIR;
         grabTask.player.max_acceleration = MAX_ACC;
         grabTask.player.max_deceleration = MAX_ACC;
         grabTask.player.max_speed = MAX_VEL;
