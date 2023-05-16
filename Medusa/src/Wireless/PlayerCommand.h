@@ -16,7 +16,7 @@ public:
 	virtual CVector getAffectedVel() const { return CVector(0,0); } // 动作的效果
 	virtual double getAffectedRotateSpeed() const { return 0; } // 动作的效果
 	virtual void toStream(std::ostream& os) const { os << "Invalid Command"; } // 输出为字符串
-    virtual bool getAffectedUseDir() const { return false;}
+    virtual bool getAffectedUseImu() const { return false;}
 	friend std::ostream& operator << (std::ostream& os, const CPlayerCommand& cmd)
 	{
 		cmd.toStream(os);
