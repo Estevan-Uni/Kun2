@@ -1,7 +1,7 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball
 
 local linePos = function(num)
-    return CGeoPoint:new_local(-param.pitchLength/2 - 100, -param.pitchWidth / 2 + (num - 1) * 325)
+    return CGeoPoint:new_local(param.pitchLength/2 + 100, -param.pitchWidth / 2 + (num - 1) * 325)
 end
 
 local kicker = -1
@@ -23,17 +23,17 @@ firstState = "Prepare",
             return "Defend"
         end
     end,
-    Leader   = task.goCmuRush(linePos(1), _, _, DSS_FLAG),
-	Receiver = task.goCmuRush(linePos(2), _, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(3), _, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(4), _, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(5), _, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(6), _, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(7), _, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(8), _, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(9), _, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(10), _, _, DSS_FLAG),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), _, _),
+    Leader   = task.goCmuRush(linePos(1), -math.pi, _, DSS_FLAG),
+	Receiver = task.goCmuRush(linePos(2), -math.pi, _, DSS_FLAG),
+	Assister = task.goCmuRush(linePos(3), -math.pi, _, DSS_FLAG),
+	Fronter  = task.goCmuRush(linePos(4), -math.pi, _, DSS_FLAG),
+	Middle   = task.goCmuRush(linePos(5), -math.pi, _, DSS_FLAG),
+	Center   = task.goCmuRush(linePos(6), -math.pi, _, DSS_FLAG),
+	Tier     = task.goCmuRush(linePos(7), -math.pi, _, DSS_FLAG),
+	Breaker  = task.goCmuRush(linePos(8), -math.pi, _, DSS_FLAG),
+	Special  = task.goCmuRush(linePos(9), -math.pi, _, DSS_FLAG),
+	Defender = task.goCmuRush(linePos(10), -math.pi, _, DSS_FLAG),
+	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{LRAFMCTBSD}"
 },
 
@@ -44,16 +44,16 @@ firstState = "Prepare",
             return "ComeOut"
         end
     end,
-	Leader   = task.goCmuRush(linePos(1), _, _, DSS_FLAG),
-	Receiver = task.goCmuRush(linePos(2), _, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(3), _, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(4), _, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(5), _, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(6), _, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(7), _, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(8), _, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(9), _, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(10), _, _, DSS_FLAG),
+	Leader   = task.stop(),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.zgoalie(),
     match    = "{LRAFMCTBSD}"
 },
@@ -64,16 +64,16 @@ firstState = "Prepare",
         --     return "Defend"
         -- end
     end,
-    Leader   = task.goCmuRush(linePos(1), _, _, DSS_FLAG),
-	Receiver = task.goCmuRush(linePos(2), _, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(3), _, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(4), _, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(5), _, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(6), _, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(7), _, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(8), _, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(9), _, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(10), _, _, DSS_FLAG),
+    Leader   = task.stop(),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.zget(_,_,_,flag.norush),
     match    = "{LRAFMCTBSD}"
 },

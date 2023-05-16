@@ -9,14 +9,7 @@ local function chipPos()
 end
 
 local function chipPow()
-    return function()
-        local pow = cp.toTarget(target_pos) * 0.9
-        if pow > 4500 then
-            return 4500
-        else
-            return pow
-        end
-    end
+    return cp.toTarget(chipPos(), 0.9)
 end
 
 local function passPos()
@@ -55,7 +48,7 @@ firstState = "Prepare",
     switch = function ()
         if cond.isNormalStart() then
             defender = skillUtils:getTheirGoalie()
-            return "Judge"
+            return "Selfpass"
         end
     end,
     Leader   = task.staticGetBall(targetPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -72,48 +65,25 @@ firstState = "Prepare",
     match    = "{L}{RAFMCTBSD}"
 },
 
-["Judge"] = {
-    switch = function ()
-        if not enemy.isGoalie(defender) then
-            return "Chip"
-        end
-        if bufcnt(true, 50) then
-            return "Selfpass"
-        end
-	end,
-	Leader   = task.zget(),
-	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(4), 0, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(5), 0, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(6), 0, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(7), 0, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(8), 0, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
-    match    = "{LRAFMCTBSD}"
-},
-
 ["Selfpass"] = {
 	switch = function ()
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 2000 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 then
+        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 then
             return "PrepareShoot"
         end
 	end,
 	Leader   = task.goChaseBall(passPos()),
-	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(4), 0, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(5), 0, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(6), 0, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(7), 0, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(8), 0, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{LRAFMCTBSD}"
 },
@@ -125,15 +95,15 @@ firstState = "Prepare",
         end
 	end,
 	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-    Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(4), 0, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(5), 0, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(6), 0, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(7), 0, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(8), 0, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
+    Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{LRAFMCTBSD}"
 },
@@ -145,15 +115,15 @@ firstState = "Prepare",
         end
     end,
     Leader   = task.zget(_, _, _, flag.safe + flag.rush + flag.min_dss),
-    Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(4), 0, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(5), 0, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(6), 0, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(7), 0, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(8), 0, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
+    Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{LRAFMCTBSD}"
 },
@@ -165,15 +135,15 @@ firstState = "Prepare",
         end
 	end,
     Leader   = task.zbreak(targetPos, _, _, _, 1),
-    Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
-	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(4), 0, _, DSS_FLAG),
-	Center   = task.goCmuRush(linePos(5), 0, _, DSS_FLAG),
-	Tier     = task.goCmuRush(linePos(6), 0, _, DSS_FLAG),
-	Breaker  = task.goCmuRush(linePos(7), 0, _, DSS_FLAG),
-	Special  = task.goCmuRush(linePos(8), 0, _, DSS_FLAG),
-	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
+    Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{LRAFMCTBSD}"
 },
