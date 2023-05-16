@@ -5,7 +5,7 @@
 #include "parammanager.h"
 using namespace std;
 namespace {
-bool USE_DIR;
+bool USE_IMU;
 }
 ////const int MAX_ROBOT_LOST_TIME = int(0.5 * PARAM::Vision::FRAME_RATE + 0.5);
 
@@ -24,13 +24,13 @@ bool USE_DIR;
 ////double beta = 0.6;
 //}
 CRobotPredictor::CRobotPredictor() : _robotLostTime(0), _isHasRotation(true) {
-    ZSS::ZParamManager::instance()->loadParam(USE_DIR, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", false);
 //    _robotFilter.initialize(PARAM::File::RobotPosFilterDir + "slowMatrices.txt", PARAM::File::RobotPosFilterDir + "fastMatrices.txt");
 //    _robotRotationFilter.initialize(PARAM::File::RobotRotFilterDir + "slowMatrices.txt", PARAM::File::RobotRotFilterDir + "fastMatrices.txt");
 }
 
 CRobotPredictor::CRobotPredictor(bool isHasRotation) : _robotLostTime(0), _isHasRotation(isHasRotation) {
-    ZSS::ZParamManager::instance()->loadParam(USE_DIR, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", false);
     // _isHasRotation将在visionModule的构造函数里被设定, 并针对其值构造具有(或不具有)朝向的对手的CRobotPredictor对象
 //    if (_isHasRotation) {
 //        _robotFilter.initialize(PARAM::File::RobotPosFilterDir + "slowMatrices.txt", PARAM::File::RobotPosFilterDir + "fastMatrices.txt");
@@ -90,7 +90,7 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
         // modified by zhyaic 2014.3.26, 此处不能用下发的旋转速度做为此时机器人的旋转速度，尤其是当机器人在y方向有较大分量时
         // 这个地方应引起注意!!!!!!
         // modified by chenzhike 2020.11.1 用了imu之后把转速设置为转角所以不能简单赋值 需要改动command设置下发，所以先把图像的转速设置为状态, 改动：下发command需要知道是否use_dir
-        if(USE_DIR && cmd.use_dir ) {
+        if(USE_IMU && cmd.use_dir ) {
             predictedVision.SetRotVel(dirVel);
         }
         else predictedVision.SetRotVel(cmd.rot_speed); // 线性滤波
@@ -487,5 +487,5 @@ void CRobotPredictor::predictLost(int cycle, const MobileVisionT & ball) {
     }
 }
 void CRobotPredictor::updateCommand(int cycle, const CPlayerCommand * cmd) {
-    _commandLogger.setCommand(cycle, cmd->getAffectedVel(), cmd->getAffectedRotateSpeed(), cmd->getAffectedUseDir());
+    _commandLogger.setCommand(cycle, cmd->getAffectedVel(), cmd->getAffectedRotateSpeed(), cmd->getAffectedUseImu());
 }

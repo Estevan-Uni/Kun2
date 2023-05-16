@@ -18,7 +18,7 @@ CCommandInterface* CCommandInterface::_instance = 0;
 namespace {
 bool side;
 bool IS_SIM = false;
-bool USEDIR;
+bool USEIMU;
 bool COMMANDDEBUG;
 int SELF_PORT = 0;
 int CHIP_ANGLE = 1;
@@ -57,7 +57,7 @@ CCommandInterface::CCommandInterface(const COptionModule *pOption, QObject *pare
     ZSS::ZParamManager::instance()->loadParam(isYellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(IS_SIM, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight", false);
-    ZSS::ZParamManager::instance()->loadParam(USEDIR, "IMU/useDir", true);
+    ZSS::ZParamManager::instance()->loadParam(USEIMU, "IMU/useIMU", true);
     ZSS::ZParamManager::instance()->loadParam(COMMANDDEBUG, "Debug/CommandDebug", false);
     TEAM = isYellow ? PARAM::YELLOW : PARAM::BLUE;
     command_socket = new QUdpSocket();
@@ -119,7 +119,7 @@ void CCommandInterface::sendCommands() {
         robot_command->set_velocity_y(commands[i].velocity_y);
         robot_command->set_velocity_r(commands[i].velocity_r);
         robot_command->set_dribbler_spin(commands[i].dribble_spin);
-        if(/*USEDIR && */commands[i].use_dir){
+        if(/*USEIMU && */commands[i].use_dir){
             robot_command->set_use_dir(true);
             if(side){
                 robot_command->set_velocity_r(Normalize(commands[i].velocity_r+PARAM::Math::PI));

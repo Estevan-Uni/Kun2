@@ -70,7 +70,7 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
         }
     }
     zpm->loadParam(VIEW_FREQUENCE, "Debug/VIEW_FREQUENCE", 1.0);
-    zpm->loadParam(usedir, "IMU/useDir", true);
+    zpm->loadParam(usedir, "IMU/useIMU", true);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_DATA, "Alert/SaveRecMsg", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);

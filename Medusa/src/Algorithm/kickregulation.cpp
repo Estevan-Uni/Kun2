@@ -14,7 +14,7 @@ bool KICK_DEBUG = true;
 bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
-bool usedir = false;
+bool useImu = false;
 bool DEBUG2022 = true;
 bool DEBUGIMG2022 = true;
 bool SWITCH2022 = true;
@@ -41,7 +41,7 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
     // ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
-    ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(useImu, "IMU/useIMU", false);
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {

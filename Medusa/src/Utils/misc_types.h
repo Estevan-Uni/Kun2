@@ -93,7 +93,7 @@ struct PlayerStatus{
 //    static const int ACCURATELY					= 0x00000800; // 精确行走，不考虑是否已经到达
 	static const int TURN_AROUND_FRONT				= 0x00001000; // 以车体正前方为中心旋转 --xxx---
 //    static const int DODGE_REFEREE_AREA			= 0x00002000; // 躲避开球50cm区域
-//    static const int SPECIFY_SPEED				= 0x00004000; // 指定速度
+    static const int USE_DIR						= 0x00004000; // use pid for angle
 //    static const int SPECIFY_ROTATE_SPEED			= 0x00008000; // 指定旋转速度
 //    static const int SPECIFY_ACCELERATION			= 0x00010000; // 指定加速度
 //    static const int SPECIFY_ROTATE_ACCELERATION	= 0x00020000; // 指定旋转加速度

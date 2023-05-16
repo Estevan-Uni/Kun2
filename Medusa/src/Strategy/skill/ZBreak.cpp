@@ -33,7 +33,7 @@ namespace {
     const int RADIUS = PARAM::Vehicle::V2::PLAYER_SIZE*1.4;
     CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,CGeoPoint&,const CGeoPoint&,const bool,bool&,bool&,const bool);
 
-    bool usedir = false;
+    bool useImu = false;
 }
 
 CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
@@ -48,7 +48,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_DIST,"ZBreak/DRIBBLE_DIST",70*10);
     ZSS::ZParamManager::instance()->loadParam(safeMode,"ZBreak/safeMode",false);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_TIME_DIFF_THRESHOLD,"ZBreak/shootTimeDiffThreshold",0.2);
-    ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(useImu, "IMU/useIMU", false);
 }
 
 void CZBreak::plan(const CVisionModule* pVision) {
@@ -268,7 +268,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 enemyInFace = true;
                 break;
             }
-//            if(std::abs(Utils::Normalize(me2enemy.dir() - (usedir ? me.ImuDir() : me.Dir()))) < 45 / 180 * PARAM::Math::PI){
+//            if(std::abs(Utils::Normalize(me2enemy.dir() - (useImu ? me.ImuDir() : me.Dir()))) < 45 / 180 * PARAM::Math::PI){
 //                enemyInFace = true;
 //                break;
 //            }

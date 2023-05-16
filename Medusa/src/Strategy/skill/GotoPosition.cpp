@@ -86,6 +86,9 @@ namespace{
     double ang_i;
     double ang_d;
     bool ang_pid_debug = false;
+    bool USE_IMU;
+    bool use_imu[PARAM::Field::MAX_PLAYER] = {};
+    bool use_imu_flag;
 
 }
 using namespace PARAM::Vehicle::V2;
@@ -127,6 +130,10 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 9);//8
+    ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    }
 
     ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
 }
@@ -216,7 +223,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     /************************************************************************/
     /// 设定目标状态
     ///
-    bool use_dir = task().player.use_dir;
+    // bool use_dir = task().player.use_dir;
+    bool use_dir = playerFlag & PlayerStatus::USE_DIR;
+    use_ang_pid = use_ang_pid && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
+    use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+
     PlayerPoseT final;
     final.SetPos(target);
     final.SetDir((playerFlag & (PlayerStatus::TURN_AROUND_FRONT)) ? self.Dir() : task().player.angle);
@@ -225,12 +236,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_line(vecPos,vecPos+Utils::Polar2Vector(300,dir),0);
         if(dir < 1e4){
             final.SetDir(dir);
-            use_dir = false;
+            use_imu_flag = false;
         }
     }
     if((playerFlag&PlayerStatus::RUSH) && abs(Utils::Normalize(self.Dir() - final.Dir())) < PARAM::Math::PI/180 *5) {
         //GET BALL RUSH 状态先转动再加速
-        use_dir = false;
+        use_imu_flag = false;
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-100), QString("rushrushrush").toLatin1());
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-200), QString("final velocity: %1").arg(task().player.vel.mod()).toLatin1());
     }
@@ -247,7 +258,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double usedtime = target.dist(self.Pos()) / capability.maxSpeed / 1.414;	// 单位：秒
 
     /// 进行轨迹生成并记录理想执行时间
-    control.makeCmTrajectory(self, final, capability, mode, use_dir);					// CMU 非零速到点
+    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
 
     usedtime = predictedTime(self, final.Pos(), final.Vel());
 
@@ -385,7 +396,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //        outFile << "-------------------" << endl;
 //    }
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
-    double commandangle = use_dir? Utils::Normalize(task().player.angle) : rotVel;
+    double commandangle = use_imu_flag? Utils::Normalize(task().player.angle) : rotVel;
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
 //        return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
@@ -393,7 +404,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
                                                       localVel.x(),
                                                       localVel.y(),
                                                       commandangle/*Utils::Normalize(2 - task().player.dirBias)*/,
-                                                      use_dir,
+                                                      use_imu_flag,
                                                       dribblePower));
 }
 

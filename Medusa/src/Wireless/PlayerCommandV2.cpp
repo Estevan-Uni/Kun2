@@ -28,9 +28,9 @@ const double ACTION_ERROR = 1.0; // 执行误差
 //CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag)
 //	: CPlayerCommand(number,dribble)
 //	,_rspeed(rspeed)
-CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useDir, unsigned char dribble, int flag)
+CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag)
     : CPlayerCommand(number,dribble)
-    ,_rspeed(rspeed),_use_dir(useDir)
+    ,_rspeed(rspeed),_use_imu(useImu)
 {
     const CRobotCapability* robotCap = RobotCapFactory::Instance()->getRobotCap(1, 1);
     CVector velocity(xspeed, yspeed);
@@ -59,7 +59,7 @@ CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double 
 
 void CPlayerSpeedV2::execute(int realNum){
 //    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed());
-    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_dir());
+    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_imu());
 }
 void CPlayerSpeedV2::toStream(std::ostream& os) const
 {
@@ -74,9 +74,9 @@ double CPlayerSpeedV2::getAffectedRotateSpeed() const
     return rspeed();
 }
 
-bool CPlayerSpeedV2::getAffectedUseDir() const
+bool CPlayerSpeedV2::getAffectedUseImu() const
 {
-    return use_dir();
+    return use_imu();
 }
 
 /************************************************************************/
