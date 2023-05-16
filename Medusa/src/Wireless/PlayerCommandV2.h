@@ -9,7 +9,7 @@ class CPlayerSpeedV2 : public CPlayerCommand{
 public:
 //    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag = 0);
     CPlayerSpeedV2():_xspeed(0), _yspeed(0), _rspeed(0), _use_imu(1){};
-    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useDir, unsigned char dribble, int flag = 0);
+    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag = 0);
     virtual void execute(int realNum);	// 2015/7/11 add by bykang
 	virtual CVector getAffectedVel() const;
 	virtual double getAffectedRotateSpeed() const;
