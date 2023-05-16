@@ -142,7 +142,7 @@ firstState = "initial",
 
 ["SecondPass"] = {
 	switch = function ()
-		if player.kickBall("Assister") then
+		if player.kickBall("Assister") or player.kickBall("Special") then
 			fixTime = cp.toTargetTime(PASS_POS) * 0.5
 			return "Fix"
 		end

@@ -10,10 +10,11 @@ end
 
 local function chipPow()
     return function()
-        if ball.posX() < 0 then
+        local pow = cp.toTarget(target_pos) * 0.9
+        if pow > 4500 then
             return 4500
         else
-            return 4500 - 1.5 * ball.posX()
+            return pow
         end
     end
 end
@@ -99,7 +100,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 then
+        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 2000 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 then
             return "PrepareShoot"
         end
 	end,

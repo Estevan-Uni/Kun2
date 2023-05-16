@@ -1,3 +1,5 @@
+local threeBack = true
+
 local leaderNum = function ()
     return messi:leaderNum()
 end
@@ -48,7 +50,11 @@ local function ourBallJumpCond()
         return "Passout"
 
     elseif state == "GetBall" then
-        return state
+        if threeBack then
+            return "ThreeBack"
+        else
+            return state
+        end
 
     elseif state == "fix" then
         gRoleNum["Leader"] = leaderNum()
@@ -63,6 +69,7 @@ function leaderTask (t, w, p, f)
 end
 
 gPlayTable.CreatePlay{
+
 firstState = "GetBall",
 
 ["Passout"] = {
@@ -87,6 +94,18 @@ firstState = "GetBall",
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = "(DF)[LR]"
+},
+
+["ThreeBack"] = {
+    switch = function()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = task.zback(3,3),
+    Defender = task.zback(3,2),
+    Fronter  = task.zback(3,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "(DFR)(L)"
 },
 
 ["fix"] = {

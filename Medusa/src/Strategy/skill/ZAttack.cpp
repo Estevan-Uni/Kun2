@@ -523,8 +523,9 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
 //    bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE + 5.0;
     bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE * 2;
-    CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
-    bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
+    // CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
+    // bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
+    bool canShootGoal = ShootModule::Instance()->canShoot(pVision,ball.Pos());
     bool needkick = kick_flag & PlayerStatus::KICK;
     bool ZSelfPass_ZBreak = false;
     bool ZSelfPass_ZGet = false;

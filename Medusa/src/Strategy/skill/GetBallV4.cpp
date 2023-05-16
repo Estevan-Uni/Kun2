@@ -191,7 +191,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(targetPoint, 0);
     if(shootGoal && !ballplacement){//shoot goal
         power = shoot_limit;
-        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
+        // ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
+        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, robotNum);
     }
     getballTask.player.angle = (targetPoint - me.RawPos()).dir();
     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), targetPoint, COLOR_RED);
