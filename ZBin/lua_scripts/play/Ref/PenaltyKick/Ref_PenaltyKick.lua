@@ -9,7 +9,7 @@ local function chipPos()
 end
 
 local function chipPow()
-    return cp.toTarget(chipPos(), 0.9)
+    return cp.toTarget(chipPos())
 end
 
 local function passPos()

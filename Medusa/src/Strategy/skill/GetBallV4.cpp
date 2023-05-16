@@ -440,7 +440,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         needdribble = true;
 
-        if(fraredOn < 8){
+        if(fraredOn < 3){
             CVector vel = CVector(0,0);
 
             //// 旧的目标点

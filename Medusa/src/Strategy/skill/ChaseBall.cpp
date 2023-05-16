@@ -1,4 +1,4 @@
-#include "CommandFactory.h"
+﻿#include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
 #include "Factory.h"
@@ -278,7 +278,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.use_dir = 0; //usedir
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
-            myTask.player.vel = CVector(800,0); //vclose
+            myTask.player.vel = CVector(400,0); //vclose
             myTask.player.max_speed = 3000;
             
         }
@@ -374,7 +374,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         // myTask.player.angle = target_angle;
         myTask.player.use_dir = 0;
         myTask.player.style = 1;
-        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+800,0); //vclose
+        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+400,0); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
