@@ -99,14 +99,14 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
     {
         case 0: //done
         {
-            KP_normal = 800;
-            KP_small = 200;
+            KP_normal = 1200;
+            KP_small = 1000;
             break;
         }
         case 1:
         {
-            KP_normal = 1350;
-            KP_small = 1200;
+            KP_normal = 1000;
+            KP_small = 600;
             break;
         }
         case 2: // bad done
@@ -117,14 +117,14 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 3: // bad done
         {
-            KP_normal = 1000;
-            KP_small = 200;
+            KP_normal = 1100;
+            KP_small = 700;
             break;
         }
         case 4: //done
         {
-            KP_normal = 1500;
-            KP_small = 1000;
+            KP_normal = 1000;
+            KP_small = 600;
             break;
         }
         case 5:
@@ -136,22 +136,28 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         case 6:
         {
             KP_normal = 1000;
-            KP_small = 200;
+            KP_small = 800;
             break;
         }
         case 9: // done
         {
-            KP_normal = 1200;
+            KP_normal = 1100;
             KP_small = 1000;
             break;
         }
         case 10: //bad
         {
-            KP_normal = 1000;
+            KP_normal = 1200;
             KP_small = 1000;
             break;
         }
         case 11: //medium
+        {
+            KP_normal = 1000;
+            KP_small = 400;
+            break;
+        }
+        case 12: //medium
         {
             KP_normal = 1000;
             KP_small = 600;
@@ -165,8 +171,8 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 14:
         {
-            KP_normal = 100;
-            KP_small = 20;
+            KP_normal = 1000;
+            KP_small = 200;
             break;
         }
         default:
