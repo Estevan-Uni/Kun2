@@ -595,11 +595,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
-            // if ball closed to me, dribble
-            if (me2Ball.mod() < 300) {
-                getballTask.player.flag |= PlayerStatus::DRIBBLING;
-                needdribble = true;
-            }
         }
         //普通情况，计算接球点
         else {
@@ -618,6 +613,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
         if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE))
             getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+                    // if ball closed to me, dribble
+        if (me2Ball.mod() < 300) {
+            getballTask.player.flag |= PlayerStatus::DRIBBLING;
+            needdribble = true;
+        }
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
 

@@ -23,6 +23,7 @@ namespace  {
     const bool chaseball_verbose = false;
     bool isSim = false;
     bool testPower_Mode = false;
+    int line_dribble = 1;
 }
 
 ofstream ofs;
@@ -38,6 +39,7 @@ CChaseBall::CChaseBall()
     clearParams();
     if(testPower_Mode) ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::trunc);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(line_dribble, "CircleMotion/Line_dribble", 1);
 }
 
 void CChaseBall::clearParams()
@@ -274,7 +276,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
-            myTask.player.dribble_power = 1; //dribble_power
+            myTask.player.dribble_power = line_dribble; //dribble_power
             myTask.player.use_dir = 0; //usedir
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
