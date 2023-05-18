@@ -2,6 +2,8 @@
 -- local IS_SIMULATION = CGetIsSimulation()
 local kick_power = 0
 local kicker_number = 0
+local last_number = 0
+local last_pos = CGeoPoint:new_local(0,0)
 local kicked = false
 local kicker_side = 1
 local kick_target = CGeoPoint:new_local(0,0)
@@ -13,15 +15,16 @@ local is_FlatChip = 0
 	-- min_power = 30
 	-- step_power = 10
 -- else
-	KICK_FLAG = flag.kick --+ flag.chip
+--chip:30-120 flat: 27-60,60-120
+	KICK_FLAG = flag.kick + flag.chip
 	---- high speed
-	-- max_power = 120
-	-- min_power = 40
-	-- step_power = 5
+	max_power = 120
+	min_power = 30
+	step_power = 5
 	---- low speed
-	max_power = 60
-	min_power = 27
-	step_power = 3
+	-- max_power = 60
+	-- min_power = 27
+	-- step_power = 3
 -- end
 
 local get_kicker_num = function()
@@ -62,6 +65,15 @@ local ROBOT_OFFSET = CVector:new_local(0,400)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
+local fixPos = function(pos)
+	if (pos-ball.pos()):mod() < 200 then
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,-1200),"pos2 changed",3)
+		local ball2medir = (pos - ball.pos()):dir()
+		return pos + Utils.Polar2Vector(200, Utils.Normalize(ball2medir))
+	else
+		return pos
+	end
+end
 
 local get_wait_num = function(side,num)
 	return function()
@@ -94,7 +106,10 @@ local get_wait_pos = function(side,num)
 			k = 1
 		end
 		local pos = CENTER+(OFFSET*k+ROBOT_OFFSET*(num+1))*side
-		return pos
+		if num == -1 then
+			return pos
+		end
+		return fixPos(pos)
 	end
 end
 
@@ -137,7 +152,7 @@ local FETCH_BALL = 1
 local WAIT_KICK = 2
 local GOTO_POS=3
 local ONLY_GETBALL=4
-
+local cnt = 1
 local set_next_func = function()
 	if kicked == true then
 		return
@@ -156,7 +171,13 @@ local set_next_func = function()
 		next_kicker = right_side[right_next_index]
 		right_next_index = right_next_index % table.getn(right_side) + 1
 	end
+	if not(kicker_number == last_number) then
+		-- cnt = cnt + 1
+		last_number = kicker_number
+		last_pos = CGeoPoint:new_local(ball.posX(),ball.posY())
+	end
 	kicker_number = next_kicker
+	
 end
 
 local KICKER_TASK = function()
@@ -181,7 +202,7 @@ local KICKER_TASK = function()
 		print("go to pos")
 		if dist < 200 then
 			print("get pos")
-			if bufcnt( math.abs(dir_diff) < math.pi/180*8, 100, 1000) and player.rotVel(kicker_number) < 0.1 then
+			if bufcnt( math.abs(dir_diff) < math.pi/180*8, 20, 1000) and player.rotVel(kicker_number) < 0.2 then
 				print("wait kick")
 				STATE = WAIT_KICK
 			end
@@ -189,6 +210,9 @@ local KICKER_TASK = function()
 	end
 	debugEngine:gui_debug_msg(CGeoPoint(-4000,1400),string.format("state:%d",STATE),3)
 	debugEngine:gui_debug_msg(CGeoPoint(-4000,1600),string.format("power:%.2f",power()()),3)
+	debugEngine:gui_debug_msg(CGeoPoint(-4000,800),string.format("dist:%.2f",ball.toPointDist(last_pos)),3)
+	-- debugEngine:gui_debug_msg(CGeoPoint(-4000,700),string.format("cnt:%d",cnt),3)
+	debugEngine:gui_debug_x(last_pos,3)
 	if STATE == FETCH_BALL then
 		return task.fetchBall(wait_pos,_,true)
 	elseif STATE == GOTO_POS then
