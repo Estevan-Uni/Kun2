@@ -34,7 +34,7 @@ namespace {
     double IGNORE_CLOSE_ENEMY_DIST = 1000;
     bool ws_verbose = false;
     bool ws_debug = false;
-    bool Aggressive_Mode = false;
+    bool Aggressive_Mode = true;
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;

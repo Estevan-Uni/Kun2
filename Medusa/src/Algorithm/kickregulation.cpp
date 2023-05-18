@@ -26,6 +26,7 @@ bool use_raw_dir = false;
 bool use_rot_vel = false;
 bool use_rot_vel_check = true;
 double hightolerancefactor = 1.0;
+bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
 
 CKickRegulation::CKickRegulation()
@@ -48,6 +49,9 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(use_raw_dir, "KickRegulation/use_raw_dir", false);
     ZSS::ZParamManager::instance()->loadParam(use_rot_vel, "KickRegulation/use_rot_vel", false);
     ZSS::ZParamManager::instance()->loadParam(use_rot_vel_check, "KickRegulation/use_rot_vel_check", true);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    }
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
@@ -506,6 +510,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 
     double car_dir = kicker.Dir();
     if (use_raw_dir) car_dir = kicker.RawDir();
+    if (useImu && use_imu[player]) car_dir = kicker.ImuDir();
 
     // config tolerance
     tolerance = tolerance_factor * tolerance;
@@ -515,7 +520,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 
     // factor for calculate the vel car pass to ball, not all of the vel can be passed
     double factor = 0.6;
-    CVector ballVel2 = kicker.Vel() + kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER * Utils::Polar2Vector(1, car_dir);
+    double rotVel = (useImu && use_imu[player])? kicker.ImuRotateVel() : kicker.RotVel();
+    CVector ballVel2 = kicker.Vel() + rotVel * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER * Utils::Polar2Vector(1, car_dir);
     ballVel2 = factor * ballVel2;
 
     // if car_dir is not possible for kick at all
