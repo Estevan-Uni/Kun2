@@ -27,7 +27,7 @@ public:
 //    bool  validShootPos(const CVisionModule* pVision, CGeoPoint shootPos, double ballVel, CGeoPoint target, double &interTime,
 //                       const double responseTime = 0, double ignoreCloseEnemyDist = -9999, bool ignoreTheirGoalie = false,
 //                       bool ignoreTheirGuard = false, bool DEBUG_MODE = false);
-    bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos);
+    bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer = 0.0);
 //---------内部接口-----------
     bool getKickValid ()  {return _kick_valid;}
     bool getCompensate () {return _is_compensated;}
@@ -68,6 +68,7 @@ private:
     double _needBallVel;        //经过角度补偿，小车实际需要射出的速度
 //----------算法所需参数----------
     double tolerance;
+    double minAngle;
     double stepSize;    //度数步长 弧度制
     double responseTime;
     double agressiveresponseTime;

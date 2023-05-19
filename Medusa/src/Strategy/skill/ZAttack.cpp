@@ -34,7 +34,7 @@ namespace {
     double IGNORE_CLOSE_ENEMY_DIST = 1000;
     bool ws_verbose = false;
     bool ws_debug = false;
-    bool Aggressive_Mode = true;
+    bool Aggressive_Mode = false;
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;
@@ -525,7 +525,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE * 2;
     // CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
     // bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
-    bool canShootGoal = ShootModule::Instance()->canShoot(pVision,ball.Pos());
+    // bool canShootGoal = ball.valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos());
+    bool canShootGoal = ball.Valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos()) : ShootModule::Instance()->canShoot(pVision,me.Pos());//zak change
     bool needkick = kick_flag & PlayerStatus::KICK;
     bool ZSelfPass_ZBreak = false;
     bool ZSelfPass_ZGet = false;
@@ -740,7 +741,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
             taskMode = TaskMode::ZBREAK;
         }
         //!!!
-        if (lastTaskMode == TaskMode::ZSELFPASS && pVision->getCycle()-SelfPass_firstCycle < 30 && !StopSelfPass){
+        if (lastTaskMode == TaskMode::ZSELFPASS && pVision->getCycle()-SelfPass_firstCycle < 40 && !StopSelfPass){
             if (verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 600, DEBUG_TEXT_DIR), "Keep SelfPass", COLOR_BLACK);
             taskMode = TaskMode::ZSELFPASS;
         }

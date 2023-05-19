@@ -4,7 +4,7 @@ local pass_pos = messi:freeKickPos()
 local fake_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local roll_pos = CGeoPoint:new_local(0,0)
-local support_pos = CGeoPoint:new_local(-param.pitchLength / 3, 0)
+local support_pos = CGeoPoint:new_local(-param.pitchLength / 6, 0)
 local target_pos = CGeoPoint:new_local(0,0)
 local option_pos = CGeoPoint:new_local(0,0)
 local strategy = 0
@@ -119,14 +119,14 @@ local chooseTarget = function()
     else
         target_pos = pass_pos
     end
-    kickPower = cp.toTarget(target_pos)
+    kickPower = cp.toTarget(target_pos, 0.9)
 end
 
 local checkTarget = function()
     if vision:getValidNum() <=2 then
         return true
     end
-    if bufcnt(true, 350) then
+    if bufcnt(true, 1000) then
         debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "FORCE_KICK")
         return true
     end
@@ -145,6 +145,14 @@ local checkTarget = function()
         return true
     else
         return false
+    end
+end
+
+local getFlag = function()
+    if target_pos:dist(ball.pos()) < 2000 then
+        return flag.kick
+    else
+        return flag.kick + flag.chip
     end
 end
 
@@ -273,7 +281,7 @@ firstState = "initState",
 
 ["DirectKick"] = {
 	switch = function()
-		if bufcnt(player.kickBall("Leader"), 1,150) then
+		if bufcnt(player.kickBall("Leader"), 1,900) then
 		    return "finish" 
 		end
         if cond.ballMoved() then
@@ -354,7 +362,7 @@ firstState = "initState",
         end
         Debug()
     end,
-    Leader   = task.zfreekick(TARGET_POS, POWER,_, flag.kick + flag.chip),
+    Leader   = task.zfreekick(TARGET_POS, POWER,_, getFlag),
     Receiver = RECEIVER_TASK,
     Assister = task.continue(),
     Special  = LEFTBACK_TASK_2,

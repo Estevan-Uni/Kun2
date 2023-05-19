@@ -115,7 +115,7 @@ firstState = "Prepare",
             return "Chip"
         end
         if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 
-                or passPos():x() > param.pitchLength / 2 - param.penaltyDepth - 500 then
+                or passPos():x() > param.pitchLength / 2 - param.penaltyDepth - 1000 then
             return "PrepareShoot"
         end
     end,
@@ -159,7 +159,7 @@ firstState = "Prepare",
             return "Shoot"
         end
     end,
-    Leader   = task.zget(_, _, _, flag.safe + flag.rush + flag.min_dss),
+    Leader   = task.zget(targetPos, _, _, flag.safe + flag.rush + flag.min_dss),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

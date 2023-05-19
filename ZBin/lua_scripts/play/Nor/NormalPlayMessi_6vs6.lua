@@ -42,14 +42,14 @@ local function getPassVel()
             if IS_SIMULATION then
                 return messi:passVel()
             else
-                return messi:passVel() * 0.85
+                return messi:passVel() * 0.84
             end
         end
 
         if IS_SIMULATION then
             return messi:passVel()
         else
-            return messi:passVel() * 0.85
+            return messi:passVel() * 0.82
         end
     end
     return vel
@@ -90,7 +90,7 @@ local function ourBallJumpCond()
         attackerAmount = 5
     end
 
-    if state == "Pass" and ball.inOurPenaltyCheck(50) then --zak debug: Goalie kick ball
+    if state == "Pass" and ball.inOurPenaltyCheck(20) and ball.velMod() < 500 then --zak debug: Goalie kick ball
         return "GoalKick"
     end
 

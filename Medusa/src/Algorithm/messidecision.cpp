@@ -201,7 +201,7 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     if(MESSI_DEBUG) {
         GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), _state.c_str() + QString("    leader: %1  receiver: %2  Cycle: %3").arg(_leader).arg(_receiver).arg(_lastChangeLeaderCycle).toLatin1(), COLOR_ORANGE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(ShootModule::Instance()->canShoot(_pVision, _leaderPos)).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.1 : 0)).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::selfPass ? "SelfPass" : PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2  Flat: %3  Chip: %4").arg(_isFlat).arg(_canKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), (QString("recompute cycle: %1 %2  ").arg(_lastRecomputeCycle).arg(inValidPassCnt) + QString("condition: ").append(RECALCULATE::recomputeCondition)).toLatin1(), COLOR_ORANGE);
@@ -654,7 +654,7 @@ void CMessiDecision::generateReceiverAndPos() {
             _receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[0] : STATIC_POS[1];
     }
     // 判断能不能射门
-    if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
+    if (ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.1 : 0)) {
         _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
         _passVel = 6000;
         _isFlat = true;
@@ -968,7 +968,7 @@ void CMessiDecision::judgeLeaderState() {
 
     //射门
     if(Utils::InTheirPenaltyArea(_passPos, 0)){
-        if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+        if(ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.1 : 0))
         {
             _canKick = true;
             _leaderState = "SHOOT";

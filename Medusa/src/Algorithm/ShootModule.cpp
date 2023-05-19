@@ -29,13 +29,15 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
     ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_SHOOT, "Messi/AGGRESSIVE_SHOOT", false);
     // ZSS::ZParamManager::instance()->loadParam(_needBallVel, "Shoot/FlatKickMax", 6300.0);
-    ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 2);    //zak modify: now represent angle tolerance
+    ZSS::ZParamManager::instance()->loadParam(minAngle, "Shoot/MinAngle", 4);
+    ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 4);    //zak modify: now represent angle tolerance
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
     ZSS::ZParamManager::instance()->loadParam(responseTime, "Shoot/ResponseTime", 0);
     ZSS::ZParamManager::instance()->loadParam(agressiveresponseTime, "Shoot/AgressiveResponseTime", 0);
     ZSS::ZParamManager::instance()->loadParam(isDebug, "Shoot/isDebug", false);
     stepSize = stepSize / 180 * PARAM::Math::PI;    //转换为弧度制
     tolerance = tolerance / 180 * PARAM::Math::PI;
+    minAngle = minAngle / 180 * PARAM::Math::PI;
     // const string path = PARAM::File::PlayBookPath;
     // string fullname = path + COMPENSATE_FILE_NAME;
     // ifstream infile(fullname.c_str());
@@ -151,7 +153,7 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
 //     return _kick_valid;
 // }
 
-bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
+bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer)
 {
     if(TEST_PASS)
         return false;
@@ -168,7 +170,8 @@ bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
 
     //进行一般判断，出现可行小球路经即return true，否则return false
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-    return generateBestTarget(pVision, bestTarget, shootPos);
+    // return generateBestTarget(pVision, bestTarget, shootPos);
+    return generateBestTimeDiff(pVision, bestTarget, shootPos) + buffer > 0;
     //return ShootModule::Instance()->GenerateShootDir(robotNum);
 }
 
@@ -214,7 +217,8 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
             rightAngle = rightPostAngle - tolerance;
         }
         const double AngleRange = abs(leftAngle - rightAngle);
-        if(AngleRange < 8.0 / 180 * PARAM::Math::PI) //zak note: maybe shoot their keeper?
+        // if(AngleRange < 8.0 / 180 * PARAM::Math::PI) //zak note: maybe shoot their keeper?
+        if(AngleRange < minAngle)
         {
             return false;
             // keepedCanShoot = false;
@@ -279,6 +283,8 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
 bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const int playerNum)
 {
     const PlayerVisionT& me = pVision->ourPlayer(playerNum);
+    if(!me.Valid())
+        return false;
     CGeoPoint startPos;
     if (std::abs(me.Pos().x()) > 16000) {
         startPos = pVision->ball().Pos();
@@ -306,7 +312,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
         rightAngle = rightPostAngle - tolerance;
     }
     const double AngleRange = abs(leftAngle - rightAngle);
-    if(AngleRange < 8.0 / 180 * PARAM::Math::PI)
+    if(AngleRange < minAngle)
     {
         return false;
     }
@@ -331,17 +337,17 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
                 bestInterTime = interTime;
             }
             double dirScore = 1 - abs(dirDiff) / PARAM::Math::PI;
-            double turnScore = me.RotVel() * dirDiff > 0 ? me.RotVel() / 10 : 0;
-            double score = interTime * 0.65 + dirScore * 0.25 + turnScore * 0.1;
+            double turnScore = me.RotVel() < 3 ? 0 : me.RotVel() * dirDiff > 0 ? me.RotVel() / 5 : 0;
+            double score = interTime * 0.6 + dirScore * 0.3 + turnScore * 0.1;
             if(score > bestScore) {
                 bestScore = score;
                 bestTarget = tempTarget;
             }
-            if(isDebug)
-            {
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2500-i*200), QString("%1,%2,%3").arg(interTime).arg(dirDiff).arg(me.RotVel()).toLatin1(), COLOR_RED);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2500-i*200), QString("%1,%2").arg(i).arg(score).toLatin1(), COLOR_RED);
-            }
+            // if(isDebug)
+            // {
+            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2500-i*200), QString("%1,%2,%3").arg(interTime).arg(dirDiff).arg(me.RotVel()).toLatin1(), COLOR_RED);
+            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2500-i*200), QString("%1,%2").arg(i).arg(score).toLatin1(), COLOR_RED);
+            // }
         }
     }
     if(bestInterTime < 0)
@@ -350,10 +356,10 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
     }
     else
     {
-        if(isDebug){
-            GDebugEngine::Instance()->gui_debug_x(bestTarget, COLOR_BLACK);
-            GDebugEngine::Instance()->gui_debug_msg(bestTarget, QString("%1").arg(bestScore).toLatin1(), COLOR_RED);
-        }
+        // if(isDebug){
+        //     GDebugEngine::Instance()->gui_debug_x(bestTarget, COLOR_BLACK);
+        //     GDebugEngine::Instance()->gui_debug_msg(bestTarget, QString("%1").arg(bestScore).toLatin1(), COLOR_RED);
+        // }
         return true;
     }
 }
@@ -397,7 +403,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
         rightAngle = rightPostAngle - tolerance;
     }
     const double AngleRange = abs(leftAngle - rightAngle);
-    if(AngleRange < 8.0 / 180 * PARAM::Math::PI)
+    if(AngleRange < minAngle)
     {
     //  keepedCanShoot = false;
     //  keepedBestTarget = bestTarget;
