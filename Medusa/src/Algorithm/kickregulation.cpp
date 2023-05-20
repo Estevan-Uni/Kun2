@@ -509,6 +509,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 
     // config tolerance
     tolerance = tolerance_factor * tolerance;
+    if (isChip)
+        tolerance *= 0.8;
 
     // return value
     double KickVel = 0.0;

@@ -364,7 +364,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
     }
 }
 
- double CShootModule::generateBestTimeDiff(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)
+ double CShootModule::generateBestTimeDiff(const CVisionModule *pVision, const CGeoPoint &bestTarget, const CGeoPoint& pos)
  {
  //    if (pVision->getCycle() - lastCycle >= 1) {
  //        isCalculated = false;
@@ -381,7 +381,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
     }else {
         startPos = pos;
     }
-    bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+    // bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
 //  const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2 + tolerance); // 左门柱
 // const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2 - 0.5 * tolerance); // 右门柱 此处不使用tolerance是因为进行stepsize时会自动留有余量，而左门柱是起点
     const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2); // 左门柱
@@ -427,7 +427,7 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
             if(interTime > bestInterTime) {
                 bestInterTime = interTime;
 //                    bestTarget = CGeoPoint((lastTarget.x() + tempTarget.x()) / 2, (lastTarget.y() + tempTarget.y()) / 2);
-                bestTarget = tempTarget;
+                // bestTarget = tempTarget;
             }
             lastTarget = tempTarget;
             lastInterTime = nowInterTime;
