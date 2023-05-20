@@ -112,8 +112,10 @@ firstState = "GetBall",
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
-    Center   = task.zmarking("First",_,getAttackerNum(1)),
+    -- Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Receiver = task.zget(_,_,flag.norush),
+    -- Center   = task.zmarking("First",_,getAttackerNum(1)),
+    Center = task.zhelper(),
     match    = "{L}[C][R]"
 },
 
