@@ -128,7 +128,6 @@ void CVisionModule::receiveVisionMsg() {
                 if (ball.x() > 88888 && ball.y() > 88888) {
                     //理论上不应该进入这个if
                     visionTemp.ball.x = -32768;
-                    visionTemp.ball.x = -32768;
                     visionTemp.BallRawVel.setVector(0, 0);
                     visionTemp.ball.valid = false;
                 } else {
