@@ -42,7 +42,7 @@ if __name__ == "__main__":
     ## init
     CAR_NUM = 16
     MIN_DATA_NUM = 5
-    PATH = '' # ZBin/data/level_of_kick/
+    PATH = 'ZBin/data/level_of_kick/' # ZBin/data/level_of_kick/
     flat_rst_low = np.zeros((CAR_NUM, 3)) # low speed
     flat_rst_high = np.zeros((CAR_NUM, 3)) # high speed
     chip_rst = np.zeros((CAR_NUM, 3))
@@ -66,6 +66,8 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data_low[i])
         a, b, c = fit(np.array(y), np.array(x))
+        # if i==5 or i==10 or i==14:
+            # c = c - 8
         print(f'[flat_low] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_low[i] = [a, b, c]
 
@@ -74,6 +76,12 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data_high[i])
         a, b, c = fit(np.array(y), np.array(x))
+        if i==5 or i==9:
+            c = c - 10
+        if i == 10:
+            c = c - 15
+        if i == 14:
+            c = c - 20
         print(f'[flat_high] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_high[i] = [a, b, c]
     
@@ -114,6 +122,10 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data[i])
         a, b, c = fit(np.array(y), np.array(x))
+        if i == 1:
+            c = c - 10
+        if i == 14:
+            c = c - 20
         print(f'[chip] id: {i}, a: {a}, b: {b}, c: {c}')
         chip_rst[i] = [a, b, c]
 
