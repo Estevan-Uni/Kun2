@@ -104,7 +104,10 @@ class SkillUtils {
 
     //
     int getTheirGoalie();
-    //
+    
+    //return their player most likely holding ball
+    int getTheirHoldingPlayer();
+
     std::string getBallStatus() {
         return ZBallState::toStr[ballState];
     }
@@ -174,7 +177,7 @@ class SkillUtils {
 
     void judgeChipResult(const CVisionModule* pVision);
 
-    int ourBestInterRobot, theirBestInterRobot, theirGoalie;
+    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy;
 
     BallStateVar ballState;
 };

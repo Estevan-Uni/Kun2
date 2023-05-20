@@ -109,7 +109,9 @@ void CZGoalie::plan(const CVisionModule* pVision){
     }
 
     auto ball_valid = pVision->ball().Valid();
-    auto ball = ball_valid ? pVision->ball().RawPos() : pVision->ball().Pos();
+    // auto ball = ball_valid ? pVision->ball().RawPos() : pVision->ball().Pos();
+    auto ball = ball_valid ? pVision->ball().RawPos() : ZSkillUtils::instance()->getTheirHoldingPlayer() != -1 ?
+                    pVision->theirPlayer(ZSkillUtils::instance()->getTheirHoldingPlayer()).Pos() : pVision->ball().Pos();
 
     auto ball_vel = pVision->ball().Vel().mod();
     auto ball_vel_dir = pVision->ball().Vel().dir();

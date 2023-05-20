@@ -864,6 +864,24 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         predictTheirInterTime[enemyNum] = t;
         predictTheirInterPoint[enemyNum] = enemyPoint + Utils::Polar2Vector(enemy2point, (ball - enemyPoint).dir());
     }
+    if(pVision->ball().Valid())
+    {
+        bool holdFlag = false;
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
+        {
+            double theirFacing = pVision->theirPlayer(i).Dir();
+            double ballToThem = (pVision->ball().Pos() - pVision->theirPlayer(i).Pos()).dir();
+            bool closeDist = ball.dist(pVision->theirPlayer(i).Pos()) < 100;
+            bool inFrontOfFace = abs(ballToThem - theirFacing) < 1;
+            if(pVision->theirPlayer(i).Valid() && closeDist && inFrontOfFace)
+            {
+                holdBallEnemy = i;
+                holdFlag = true;
+            }
+        }
+        if(!holdFlag)
+            holdBallEnemy = -1;
+    }
 }
 
 double SkillUtils::getPredictTime(int num) {
@@ -1144,6 +1162,9 @@ int SkillUtils::getTheirBestPlayer() {
 }
 int SkillUtils::getTheirGoalie(){
     return theirGoalie;
+}
+int SkillUtils::getTheirHoldingPlayer(){
+    return holdBallEnemy;
 }
 // CANNOT USE!!!!!!!
 // CANNOT USE!!!!!!!
