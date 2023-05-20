@@ -82,6 +82,9 @@ if __name__ == "__main__":
             c = c - 15
         if i == 14:
             c = c - 20
+        if i == 0:
+            b = b - 0.001
+            c = c - 5
         print(f'[flat_high] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_high[i] = [a, b, c]
     
@@ -124,6 +127,10 @@ if __name__ == "__main__":
         a, b, c = fit(np.array(y), np.array(x))
         if i == 1:
             c = c - 10
+        if i == 0:
+            c = c - 7
+        if i == 9:
+            c = c - 5
         if i == 14:
             c = c - 20
         print(f'[chip] id: {i}, a: {a}, b: {b}, c: {c}')
