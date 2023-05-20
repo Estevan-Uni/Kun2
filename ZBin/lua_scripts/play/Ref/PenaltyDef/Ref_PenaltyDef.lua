@@ -40,7 +40,7 @@ firstState = "Prepare",
 ["Defend"] = {
     switch = function ()
         if bufcnt(skillUtils:getOurInterTime(keeper) < skillUtils:getTheirInterTime(kicker), 10) or
-            ball.posX() < -param.pitchLength / 4 then
+            ball.posX() < -param.pitchLength / 4 or enemy.posX(kicker) < -param.pitchLength / 4 then
             return "ComeOut"
         end
     end,

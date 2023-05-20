@@ -8,11 +8,21 @@ local LEADER_TASK = function ()
 		return task.zmarking("Third", flag.avoid_stop_ball_circle+flag.free_kick)
 	end
 end
+
+local techChallengeSwith = CGetSettings("Messi/SkillChallenge2023", "Bool")
+
 gPlayTable.CreatePlay{
 
-firstState = "attacker0",
+firstState = techChallengeSwith and "TechChallenge" or "attacker0",
 
 switch = function()	
+	if techChallengeSwith then
+		if cond.isGameOn() then
+			return "finish"
+		else
+			return "TechChallenge"
+		end
+	end
 	local attackerAmount = defenceSquence:attackerAmount()
 	if attackerAmount < 0 then
 		attackerAmount = 0
@@ -64,6 +74,13 @@ end,
 	Assister = task.zback(2,2),
 	Goalie   = task.zgoalie(_,_,flag.dodge_ball),
 	match    = "(DA)[MS][L]"
+},
+
+["TechChallenge"] = {
+	Leader  = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
+	Special = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
+	Middle  = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
+	match   = "[LSM]"
 },
 
 name = "Ref_StopZMarking_6vs6",
