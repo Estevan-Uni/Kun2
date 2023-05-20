@@ -77,8 +77,6 @@ double shoot_limit = 0;
 // for touch
 double kn = 0.3; // [-1, 1] -1 for just vel addition ; 1 for perfact reflaction
 double kt = 0.6; // [ 0, 1]   v_y_out / v_y_in
-bool touch_cept_mode = true;
-double touch_cept_dist = 1.0;
 
 }
 
@@ -110,8 +108,6 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(NEW_RUSH, "GetBall/NEW_RUSH", false);
     ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.3);
     ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.6);
-    ZSS::ZParamManager::instance()->loadParam(touch_cept_mode, "GetBall/touch_cept_mode", true);
-    ZSS::ZParamManager::instance()->loadParam(touch_cept_dist, "GetBall/touch_cept_dist", 1.0);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
@@ -569,12 +565,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                 (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10)){//追在球屁股后面，且可能撞上球
             getballTask.player.pos = getballTask.player.pos + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
-        }
-        if (touch_cept_mode) {
-            if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
-                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "touch cept_mode", COLOR_WHITE);
-                getballTask.player.pos = ballLine.projection(me.RawPos()) + Utils::Polar2Vector(-touch_cept_dist*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
-            }
         }
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
