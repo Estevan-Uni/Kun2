@@ -68,7 +68,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 0 then
+        if ball.posX() > 1000 then
             return "Judge"
         end
 	end,
@@ -114,7 +114,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1750 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 
+        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1500 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 
                 or passPos():x() > param.pitchLength / 2 - param.penaltyDepth - 1000 then
             return "PrepareShoot"
         end

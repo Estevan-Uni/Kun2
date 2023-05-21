@@ -39,7 +39,7 @@ function toTarget(p,ratio)
 
 		local dist = ball.toPointDist(tmpP)
 
-		local power = dist / 1.266 * 0.88 * ratio
+		local power = dist / 1.266 * 0.87 * ratio
 
 		if power > 4000 then
 			power = 4000

@@ -81,10 +81,19 @@ if __name__ == "__main__":
         if i == 10:
             c = c - 15
         if i == 14:
-            c = c - 20
+            c = c - 12
         if i == 0:
             b = b - 0.001
             c = c - 5
+        if i == 1:
+            b = b - 0.0015
+            c = c - 15
+        if i == 3:
+            c = c - 10
+        if i == 2:
+            b = b - 0.0012
+            c = c - 15
+        
         print(f'[flat_high] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_high[i] = [a, b, c]
     

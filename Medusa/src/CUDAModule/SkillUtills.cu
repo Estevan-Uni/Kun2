@@ -62,7 +62,7 @@
 #define SAMPLE_NUM (17)
 #define ANGLE_NUM (14)
 #define DIST_NUM (8)
-#define POINT_TYPES (2)
+#define POINT_TYPES (1)
 #define STEP_DIST (175)
 #define LEADER_STEP (200)
 #define FOOT_DIST (350)

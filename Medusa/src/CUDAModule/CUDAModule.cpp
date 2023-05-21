@@ -27,7 +27,7 @@
 #define PLAYER_NUM (16)
 #define SAMPLE_NUM (17)
 #define ANGLE_NUM (14)
-#define POINT_TYPES (2)
+#define POINT_TYPES (1)
 #define DIST_NUM (8)
 #define STEP_NUM (10)
 #define FOOT_DIST (350)
