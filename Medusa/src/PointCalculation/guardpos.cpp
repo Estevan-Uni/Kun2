@@ -54,8 +54,10 @@ int CGuardPos::CleanNum(){
 
 void CGuardPos::guessEnemy(CGeoPoint & targetPos){
     int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
+    int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
     const MobileVisionT& ball = vision->ball();
-    targetPos = ball.Valid() ? ball.Pos():vision->theirPlayer(bestenemy).Pos();
+    // targetPos = ball.Valid() ? ball.Pos():vision->theirPlayer(bestenemy).Pos();
+    targetPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? vision->theirPlayer(bestenemy).Pos() : vision->theirPlayer(holdenemy).Pos();
     _state = 0;
     if(ball.Pos().dist(vision->theirPlayer(bestenemy).Pos()) > PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER+10 || abs((ball.Pos()-vision->theirPlayer(bestenemy).Pos()).dir())>M_PI/2.0) return;
     CGeoLine guessBallLine;

@@ -79,7 +79,8 @@ if __name__ == "__main__":
         if i==5 or i==9:
             c = c - 10
         if i == 10:
-            c = c - 15
+            b = b - 0.001
+            c = c - 5
         if i == 14:
             c = c - 12
         if i == 0:
@@ -135,9 +136,10 @@ if __name__ == "__main__":
         x, y = zip(*data[i])
         a, b, c = fit(np.array(y), np.array(x))
         if i == 1:
-            c = c - 10
-        if i == 0:
-            c = c - 7
+            b = b - 0.001
+            c = c - 9
+        # if i == 0:
+            # c = c - 7
         if i == 9:
             c = c - 5
         if i == 14:
