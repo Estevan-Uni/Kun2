@@ -316,6 +316,7 @@ SOURCES += \
     src/MotionControl/QuadraticEquation.cpp \
     src/MotionControl/QuarticEquation.cpp \
     src/MotionControl/TrapezoidalVelTrajectory.cpp \
+    src/MotionControl/quadrotorTraj.cpp \
     src/OtherLibs/cmu/obstacle.cpp \
     src/OtherLibs/cmu/path_planner.cpp \
     src/OtherLibs/cornell/Trajectory.cpp \
@@ -510,6 +511,7 @@ HEADERS += \
     src/MotionControl/QuadraticEquation.h \
     src/MotionControl/QuarticEquation.h \
     src/MotionControl/TrapezoidalVelTrajectory.h \
+    src/MotionControl/quadrotorTraj.h \
     src/OtherLibs/cmu/constants.h \
     src/OtherLibs/cmu/fast_alloc.h \
     src/OtherLibs/cmu/kdtree.h \

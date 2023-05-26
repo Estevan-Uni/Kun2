@@ -345,10 +345,10 @@ Page{
                         }
                         ZButton{
                             icon.source:"/source/imu.png"
-                            icon.color: control.autoIMUBlue ? "#444" : "#69b6ff";
-                            text:"<font color=" + (control.autoIMUBlue ? "'#444'>AUTO" : "'#69b6ff'>OFF") + "</font>"
+                            icon.color: control.autoIMUBlue ? "#444" : "#3BC2C7";
+                            text:"<font color=" + (control.autoIMUBlue ? "'#444'>AUTO" : "'#3BC2C7'>OFF") + "</font>"
                             display: AbstractButton.TextBesideIcon
-                            Material.background: control.autoIMUBlue ? "#3986bf" : "#444" ;
+                            Material.background: control.autoIMUBlue ? "#3BC2C7" : "#444" ;
                             onClicked: {
                                 control.autoIMUBlue = ! control.autoIMUBlue;
                                 if(control.autoIMUBlue){
@@ -359,10 +359,10 @@ Page{
                         }
                         ZButton{
                             icon.source:"/source/imu.png"
-                            icon.color: control.autoIMUYellow ? "#444" : "#fffb9c";
-                            text:"<font color=" + (control.autoIMUYellow ? "'#444'>AUTO" : "'#ebdb7c'>OFF") + "</font>"
+                            icon.color: control.autoIMUYellow ? "#444" : "#D7FC4C";
+                            text:"<font color=" + (control.autoIMUYellow ? "'#444'>AUTO" : "'#D7FC4C'>OFF") + "</font>"
                             display: AbstractButton.TextBesideIcon
-                            Material.background: control.autoIMUYellow ? "#9f9b4c" : "#444" ;
+                            Material.background: control.autoIMUYellow ? "#D7FC4C" : "#444" ;
                             onClicked: {
                                 control.autoIMUYellow = ! control.autoIMUYellow;
                                 if(control.autoIMUYellow) {
@@ -373,7 +373,7 @@ Page{
                         }
                         ZButton{
                             icon.source:control.medusaConnect ? "/source/stop.png" : "/source/start.png";
-                            icon.color: "#2976ca";
+                            icon.color: "#3BC2C7";
                             onClicked: {
                                 control.medusaConnect = !control.medusaConnect;
                                 interaction.changeMedusaSettings(false,medusaSide.checked)
@@ -387,7 +387,7 @@ Page{
                         }
                         ZButton{
                             icon.source:control.medusaConnect2 ? "/source/stop.png" : "/source/start.png";
-                            icon.color: "#ebdb7c";
+                            icon.color: "#D7FC4C";
                             onClicked: {
                                 control.medusaConnect2 = !control.medusaConnect2;
                                 interaction.changeMedusaSettings(true,!medusaSide.checked)

@@ -14,7 +14,7 @@ namespace  {
 }
 namespace{
 const static QColor COLOR_BACKGROUND(50, 50, 50);
-const static QColor COLOR_ROBOT[3] = {QColor(255,255,255),QColor(25, 30, 150, 150), QColor(220, 181, 30, 150)};
+const static QColor COLOR_ROBOT[3] = {QColor(255,255,255),QColor("#3BC2C7"), QColor("#D7FC4C")};
 const static QColor COLOR_RED(220, 53, 47);
 const static QColor COLOR_GREEN(27,129,62);
 const static QColor COLOR_RED_TRANS(255, 0, 0, 255);

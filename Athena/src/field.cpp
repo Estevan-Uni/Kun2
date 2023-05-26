@@ -20,7 +20,7 @@ namespace {
 const static float CAM_HEIGHT = 3800;
 const static float MIN_LENGTH = 500;//area length : mm
 Qt::KeyboardModifiers mouse_modifiers;
-const static QColor CAR_COLOR[2]  = {QColor("#004AB0"), QColor("#E0BE4F")};
+const static QColor CAR_COLOR[2]  = {QColor("#3CBEC7"), QColor("#DBFC4C")};
 const static QColor CAR_SHADOW[2] = {QColor("#66004AB0"), QColor("#66E0C116")};
 //const static QColor CAR_SHADOW[2] = {QColor(25, 30, 150), QColor(241, 201, 50)};
 const static QColor CAR_DIR[2] = {Qt::white, Qt::white};

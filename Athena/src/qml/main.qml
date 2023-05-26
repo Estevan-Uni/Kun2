@@ -141,7 +141,7 @@ Window {
                text : "0"
                x:parent.width - 30;
                y:5;
-               color:"#0077ff";
+               color:"#3CC77F";
                font.pointSize: 12;
                font.weight:  Font.Bold;
             }
