@@ -9,10 +9,10 @@ local staticDefPos  = {
 }
 
 --大巴防守开关
-local BUSDEFENSE = 1
+local BUSDEFENSE = 0
 
 --后场解围
-local KICK_OUT = 1
+local KICK_OUT = 0
 
 local state = messi:nextState()
 local attackerAmount = defenceSquence:attackerAmount()
@@ -41,7 +41,7 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel()
+            return messi:passVel() * 0.9
         end
 
         return messi:passVel()

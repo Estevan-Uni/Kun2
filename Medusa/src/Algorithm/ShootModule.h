@@ -28,6 +28,7 @@ public:
 //                       const double responseTime = 0, double ignoreCloseEnemyDist = -9999, bool ignoreTheirGoalie = false,
 //                       bool ignoreTheirGuard = false, bool DEBUG_MODE = false);
     bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos);
+    bool theyCanShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer);
 //---------内部接口-----------
     bool getKickValid ()  {return _kick_valid;}
     bool getCompensate () {return _is_compensated;}

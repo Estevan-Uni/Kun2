@@ -11,6 +11,7 @@
 #include "kickregulation.h"
 #include "SkillUtils.h"
 #include "staticparams.h"
+#include "TaskMediator.h"
 namespace {
     bool TEST_PASS;
     bool FORCE_SHOOT;
@@ -170,10 +171,60 @@ bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
 
     //进行一般判断，出现可行小球路经即return true，否则return false
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-    if(shootPos.dist(bestTarget) > 2500)
+    if(shootPos.dist(bestTarget) > 4000)
         return false;
      return generateBestTarget(pVision, bestTarget, shootPos);
     //return ShootModule::Instance()->GenerateShootDir(robotNum);
+}
+
+bool CShootModule::theyCanShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer)
+{
+    CGeoPoint startPos;
+    if (std::abs(shootPos.x()) < -16000) {
+        startPos = pVision->ball().Pos();
+    }else {
+        startPos = shootPos;
+    }
+    const CGeoPoint leftPost(-PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2);
+    const CGeoPoint rightPost(-PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+    const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
+    const double leftPostAngle = (leftPost - startPos).dir();   //vector.dir()都是弧度制
+    const double rightPostAngle = (rightPost - startPos).dir();
+    const CVector leftPostVel = Utils::Polar2Vector(6500, leftPostAngle);
+    const CVector rightPostVel = Utils::Polar2Vector(6500, rightPostAngle);
+    const double AngleRange = abs(leftPostAngle - rightPostAngle);
+    if(AngleRange < 4 * PARAM::Math::PI / 180)
+        return false;
+    double ballMoveTime = 0;
+    bool leftCanInter = false;
+    bool rightCanInter = false;
+    while (true) {
+        double oneInterTime = 9999;
+        ballMoveTime += 0.1;
+        CGeoPoint ballPos1 = BallModel::instance()->flatPos(shootPos, leftPostVel, ballMoveTime);
+        CGeoPoint ballPos2 = BallModel::instance()->flatPos(shootPos, rightPostVel, ballMoveTime);
+        double ballMoveDist = BallModel::instance()->flatMoveDist(leftPostVel, ballMoveTime);
+        double ballVel = BallModel::instance()->flatMoveVel(6500, ballMoveTime);
+        //截球点坐标
+        ballPos1 = shootPos + Utils::Polar2Vector(ballMoveDist, leftPostAngle);
+        ballPos2 = shootPos + Utils::Polar2Vector(ballMoveDist, rightPostAngle);
+        //已经进球
+        if (!Utils::IsInField(ballPos1) || !Utils::IsInField(ballPos2)) {
+            return true;
+        }
+        CVector adjustDir1 = pVision->ourPlayer(TaskMediator::Instance()->goalie()).Pos() - ballPos1;
+        CVector adjustDir2 = pVision->ourPlayer(TaskMediator::Instance()->goalie()).Pos() - ballPos2;
+        CGeoPoint testPoint1 = ballPos1 + Utils::Polar2Vector(50, adjustDir1.dir());
+        CGeoPoint testPoint2 = ballPos2 + Utils::Polar2Vector(50, adjustDir2.dir());
+        double interTime1 = predictedTime(pVision->ourPlayer(TaskMediator::Instance()->goalie()), testPoint1);
+        double interTime2 = predictedTime(pVision->ourPlayer(TaskMediator::Instance()->goalie()), testPoint2);
+        if(interTime1 - ballMoveTime < buffer)
+            leftCanInter = true;
+        if(interTime2 - ballMoveTime < buffer)
+            rightCanInter = true;
+        if(leftCanInter && rightCanInter)
+            return false;
+    }
 }
 
 bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)

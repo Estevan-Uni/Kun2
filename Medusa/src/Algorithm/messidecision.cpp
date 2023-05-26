@@ -1065,11 +1065,23 @@ bool CMessiDecision::canDirectKick() {
     } else {
         ballPos = vision->ball().Pos();
     }
-    std::vector<int> enemyNumVec;
-    return (WorldModel::Instance()->getEnemyAmountInArea(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PITCH_LENGTH / 2, - PARAM::Field::PENALTY_AREA_WIDTH / 2, PARAM::Field::PENALTY_AREA_WIDTH / 2, enemyNumVec) > 1)
-        && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
-        && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
+    // std::vector<int> enemyNumVec;
+    // return (WorldModel::Instance()->getEnemyAmountInArea(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PITCH_LENGTH / 2, - PARAM::Field::PENALTY_AREA_WIDTH / 2, PARAM::Field::PENALTY_AREA_WIDTH / 2, enemyNumVec) > 1)
+    //     && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
+    //     && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
+    return ShootModule::Instance()->canShoot(vision, ballPos);
 }
+
+bool CMessiDecision::theyCanDirectKick() {
+    CGeoPoint ballPos;
+    if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
+        ballPos = vision->getBallPlacementPosition();
+    } else {
+        ballPos = vision->ball().Pos();
+    }
+    return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.1);
+}
+
 
 // add chip predict api in messi, gh
 bool CMessiDecision::chipBallState(){

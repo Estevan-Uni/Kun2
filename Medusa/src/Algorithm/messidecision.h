@@ -73,6 +73,7 @@ class CMessiDecision {
     }
     CGeoPoint freeKickWaitPos();
     bool canDirectKick();
+    bool theyCanDirectKick();
     void reset();
     // add chip predict api in messi, gh
     CGeoPoint chipPredictPos();
