@@ -153,7 +153,7 @@ CShootModule::CShootModule():lastCycle(0),isCalculated(0),keepedCanShoot(false),
 //     return _kick_valid;
 // }
 
-bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer)
+bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
 {
     if(TEST_PASS)
         return false;
@@ -164,14 +164,15 @@ bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos, co
     // 只剩不多于1辆进攻车时，强开射门.
     if (FORCE_SHOOT && pVision->getValidNum() <= 2)
         return true;
-    // 在后场不射门
-    if (shootPos.x() < 0)
-        return false;
+//    // 在后场不射门
+//    if (shootPos.x() < 0)
+//        return false;
 
     //进行一般判断，出现可行小球路经即return true，否则return false
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
-    // return generateBestTarget(pVision, bestTarget, shootPos);
-    return generateBestTimeDiff(pVision, bestTarget, shootPos) + buffer > 0;
+    if(shootPos.dist(bestTarget) > 2500)
+        return false;
+     return generateBestTarget(pVision, bestTarget, shootPos);
     //return ShootModule::Instance()->GenerateShootDir(robotNum);
 }
 
