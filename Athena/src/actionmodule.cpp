@@ -108,83 +108,41 @@ void ActionModule::setSimulation(bool simulation){
     IS_SIMULATION = simulation;
 }
 void ActionModule::sendStartPacket(int t, int frequency) {
+    if(frequency < 0 || frequency > 15) {
+        qDebug() << "Frequency ERROR !!!";
+        return;
+    }
     // this 't' is id
     QByteArray startPacketSend(TRANSMIT_START_PACKET_SIZE, 0);
     QByteArray startPacketReceive(TRANSMIT_START_PACKET_SIZE, 0);
-    if(frequency == 8) {
-        startPacketSend[0] = (char)0xf0;
-        startPacketSend[1] = (char)0x5a;
-        startPacketSend[2] = (char)0x5a;
-        startPacketSend[3] = (char)0x01;
-        startPacketSend[4] = (char)0x02;
-        startPacketSend[5] = (char)0xa7;
-
-        startPacketReceive[0] = (char)0xf0;
-        startPacketReceive[1] = (char)0x5a;
-        startPacketReceive[2] = (char)0x5a;
-        startPacketReceive[3] = (char)0x02;
-        startPacketReceive[4] = (char)0x02;
-        startPacketReceive[5] = (char)0xa8;
-    } else if(frequency == 6) {
-        startPacketSend[0] = (char)0xf0;
-        startPacketSend[1] = (char)0x18;
-        startPacketSend[2] = (char)0x5a;
-        startPacketSend[3] = (char)0x01;
-        startPacketSend[4] = (char)0x02;
-        startPacketSend[5] = (char)0x65;
-
-        startPacketReceive[0] = (char)0xf0;
-        startPacketReceive[1] = (char)0x18;
-        startPacketReceive[2] = (char)0x18;
-        startPacketReceive[3] = (char)0x02;
-        startPacketReceive[4] = (char)0x02;
-        startPacketReceive[5] = (char)0x24;
-    } else if(frequency == 1) {
-        startPacketSend[0] = (char)0xf0;
-        startPacketSend[1] = (char)0x58;
-        startPacketSend[2] = (char)0x58;
-        startPacketSend[3] = (char)0x01;
-        startPacketSend[4] = (char)0x02;
-        startPacketSend[5] = (char)0xa3;
-
-        startPacketReceive[0] = (char)0xf0;
-        startPacketReceive[1] = (char)0x58;
-        startPacketReceive[2] = (char)0x58;
-        startPacketReceive[3] = (char)0x02;
-        startPacketReceive[4] = (char)0x02;
-        startPacketReceive[5] = (char)0xa4;
-    } else if(frequency == 2) {
-        startPacketSend[0] = (char)0xf0;
-        startPacketSend[1] = (char)0x64;
-        startPacketSend[2] = (char)0x64;
-        startPacketSend[3] = (char)0x01;
-        startPacketSend[4] = (char)0x02;
-        startPacketSend[5] = (char)0xbb;
-
-        startPacketReceive[0] = (char)0xf0;
-        startPacketReceive[1] = (char)0x64;
-        startPacketReceive[2] = (char)0x64;
-        startPacketReceive[3] = (char)0x02;
-        startPacketReceive[4] = (char)0x02;
-        startPacketReceive[5] = (char)0xbc;
-    }   else if(frequency == 11) {
-        startPacketSend[0] = (char)0xf0;
-        startPacketSend[1] = (char)0x66;
-        startPacketSend[2] = (char)0x66;
-        startPacketSend[3] = (char)0x01;
-        startPacketSend[4] = (char)0x02;
-        startPacketSend[5] = (char)0xbf;
-
-        startPacketReceive[0] = (char)0xf0;
-        startPacketReceive[1] = (char)0x66;
-        startPacketReceive[2] = (char)0x66;
-        startPacketReceive[3] = (char)0x02;
-        startPacketReceive[4] = (char)0x02;
-        startPacketReceive[5] = (char)0xc0;
+    int freq_encode = 0;
+    if(frequency < 8){
+        freq_encode = frequency*4;
+    }else{
+        freq_encode = frequency*4+58;
     }
-        else{
-        qDebug() << "Frequency ERROR !!!";
+    startPacketSend[0] = (char)0xf0;
+    startPacketSend[1] = (char)(freq_encode & 0xff);
+    startPacketSend[2] = (char)(freq_encode & 0xff);
+    startPacketSend[3] = (char)0x01;
+    startPacketSend[4] = (char)0x02;
+    int temp_value = 0;
+    for(int i=0;i<TRANSMIT_START_PACKET_SIZE-1;i++){
+         temp_value += startPacketSend[i];
     }
+    startPacketSend[TRANSMIT_START_PACKET_SIZE-1] = (char)(temp_value & 0xff);
+
+    startPacketReceive[0] = (char)0xf0;
+    startPacketReceive[1] = (char)(freq_encode & 0xff);
+    startPacketReceive[2] = (char)(freq_encode & 0xff);
+    startPacketReceive[3] = (char)0x02;
+    startPacketReceive[4] = (char)0x02;
+    temp_value = 0;
+    for(int i=0;i<TRANSMIT_START_PACKET_SIZE-1;i++){
+         temp_value += startPacketReceive[i];
+    }
+    startPacketReceive[TRANSMIT_START_PACKET_SIZE-1] = (char)(temp_value & 0xff);
+
 //    sendSocket.setMulticastInterface(ZNetworkInterfaces::instance()->getFromIndex(0));
 //    receiveSocket.setMulticastInterface(ZNetworkInterfaces::instance()->getFromIndex(0));
     qDebug() << "start package" << startPacketSend;

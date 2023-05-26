@@ -2,6 +2,7 @@
 #include "staticparams.h"
 #include <cstring>
 #include <WorldModel.h>
+#include <mutex>
 #include "zss_debug.pb.h"
 #include "parammanager.h"
 namespace{
@@ -27,7 +28,7 @@ void CGDebugEngine::gui_debug_x(const CGeoPoint& p, int debug_color,int RGB_valu
     gui_debug_line(p3,p4, debug_color,RGB_value);
 }
 void CGDebugEngine::gui_debug_points(const std::vector<CGeoPoint> points, int debug_color,int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_POINTS);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -44,10 +45,9 @@ void CGDebugEngine::gui_debug_points(const std::vector<CGeoPoint> points, int de
         }
     }
 //    qDebug() << "point size: " << points.size();
-    debugMutex.unlock();
 }
 void CGDebugEngine::gui_debug_line(const CGeoPoint& p1, const CGeoPoint& p2, int debug_color,int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_LINE);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -69,10 +69,9 @@ void CGDebugEngine::gui_debug_line(const CGeoPoint& p1, const CGeoPoint& p2, int
 	}
 	line->set_back(false);
     line->set_forward(false);
-    debugMutex.unlock();
 }
 void CGDebugEngine::gui_debug_arc(const CGeoPoint& p, double r, double start_angle, double span_angle, int debug_color,int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_ARC);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -99,10 +98,9 @@ void CGDebugEngine::gui_debug_arc(const CGeoPoint& p, double r, double start_ang
     p1->set_y((center.y - r));
 	p2->set_x(center.x + r);
     p2->set_y((center.y + r));
-    debugMutex.unlock();
 }
 void CGDebugEngine::gui_debug_triangle(const CGeoPoint& p1, const CGeoPoint& p2, const CGeoPoint& p3, int debug_color,int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_POLYGON);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -129,10 +127,9 @@ void CGDebugEngine::gui_debug_triangle(const CGeoPoint& p1, const CGeoPoint& p2,
 		pos3->set_x(p3.x());
         pos3->set_y(p3.y());
     }
-    debugMutex.unlock();
 }
 void CGDebugEngine::gui_debug_robot(const CGeoPoint& p, double robot_dir, int debug_color,int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_ROBOT);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -158,11 +155,10 @@ void CGDebugEngine::gui_debug_robot(const CGeoPoint& p, double robot_dir, int de
 		robot_pos->set_x(p.x());
         robot_pos->set_y(p.y());
     }
-    debugMutex.unlock();
 }
 void CGDebugEngine::gui_debug_msg(const CGeoPoint& p, const char* msgstr, int debug_color,int RGB_value, const double size, const int weight)
 {
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_TEXT);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -182,11 +178,10 @@ void CGDebugEngine::gui_debug_msg(const CGeoPoint& p, const char* msgstr, int de
         center->set_y(p.y());
 	}
     text->set_text(msgstr);
-    debugMutex.unlock();
 }
 
 void CGDebugEngine::gui_debug_curve(const CGeoPoint &start, const CGeoPoint &p1, const CGeoPoint &p2, const CGeoPoint &end, int debug_color, int RGB_value){
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
     msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_BEZIER);
     msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
@@ -207,11 +202,26 @@ void CGDebugEngine::gui_debug_curve(const CGeoPoint &start, const CGeoPoint &p1,
     pos3->set_y(p2.y());
     pos4->set_x(end.x());
     pos4->set_y(end.y());
-    debugMutex.unlock();
+}
+void CGDebugEngine::gui_debug_lines(const std::vector<CGeoPoint>& p, int type, int debug_color,int RGB_value){
+    std::scoped_lock<std::mutex> lock(debugMutex);
+    ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
+    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_LINES);
+    msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
+    if(debug_color == COLOR_USE_RGB) {
+        msg->set_rgb_value(RGB_value);
+    }
+    ZSS::Protocol::Debug_Lines* lines = msg->mutable_lines();
+    lines->set_type(ZSS::Protocol::Debug_Lines::Type(type));
+    for(auto& point : p){
+        ZSS::Protocol::Point* pos = lines->add_vertex();
+        pos->set_x(point.x());
+        pos->set_y(point.y());
+    }
 }
 void CGDebugEngine::send(bool teamIsBlue){
     static QByteArray data;
-    debugMutex.lock();
+    std::scoped_lock<std::mutex> lock(debugMutex);
     int size = guiDebugMsgs.ByteSize();
     data.resize(size);
     guiDebugMsgs.SerializeToArray(data.data(),size);
@@ -223,5 +233,4 @@ void CGDebugEngine::send(bool teamIsBlue){
     }
 //    std::cout << "size: " << data.size() << ' ' << sent_size << std::endl;
     guiDebugMsgs.clear_msgs();
-    debugMutex.unlock();
 }

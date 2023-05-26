@@ -911,6 +911,15 @@ void Field::drawDebugMessages(int team) {
         case ZSS::Protocol::Debug_Msg_Debug_Type_LINE:
             imagePainter.drawLine(::x(msg.line().start().x()), ::y(msg.line().start().y()), ::x(msg.line().end().x()), ::y(msg.line().end().y()));
             break;
+        case ZSS::Protocol::Debug_Msg_Debug_Type_LINES:{
+            QVector<QLineF> lines;
+            int step = msg.lines().type() == ZSS::Protocol::Debug_Lines::LINE ? 1 : 2;
+            for(int i=1;i<msg.lines().vertex_size();i+=step){
+                lines.append(QLineF(::x(msg.lines().vertex(i-1).x()),::y(msg.lines().vertex(i-1).y()),::x(msg.lines().vertex(i).x()),::y(msg.lines().vertex(i).y())));
+            }
+            imagePainter.drawLines(lines);
+            break;
+        }
         case ZSS::Protocol::Debug_Msg_Debug_Type_POINTS: {
             QVector<QLine> lines;
             for(int i = 0; i < msg.points().point_size(); i++) {

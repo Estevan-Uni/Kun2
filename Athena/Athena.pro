@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-CONFIG += c++11
+CONFIG += c++20
 CONFIG += optimize_full
 QT += qml quick
 

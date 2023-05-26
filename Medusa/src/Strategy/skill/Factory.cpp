@@ -14,6 +14,7 @@
 #include "GotoPositionNew.h"
 #include "GoImmortalRush.h"
 #include "SmartGotoPosition.h"
+#include "SmoothGoto.h"
 
 //2.basic skills(TODO)
 #include "StopRobot.h"
@@ -85,6 +86,11 @@ CPlayerTask* CTaskFactoryV2::MakeTask(const TaskT& task )
 
 //////////////////////////////////////////////////////////////////////////
 // current now debugged skill for game
+
+CPlayerTask* CTaskFactoryV2::SmoothGoto(const TaskT& task){
+    return MakeTask< CSmoothGoto >(task);
+}
+
 CPlayerTask* CTaskFactoryV2::GotoPosition(const TaskT& task) {
     return MakeTask< CGotoPositionV2 >(task);
 }
@@ -314,6 +320,11 @@ namespace PlayerRole {
 		playerTask.ball.Sender = sender;
 		return TaskFactoryV2::Instance()->SmartGotoPosition(playerTask);
 	}
+    CPlayerTask* makeItSmooth(const int num){
+        static TaskT playerTask;
+        playerTask.executor = num;
+        return TaskFactoryV2::Instance()->SmoothGoto(playerTask);
+    }
 	CPlayerTask* makeItGoto(const int num, const CGeoPoint& target, const double dir, const CVector& vel, const double rotvel, const int flags, const int sender)
 	{
 		static TaskT playerTask;

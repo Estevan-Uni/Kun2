@@ -180,9 +180,16 @@ bool Interaction::controlMedusa(bool control) {
     } else {
         medusaProcess = new QProcess();
         QString name = "./Medusa";
+        QStringList args;
         connect(medusaProcess, SIGNAL(readyReadStandardOutput()), this, SLOT(medusaPrint()));
-        medusaProcess->start(name);
+        medusaProcess->start(name,args);
         QTextStream(stdout) << "\n------------------------------------\n" << "running " << name << "\n------------------------------------\n";
+        if(!medusaProcess->waitForStarted()){
+            qDebug() << "failed to start!";
+            qDebug() << medusaProcess->exitCode();
+        }else{
+            qDebug() << "success";
+        }
         RobotSensor::instance()->MedusaOn = true;
     }
     return true;
@@ -201,7 +208,8 @@ bool Interaction::controlMedusa2(bool control) {
     } else {
         medusaProcess2 = new QProcess();
         QString name = "./Medusa";
-        medusaProcess2->start(name);
+        QStringList args;
+        medusaProcess2->start(name,args);
         QTextStream(stdout) << "\n------------------------------------\n" << "running 2 " << name << "\n------------------------------------\n";
         RobotSensor::instance()->MedusaOn = true;
     }

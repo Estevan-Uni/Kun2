@@ -35,6 +35,14 @@ message Debug_CubicBezier{
 message Debug_Points{
 	repeated Point point = 1;
 }
+message Debug_Lines{
+	repeated Point vertex = 1;
+	enum Type{
+		LINE = 0;
+		STRIP = 1;
+	}
+	Type type = 2;
+}
 
 message Debug_Msg {
 	enum Debug_Type {
@@ -45,6 +53,7 @@ message Debug_Msg {
 		TEXT 	= 4;
 		BEZIER  = 5;
 		POINTS  = 6;
+		LINES   = 7;
 	}
 	enum Color {
 		WHITE	= 0;
@@ -69,6 +78,7 @@ message Debug_Msg {
 	Debug_CubicBezier bezier = 8;
 	Debug_Points points = 9;
 	int32 RGB_value = 10;
+	Debug_Lines lines = 11;
 }
 message Debug_Msgs{
 	repeated Debug_Msg msgs = 1;

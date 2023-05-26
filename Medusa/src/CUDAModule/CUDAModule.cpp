@@ -652,25 +652,7 @@ void CUDAModule::calculateSelfPass() {
 //    printf("c/c++ program:%ld\n",getCurrentTime());
     if (neymar == -1)
     {
-        int i = 0;
-        while(true)
-        {
-            if (RobotSensor::Instance()->IsInfraredOn(i))
-            {
-                neymar = i;
-                break;
-            }
-            i++;
-            if (i==16) i = 0;
-        }
-//        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
-//        {
-//            if (RobotSensor::Instance()->IsInfraredOn(i))
-//            {
-//                neymar = i;
-//                break;
-//            }
-//        }
+        return;
     }
     int i,j;
     ball->x = this->pVision->ball().Pos().x();

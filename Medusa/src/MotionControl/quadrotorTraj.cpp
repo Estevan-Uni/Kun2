@@ -3,8 +3,9 @@
 using namespace Eigen;
 using namespace std;
 namespace {
-    const double MAX_VEL = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalSpeed",4000).toDouble()/1000.0;
+    const double MAX_VEL = ZSS::ZParamManager::instance()->value("CSmoothGoto/MaxSpeed",4000).toDouble()/1000.0;
 }
+namespace quad{
 double estimateTime(Eigen::VectorXd x1, Eigen::VectorXd x2)
 {
     const Vector3d dp = x2.head(3) - x1.head(3);
@@ -15,7 +16,7 @@ double estimateTime(Eigen::VectorXd x1, Eigen::VectorXd x2)
     double c2 = 24 * (v0 + v1).dot(dp);
     double c3 = -4 * (v0.dot(v0) + v0.dot(v1) + v1.dot(v1));
     double c4 = 0;
-    double c5 = 10.0;//cfg_.w_time_;
+    double c5 = 5.0;//cfg_.w_time_;
 
     std::vector<double> ts = quartic(c5, c4, c3, c2, c1);
 
@@ -41,7 +42,7 @@ double estimateTime(Eigen::VectorXd x1, Eigen::VectorXd x2)
     return t_d;
 }
 
-bool computeTraj(Eigen::VectorXd state1, Eigen::VectorXd state2, double time_to_goal)
+std::vector<Vector9d> computeTraj(const Eigen::VectorXd state1, const Eigen::VectorXd state2, const double time_to_goal, const double delta_t)
 {
     /* ---------- get coefficient ---------- */
     const Vector3d p0 = state1.head(3);
@@ -61,17 +62,28 @@ bool computeTraj(Eigen::VectorXd state1, Eigen::VectorXd state2, double time_to_
     // a*t^3 + b*t^2 + v0*t + p0
     coef.col(3) = a, coef.col(2) = b, coef.col(1) = c, coef.col(0) = d;
 
-    Vector3d coord, vel, acc;
-    VectorXd poly1d, t, polyv, polya;
-    Vector3i index;
-
     Eigen::MatrixXd Tm(4, 4);
     Tm << 0, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0;
 
-    // coef_shot_ = coef;
-    // t_shot_ = t_d;
-    // is_shot_succ_ = true;
-    return true;
+    std::vector<Vector9d> state_list;
+    Vector9d state;
+    VectorXd poly1d, time(4);
+    
+    double t = delta_t;
+    do{
+        for (int j = 0; j < 4; j++)
+            time(j) = pow(t, j);
+
+        for (int dim = 0; dim < 3; dim++){
+            poly1d = coef.row(dim);
+            state(dim) = poly1d.dot(time);
+            state(dim+3) = (Tm * poly1d).dot(time);
+            state(dim+6) = (Tm * Tm * poly1d).dot(time);
+        }
+        state_list.push_back(state);
+        t += delta_t;
+    }while(t <= time_to_goal);
+    return state_list;
 }
 
 
@@ -91,14 +103,14 @@ vector<double> cubic(double a, double b, double c, double d)
         double S = std::cbrt(R + sqrt(D));
         double T = std::cbrt(R - sqrt(D));
         dts.push_back(-a2 / 3 + (S + T));
-        return std::move(dts);
+        return (dts);
     }
     else if (D == 0)
     {
         double S = std::cbrt(R);
         dts.push_back(-a2 / 3 + S + S);
         dts.push_back(-a2 / 3 - S);
-        return std::move(dts);
+        return (dts);
     }
     else
     {
@@ -106,7 +118,7 @@ vector<double> cubic(double a, double b, double c, double d)
         dts.push_back(2 * sqrt(-Q) * cos(theta / 3) - a2 / 3);
         dts.push_back(2 * sqrt(-Q) * cos((theta + 2 * M_PI) / 3) - a2 / 3);
         dts.push_back(2 * sqrt(-Q) * cos((theta + 4 * M_PI) / 3) - a2 / 3);
-        return std::move(dts);
+        return (dts);
     }
 }
 
@@ -149,5 +161,6 @@ vector<double> quartic(double a, double b, double c, double d, double e)
         dts.push_back(-a3 / 4 - R / 2 - E / 2);
     }
 
-    return std::move(dts);
+    return (dts);
+}
 }

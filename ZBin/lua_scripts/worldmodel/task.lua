@@ -519,6 +519,11 @@ function goSpeciPos(p, d, f, a) -- 2014-03-26 增加a(加速度参数)
 	return {mexe, mpos}
 end
 
+function goSmooth(end_pos,end_dir,end_vel)
+	local mexe, mpos = SmoothGoto{pos = end_pos,dir = end_dir,vel = end_vel}
+	return {mexe, mpos}
+end
+
 function goSimplePos(p, d, f)
 	local idir
 	if d ~= nil then

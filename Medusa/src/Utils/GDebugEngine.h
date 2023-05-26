@@ -12,7 +12,7 @@ EMAIL: qxzzju@gmail.com
 #include <singleton.h>
 #include <geometry.h>
 #include <QUdpSocket>
-#include <QMutex>
+#include <mutex>
 namespace{
     const int COLOR_WHITE = 0;
     const int COLOR_RED = 1;
@@ -26,7 +26,10 @@ namespace{
     const int COLOR_BLACK = 9;
     const int COLOR_USE_RGB =10;
 }
-
+namespace{
+    const int LINE_CONTINUE = 0;
+    const int LINE_STRIP = 1;
+}
 class CGDebugEngine{
 public:
     CGDebugEngine();
@@ -34,6 +37,7 @@ public:
     void gui_debug_x(const CGeoPoint& p, int debug_color = 1,int RGB_value=0);
     void gui_debug_points(const std::vector<CGeoPoint> points, int debug_color = 1,int RGB_value=0);
     void gui_debug_line(const CGeoPoint& p1, const CGeoPoint& p2, int debug_color = 1,int RGB_value=0);
+    void gui_debug_lines(const std::vector<CGeoPoint>& p, int type, int debug_color = 1,int RGB_value=0);
     void gui_debug_arc(const CGeoPoint& p, double r, double start_angle, double span_angle, int debug_color = 1, int RGB_value=0);
     void gui_debug_triangle(const CGeoPoint& p1, const CGeoPoint& p2, const CGeoPoint& p3, int debug_color = 1,int RGB_value=0);
     void gui_debug_robot(const CGeoPoint& p, double robot_dir, int debug_color = 1,int RGB_value=0);
@@ -42,7 +46,7 @@ public:
     void send(bool);
 private:
     QUdpSocket sendSocket;
-    QMutex debugMutex;
+    std::mutex debugMutex;
     bool remote_debugger;
     QString remote_address;
     int remote_port;

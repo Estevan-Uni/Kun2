@@ -11,6 +11,7 @@
 class CPlayerTask;
 class CTaskFactoryV2{
 public:
+	CPlayerTask* SmoothGoto(const TaskT& task);
 	CPlayerTask* GotoPosition(const TaskT& task);
     CPlayerTask* GotoPositionNew(const TaskT& task);
     CPlayerTask* GoImmortalRush(const TaskT& task);
@@ -114,6 +115,7 @@ typedef NormalSingleton<CTaskFactoryV2> TaskFactoryV2;
 //! 调用skill的接口
 namespace PlayerRole{
 	extern CPlayerTask* makeItStop(const int num, const int flags = 0);
+    extern CPlayerTask* makeItSmooth(const int num);
     extern CPlayerTask* makeItGoto(const int num, const CGeoPoint& target, const double dir, const int flags = 0, const int sender = 0);
     extern CPlayerTask* makeItGoto(const int num, const CGeoPoint& target, const double dir, const CVector& vel, const double rotvel, const int flags = 0, const int sender = 0);
     extern CPlayerTask* makeItGoto(const int num, const CGeoPoint& target, const double dir, const CVector& vel, const double rotVel, const double maxAcc, const double maxRotAcc, const double maxSpeed = 0, const double maxRotSpeed = 0, const int flags = 0, const int sender = 0);

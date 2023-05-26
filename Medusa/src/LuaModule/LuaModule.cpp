@@ -264,6 +264,23 @@ extern "C" int Skill_SmartGotoPoint(lua_State *L)
 	return 0;
 }
 
+extern "C" int Skill_SmoothGoto(lua_State* L){
+    TaskT playerTask;
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    double x = LuaModule::Instance()->GetNumberArgument(2, NULL);
+	double y = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double dir = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double vel_x = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double vel_y = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    playerTask.executor = runner;
+    playerTask.player.pos = CGeoPoint(x,y);
+    playerTask.player.angle = dir;
+    playerTask.player.vel = CVector(vel_x,vel_y);
+    CPlayerTask* pTask = TaskFactoryV2::Instance()->SmoothGoto(playerTask);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 extern "C" int Skill_GoAvoidShootLine(lua_State *L)
 {
 	TaskT playerTask;
@@ -1131,6 +1148,7 @@ luaDef GUIGlue[] =
     {"SmartGotoPos",		Skill_SmartGotoPoint},
 	{"SimpleGotoPos",		Skill_SimpleGotoPoint},
     {"StopRobot",			Skill_Stop},
+    {"CSmoothGoto",         Skill_SmoothGoto},
     {"CRegisterRole",		Register_Role},
     {"CGetBallV4",			Skill_GetBallV4},
     {"CFreeKickoff",        Skill_FreeKickoff},
