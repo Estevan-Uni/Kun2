@@ -42,6 +42,7 @@ gOurIndirectTable = {
 
 gSkill = {
         "SmartGoto",
+        "SmoothGoto",
         "SimpleGoto",
         "RunMultiPos",
         "Stop",

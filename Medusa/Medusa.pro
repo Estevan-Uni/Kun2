@@ -1,10 +1,8 @@
 TEMPLATE = app
 
-CONFIG += c++11
-
 QT += core qml quick network
 
-CONFIG += c++11 console
+CONFIG += c++20 console
 
 DEFINES += QT_DEPRECATED_WARNINGS
 
@@ -182,7 +180,8 @@ unix:!macx{
         -ldl \
         -ltolua++5.1 \
         -lprotobuf \
-        -lyaml-cpp
+        -lyaml-cpp \
+        -lfmt
     if(contains(DEFINES,USE_OPENACC_MODULE)){
         QMAKE_CXXFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
         QMAKE_LFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
@@ -418,6 +417,7 @@ SOURCES += \
     src/Strategy/skill/zback.cpp \
     src/Strategy/skill/zdrag.cpp \
     src/Strategy/skill/zhelper.cpp \
+    src/Strategy/skill/SmoothGoto.cpp \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
@@ -630,6 +630,7 @@ HEADERS += \
     src/Strategy/skill/zback.h \
     src/Strategy/skill/zdrag.h \
     src/Strategy/skill/zhelper.h \
+    src/Strategy/skill/SmoothGoto.h \
     src/Utils/BufferCounter.h \
     src/Utils/ClassFactory.h \
     src/Utils/DataQueue.hpp \
