@@ -1,4 +1,4 @@
-#include "dealball.h"
+﻿#include "dealball.h"
 #include "globaldata.h"
 #include "staticparams.h"
 #include "parammanager.h"
@@ -6,6 +6,7 @@
 #include <iostream>
 #include "math.h"
 #include "ballstate.h"
+#include "debugengine.h"
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
 long long min(long long a, long long b ) {
@@ -15,12 +16,14 @@ long long min(long long a, long long b ) {
 
 const int MAX_BALL_PER_FRAME = 200;
 const int MIN_FILT_DIST = 150;
+bool DealBallDebug = false;
 }
 /**
  * @brief CDealball
  */
 CDealBall::CDealBall() {
     zpm->loadParam(minBelieveFrame, "AlertFusion/ballMinBelieveFrame", 10);
+    zpm->loadParam(DealBallDebug,"AlertFusion/DealBallDebug", false);
     upPossible = 1.0 / minBelieveFrame;
     downPossible = 0.05;
     lastBall.pos.setX(0);
@@ -99,6 +102,9 @@ void CDealBall::mergeBall() {
             if (weight > 1e-4) result.addBall(average.x() / weight, average.y() / weight);
             if (PARAM::DEBUG) std::cout << "have merged NO. " << i << " ball with" << average << " " << weight << "\n";
         }
+        if (DealBallDebug){
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500, 2800), QString("merge result: %1,%2").arg(result.ball[0].pos.x()).arg(result.ball[0].pos.y()).toLatin1(), COLOR_GREEN);
+        }
     }
 }
 
@@ -117,6 +123,11 @@ void CDealBall::init() {
             }
         }
     }
+    if (DealBallDebug){
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,3000),QString("org ball num: %1").arg(origin.ballSize).toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2900),QString("init x:%1 y:%2").arg(GlobalData::instance()->camera[0][0].ball[0].pos.x()).arg(GlobalData::instance()->camera[0][0].ball[0].pos.y()).toLatin1(),COLOR_GREEN);
+        
+    }
     if (origin.ballSize > 0) origin.isBallValid = true;
     if (PARAM::DEBUG) std::cout << "Origin vision has " << origin.ballSize << " balls.\n";
 }
@@ -132,9 +143,14 @@ void CDealBall::choseBall() {
             if (PARAM::DEBUG) std::cout << " the dis=" << dis << std::endl;
         }
     }
-
+    if (DealBallDebug){
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2700),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+    }
     //possiblity
-    if (lastBall.pos.dist(result.ball[id].pos) < min(2000, MAX_BALL_PER_FRAME * (_cycle - lastFrame))) {
+    if (id==-1){
+
+    }
+    else if (lastBall.pos.dist(result.ball[id].pos) < min(2000, MAX_BALL_PER_FRAME * (_cycle - lastFrame))) {
         lastBall = result.ball[id];
         lastFrame = _cycle;
         lastPossible = 1;
@@ -150,8 +166,19 @@ void CDealBall::choseBall() {
         currentPossible = upPossible;
         lastPossible -= downPossible;
     }
+    if (lastPossible>1) lastPossible = 1;
+    if (lastPossible<0) lastPossible = 0;
+    if (currentPossible>1) currentPossible = 1;
+    if (currentPossible<0) currentPossible = 0;
+
     result.init();
-    if (lastPossible >= currentPossible)
+    if (DealBallDebug){
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2600),QString("lastPossible:%1").arg(lastPossible).toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2500),QString("currentPossible:%1").arg(currentPossible).toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2400),QString("currentBall:%1 %2").arg(currentBall.pos.x()).arg(currentBall.pos.y()).toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2300),QString("lastBall:%1 %2").arg(lastBall.pos.x()).arg(lastBall.pos.y()).toLatin1(),COLOR_GREEN);
+    }
+    if (lastPossible >= currentPossible||id==-1)
         result.addBall(lastBall);
     else {
         result.addBall(currentBall);
@@ -171,23 +198,38 @@ void CDealBall::run() {
     }
     else {
         bool findball = false;
-        CGeoPoint ballPos;
+        double min_d = 999999;
+        CGeoPoint ballPos,min_pos;
         for(int i=0;i<PARAM::TEAMS;i++){
             for(int j=0;j<PARAM::ROBOTNUM;j++){
                 if(GlobalData::instance()->robotInformation[i][j].infrared){
+                    if (fabs(GlobalData::instance()->processRobot[-1].robot[i][j].pos.x())>8888 || fabs(GlobalData::instance()->processRobot[-1].robot[i][j].pos.y())>8888){
+                        continue;
+                    }
                     findball = true;
                     ballPos = GlobalData::instance()->processRobot[-1].robot[i][j].pos + CVector(cos(GlobalData::instance()->processRobot[-1].robot[i][j].angle), sin(GlobalData::instance()->maintain[-1].robot[i][j].angle))*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-                    break;
+                    if (ballPos.dist(GlobalData::instance()->maintain[0].ball[0].pos)<min_d){
+                        min_d = ballPos.dist(GlobalData::instance()->maintain[0].ball[0].pos);
+                        min_pos = ballPos;
+                    }
                 }
             }
         }
         if(findball){
-            result.addBall(ballPos);
+            result.addBall(min_pos);
             result.isBallValid = origin.isBallValid;
             lastBall = GlobalData::instance()->maintain[0].ball[0];
-            lastBall.fill(ballPos.x(),ballPos.y(),0,0);
+            lastBall.fill(min_pos.x(),min_pos.y(),0,0);
             currentPossible += upPossible;
             lastPossible -= downPossible;
+            if (lastPossible>1) lastPossible = 1;
+            if (lastPossible<0) lastPossible = 0;
+            if (currentPossible>1) currentPossible = 1;
+            if (currentPossible<0) currentPossible = 0;
+            if (DealBallDebug){
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2200),QString("find ball").toLatin1(),COLOR_GREEN);
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2100),QString("ball pos %1 %2").arg(min_pos.x()).arg(min_pos.y()).toLatin1());
+            }
         }
         else{
             CVector lastVel = GlobalData::instance()->maintain[0].ball[0].velocity / ZSS::Athena::FRAME_RATE;
@@ -202,6 +244,11 @@ void CDealBall::run() {
             result.addBall(GlobalData::instance()->maintain[0].ball[0].pos + ballTravel);
             lastBall = GlobalData::instance()->maintain[0].ball[0];
             lastPossible = 1;
+            if (DealBallDebug){
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,2000),QString("not find ball").toLatin1(),COLOR_GREEN);
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,1900),QString("lastball %1 %2").arg(lastBall.pos.x()).arg(lastBall.pos.y()).toLatin1());
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6500,1800),QString("result %1 %2").arg(result.ball[0].pos.x()).arg(result.ball[0].pos.y()).toLatin1());
+            }
         }
     }
     GlobalData::instance()->processBall.push(result);

@@ -73,57 +73,57 @@ end,
 	Center   = task.zback(2,2),
 	Fronter  = task.zback(2,1),
 	Goalie   = task.zgoalie(),
-	match    = "[SMCF][L]"
+	match    = "[SM][CF][L]"
 },
 
 ["attacker1"] = {
-    Leader   = task.defendKick(_,_,_,_,DSS_FLAG),
+    Leader   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
     Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-    Middle   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+    Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
     Center   = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(),
-    match    = "[M][SCF][L]"
+    match    = "[MS][L][CF]"
 },
 
 ["attacker2"] = {
-    Leader   = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-    Special  = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-    Middle   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-    Center   = task.zback(2,2),
-    Fronter  = task.zback(2,1),
+    Leader   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+    Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
+    Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
+    Center   = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
+    Fronter  = task.zback(1,1),
     Goalie   = task.zgoalie(),
-    match    = "[SM][CF][L]"
+    match    = "[SM][CL][F]"
 },
 
 ["attacker3"] = {
-    Leader   = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-    Special  = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-    Middle   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-    Center   = task.zback(2,2),
-    Fronter  = task.zback(2,1),
+    Leader   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+    Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
+    Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
+    Center   = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
+    Fronter  = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
     Goalie   = task.zgoalie(),
-    match    = "[LSM][CF]"    
+    match    = "[SM][CLF]"  
 },
 
 ["attacker4"] = {
-    Leader   = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-    Special  = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-    Middle   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-    Center   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-    Fronter  = task.zback(1,1),
+    Leader   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+    Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
+    Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
+    Center   = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
+    Fronter  = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
     Goalie   = task.zgoalie(),
-    match    = "[LSMC][F]"
+    match    = "[S][CLFM]"  
 },
 
 ["attacker5"] = {
-    Leader   = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-    Special  = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-    Middle   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-    Center   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-    Fronter  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
+    Leader   = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+    Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
+    Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
+    Center   = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
+    Fronter  = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
     Goalie   = task.zgoalie(),
-    match    = "[LSMCF]"
+    match    = "[SCLFM]"   
 },
 
 name = "Ref_FreeKickDef_6vs6",

@@ -1,4 +1,4 @@
-#include "ZBreak.h"
+﻿#include "ZBreak.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -33,7 +33,7 @@ namespace {
     const int RADIUS = PARAM::Vehicle::V2::PLAYER_SIZE*1.4;
     CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,CGeoPoint&,const CGeoPoint&,const bool,bool&,bool&,const bool);
 
-    bool usedir = false;
+    bool useImu = false;
 }
 
 CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
@@ -48,7 +48,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_DIST,"ZBreak/DRIBBLE_DIST",70*10);
     ZSS::ZParamManager::instance()->loadParam(safeMode,"ZBreak/safeMode",false);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_TIME_DIFF_THRESHOLD,"ZBreak/shootTimeDiffThreshold",0.2);
-    ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(useImu, "IMU/useIMU", false);
 }
 
 void CZBreak::plan(const CVisionModule* pVision) {
@@ -170,6 +170,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }else{
             grabTask.player.flag = PlayerStatus::DRIBBLING | PlayerStatus::BREAK_THROUGH;
         }
+        if(fraredOn > 5) grabTask.player.flag |= PlayerStatus::USE_DIR;
         grabTask.player.max_acceleration = MAX_ACC;
         grabTask.player.max_deceleration = MAX_ACC;
         grabTask.player.max_speed = MAX_VEL;
@@ -224,9 +225,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
         canShoot = false;
     if(Utils::InTheirPenaltyArea(passTarget, 0)){
 //        canShoot = KickDirection::Instance()->getKickValid();
-        power = ZSS::ZParamManager::instance()->value("KickLimit/FlatKickMax",630*10).toInt();
+        power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
     }
-
     if (is_penalty && ShootModule::Instance()->generateBestTimeDiff(pVision,final_target,me.Pos()) < 0.2) canShoot = false;
     if (shootGoal && ShootModule::Instance()->generateBestTimeDiff(pVision,final_target,me.Pos()) < 0.8 * SHOOT_TIME_DIFF_THRESHOLD) canShoot = false;
 
@@ -269,7 +269,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 enemyInFace = true;
                 break;
             }
-//            if(std::abs(Utils::Normalize(me2enemy.dir() - (usedir ? me.ImuDir() : me.Dir()))) < 45 / 180 * PARAM::Math::PI){
+//            if(std::abs(Utils::Normalize(me2enemy.dir() - (useImu ? me.ImuDir() : me.Dir()))) < 45 / 180 * PARAM::Math::PI){
 //                enemyInFace = true;
 //                break;
 //            }

@@ -19,7 +19,7 @@ namespace  {
     const double close_thread = 200;
     const bool selfpass_verbose = false;
     const int upgrade_cycle = 30;  //!!!
-    bool sim_game;
+    // bool sim_game;
     bool is_yellow;
     int selfpass_dt;
 }
@@ -31,7 +31,7 @@ CSelfPass::CSelfPass()
     next_q = ZCUDAModule::instance()->getBestSelfPassQ();
     next_angle = task().player.angle;
     last_cycle = 0;
-    ZSS::ZParamManager::instance()->loadParam(sim_game,"Alert/SIM_GAME",false);
+    // ZSS::ZParamManager::instance()->loadParam(sim_game,"Alert/SIM_GAME",false);
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(selfpass_dt, "Messi/selfpass_dt", 1);
 }
@@ -88,7 +88,8 @@ void::CSelfPass::plan(const CVisionModule* pVision)
 
     //sendtask
 //    next_pos = final_pos;
-    myTask.player.flag = task().player.flag;  //preciseMode
+    myTask.player.style = task().player.style;  //preciseMode
+    myTask.player.flag = task().player.flag; 
     myTask.player.pos = next_pos;
     myTask.player.angle = next_angle;
     myTask.player.kickpower = task().player.kickpower;

@@ -1,3 +1,5 @@
+local threeBack = true
+
 local leaderNum = function ()
     return messi:leaderNum()
 end
@@ -47,12 +49,10 @@ local function ourBallJumpCond()
         gRoleNum["Leader"] = leaderNum()
         return "Passout"
 
-    elseif state == "GetBall" then
+    elseif threeBack then
+        return "ThreeBack"
+    else
         return state
-
-    elseif state == "fix" then
-        gRoleNum["Leader"] = leaderNum()
-        return "fix"
     end
 end
 
@@ -63,6 +63,7 @@ function leaderTask (t, w, p, f)
 end
 
 gPlayTable.CreatePlay{
+
 firstState = "GetBall",
 
 ["Passout"] = {
@@ -71,10 +72,11 @@ firstState = "GetBall",
     end,
     Leader   = task.zget(CGeoPoint:new_local(3000,0),_,3000,flag.kick + flag.chip),
     Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Center   = task.zmarking("First",_,getAttackerNum(1)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(_,_, flag.kick+flag.chip),
-    match    = "{L}[DFR]"
+    match    = "{L}[DFRC]"
 },
 
 ["GetBall"] = {
@@ -83,25 +85,24 @@ firstState = "GetBall",
     end,
     Leader   = task.zmarking("First",_,getAttackerNum(1)),
     Receiver = task.zmarking("Second",_,getAttackerNum(2)),
+    Center   = task.zmarking("Third",_,getAttackerNum(3)),
     Defender = task.zback(2,2),
     Fronter  = task.zback(2,1),
     Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "(DF)[LR]"
+    match    = "(DF)[LRC]"
 },
 
-["fix"] = {
-    switch = function ()
-        local nextState = ourBallJumpCond()
-        if nextState ~= "fix" then
-            return nextState
-        end
+["ThreeBack"] = {
+    switch = function()
+        return ourBallJumpCond()
     end,
-    Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
-    Receiver = receiverTask(),
-    Defender = task.continue(),
-    Fronter  = task.continue(),
-    Goalie   = task.continue(),
-    match    = "{L}[R][DF]"
+    Leader   = leaderTask(),
+    Center   = task.zmarking("First",_,getAttackerNum(1)),
+    Receiver = task.zback(3,3),
+    Defender = task.zback(3,2),
+    Fronter  = task.zback(3,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "(DFR)[LC]"
 },
 
 name = "DefendShow",

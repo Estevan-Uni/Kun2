@@ -5,21 +5,26 @@
 #include "parammanager.h"
 
 namespace  {
-double ROLL_FRICTION_RADIO[2] = {1.05, 1.28};
-double HIGH_REGULATION_RADIO = 3.75;
+// double ROLL_FRICTION_RADIO[2] = {1.05, 1.28};
+// double HIGH_REGULATION_RADIO = 3.75;
 double DRIBBLE_POWER_RADIO = 1;
-double FLAT_KICK_MAX = 6300.0;
+// double FLAT_KICK_MAX = 6300.0;
 bool IS_SIMULATION = false;
 bool KICK_DEBUG = true;
 bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
-bool usedir = false;
+bool useImu = false;
 bool DEBUG2022 = true;
 bool DEBUGIMG2022 = true;
 bool SWITCH2022 = true;
 double TEMP2022 = 0;
+double tolerance_factor = 1.0;
+double side_tolerance_factor = 0.15;
 double tolerancefactor = 1.0;
+bool use_raw_dir = false;
+bool use_rot_vel = false;
+bool use_rot_vel_check = true;
 double hightolerancefactor = 1.0;
 }
 
@@ -27,17 +32,22 @@ CKickRegulation::CKickRegulation()
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
-    ZSS::ZParamManager::instance()->loadParam(DEBUG_PRINT, "Debug/KickRegulation", false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_PRINT, "Debug/KickRegulation", true);
     ZSS::ZParamManager::instance()->loadParam(DEBUGIMG2022, "Debug/RegulationIMG2022", true);
-    ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
-    ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
-    ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
+    ZSS::ZParamManager::instance()->loadParam(tolerance_factor, "KickRegulation/tolerance_factor", 1.0);
+    ZSS::ZParamManager::instance()->loadParam(side_tolerance_factor, "KickRegulation/side_tolerance_factor", 0.15);
+    // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[0], "KickRegulation/lowPowerRadio", 1.05);
+    // ZSS::ZParamManager::instance()->loadParam(ROLL_FRICTION_RADIO[1], "KickRegulation/HighPowerRadio", 1.28);
+    // ZSS::ZParamManager::instance()->loadParam(HIGH_REGULATION_RADIO, "KickRegulation/HighRadio4Vx/Vy", 3.75);
     ZSS::ZParamManager::instance()->loadParam(tolerancefactor, "KickRegulation/tolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(hightolerancefactor, "KickRegulation/hightolerancefactor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
-    ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "KickLimit/FlatKickMax", 6300.0);
+    // ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
-    ZSS::ZParamManager::instance()->loadParam(usedir, "IMU/useDir", false);
+    ZSS::ZParamManager::instance()->loadParam(useImu, "IMU/useIMU", false);
+    ZSS::ZParamManager::instance()->loadParam(use_raw_dir, "KickRegulation/use_raw_dir", false);
+    ZSS::ZParamManager::instance()->loadParam(use_rot_vel, "KickRegulation/use_rot_vel", false);
+    ZSS::ZParamManager::instance()->loadParam(use_rot_vel_check, "KickRegulation/use_rot_vel_check", true);
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
@@ -139,7 +149,9 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
     return true;
 }
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {\
+/*
+
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {
     DEBUG2022 = DEBUG_PRINT;
     double param_ball = 1.5; // 参数
     auto& kicker = VisionModule::Instance()->ourPlayer(player);
@@ -471,4 +483,127 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     }
     if (DEBUGIMG2022) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(kicker.RawPos().x(),kicker.RawPos().y()-50), QString("regulatePower: %1").arg(std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel).toLatin1(), 4);
     return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
+}
+
+// */
+
+
+
+// // bool use_raw_dir = false;
+// // bool use_rot_vel = false;
+// // bool use_rot_vel_check = true;
+
+
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, int tolerance_flag) {
+    // do not use isChip in the old version regulateCheck when I write this new one... --chh
+
+    // two model can get vel0 of ball
+    // one is just use ball_vel
+    // another is car_vel+R*rot_vel*polar2vec(1, car_dir+pi/2)
+
+    auto& kicker = VisionModule::Instance()->ourPlayer(player);
+    auto& ball = vision->ball();
+
+    double car_dir = kicker.Dir();
+    if (use_raw_dir) car_dir = kicker.RawDir();
+
+    // config tolerance
+    tolerance = tolerance_factor * tolerance;
+    if (isChip)
+        tolerance *= 0.8;
+
+    // return value
+    double KickVel = 0.0;
+
+    // factor for calculate the vel car pass to ball, not all of the vel can be passed
+    // double factor = 0.6;
+    // CVector ballVel2 = kicker.Vel() + kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER * Utils::Polar2Vector(1, car_dir);
+    CVector ballVel2 = kicker.Vel() + kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER * Utils::Polar2Vector(kicker.RotVel() > 0 ? 1 : -1, car_dir + M_PI / 2);
+    // ballVel2 = factor * ballVel2;
+
+    // if car_dir is not possible for kick at all
+    if ( abs(Utils::Normalize(car_dir-needDir)) > M_PI / 2 ){
+        return 0.0;
+    }
+
+    // vel if just kick with needBallVel
+    CVector direct_vel = ball.Vel() + Utils::Polar2Vector(needBallVel, car_dir);
+    CVector direct_vel2 = ballVel2 + Utils::Polar2Vector(needBallVel, car_dir);
+    
+    double bias = Utils::Normalize(direct_vel.dir()-needDir);
+    double bias2 = Utils::Normalize(direct_vel2.dir()-needDir);
+
+    // sometimes ball can't been seen, just use car data
+    // else car data just use for check
+    bool canKick = false;
+    if (ball.Valid() && !use_rot_vel) {
+        if ( tolerance_flag == -1 && bias < tolerance && bias > -tolerance * side_tolerance_factor ) {
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+        else if ( tolerance_flag == 1 && bias > -tolerance && bias < tolerance * side_tolerance_factor ){
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+        else if ( tolerance_flag == 0 && abs(bias) < tolerance ) {
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+        if (use_rot_vel_check) {
+            // if ( tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor) ) KickVel = 0;
+            // else if ( tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor) ) KickVel = 0;
+            // else if ( tolerance_flag == 0 && !(abs(bias2) < tolerance) ) KickVel = 0;
+            if (!((tolerance_flag == -1 && !(bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor))
+            ||(tolerance_flag == 1 && !(bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor))
+            ||(tolerance_flag == 0 && !(abs(bias2) < tolerance)))) canKick = true;
+        }
+    } else {
+        if ( tolerance_flag == -1 && bias2 < tolerance && bias2 > -tolerance * side_tolerance_factor ) {
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+        else if ( tolerance_flag == 1 && bias2 > -tolerance && bias2 < tolerance * side_tolerance_factor ){
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+        else if ( tolerance_flag == 0 && abs(bias2) < tolerance ) {
+            // KickVel = needBallVel;
+            canKick = true;
+        }
+    }
+
+
+    // CVector end_vector = Utils::Polar2Vector(KickVel, needDir);
+    // // CVector kick_vector = end_vector - ball.Vel();
+    // CVector kick_vector = end_vector - ball.Valid() ? ball.Vel() : ballVel2;
+
+    // double kick_power = KickVel;
+    // if (KickVel > needBallVel / 3) {
+    //     kick_power = kick_vector.mod();
+    // }
+    CVector target = Utils::Polar2Vector(needBallVel, needDir);
+    CVector kickVect = ball.Valid() ? target - ball.Vel() : target - ballVel2;
+    double kickPower = canKick ? kickVect.mod() : 0.0;
+
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(car_dir), kicker.RawPos().y() + 1000*sin(car_dir)), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(needDir), kicker.RawPos().y() + 1000*sin(needDir)), 10, 255255255);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel.dir()), kicker.RawPos().y() + 1000*sin(direct_vel.dir())), COLOR_BLUE);
+        GDebugEngine::Instance()->gui_debug_line(kicker.RawPos(), CGeoPoint(kicker.RawPos().x() + 1000*cos(direct_vel2.dir()), kicker.RawPos().y() + 1000*sin(direct_vel2.dir())), COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000), QString("flag: %1 tolerance %2").arg(tolerance_flag).arg(tolerance).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000-150), QString("bias: %1 power: %2").arg(bias).arg(kickPower).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000-300), QString("ball_vel(%1,%2)").arg(ball.Vel().x()).arg(ball.Vel().y()).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000-450), QString("direct_vel(%1,%2)").arg(direct_vel.x()).arg(direct_vel.y()).toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -1000-600), QString("direct_vel2(%1,%2)").arg(direct_vel2.x()).arg(direct_vel2.y()).toLatin1(), COLOR_GREEN);
+    }
+
+    return kickPower;
+
+    
+//    CVector CalcBallVel = ball.Vel();
+//    CVector end_vel1 = ball.Vel() + Utils::Polar2Vector(CalcBallVel, kicker.Dir());
+//    double bias = 0;
+//    if (bias < tolerance) {}
+
+    // CVector end_vel2 = ball.Vel() + Utils::Polar2Vector(needBallVel, kicker.Dir());
 }

@@ -25,7 +25,7 @@ function toPlayer(role1)
 	end
 end
 
-function toTarget(p)
+function toTarget(p,ratio)
 	return function()
 		local tmpP
 		if type(p) == "function" then
@@ -33,15 +33,16 @@ function toTarget(p)
 		elseif type(p) == "userdata" then
 			tmpP = p
 		end
+		if ratio == nil then
+			ratio = 1
+		end
 
 		local dist = ball.toPointDist(tmpP)
 
-		local power = dist * 0.8
+		local power = dist / 1.266 * 0.87 * ratio
 
-		-- if power > 4100 then
-		-- 	power = 4100
-		if power > 6200 then
-			power = 6200
+		if power > 4000 then
+			power = 4000
 		elseif power < 2000 then
 			power = 2000
 		end

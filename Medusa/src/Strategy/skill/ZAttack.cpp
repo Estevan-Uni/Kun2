@@ -32,19 +32,24 @@ namespace {
     double FRICTION = 135;
     const int maxFrared = 100;
     double IGNORE_CLOSE_ENEMY_DIST = 1000;
-    bool ws_verbose = true;
+    bool ws_verbose = false;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
+    double shoot_limit = 0;
+    // bool selfPassTouch_debug = false;//wzf
+    // bool ZSelfPass_ZGet = false;
+    // const double SELFPASS_POS_LIMIT = 20000;
+    // const double START_SP_LIMIT = 500;
 }
 
-double Q_decide() //The higher, the more probability to SelfPass
-{
-    if (SELFPASS_MODE == 0) return -1e4; //No selfpass
-    else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
-    else return 68; //Can selfpass
-}
+// double Q_decide() //The higher, the more probability to SelfPass
+// {
+//     if (SELFPASS_MODE == 0) return -1e4; //No selfpass
+//     else if(SELFPASS_MODE == 1) return 1e4; //Only selfpass
+//     else return 79; //Can selfpass
+// }
 
 double CZAttack::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)
 {
@@ -263,7 +268,213 @@ CZAttack::CZAttack() : fraredOn(0) {
     keep_theirBall = 0;
     CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
+    ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
 }
+
+// bool SPPosStabilityCheck(CGeoPoint new_pos)//检查selfPassPos是否稳定 wzf
+// {
+//     const int SAMPLING_TIME = 3;
+//     const double COV_THRESHOLD = 3000;//协方差阈值  待调参
+//     static double xyCov = 0,xyMean = 0, xMean = 0, yMean = 0;
+//     static int not_stable_cnt = 0;
+//     //采样n次selfPassPos，看其x,y的方差，如果方差小于一定值，则认为selfPassPos是稳定的，在此之前return false
+//     static vector<CGeoPoint> selfPassPosSample;
+//     if(selfPassPosSample.size() < SAMPLING_TIME)
+//     {
+//         CGeoPoint dummyPos(0,0);
+//         for(int i=0;i<SAMPLING_TIME;i++)
+//         {
+//             selfPassPosSample.push_back(dummyPos);
+//         }
+//     }
+//     if(selfPassPosSample.size() == SAMPLING_TIME)
+//     {
+//         //从协方差中剔除第一个元素的部分，加入new_pos的部分
+//         xyMean = (xyMean * SAMPLING_TIME - selfPassPosSample[0].x() * selfPassPosSample[0].y() + new_pos.x() * new_pos.y()) / SAMPLING_TIME;
+//         xMean = (xMean * SAMPLING_TIME - selfPassPosSample[0].x() + new_pos.x()) / SAMPLING_TIME;
+//         yMean = (yMean * SAMPLING_TIME - selfPassPosSample[0].y() + new_pos.y()) / SAMPLING_TIME;
+//         xyCov = xyMean - xMean * yMean;
+//         //删去sample中的第一个元素，加入new_pos
+//         selfPassPosSample.erase(selfPassPosSample.begin());
+//         selfPassPosSample.push_back(new_pos);
+//     }
+//     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3000), QString("xyCov: %1").arg(xyCov).toLatin1());
+//     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3400), QString("not_stable_cnt: %1").arg(not_stable_cnt).toLatin1());  
+//     if(xyCov > COV_THRESHOLD || xyCov < -COV_THRESHOLD) not_stable_cnt++;
+//     else not_stable_cnt = 0;
+//     if(not_stable_cnt > SAMPLING_TIME || xyCov == 0) return false;
+//     else return true;
+//     // if(xyCov < COV_THRESHOLD && xyCov > -COV_THRESHOLD && xyCov != 0) return true;
+//     // else return false;
+// }
+
+
+// bool CZAttack::canInterTouchCheck(const CVisionModule* pVision,CGeoPoint selfPassPos)//wzf
+// {
+// const MobileVisionT& ball = pVision->ball();
+//     //defs needed in getballv4
+//     const int WAIT_TOUCH = 0;
+//     const int STATIC = 1;
+//     const int INTER_TOUCH = 2;
+//     const int INTER = 3;
+//     const int CHASE = 4;
+//     const int RUSH = 5;
+//     const int CHIP = 6;
+//     const double MIN_BALL_MOVING_VEL = 70*10;
+//     double TOUCH_ACCURACY = 6.0;
+
+//     //Params needed for judgeMode in getballv4
+//     const int robotNum = task().executor;
+//     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
+//     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
+//     int fraredOn = RobotSensor::Instance()->fraredOn(robotNum);
+//     int fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
+//     const int kick_flag = task().player.kick_flag;
+//     bool rushMode = kick_flag & PlayerStatus::RUSH;
+//     bool safeMode = kick_flag & PlayerStatus::SAFE;
+//     static int lastGetBallMode = STATIC;
+//     int getBallMode = STATIC;
+//     //Params needed for normal judge in getballv4
+//     CGeoPoint interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+//     CGeoPoint targetPoint = selfPassPos;
+//     CVector interPoint2target = targetPoint - interPoint;
+//     double NORMAL_TOUCH_DIR = 60.0;
+//     double NORMAL_CHASE_DIR = 45.0;
+//     double RUSH_BALL_DIR = 24;
+
+//     //Do judgeMode like getballv4
+//     if((kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))))
+//     {
+//         getBallMode = STATIC;
+//         lastGetBallMode = getBallMode;
+//         if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400), QString("STATIC1 not enter").toLatin1());
+//         return false;
+//     }
+//     if(ball.Vel().mod() < MIN_BALL_MOVING_VEL /*|| (lastGetBallMode==STATIC && fraredOff < 5)*/)//球静止
+//     {
+//         getBallMode = rushMode ? RUSH : STATIC;
+//         if(ball.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())<150 && pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Vel().mod()<500) getBallMode = STATIC;
+//         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
+//             getBallMode = STATIC;
+//         }
+//         lastGetBallMode = getBallMode;
+//         if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400), QString("ball stop not enter").toLatin1());
+//         return false;
+//     }
+//     else
+//     {
+//         getBallMode = INTER;
+//     }
+//     //touch条件未判断
+//     //chip条件未判断
+//     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));//球速方向和车的目标点指向接球点的方向夹角之差,即球要达到目标点要扭转的方向
+//     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));//球的入线和出线夹角
+//     double MayTouchAngle = NORMAL_TOUCH_DIR + 20;
+//     double judgeInterAngle;
+//     if (lastGetBallMode == INTER_TOUCH) judgeInterAngle = MayTouchAngle + 5;
+//     else judgeInterAngle = MayTouchAngle;
+//     if(fraredOn < 4 && ballAngleDiff < judgeInterAngle * PARAM::Math::PI / 180)
+//     {
+//         if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
+//             if((targetPoint - ball.Pos()).mod() < 60.0)
+//             {
+//                 getBallMode = INTER;
+//             }
+//             else getBallMode = lastGetBallMode;
+//         }
+//         else
+//         {
+//             if((targetPoint - ball.Pos()).mod() < 60.0)
+//             {
+//                 getBallMode = INTER;
+//             }
+//             else 
+//             {
+//                 getBallMode = INTER_TOUCH;
+//             }
+//         }
+//     }
+//     else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
+//         getBallMode = CHASE;
+//         if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("CHASE not enter").toLatin1());
+//     }
+//     if(fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir())) < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+//         getBallMode = RUSH;
+//         lastGetBallMode = getBallMode;
+//         if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400), QString("RUSH1 not enter").toLatin1());
+//         return false;
+//     }
+//     if(lastGetBallMode==RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+//         getBallMode = RUSH;
+//         if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("RUSH2 not enter").toLatin1());
+//     }
+//     lastGetBallMode = getBallMode;
+//     //一些几何判断
+//     CGeoPoint theirGoal = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 0);
+//     double SP2theirGoalDir = (theirGoal - selfPassPos).dir();
+//     double me2SPDir = (selfPassPos - me.Pos()).dir();
+//     double AngDif = SP2theirGoalDir - me2SPDir;
+//     const double ANGDIF_LIMIT = 1.6;
+//     GDebugEngine::Instance()->gui_debug_line(me.Pos(), selfPassPos, COLOR_BLUE);
+//     GDebugEngine::Instance()->gui_debug_line(selfPassPos, theirGoal, COLOR_WHITE);
+
+//     //对敌方的判断
+//     std::vector<int> enemyNumVec;
+//     const double CloserJudgeAng = PARAM::Math::PI / 10;
+//     const double CloserJudgeDist = 700;
+//     const double MediumJudgeAng = PARAM::Math::PI / 7;
+//     const double MediumJudgeDist = 1400;
+//     const double FarJudgeAng = PARAM::Math::PI / 24;//对远处敌人的判断  未使用
+//     const double FarJudgeDist = 2500;
+
+//     if(selfPassTouch_debug)
+//     {
+//         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos()+Utils::Polar2Vector(CloserJudgeDist, me.Dir()-CloserJudgeAng));
+//         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos()+Utils::Polar2Vector(CloserJudgeDist, me.Dir()+CloserJudgeAng));
+//         GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(CloserJudgeDist, me.Dir()+MediumJudgeAng),me.Pos()+Utils::Polar2Vector(MediumJudgeDist, me.Dir()+MediumJudgeAng));
+//         GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(CloserJudgeDist, me.Dir()-MediumJudgeAng),me.Pos()+Utils::Polar2Vector(MediumJudgeDist, me.Dir()-MediumJudgeAng));
+//         // GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(MediumJudgeDist, me.Dir()+FarJudgeAng),me.Pos()+Utils::Polar2Vector(FarJudgeDist, me.Dir()+FarJudgeAng));
+//         // GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(MediumJudgeDist, me.Dir()-FarJudgeAng),me.Pos()+Utils::Polar2Vector(FarJudgeDist, me.Dir()-FarJudgeAng));
+//     }
+//     if(WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), MediumJudgeDist, enemyNumVec, 0))
+//     {
+//         for (auto enemyNum : enemyNumVec) {
+//             if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+//             double me2EnemyDir = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir()));
+//             double me2EnemyDist = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos());
+//             bool enemyInFront;
+//             if( (me2EnemyDir < CloserJudgeAng && me2EnemyDist < CloserJudgeDist                                   ) || 
+//                 (me2EnemyDir < MediumJudgeAng && me2EnemyDist >= CloserJudgeDist && me2EnemyDist < MediumJudgeDist))
+//                 {
+//                     enemyInFront = true;
+//                 }
+//             else enemyInFront = false;
+//             if (enemyInFront){
+//                 if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("enemy in front not enter").toLatin1());
+//                 return false;
+//                 break;
+//             }
+//         }
+//     }
+//     //final judge
+//     double me2ballDir = (ball.Pos() - me.Pos()).dir();
+//     if((getBallMode == INTER_TOUCH || lastGetBallMode == INTER_TOUCH/* || getBallMode == INTER*/) /*&& fabs(Utils::Normalize(me.Dir() - me2ballDir)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0*/)
+//     {
+//         return true;
+//     }
+//     else 
+//     {
+//         if(selfPassTouch_debug)
+//         {
+//             if(getBallMode == INTER) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("INTER not enter").toLatin1());
+//             else if(getBallMode == RUSH) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("final RUSH not enter").toLatin1());
+//             else if(getBallMode == STATIC) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("final STATIC not enter").toLatin1());
+//         // else if(fabs(Utils::Normalize(me.Dir() - me2ballDir)) >= TOUCH_ACCURACY*PARAM::Math::PI/180.0) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("Touch Accuracy not enter").toLatin1());
+//         }
+//         return false;
+//     }
+// }
+
 
 void CZAttack::plan(const CVisionModule* pVision) {
     /******** get infomation for lua and vision *******/
@@ -293,9 +504,11 @@ void CZAttack::plan(const CVisionModule* pVision) {
     if(frared) fraredOn = fraredOn > maxFrared ? maxFrared : fraredOn + 1;
     else fraredOn = 0;
 
-    int flag_shift = 0;
+    // bool flag_shift = false;
     CGeoPoint GoalPos(PARAM::Field::PITCH_LENGTH/2.0,0);
     double maxPassQ = 0, maxShootQ = 0, maxQ = 0;
+
+    // ZSelfPass_ZGet = false;//wzf    标志位，用于区分正常的zget
 //    auto interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
 
     /*********** task *************/
@@ -310,18 +523,44 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
 //    bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE + 5.0;
     bool enemyDribble = enemy2ball.mod() < PARAM::Vehicle::V2::PLAYER_SIZE * 2;
-    CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
-    bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
+    // CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
+    // bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
+    // bool canShootGoal = ball.valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos());
+    bool canShootGoal = ball.Valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos()) : ShootModule::Instance()->canShoot(pVision,me.Pos());//zak change
     bool needkick = kick_flag & PlayerStatus::KICK;
     bool ZSelfPass_ZBreak = false;
+    bool ZSelfPass_ZGet = false;
     CGeoPoint selfPass_nextPos = ZCUDAModule::instance()->getBestSelfPass();
+    // static CGeoPoint selfPass_startPos = selfPass_nextPos;//wzf
+    // static bool SPPos_Stable = false;
+    // static int state_cnt = 0;
+    // if(selfPassTouch_debug) 
+    // {
+    //     GDebugEngine::Instance()->gui_debug_msg(selfPass_startPos,"selfPass_startPos");
+    //     GDebugEngine::Instance()->gui_debug_x(selfPass_startPos);
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3000),QString("StateCnt:%1").arg(state_cnt).toLatin1());
+    // }
+    // if(me2ball.mod() >= START_SP_LIMIT)
+    // {
+    //     selfPass_startPos = selfPass_nextPos;//当球靠近到一定程度时，将selfPass_startPos锁住不再变更 wzf
+    //     if(me2ball.mod() <= 2000)//当球靠近到一定程度时，开始判断selfPass_nextPos是否稳定
+    //     {
+    //         SPPos_Stable = SPPosStabilityCheck(selfPass_nextPos);
+    //         if(selfPassTouch_debug)
+    //         {
+    //             if(SPPos_Stable == true) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3200),"SPPos_Stable");
+    //             else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3200),"SPPos not Stable");
+    //         }
+    //     }
+    // }
+    // double me2BestPoint = (me.Pos() - selfPass_startPos).mod();//wzf
 //    bool hasShoot = BallStatus::Instance()->IsBallKickedOut(robotNum);
 
     // our ball
 //    bool use_zpass = (me.X() > 350*10 && fabs(me.Y()) < 220*10) && !canShootGoal;
     if (ws_debug)
     {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000,0),QString("selfpass_score:%1").arg(Q_decide()).toLatin1());
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000,0),QString("selfpass_score:%1").arg(Q_decide()).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0),QString("ourtime:%1").arg(ourTime).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,200),QString("theirTime:%1").arg(theirTime).toLatin1());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,400),QString("closeOffsetTime:%1").arg(closeOffsetTime(pVision, robotNum, bestEnemyNum)).toLatin1());
@@ -356,6 +595,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if (ws_verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,1100), "shoooooooooooooot_zget");
                 //zget
                 taskMode = TaskMode::ZGET;
+                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
             }
             // cannot shoot goal
             else{
@@ -366,34 +606,74 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //                }
 //                else {
                 taskMode = TaskMode::ZBREAK;
+                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare Shoot", COLOR_PURPLE);
 //                }
             }
         }
         // pass ball
         else{        
-            bool SelfPass_score_check = selfPass_nextQ < SELFPASS_Q_THREAD && pVision->getValidNum() > 1;
+            // bool SelfPass_score_check = selfPass_nextQ < SELFPASS_Q_THREAD && pVision->getValidNum() > 1;
+            bool ForceSelfPass = pVision->getValidNum() <= 1;
             StopSelfPass = false;
-            if (SelfPass_score_check) StopSelfPass = true;
-            if (ws_debug)
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
-            if (maxQ > Q_decide() || SelfPass_score_check)
+            // if (SelfPass_score_check) StopSelfPass = true;
+            // if (ws_debug)
+            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
+            // if (maxQ > Q_decide() || SelfPass_score_check)
+                        //zak add: wait for shoot
+            if(shootGoal && needkick){
+                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
+                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+            }
+            else if (SELFPASS_MODE == 0 || (selfPass_nextQ < maxQ && SELFPASS_MODE != 1 && !ForceSelfPass) || MessiDecision::Instance()->leaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
             {
+                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
+                // flag_shift = theirTime < 0.50 ? true : false;
+                ZSelfPass_ZBreak = false;
                 taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
 //                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
 //                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
             }
             else
             {              
-                flag_shift = 1;
+                // flag_shift = 1;
                 bool canSelfPass = canSelfPassCheck(pVision, selfPass_nextPos, selfPass_nextQ);
-                if (canSelfPass && frared)
+                // if(me2ball.dir() >= START_SP_LIMIT) selfPass_startPos = selfPass_nextPos;
+                // bool canInterTouch = canInterTouchCheck(pVision, selfPass_startPos);
+                // if(selfPassTouch_debug)
+                // {
+                //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("canInterTouch:%1").arg(canInterTouch).toLatin1());
+                //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1000),QString("canSelfPass:%1").arg(canSelfPass).toLatin1());
+                //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-3000),QString("me2ball:%1").arg(me2ball.mod()).toLatin1());
+                //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-4000),QString("ball.Vel().mod():%1").arg(ball.Vel().mod()).toLatin1());
+                // }
+
+                if(canSelfPass && frared)
                 {
-                    if (verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS").toLatin1());
+                    if (verbose){
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS").toLatin1());
+                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "SELFPASS!!!", COLOR_BLUE);
+                    }
+                    ZSelfPass_ZBreak = true;
                     taskMode = TaskMode::ZSELFPASS;
                 }
+                // else if(canInterTouch && me2BestPoint < SELFPASS_POS_LIMIT && SPPos_Stable && !(lastTaskMode != TaskMode::ZGET && me2ball.mod() < 300))
+                // {
+                //     ZSelfPass_ZGet = true;
+                //     taskMode = TaskMode::ZGET;
+                // }
                 else
                 {
-                    if (verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS -> ZBREAK").toLatin1());
+                    // if(selfPassTouch_debug)
+                    // {
+                    //     if(me2BestPoint < SELFPASS_POS_LIMIT) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3800),QString("SP too far not enter").toLatin1());
+                    //     if(!SPPos_Stable) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3600),QString("SP not Stable not enter").toLatin1());
+                    //     if(lastTaskMode != TaskMode::ZGET && me2ball.mod() < 300) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3600),QString("ball too close not enter").toLatin1());
+                    // }
+                    ZSelfPass_ZBreak = true;
+                    if (verbose) {
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS -> ZBREAK").toLatin1());
+                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare SelfPass", COLOR_YELLOW);
+                    }
                     taskMode = TaskMode::ZBREAK;
                 }
             }
@@ -406,9 +686,14 @@ void CZAttack::plan(const CVisionModule* pVision) {
                     if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
                     bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < PARAM::Math::PI/3;
                     bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
+                    // if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200), QString("enemyInFront:%1, enemyTooClose:%2").arg(enemyInFront).arg(enemyTooClose).toLatin1());
                     if (enemyInFront && enemyTooClose){
-                        if (verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZBREAK").toLatin1());
+                        if (verbose) {
+                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZBREAK").toLatin1());
+                            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 400, DEBUG_TEXT_DIR), "Avoid enemy", COLOR_WHITE);
+                        }
                         taskMode = TaskMode::ZBREAK;
+                        // if(selfPassTouch_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3100,-3400),QString("enemy not enter").toLatin1());
                         break;
                     }
                 }
@@ -439,6 +724,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //        else{
 //            taskMode = TaskMode::ZBREAK;
 //        }
+//        }
         taskMode = TaskMode::ZGET;
     }
     if(ws_debug)
@@ -450,11 +736,16 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //        if (lastTaskMode == TaskMode::ZPASS && shootGoal) {
 //            taskMode = TaskMode::ZPASS;
 //        }
-        if (lastTaskMode == TaskMode::ZBREAK && flag_shift == 0/*&& !shootGoal*/) {
+        if (lastTaskMode == TaskMode::ZBREAK && !ZSelfPass_ZBreak/*&& !shootGoal*/) {
+            if (verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 600, DEBUG_TEXT_DIR), "Keep Zbreak", COLOR_BLACK);
             taskMode = TaskMode::ZBREAK;
         }
         //!!!
-        if (lastTaskMode == TaskMode::ZSELFPASS && pVision->getCycle()-SelfPass_firstCycle < 30 && !StopSelfPass) taskMode = TaskMode::ZSELFPASS;
+        if (lastTaskMode == TaskMode::ZSELFPASS && pVision->getCycle()-SelfPass_firstCycle < 40 && !StopSelfPass){
+            if (verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 600, DEBUG_TEXT_DIR), "Keep SelfPass", COLOR_BLACK);
+            taskMode = TaskMode::ZSELFPASS;
+        }
+        else if(lastTaskMode == TaskMode::ZSELFPASS && StopSelfPass && verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 600, DEBUG_TEXT_DIR), "DANGER!!!");
         else if(StopSelfPass && ws_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3200),"fuckingDangerous");
     }
     else //no frared
@@ -470,21 +761,43 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
 
 //    if((passTarget - me.Pos()).mod() < 900) taskMode = TaskMode::ZGET;
-    lastTaskMode = taskMode;
+    // lastTaskMode = taskMode;
 //    taskMode = TaskMode::ZBLOCKING;
     /************ set sub-task *************/
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
-        if(shootGoal) power = 630*10;
+        if(shootGoal) power = shoot_limit;
+        // if(ZSelfPass_ZGet) //wzf
+        // {
+        //     // power = 630*10; // for test
+        //     static bool hasEntered = false;
+        //     if(hasEntered == false)
+        //     {
+        //         state_cnt++;
+        //         hasEntered = true;
+        //     }
+        //     else if(lastTaskMode != TaskMode::ZGET) hasEntered = false;
+        //     power = 255*10 + me2BestPoint * 150 / SELFPASS_POS_LIMIT; // me2BestPoint暂设封顶4000，映射到射球力度封顶2700
+        //     if(selfPassTouch_debug)
+        //     {
+        //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2400),"The ZSelfPass_ZGet mode was entered.");
+        //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2800),QString("power:%1").arg(power).toLatin1());
+        //         // GDebugEngine::Instance()->gui_debug_msg(selfPass_startPos, "selfPass_startPos",COLOR_WHITE);
+        //         GDebugEngine::Instance()->gui_debug_x(selfPass_startPos, COLOR_WHITE);
+        //     }
+        //     setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, selfPass_startPos, waitPos, power, precision));
+        //     MessiDecision::Instance()->fixedReceiver(true);
+        // }
+        // else setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
         setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
     }
-    if (taskMode == TaskMode::ZPASS){
-        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZPASS", COLOR_RED);
-        setSubTask(PlayerRole::makeItZPass(robotNum, passTarget, power, kick_flag, precision));
-    }
+    // if (taskMode == TaskMode::ZPASS){
+    //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZPASS", COLOR_RED);
+    //     setSubTask(PlayerRole::makeItZPass(robotNum, passTarget, power, kick_flag, precision));
+    // }
     if (taskMode == TaskMode::ZBREAK) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
-        ZSelfPass_ZBreak = (flag_shift == 1);
+        // ZSelfPass_ZBreak = flag_shift;
         if (!ZSelfPass_ZBreak) setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
         else
         {
@@ -501,7 +814,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
     else SelfPass_firstCycle = 0;
 
-    if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak)
+    // if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !ZSelfPass_ZGet)
+    if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !(RobotSensor::Instance()->IsKickerOn(MessiDecision::Instance()->leaderNum()) > 0))
     {
         MessiDecision::Instance()->fixedReceiver(false);
     }
@@ -545,6 +859,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         }
         setSubTask(PlayerRole::makeItGoto(robotNum, gotoPoint, me2ball.dir(), flag));
     }
+    lastTaskMode = taskMode;//wzf   把lastTaskMode移到这里了
     // force dribble -- mark
     DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
     /************** end ****************/

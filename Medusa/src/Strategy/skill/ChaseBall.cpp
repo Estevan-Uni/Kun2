@@ -1,4 +1,4 @@
-#include "CommandFactory.h"
+﻿#include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
 #include "Factory.h"
@@ -23,6 +23,7 @@ namespace  {
     const bool chaseball_verbose = false;
     bool isSim = false;
     bool testPower_Mode = false;
+    int line_dribble = 1;
 }
 
 ofstream ofs;
@@ -38,6 +39,7 @@ CChaseBall::CChaseBall()
     clearParams();
     if(testPower_Mode) ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::trunc);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(line_dribble, "CircleMotion/Line_dribble", 1);
 }
 
 void CChaseBall::clearParams()
@@ -99,14 +101,14 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
     {
         case 0: //done
         {
-            KP_normal = 800;
-            KP_small = 200;
+            KP_normal = 1200;
+            KP_small = 1000;
             break;
         }
         case 1:
         {
-            KP_normal = 1350;
-            KP_small = 1200;
+            KP_normal = 1000;
+            KP_small = 600;
             break;
         }
         case 2: // bad done
@@ -117,14 +119,14 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 3: // bad done
         {
-            KP_normal = 1000;
-            KP_small = 200;
+            KP_normal = 1100;
+            KP_small = 700;
             break;
         }
         case 4: //done
         {
-            KP_normal = 1500;
-            KP_small = 1000;
+            KP_normal = 1000;
+            KP_small = 600;
             break;
         }
         case 5:
@@ -136,22 +138,28 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         case 6:
         {
             KP_normal = 1000;
-            KP_small = 200;
+            KP_small = 800;
             break;
         }
         case 9: // done
         {
-            KP_normal = 1200;
+            KP_normal = 1100;
             KP_small = 1000;
             break;
         }
         case 10: //bad
         {
-            KP_normal = 6;
-            KP_small = 6;
+            KP_normal = 1200;
+            KP_small = 1000;
             break;
         }
         case 11: //medium
+        {
+            KP_normal = 1000;
+            KP_small = 400;
+            break;
+        }
+        case 12: //medium
         {
             KP_normal = 1000;
             KP_small = 600;
@@ -165,8 +173,8 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 14:
         {
-            KP_normal = 100;
-            KP_small = 20;
+            KP_normal = 1000;
+            KP_small = 200;
             break;
         }
         default:
@@ -195,14 +203,15 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 
     TaskT myTask(task());
 
-    myTask.player.flag = 10; //default style = 10 (nextSpeed and rotVel won't change)
+    myTask.player.style = 10; //default style = 10 (nextSpeed and rotVel won't change)
     const int robotNum = task().executor;
     myTask.executor = robotNum;
+    myTask.player.flag = task().player.flag;
     const MobileVisionT& ball = pVision->ball();
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
-    int preciseMode = task().player.flag;
+    int preciseMode = task().player.style;
     double kick_angle_thread = preciseMode==1? precise_angle : rough_angle;
     double kick_power;
 
@@ -264,14 +273,16 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 //            kick_power = 2000;
 //            if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = 200;
             KickStatus::Instance()->setKick(robotNum, kick_power);
-            myTask.player.flag = 1; //style
+            myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
-            myTask.player.kick_flag = 1; //dribble_power
-            myTask.player.ispass = 0; //usedir
+            myTask.player.dribble_power = line_dribble; //dribble_power
+            myTask.player.use_dir = 0; //usedir
             kick_cycle = pVision->getCycle();
-            myTask.player.max_speed = 800; //vclose
-            myTask.player.max_acceleration = 3000;
+            locked_angle = (target_pos-me.RawPos()).dir();
+            myTask.player.vel = CVector(400,0); //vclose
+            myTask.player.max_speed = 3000;
+            
         }
         else
         {
@@ -298,21 +309,20 @@ void::CChaseBall::plan(const CVisionModule* pVision)
 
             CGeoPoint turn_center = ballPos + Utils::Polar2Vector(limit_dist, bias_dir);
 
-            myTask.player.pos = turn_center;
-            myTask.player.angle = /*0.2*fabs(me.Vel().rotate(me.Dir()).x())*/ 130;
-            if (fabs(angle_dist) < PARAM::Math::PI/6)
-            {
-                myTask.player.pos = ballPos;
-                myTask.player.angle = radius;
-            }
-//            GDebugEngine::Instance()->gui_debug_x(myTask.player.pos, COLOR_GREEN);
+//            myTask.player.pos = turn_center;
+//            myTask.player.rotate_radius = /*0.2*fabs(me.Vel().rotate(me.Dir()).x())*/ 130;
+//            if (fabs(angle_dist) < PARAM::Math::PI/6)
+//            {
+//                myTask.player.pos = ballPos;
+//                myTask.player.rotate_radius = radius;
+//            }
 
-//            myTask.player.pos = ballPos;
-//            myTask.player.angle = radius;
+            myTask.player.pos = ballPos;
+            myTask.player.rotate_radius = radius;
 
-            myTask.player.ispass = 0; //usedir
-            myTask.player.flag = 2; //style
-            myTask.player.kick_flag = 1; //dribble_power 1
+            myTask.player.use_dir = 0; //usedir
+            myTask.player.style = 2; //style
+            myTask.player.dribble_power = 1; //dribble_power 1
             double target_vel = 500; //used to be 200
             if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) {
                 target_vel = 1500;
@@ -320,12 +330,12 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
             acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
             target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
-            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
 
+            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
             if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
 
-            myTask.player.max_rot_speed = (target_pos-me.RawPos()).dir(); //circle_out_angle
-            myTask.player.max_deceleration = 10; //wmax
+            myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
+            myTask.player.max_rot_speed = 10; //wmax
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
             //decide when to stop adjusting
@@ -356,21 +366,21 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     {
         //chaseball
         me_temp_pos = CGeoPoint(0,0);
-        myTask.player.kick_flag = 1;
+        myTask.player.dribble_power = 1;
         myTask.player.pos = ballPos;
         if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
         else ball_fixed_vel = ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
-        myTask.player.angle = target_angle;
-        myTask.player.ispass = 0;
-        myTask.player.flag = 1;
-        if (isSim) myTask.player.max_speed = ball.Vel().mod()+250; //vclose
-        else myTask.player.max_speed = ball.Vel().mod()+300;
+        myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
+        // myTask.player.angle = target_angle;
+        myTask.player.use_dir = 0;
+        myTask.player.style = 1;
+        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+400,0); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
-        myTask.player.max_acceleration = 4000;
+        myTask.player.max_speed = 4000;
         myTask.player.rotdir = 2; //onlytrackline
 
 
@@ -383,20 +393,20 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     if (kick_cycle+15 > pVision->getCycle()) kick_flag = 1;
     else kick_flag = 0;
     //judge dribble
-    if (kick_flag) myTask.player.kick_flag = 0; //dribble power
+    if (kick_flag) myTask.player.dribble_power = 0; //dribble power
 
     //avoid
     double buffer = 50;
     if ((!Utils::IsInFieldV2(ball.Pos(), buffer) || Utils::InOurPenaltyArea(ball.Pos(), buffer) || Utils::InTheirPenaltyArea(ball.Pos(), buffer))
             && (Utils::IsInFieldV2(me.RawPos(), buffer) && !Utils::InOurPenaltyArea(me.RawPos(), buffer) && !Utils::InTheirPenaltyArea(me.RawPos(), buffer)))
     {
-        myTask.player.kick_flag = 0; //dribble
+        myTask.player.dribble_power = 0; //dribble
         myTask.player.pos = me.RawPos();
         myTask.player.angle = me.Dir();
-        myTask.player.ispass = 0;
-        myTask.player.flag = 1; //style
-        myTask.player.max_speed = 0; //vclose
-        myTask.player.max_acceleration = 50;
+        myTask.player.use_dir = 0;
+        myTask.player.style = 1; //style
+        myTask.player.vel = CVector(0,0); //vclose
+        myTask.player.max_speed = 50;
     }
 
 //    //test turn

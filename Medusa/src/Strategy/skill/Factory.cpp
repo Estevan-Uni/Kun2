@@ -86,7 +86,7 @@ CPlayerTask* CTaskFactoryV2::MakeTask(const TaskT& task )
 //////////////////////////////////////////////////////////////////////////
 // current now debugged skill for game
 CPlayerTask* CTaskFactoryV2::GotoPosition(const TaskT& task) {
-	return MakeTask< CGotoPositionV2 >(task);
+    return MakeTask< CGotoPositionV2 >(task);
 }
 
 CPlayerTask* CTaskFactoryV2::GotoPositionNew(const TaskT& task) {
@@ -551,7 +551,6 @@ namespace PlayerRole {
 		playerTask.player.flag = flags;
 		return TaskFactoryV2::Instance()->MarkingFront(playerTask);
 	}
-
     CPlayerTask* makeItGetBallV4(const int num, const int kick_flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision)
 	{
 		static TaskT playerTask;
@@ -803,10 +802,10 @@ namespace PlayerRole {
         static TaskT playerTask;
         playerTask.executor = num;
         playerTask.player.pos = center;
-        playerTask.player.angle = radius;
-        playerTask.player.max_rot_speed = circle_out_angle;
-        playerTask.player.ispass = use_dir;
-        playerTask.player.flag = style;
+        playerTask.player.rotate_radius = radius;
+        playerTask.player.angle = circle_out_angle;
+        playerTask.player.use_dir = use_dir;
+        playerTask.player.style = style;
         return TaskFactoryV2::Instance()->CircleMoveV2(playerTask);
     }
 
@@ -815,7 +814,7 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.pos = pos;
         playerTask.player.angle = angle;
-        playerTask.player.flag = preciseMode;
+        playerTask.player.style = preciseMode;
         return TaskFactoryV2::Instance()->ChaseBall(playerTask);
     }
 
@@ -832,7 +831,7 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.pos = pos;
         playerTask.player.angle = angle;
-        playerTask.player.flag = preciseMode;
+        playerTask.player.style = preciseMode;
         playerTask.player.kickpower = power;
         return TaskFactoryV2::Instance()->SelfPass(playerTask);
     }

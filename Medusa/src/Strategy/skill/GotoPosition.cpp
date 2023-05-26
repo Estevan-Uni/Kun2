@@ -79,6 +79,16 @@ namespace{
     double realTime[PARAM::ROBOTNUM];
     double expectedTime[PARAM::ROBOTNUM];
     CGeoPoint targetPos[PARAM::ROBOTNUM];
+
+    // 用于角度pid
+    double ang_p;
+    double ang_i;
+    double ang_d;
+    bool ang_pid_debug = false;
+    bool USE_IMU;
+    bool use_imu[PARAM::Field::MAX_PLAYER] = {};
+    bool DIR_DEBUG;
+    bool VISION_PID;
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -114,6 +124,17 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(Y_COMPENSATE_B,"CGotoPositionV2/YCompensateB",-0.1042);
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
+
+    ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
+    ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
+    ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.05);//0.05
+    ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/angD", 9);//8
+    ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    }
+    ZSS::ZParamManager::instance()->loadParam(DIR_DEBUG, "CGotoPositionV2/DirDebug", false);
+    ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
 }
 
 /// 输出流 ： 参数显示
@@ -201,7 +222,14 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     /************************************************************************/
     /// 设定目标状态
     ///
-    bool use_dir = task().player.use_dir;
+    // bool use_dir = task().player.use_dir;
+    bool use_dir = playerFlag & PlayerStatus::USE_DIR;
+    bool use_ang_pid = VISION_PID && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
+    bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    if(DIR_DEBUG){
+        GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
+    }
+
     PlayerPoseT final;
     final.SetPos(target);
     final.SetDir((playerFlag & (PlayerStatus::TURN_AROUND_FRONT)) ? self.Dir() : task().player.angle);
@@ -210,12 +238,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_line(vecPos,vecPos+Utils::Polar2Vector(300,dir),0);
         if(dir < 1e4){
             final.SetDir(dir);
-            use_dir = false;
+            use_imu_flag = false;
         }
     }
     if((playerFlag&PlayerStatus::RUSH) && abs(Utils::Normalize(self.Dir() - final.Dir())) < PARAM::Math::PI/180 *5) {
         //GET BALL RUSH 状态先转动再加速
-        use_dir = false;
+        use_imu_flag = false;
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-100), QString("rushrushrush").toLatin1());
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,-200), QString("final velocity: %1").arg(task().player.vel.mod()).toLatin1());
     }
@@ -232,7 +260,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double usedtime = target.dist(self.Pos()) / capability.maxSpeed / 1.414;	// 单位：秒
 
     /// 进行轨迹生成并记录理想执行时间
-    control.makeCmTrajectory(self, final, capability, mode, use_dir);					// CMU 非零速到点
+    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
 
     usedtime = predictedTime(self, final.Pos(), final.Vel());
 
@@ -269,7 +297,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         }
         else {
 //            GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(task().player.max_acceleration).toLatin1(),COLOR_BLUE);
-
+            if(DRAW_DEBUG_MSG) {
+                GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(1000, 800), QString("orgCalcuVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+            }
             globalVel = tempVel;
         }
     }
@@ -294,27 +324,41 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_line(self.Pos(), self.Pos()+RushPay, 5);
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0), QString("slowdown").toLatin1());
     }
+
+
+    double rotVel;// 旋转速度
+
+    if (use_ang_pid && ang_pid_debug){
+        GDebugEngine::Instance()->gui_debug_msg(vecPos+ CVector(-1000, 1300), QString("target %1, now %2").arg(final.Dir()).arg(self.Dir()).toLatin1());
+        ang_pid.show_before(vecPos);
+    }
+    ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
+    if (use_ang_pid && ang_pid_debug){
+        ang_pid.show_after(vecPos);
+    }    
+    if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *10) {
+        rotVel = ang_pid.get();
+    }
+    else {
+        rotVel = control.getNextStep().RotVel();	
+        if ((fabs(Utils::Normalize(final.Dir() - self.Dir())) <= PARAM::Math::PI * 10 / 180)) {
+            //用前者会小幅抖动，用后三句会很稳
+            rotVel /= 2;
+        }
+    }
+
     if(DRAW_DEBUG_MSG) {
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
         CVector org_v_local = self.Vel().rotate(-self.Dir());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3, rotv:%4").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).arg(self.RotVel()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2) maxV: %3").arg(globalVel.x()).arg(globalVel.y()).arg(capability.maxSpeed).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2)  %3, rotv:%4").arg(globalVel.x()).arg(globalVel.y()).arg(globalVel.mod()).arg(rotVel).toLatin1());
     }
-
-
-    double rotVel = control.getNextStep().RotVel();				// 旋转速度
-
-    if ((fabs(Utils::Normalize(final.Dir() - self.Dir())) <= PARAM::Math::PI * 10 / 180)) {
-        //用前者会小幅抖动，用后三句会很稳
-        rotVel /= 2;
-    }
-
     // 控球
     unsigned char set_power = DribbleStatus::Instance()->getDribbleCommand(vecNumber);
 
@@ -354,7 +398,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //        outFile << "-------------------" << endl;
 //    }
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
-    double commandangle = use_dir? Utils::Normalize(task().player.angle) : rotVel;
+    double commandangle = use_imu_flag? Utils::Normalize(task().player.angle) : rotVel;
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
 //        return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
@@ -362,7 +406,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
                                                       localVel.x(),
                                                       localVel.y(),
                                                       commandangle/*Utils::Normalize(2 - task().player.dirBias)*/,
-                                                      use_dir,
+                                                      use_imu_flag,
                                                       dribblePower));
 }
 
@@ -490,4 +534,74 @@ CGeoPoint CGotoPositionV2::avoidPenaltyArea(const CVisionModule* pVision, const 
         }
     }
     return target;
+}
+
+pid_controller::pid_controller()
+{
+    _p = 0;
+    _i = 0;
+    _d = 0;
+    _max = 0;
+    _min = 0;
+    _pre_error = 0;
+    _integral = 0;
+    _output = 0;
+}
+
+pid_controller::pid_controller(double p, double i, double d, double max, double min)
+{
+    _p = p;
+    _i = i;
+    _d = d;
+    _max = max;
+    _min = min;
+    _pre_error = 0;
+    _integral = 0;
+    _output = 0;
+}
+
+void pid_controller::update(double error){
+    double pout = _p * error;
+    double iout = _i * _integral;
+    double dout = _d * (error - _pre_error);
+    double output = pout + iout + dout;
+    if(output > _max) output = _max;
+    else if(output < _min) output = _min;
+    _pre_error = error;
+    _integral += error;
+    _integral *= 0.9;
+    if (_integral > _max) _integral = _max;
+    else if (_integral < _min) _integral = _min;
+    _output = output;
+}
+
+double pid_controller::get()
+{
+    return _output;
+}
+
+void pid_controller::set_param(double p, double i, double d, double max, double min)
+{
+    _p = p;
+    _i = i;
+    _d = d;
+    _max = max;
+    _min = min;
+}
+
+void pid_controller::reset()
+{
+    _pre_error = 0;
+    _integral = 0;
+    _output = 0;
+}
+
+void pid_controller::show_before(CGeoPoint pos)
+{
+    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1100), QString("I:%1, pre_e:%2").arg(_integral).arg(_pre_error).toLatin1());
+}
+
+void pid_controller::show_after(CGeoPoint pos)
+{
+    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1200), QString("e:%1, out:%2").arg(_pre_error).arg(_output).toLatin1());
 }

@@ -1036,6 +1036,7 @@ function zfreekick(target, p, f,freekickflag, precision)
     local iflag
     local ifreekickflag
     local iprecision
+	local iratio
 
 	if target ~= nil then
 		if type(target) == "string" then

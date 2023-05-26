@@ -34,6 +34,7 @@ double OUR_MAX_DEC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNor
 bool DISPLAY_ROTATION_LIMIT = ZSS::ZParamManager::instance()->value("Debug/RotationLimit",QVariant(false)).toBool();//true;
 bool DEBUG_TIME = ZSS::ZParamManager::instance()->value("Debug/TimePredict", QVariant(false)).toBool();
 bool addComp = true;
+double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
 int timeDebugColor = COLOR_GREEN;
 int timeItor = 0;
 int isX = 1;
@@ -74,6 +75,8 @@ void compute_motion_1d(double x0, double v0, double v1,
         if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R2").toLatin1(), timeDebugColor);
         return;
     }
+
+    //v 同向且v1>v0 x方向 ， 加速度拉最大
     if(pT == MOVE_X && fabs(v1) > 1e-8
             && fabs(v0) < fabs(v1) && v0 * v1 > 0) {
         traj_accel = copysign(a_max, v1);
@@ -250,13 +253,29 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
 //        v_max = v1.mod();
     }
 
+    //calcu ky and ky to make kx^2+ky^2=1+1=2 to satisfy the total max acc
+    double kx = 1.0, ky = 1.0;
+    if(mode == FAST)
+    {
+        //if y is big , we should move faster in y
+        if(fabs(x0.y()) > 200)
+        {
+            ky = 1 + 0.3 / (1 + fabs(x0.x())/fabs(x0.y()+1e-8));
+            kx = sqrt(2 -ky*ky);
+        }else{
+            kx = 1.0;
+            ky = 1.0;
+        }
+
+    }
+
     timeItor = 0;
     isX = 1;
-    compute_motion_1d(x0.x(), v0.x(), v1.x(), a_max, d_max, v_max, a_factor, velFactorX,
+    compute_motion_1d(x0.x(), v0.x(), v1.x(), kx * a_max, kx * d_max, v_max, a_factor, velFactorX,
                       traj_accel_x, time_x, time_x_acc, time_x_dec, time_x_flat, MOVE_X, mode);
     timeItor = 0;
     isX = -1;
-    compute_motion_1d(x0.y(), v0.y(), v1.y(), a_max, d_max, v_max, a_factor, velFactorY,
+    compute_motion_1d(x0.y(), v0.y(), v1.y(), ky * a_max, ky * d_max, v_max, a_factor, velFactorY,
                       traj_accel_y, time_y, time_y_acc, time_y_dec, time_y_flat, MOVE_Y, mode);//两轴同样的最大速度、加速度独立考虑求两轴运动时间
 
     if(v1.mod() > 1e-8 && mode == ACCURATE) {
@@ -289,11 +308,11 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
         time_dec = time_y_dec;
         time_flat = time_y_flat;
     } else {
-        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("this").toLatin1());
         time = time_x;
         time_acc = time_x_acc;
         time_dec = time_x_dec;
         time_flat = time_x_flat;
+        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("time(x>y):%1,%2,%3").arg(time_acc).arg(time_dec).arg(time_flat).toLatin1());
     }
 }
 
@@ -426,7 +445,7 @@ void goto_point_omni( const PlayerPoseT& start,
 
     if(DEBUG_TIME) {
         CVector acc;
-        compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
+        // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
 
         static double lastTime = time;
         static double lastTimeAcc = time_acc;
@@ -434,10 +453,10 @@ void goto_point_omni( const PlayerPoseT& start,
         static double lastTimeFlat = time_flat;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-100*10, -400*10), QString("initialVel: %1").arg(start.Vel().mod()).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100*10, -400*10), QString("finalVel: %1").arg((start.Vel() + a / PARAM::Vision::FRAME_RATE).mod()).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 0.0), QString("time: %1").arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 20*10), QString("timeAcc: %1").arg(time_acc * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 40*10), QString("timeDec: %1").arg(time_dec * 1000.0).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 60*10), QString("timeFlat: %1").arg((lastTimeFlat - time_flat) * 1000.0).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 0.0), QString("time: %1,%2").arg(time*1000).arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 20*10), QString("timeAcc: %1,%2").arg(time_acc * 1000.0).arg((lastTimeAcc - time_acc)*1000).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 40*10), QString("timeDec: %1,%2").arg(time_dec * 1000.0).arg((lastTimeDec - time_dec)*1000).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 60*10), QString("timeFla: %1,%2").arg(time_flat * 1000.0).arg((lastTimeFlat - time_flat) * 1000.0).toLatin1(), timeDebugColor);
 
         lastTime = time;
         lastTimeAcc = time_acc;
@@ -487,7 +506,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 1.5;
+    double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
     }
@@ -508,7 +527,7 @@ double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Tar
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
-    double accel_factor = 2.0;
+    double accel_factor = 1.0;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
     }

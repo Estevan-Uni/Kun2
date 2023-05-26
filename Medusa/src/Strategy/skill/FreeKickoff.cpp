@@ -16,11 +16,11 @@
 
 namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const double kick_angle_thread = 0.05;
+    const double kick_angle_thread = 0.04;
     double SHOOT_ACCURACY = 5.0;       //射门精度，角度制
     double PASS_ACCURACY = 3.0;       //射门精度，角度制
     const bool show_freekickoff_msg = false;
-    const bool show_freekickoff_plot = false;
+    const bool show_freekickoff_plot = true;
 }
 
 CFreeKickoff::CFreeKickoff()
@@ -54,29 +54,29 @@ void CFreeKickoff::plan(const CVisionModule* pVision)
 
     if (!frared) // slowly get close
     {
-        myTask.player.kick_flag = 1; //dribble_power
+        myTask.player.dribble_power = 1; //dribble_power
         CVector ball2stop = Utils::Polar2Vector(0.8*radius, (me.RawPos()-ballPos_valid).dir());
         stopPos = CGeoPoint(ballPos_valid + ball2stop);
         myTask.player.pos = stopPos; //stop_point
         GDebugEngine::Instance()->gui_debug_msg(stopPos,QString("StopPos").toLatin1());
         myTask.player.angle = (ball.Pos()-me.RawPos()).dir();  //dir
-        myTask.player.ispass = 0; //usedir
-        myTask.player.flag = 1; //style
-        myTask.player.max_speed = 0; //vclose
-        myTask.player.max_acceleration = 2000;
+        myTask.player.use_dir = 0; //usedir
+        myTask.player.style = 1; //style
+        myTask.player.vel = CVector(0,0); //vclose
+        myTask.player.max_speed = 2000;
     }
     else //turn and kick
     {
-        myTask.player.pos = stopPos; //center
+        myTask.player.pos = ballPos_valid; //center
 //        myTask.player.angle = 1.25*radius; //radius
-        myTask.player.angle = ballPos_valid.dist(me.RawPos());
-        myTask.player.ispass = 0; //usedir
-        myTask.player.flag = 2; //style
-        myTask.player.kick_flag = 1; //dribble_power
+        myTask.player.rotate_radius = ballPos_valid.dist(me.RawPos());
+        myTask.player.use_dir = 0; //usedir
+        myTask.player.style = 2; //style
+        myTask.player.dribble_power = 1; //dribble_power
         myTask.player.speed_x = 0; //vx_offset
-        myTask.player.max_rot_speed = (passPos-me.RawPos()).dir(); //circle_out_angle
-        myTask.player.max_deceleration = 2;
-        if (fabs(me_dir.theta(passPos-me.RawPos())) < kick_angle_thread)
+        myTask.player.angle = (passPos-me.RawPos()).dir(); //circle_out_angle
+        myTask.player.max_rot_speed = 2;
+        if (fabs(me_dir.theta(passPos-me.RawPos())) < kick_angle_thread && fabs(me.RotVel())<0.3 && me.RotVel()*me_dir.theta(passPos-me.RawPos())<0)
         {
             if (needkick) KickStatus::Instance()->setKick(robotNum, power);
             if (needchip) KickStatus::Instance()->setChipKick(robotNum, power);
@@ -98,7 +98,9 @@ void CFreeKickoff::plan(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,600),QString("power: %1").arg(power).toLatin1());
     }
     if (show_freekickoff_plot)
-    {
+    {   
+        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos() + Utils::Polar2Vector(1000, me.Dir()), COLOR_CYAN);
+        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), passPos, COLOR_YELLOW);
         GDebugEngine::Instance()->gui_debug_x(stopPos);
         GDebugEngine::Instance()->gui_debug_x(passPos, 2);
     }

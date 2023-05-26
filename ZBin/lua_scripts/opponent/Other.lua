@@ -1,7 +1,7 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
 --comment: 6v6 is now available 2023/4/13
-local playerNum = 6
+playerNum = 11
 
 if playerNum == 6 then
 	gOppoConfig = {
@@ -11,10 +11,12 @@ if playerNum == 6 then
 		FreeKick    = "Ref_FreeKick_6vs6",
 		FreeKickDef = "Ref_FreeKickDef_6vs6",
 
-		PenaltyKick = "Ref_PenaltyKickV3_6V6",
-		PenaltyDef  = "Ref_PenaltyDefV1_6V6",
-		Shootout    = "Ref_BIG_penalty2021",
-		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		-- PenaltyKick = "Ref_PenaltyKickV3_6V6",
+		-- PenaltyDef  = "Ref_PenaltyDefV1_6V6",
+		-- Shootout    = "Ref_BIG_penalty2021",
+		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		PenaltyKick = "Ref_PenaltyKick",
+		PenaltyDef  = "Ref_PenaltyDef",
 
 		NorPlay     = "NormalPlayMessi_6vs6",
 
@@ -32,10 +34,12 @@ elseif playerNum == 8 then
 		FreeKick    = "Ref_FreeKick_8vs8",
 		FreeKickDef = "Ref_FreeKickDef_8vs8",
 
-		PenaltyKick = "Ref_PenaltyKickV3_8V8",
-		PenaltyDef  = "Ref_PenaltyDefV1_8V8",
-		Shootout    = "Ref_Big_PenaltyKick_8V8",
-		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		-- PenaltyKick = "Ref_PenaltyKickV3_8V8",
+		-- PenaltyDef  = "Ref_PenaltyDefV1_8V8",
+		-- Shootout    = "Ref_Big_PenaltyKick_8V8",
+		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		PenaltyKick = "Ref_PenaltyKick",
+		PenaltyDef  = "Ref_PenaltyDef",
 
 		NorPlay     = "NormalPlayMessi_8vs8",
 
@@ -53,10 +57,12 @@ elseif playerNum == 11 then
 		FreeKick    = "Ref_FreeKick_11vs11",	
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
-		PenaltyKick = "Ref_PenaltyKick_11V11",
-		PenaltyDef  = "Ref_PenaltyDef_11V11",
-		Shootout    = "Ref_Big_PenaltyKick_8V8",
-		ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		-- PenaltyKick = "Ref_PenaltyKick_11V11",
+		-- PenaltyDef  = "Ref_PenaltyDef_11V11",
+		-- Shootout    = "Ref_Big_PenaltyKick_8V8",
+		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
+		PenaltyKick = "Ref_PenaltyKick",
+		PenaltyDef  = "Ref_PenaltyDef",
 
 		NorPlay     = "NormalPlayMessi_11vs11",
 

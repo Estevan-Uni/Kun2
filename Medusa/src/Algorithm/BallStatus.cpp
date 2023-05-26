@@ -52,6 +52,12 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 	if (_isKickedOut||_isChipKickOut){
 		_ballToucher=_kickerNum;
 	}
+	const MobileVisionT& ball = pVision->ball();
+    if (ball.Vel().mod()<7000 && ball.Vel().mod() - _lastBallVel < 5000 &&(_lastBallToucher!=_ballToucher||ball.Vel().mod()>_maxBallVel ||pVision->getCycle() - _maxCycle > 250)){
+		_maxCycle=pVision->getCycle();
+		_maxBallVel=ball.Vel().mod();
+	}
+	_lastBallVel = ball.Vel().mod();
 
 }
 

@@ -25,6 +25,7 @@ require("pre")
 require("kp")
 require("cp")
 require("task")
+require("taskmore")
 require("kick")
 require("bit")
 require("bufcnt")
@@ -44,14 +45,16 @@ for _, value in ipairs(gPlay) do
 	dofile(filename)
 end
 
-if IS_YELLOW then
-	for _, value in ipairs(gSelfTunningTable.yellow) do
-		selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
+if USE_AUTO_TEST then
+	if IS_YELLOW then
+		for _, value in ipairs(gSelfTunningTable.yellow) do
+			selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
+		end
+		selfTunning:initiate(AUTO_TEST_Y)
+	else
+		for _, value in ipairs(gSelfTunningTable.blue) do
+			selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
+		end
+	selfTunning:initiate(AUTO_TEST_B)
 	end
-	selfTunning:initiate(AUTO_TEST_Y)
-else
-	for _, value in ipairs(gSelfTunningTable.blue) do
-		selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
-	end
-selfTunning:initiate(AUTO_TEST_B)
 end

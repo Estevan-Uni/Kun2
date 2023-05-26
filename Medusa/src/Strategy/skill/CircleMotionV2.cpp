@@ -11,30 +11,33 @@
 #include "staticparams.h"
 #include "CMmotion.h"
 #include "parammanager.h"
+#include "DynamicsSafetySearch.h"
 
 namespace  {
-    const double MAX_ACC = 4000;
+    double MAX_ACC = 4000;
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
     const double ffmax = 10*1000; //kg*mm/s^2  real = 10000
-    const double vnmax = 1500;
-    const double Kp_angle_c_sim = 2;
-    const double Kp_dist_c_sim = 5;
-    const double Kp_angle_l_sim = 5;
-    const double Kp_dist_l_sim = 2;
-    const double Kd_angle_l_sim = 30;
-    const double Kp_angle_c_real = 3;
-    const double Kp_dist_c_real = 8;
-    const double Kp_angle_l_real = 10;
-    const double Kd_angle_l_real = 10;
-    const double Kp_dist_l_real = 5;
-    const double Kd_dist_l_real = 5;
+    double vnmax = 1500;
+    double Kp_angle_c_sim = 2;
+    double Kp_dist_c_sim = 5;
+    double Kp_angle_l_sim = 5;
+    double Kp_dist_l_sim = 2;
+    double Kd_angle_l_sim = 30;
+    double Kp_angle_c_real = 3;
+    double Kp_dist_c_real = 8;
+    double Kp_angle_l_real = 10;
+    double Kd_angle_l_real = 10;
+    double Kp_dist_l_real = 5;
+    double Kd_dist_l_real = 5;
     const double dist_thread_small = 80;
-    const bool show_CircleMotionV2_state = false;
-    const bool show_CircleMotionV2_msg = false;
-    const bool show_CircleMotionV2_plot = false;
+    bool show_CircleMotionV2_state = false;
+    bool show_CircleMotionV2_msg = false;
+    bool show_CircleMotionV2_plot = false;
+    bool new_debug = false;
     bool isSim = false;
+    // bool useDSS = false;
     bool test_debug = false;
 }
 
@@ -44,7 +47,28 @@ CCircleMotionV2::CCircleMotionV2()
     lastcycle = 0;
     nextSpeed = CVector(0,0);
     rotVel = 0;
+
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 4000);
+    // ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/Debug", false);
+    ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
+    // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_sim, "CircleMotion/Kp_d_l_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_sim, "CircleMotion/Kp_a_l_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_sim, "CircleMotion/Kd_a_l_sim", 30);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
+
 }
 
 void CCircleMotionV2::clearParam()
@@ -87,82 +111,46 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     }
     const int vecNum = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
-    if (keep_danger && !task().player.specify_path_plan_area)
-    {
-        if (show_CircleMotionV2_plot) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), waitingPos);
-        if (me.RawPos().dist(waitingPos) < 100 && me.Vel().mod()< 100) keep_danger = false;
-        setSubTask(PlayerRole::makeItSmartGoto(vecNum, waitingPos, me.Dir(), 0));
+
+    if (predictDanger(pVision) && !task().player.specify_path_plan_area)
+    {   
+        setSubTask(PlayerRole::makeItSmartGoto(vecNum, task().player.pos, me.Dir(), task().player.flag));
         CStatedTask::plan(pVision);
     }
     else
     {
-        waitingPos = predictDanger(pVision);
         setSubTask(nullptr);
     }
 }
 
-CGeoPoint CCircleMotionV2::predictDanger(const CVisionModule* pVision)
+bool CCircleMotionV2::predictDanger(const CVisionModule* pVision)
 {
-    CGeoPoint waitPos(9999,9999);
     CGeoPoint myGoalPos(-PARAM::Field::PITCH_LENGTH/2, 0);
     CGeoPoint theirGoalPos(PARAM::Field::PITCH_LENGTH/2, 0);
     bool isDanger = false;
     const int vecNum = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     double buffer = 50;
-    double cushion = 100;
-    // emergency brake point
     double vx = me.Vel().rotate(-me.Dir()).x();
     double x_offset = vx > 0 ? pow(vx,2)/(2*0.9*MAX_ACC) : -pow(vx,2)/(2*0.9*MAX_ACC);
     CVector me2emergency = Utils::Polar2Vector(x_offset, me.Dir());
     CGeoPoint emergencyPos(me.RawPos()+me2emergency);
-    if (!Utils::IsInFieldV2(emergencyPos, buffer))
+    if (!Utils::IsInFieldV2(emergencyPos, buffer) || !Utils::IsInFieldV2(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(-PARAM::Field::PITCH_LENGTH/2+cushion, PARAM::Field::PITCH_WIDTH/2-cushion);
-        CGeoPoint rightDown(PARAM::Field::PITCH_LENGTH/2-cushion, -PARAM::Field::PITCH_WIDTH/2+cushion);
-        CGeoRectangle fieldRectangle(leftTop, rightDown);
-        CGeoLine meLine(me.RawPos(), me.Dir());
-        CGeoLineRectangleIntersection melineFieldIntersection(meLine, fieldRectangle);
-        double dist1 = me.RawPos().dist(melineFieldIntersection.point1());
-        double dist2 = me.RawPos().dist(melineFieldIntersection.point2());
-        waitPos = dist1 < dist2 ? melineFieldIntersection.point1() : melineFieldIntersection.point2();
     }
 
-    if (Utils::InOurPenaltyArea(emergencyPos, buffer))
+    if (Utils::InOurPenaltyArea(emergencyPos, buffer)||Utils::InOurPenaltyArea(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+cushion);
-        CGeoPoint rightDown(-PARAM::Field::PITCH_LENGTH/2+PARAM::Field::PENALTY_AREA_DEPTH+cushion, -PARAM::Field::PENALTY_AREA_WIDTH/2-cushion);
-        CGeoRectangle ourPenaltyRectangle(leftTop, rightDown);
-        CGeoLine me2myGoal(me.RawPos(), myGoalPos);
-        CGeoLineRectangleIntersection melineOurPenaltyIntersection(me2myGoal, ourPenaltyRectangle);
-        double dist1 = me.RawPos().dist(melineOurPenaltyIntersection.point1());
-        double dist2 = me.RawPos().dist(melineOurPenaltyIntersection.point2());
-        waitPos = dist1 < dist2 ? melineOurPenaltyIntersection.point1() : melineOurPenaltyIntersection.point2();
     }
-    if (Utils::InTheirPenaltyArea(emergencyPos, buffer))
+
+    if (Utils::InTheirPenaltyArea(emergencyPos, buffer)||Utils::InTheirPenaltyArea(me.RawPos(), buffer))
     {
         isDanger = true;
-        CGeoPoint leftTop(PARAM::Field::PITCH_LENGTH/2-PARAM::Field::PENALTY_AREA_DEPTH-cushion, PARAM::Field::PENALTY_AREA_WIDTH/2+cushion);
-        CGeoPoint rightDown(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-cushion);
-        CGeoRectangle theirPenaltyRectangle(leftTop, rightDown);
-        CGeoLine me2theirGoal(me.RawPos(), theirGoalPos);
-        CGeoLineRectangleIntersection melineTheirPenaltyIntersection(me2theirGoal, theirPenaltyRectangle);
-        double dist1 = me.RawPos().dist(melineTheirPenaltyIntersection.point1());
-        double dist2 = me.RawPos().dist(melineTheirPenaltyIntersection.point2());
-        waitPos = dist1 < dist2 ? melineTheirPenaltyIntersection.point1() : melineTheirPenaltyIntersection.point2();
     }
 
-    if (isDanger) keep_danger = true;
-
-    if (show_CircleMotionV2_plot)
-    {
-        GDebugEngine::Instance()->gui_debug_x(emergencyPos);
-        if (isDanger) GDebugEngine::Instance()->gui_debug_x(waitPos, 2);
-    }
-    if (show_CircleMotionV2_state && isDanger) GDebugEngine::Instance()->gui_debug_msg(me.RawPos(),"CV2_danger!!!");
-    return waitPos;
+    return isDanger;
 }
 
 void CCircleMotionV2::driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision)
@@ -171,9 +159,6 @@ void CCircleMotionV2::driftTurn(const CGeoPoint targetPoint, const CVisionModule
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     double target_vel = me.Vel().mod() < 500? 500 : me.Vel().mod();
-//    if (fabs(me_dir.theta(targetPoint-me.RawPos())) < 0.3) {
-//        target_vel = 1500;
-//    }
     double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
     acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
     target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
@@ -323,20 +308,16 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
 CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (subTask()) return subTask()->execute(pVision);
-
     lastcycle = pVision->getCycle();
     //receive task
     const int vecNum = task().executor;
-    const bool usedir = task().player.ispass;
-    style = task().player.flag;
-    vclose = task().player.max_speed;
-    if (task().player.max_acceleration != 0) vmax = task().player.max_acceleration;
-    if (task().player.max_deceleration != 0) wmax = task().player.max_deceleration;
+    const bool usedir = task().player.use_dir;
+    style = task().player.style;
+    vclose = task().player.vel.x();
+    if (task().player.max_speed!=0) vmax = task().player.max_speed;
+    if (task().player.max_rot_speed!=0) wmax = task().player.max_rot_speed;
     decelerateMode = task().player.rotdir;
-    int dribble_power = task().player.kick_flag;
-    vx_offset = task().player.speed_x;
-    circle_out_angle = task().player.max_rot_speed;
-
+    int dribble_power = task().player.dribble_power;
     //define
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
@@ -349,7 +330,9 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (style == 0 || style == 2)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
-        const double radius_c = task().player.angle;
+        const double radius_c = task().player.rotate_radius;
+        circle_out_angle = task().player.angle; //max_rot_speed
+        vx_offset = task().player.speed_x;//player.speed_x
         trackCircle(target_point_c, radius_c, circleMode, pVision);
     }
     else if (style == 1 || style ==3) //line track
@@ -582,7 +565,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     if (show_CircleMotionV2_msg)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2700),QString("vmax: %1").arg(vmax).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2900),QString("style: %1").arg(task().player.flag).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2900),QString("style: %1").arg(task().player.style).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3100),QString("target_cutpoint_l.x: %1").arg(task().player.pos.x()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3300),QString("target_cutpoint_l.y: %1").arg(task().player.pos.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3500),QString("target_angle_l: %1").arg(task().player.angle).toLatin1());
@@ -597,7 +580,26 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     rotVel = fmin(rotVel, wmax);
 
     if (isSim) dribble_power = 2;
-//    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, usedir, dribble_power));
+
+    // check dss only write trackline
+    if (task().player.flag & PlayerStatus::ALLOW_DSS) {
+        int priority = 0;
+        CVector globalVel = nextSpeed.rotate((me.Dir()+rotVel * delt));
+        CVector finalVel = Utils::Polar2Vector(vclose, task().player.angle);
+        CGeoPoint finalPos = task().player.pos;
+        double usedtime = predictedTime(me, finalPos, finalVel);// use compute motion 2d ,may not be accurate
+        CVector tempVel = DynamicSafetySearch::Instance()->SafetySearch(vecNum, globalVel, pVision, priority, finalPos, task().player.flag, usedtime, vmax); //may wrong
+        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) { 
+        }
+        else {
+            if (new_debug){
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos(), QString("[circle] DSS: (%1 %2) -> (%3 %4)").arg(globalVel.x()).arg(globalVel.y()).arg(tempVel.x()).arg(tempVel.y()).toLatin1());
+            }
+            globalVel = tempVel;
+        }
+        nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
+    }
+
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, usedir, dribble_power));
 }
 

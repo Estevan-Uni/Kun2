@@ -104,9 +104,10 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "init",
+-- firstState = "fixed",
+firstState = "single",
 
-["init"] = {
+["fixed"] = {
 	switch = function()
         cnt_waitpos = cnt_waitpos + 1
         if cnt_waitpos > #poses then
@@ -116,16 +117,16 @@ firstState = "init",
         if cnt_revpos > #revposes then
             cnt_revpos = 1
         end
-		return "fetch"
+		return "fixed_fetch"
 	end,
 	match = ""
 },
 
-["fetch"] = {
+["fixed_fetch"] = {
 	switch = function()
 		local dis = player.pos("Leader"):dist(getWaitPos())
 		if bufcnt(dis<200, 40) then
-			return "pass"
+			return "fixed_pass"
 		end
 	end,
 	Leader = task.fetchBall(getWaitPos,_,true),
@@ -133,13 +134,13 @@ firstState = "init",
 	match = "(L)(R)"
 },
 
-["pass"] = {
+["fixed_pass"] = {
 	switch = function()
 		if player.kickBall("Leader") then
-			return "get"
+			return "fixed_get"
 		end
 		if ball.inTheirPenaltyCheck(25)==true or ball.inFieldCheck(100)==false then
-			return "init"		
+			return "fixed"		
 		end
 	end,
 -- zget(target, waitpos, p, f,freekickflag, precision)
@@ -148,14 +149,14 @@ firstState = "init",
 	match = ""
 },
 
-["get"] = {
+["fixed_get"] = {
 	switch = function()
 		if bufcnt(true, 80) then
-			return "init"
+			return "fixed"
 		end
 	end,
 	Leader = task.stop(),
-	Receiver = task.zget(pos.getPassPos(), _, getPassVel()),
+	Receiver = task.zget(pos.getPassPos(), _, getPassVel(), getFlag()),
 	match = ""
 },
 ["single"] = {

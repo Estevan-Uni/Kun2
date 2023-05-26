@@ -18,10 +18,10 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel() * 1
+            return messi:passVel() * 0.85
         end
 
-        return messi:passVel() * 0.8
+        return messi:passVel() * 0.85
     end
     return vel
 end
@@ -127,9 +127,9 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
-    Defender = task.zdrag(pos.getOtherPos(0)),
+    Center   = task.zdrag(pos.getOtherPos(1)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zdrag(pos.getOtherPos(3)),
     match    = "{L}[R][CBD]"
 },
 
@@ -139,9 +139,9 @@ firstState = "initState",
     end,
     Leader   = leaderTask(),
     Receiver = receiverTask(),
-    Center   = task.zdrag(pos.getOtherPos(2)),
-    Breaker  = task.zdrag(pos.getOtherPos(1)),
-    Defender = task.zdrag(pos.getOtherPos(0)),
+    Center   = task.zdrag(pos.getOtherPos(1)),
+    Breaker  = task.zdrag(pos.getOtherPos(2)),
+    Defender = task.zdrag(pos.getOtherPos(3)),
     match   = "{L}[R][CBD]" 
 },
 

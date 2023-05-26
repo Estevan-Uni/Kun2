@@ -10,15 +10,7 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
--- gTestPlay = IS_YELLOW and "TestRun" or "TestSkill" 
--- gTestPlay = "TestRun"
--- gTestPlay = "TestKeke"
--- gTestPlay = "GoRectangle"
--- gTestPlay = "SkillChallenge2023_3v3"
--- gTestPlay = "TestMove"
--- gTestPlay = "TestMoveAuto"
--- gTestPlay = "TestWs"
-gTestPlay = "TestGetballGetball"
+gTestPlay = "TestRegulationData"
 
 AUTO_TEST_B = "TestMoveAuto"
 AUTO_TEST_Y = "TestMove"
@@ -35,8 +27,8 @@ gSelfTunningTable = {
 }
 
 gRoleFixNum = {
-        -- ["Kicker"]   = {10},
-        ["Goalie"]   = {5},
+        -- ["Kicker"]   = {15},
+        ["Goalie"]   = {15},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
@@ -130,6 +122,8 @@ gRefPlayTable = {
         "Ref/PenaltyKick/Ref_BIG_penalty2021",
         "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
         "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
+        "Ref/PenaltyKick/Ref_PenaltyKick",
+        "Ref/PenaltyDef/Ref_PenaltyDef",
 -- KickOff
         "Ref/KickOffDef/Ref_KickOffDefV1",
         "Ref/KickOffDef/Ref_KickOffDef_6vs6",
@@ -154,6 +148,7 @@ gRefPlayTable = {
         "Ref/BackDef/Ref_BackDef_6vs6",
         "Ref/BackDef/Ref_BackDef_8vs8",
 
+        "Ref/FreeKickDef/Ref_FreeKickDef_6vs6",
         "Ref/FreeKickDef/Ref_FreeKickDef_8vs8",
         "Ref/FreeKickDef/Ref_FreeKickDef_11vs11",
 -- FreeKick
@@ -210,6 +205,7 @@ gTestPlayTable = {
         "Test/TestRun_autoshootfit",
         "Test/RunKickParamTest",
         "Test/TestRun",
+        "Test/TestZGET",
         "Test/TestRegulation",
         "Test/TestDemo",
         "Test/TestScript",
@@ -246,7 +242,12 @@ gTestPlayTable = {
         "Test/GoRectangle",
         "Test/MulRectagle",
         "Test/SkillChallenge2023_3v3",
-        "Test/TestGetballGetball"
+        "Test/TestGetballGetball",
+        "Test/TestMarking",
+        "Test/TestSelfPass",
+        "Test/TestRush",
+        "Test/TestRegulationData",
+        "Test/TestShootGoalie"
 }
 
 -- used for test 

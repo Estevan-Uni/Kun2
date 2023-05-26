@@ -5,7 +5,7 @@ local start_poses = {}
 local end_poses = {}
 local time = 50
 local target_dir = 0
--- local target_dir = math.pi/2
+local target_dir2 = math.pi
 local angle_thre = math.pi/10
 local fail_num_max = 3
 local success_num_max = 3
@@ -192,15 +192,15 @@ gPlayTable.CreatePlay{
 				return "run"..2
 			end
 		end,
-		[get_num(1)] = task.goCmuRush(get_end_pos(1), target_dir, getAcc(1)), 
-		[get_num(2)] = task.goCmuRush(get_end_pos(2), target_dir, getAcc(2)), 
-		[get_num(3)] = task.goCmuRush(get_end_pos(3), target_dir, getAcc(3)), 
-		[get_num(4)] = task.goCmuRush(get_end_pos(4), target_dir, getAcc(4)),
-		[get_num(5)] = task.goCmuRush(get_end_pos(5), target_dir, getAcc(5)),  
-		[get_num(6)] = task.goCmuRush(get_end_pos(6), target_dir, getAcc(6)), 
-		[get_num(7)] = task.goCmuRush(get_end_pos(7), target_dir, getAcc(7)), 
-		[get_num(8)] = task.goCmuRush(get_end_pos(8), target_dir, getAcc(8)), 
-		[get_num(9)] = task.goCmuRush(get_end_pos(9), target_dir, getAcc(9)), 
+		[get_num(1)] = task.goCmuRush(get_end_pos(1), target_dir2, getAcc(1)), 
+		[get_num(2)] = task.goCmuRush(get_end_pos(2), target_dir2, getAcc(2)), 
+		[get_num(3)] = task.goCmuRush(get_end_pos(3), target_dir2, getAcc(3)), 
+		[get_num(4)] = task.goCmuRush(get_end_pos(4), target_dir2, getAcc(4)),
+		[get_num(5)] = task.goCmuRush(get_end_pos(5), target_dir2, getAcc(5)),  
+		[get_num(6)] = task.goCmuRush(get_end_pos(6), target_dir2, getAcc(6)), 
+		[get_num(7)] = task.goCmuRush(get_end_pos(7), target_dir2, getAcc(7)), 
+		[get_num(8)] = task.goCmuRush(get_end_pos(8), target_dir2, getAcc(8)), 
+		[get_num(9)] = task.goCmuRush(get_end_pos(9), target_dir2, getAcc(9)), 
 		match = ""
 	},
 	["run2"] = {

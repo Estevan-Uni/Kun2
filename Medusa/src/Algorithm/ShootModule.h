@@ -1,4 +1,4 @@
-#ifndef _SHOOT_MODULE_
+﻿#ifndef _SHOOT_MODULE_
 #define _SHOOT_MODULE_
 
 #include <VisionModule.h>
@@ -22,11 +22,12 @@ public:
     CShootModule();
     bool generateShootDir(const int player=-1);
     bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
-    double generateBestTimeDiff(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
+    bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const int playerNum);
+    double generateBestTimeDiff(const CVisionModule *pVision, const CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
 //    bool  validShootPos(const CVisionModule* pVision, CGeoPoint shootPos, double ballVel, CGeoPoint target, double &interTime,
 //                       const double responseTime = 0, double ignoreCloseEnemyDist = -9999, bool ignoreTheirGoalie = false,
 //                       bool ignoreTheirGuard = false, bool DEBUG_MODE = false);
-    bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos);
+    bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer = 0.0);
 //---------内部接口-----------
     bool getKickValid ()  {return _kick_valid;}
     bool getCompensate () {return _is_compensated;}
@@ -43,6 +44,7 @@ public:
 
 private:
     void reset();
+    // void calculateTolerance(const CGeoPoint &pos);
 
 //----------避免一帧以内重复计算----
     int lastCycle;
@@ -66,6 +68,7 @@ private:
     double _needBallVel;        //经过角度补偿，小车实际需要射出的速度
 //----------算法所需参数----------
     double tolerance;
+    double minAngle;
     double stepSize;    //度数步长 弧度制
     double responseTime;
     double agressiveresponseTime;

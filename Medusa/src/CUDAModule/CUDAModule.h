@@ -23,6 +23,7 @@ typedef struct {
     Point Pos;
     Vector Vel;
     bool isValid;
+    float dir;
 } Player;
 
 typedef struct {
@@ -61,6 +62,7 @@ class CUDAModule {
     CGeoPoint getBestFlatShoot(){ return  bestFlatShootPos; }
     CGeoPoint getBestChipShoot(){ return bestChipShootPos;}
     CGeoPoint getBestSelfPass(){ return bestSelfPassPos;}
+    CGeoPoint getSelfPassFinalPos(){ return selfPassFinalPos;}
     float getBestSelfPassQ(){ return bestSelfPassQ; }
     float getBestFlatPassQ(){ return bestFlatPassQ; }
     float getBestChipPassQ(){ return bestChipPassQ; }

@@ -25,7 +25,7 @@ CGeoPoint RIGHTBACK_CRITICAL_POINT = CGeoPoint(-(PARAM::Field::PITCH_LENGTH/2 - 
 bool DEBUG_GUARD_POS = false;
 const double VALID_THRESHOLD = 500;
 bool DEBUG_ZBACK = false;
-bool SIM_GAME = false;  //zak add
+// bool SIM_GAME = false;  //zak add
 }
 
 CGuardPos::CGuardPos()
@@ -39,9 +39,9 @@ CGuardPos::CGuardPos()
     _cleanNum = -1;
     _state = 0;
     ZSS::ZParamManager::instance()->loadParam(DEBUG_ZBACK, "Debug/ZBack", false);
-    ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
-    if (SIM_GAME)
-        MIN_DIST_TO_TEAMMATE -= PARAM::Field::BALL_SIZE*2;
+    // ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
+    // if (SIM_GAME)
+    //     MIN_DIST_TO_TEAMMATE -= PARAM::Field::BALL_SIZE*2;
 }
 
 void CGuardPos::setCleanNum(int cleanNum){
@@ -54,8 +54,10 @@ int CGuardPos::CleanNum(){
 
 void CGuardPos::guessEnemy(CGeoPoint & targetPos){
     int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
+    int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
     const MobileVisionT& ball = vision->ball();
-    targetPos = ball.Valid() ? ball.Pos():vision->theirPlayer(bestenemy).Pos();
+    // targetPos = ball.Valid() ? ball.Pos():vision->theirPlayer(bestenemy).Pos();
+    targetPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? vision->theirPlayer(bestenemy).Pos() : vision->theirPlayer(holdenemy).Pos();
     _state = 0;
     if(ball.Pos().dist(vision->theirPlayer(bestenemy).Pos()) > PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER+10 || abs((ball.Pos()-vision->theirPlayer(bestenemy).Pos()).dir())>M_PI/2.0) return;
     CGeoLine guessBallLine;

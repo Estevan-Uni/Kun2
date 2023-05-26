@@ -26,7 +26,8 @@
 #define FRAME_PERIOD (1 / 60.0)
 #define PLAYER_NUM (16)
 #define SAMPLE_NUM (17)
-#define ANGLE_NUM (12)
+#define ANGLE_NUM (14)
+#define POINT_TYPES (1)
 #define DIST_NUM (8)
 #define STEP_NUM (10)
 #define FOOT_DIST (350)
@@ -44,13 +45,14 @@ extern "C" {
 }
 
 namespace {
-bool SELF_PASS;
+//bool SELF_PASS;
 bool STATIC_MODE = false;
 bool show_heatmap = false;
 bool show_shoot_pos = true;
 bool show_other_pos_score = false;
 bool show_other_pos_score_2 = false;
 bool show_free_kick_pos = false;
+bool show_support_pos = false;
 bool show_pass_points = true;
 bool show_pass_lines = false;
 bool show_run_pos = false;
@@ -63,6 +65,7 @@ bool FREE_KICK_DEBUG = false;
 bool IGNORE_THEIR_GUARD = true;
 bool TIKI_TAKA = false;//zak add
 bool PASS_EVALUATE_DEBUG = false;
+double SELFPASS_OFFSET = 0;
 // 摩擦系数
 double ROLLING_FRICTION = 40;
 double SLIDING_FRICTION = ROLLING_FRICTION * 15;
@@ -103,7 +106,7 @@ CUDAModule::CUDAModule()
     , passParameters({0})
     , pVision(nullptr){
 
-    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", true);
+//    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", true);
     ZSS::ZParamManager::instance()->loadParam(show_pass_points, "Alert/ShowPassPoints", false);
     ZSS::ZParamManager::instance()->loadParam(show_pass_lines, "Alert/ShowPassLines", false);
     ZSS::ZParamManager::instance()->loadParam(show_run_pos, "Alert/ShowRunPos", false);
@@ -112,6 +115,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(show_other_pos_score_2, "HeatMap/ShowOtherPos2", false);
     ZSS::ZParamManager::instance()->loadParam(show_shoot_pos, "HeatMap/ShowShootPos", true);
     ZSS::ZParamManager::instance()->loadParam(show_free_kick_pos, "HeatMap/ShowFreeKickPos", true);
+    ZSS::ZParamManager::instance()->loadParam(show_support_pos, "HeatMap/ShowSupportPos", false);
     ZSS::ZParamManager::instance()->loadParam(showWeightNum, "HeatMap/ShowWeightNum", 0);
     ZSS::ZParamManager::instance()->loadParam(show_result_info, "CUDA/ShowResultInfo", false);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
@@ -123,6 +127,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(saveData, "Messi/needUpdateParameters", false);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
     ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
+    ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 10.0);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
     cudaMallocManaged((void**)&ball, sizeof(Point));
     cudaMallocManaged((void**)&rollingFraction, sizeof(float));
@@ -180,6 +185,8 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
+                        else if (show_support_pos)
+                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
                         else
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
                     }
@@ -217,7 +224,9 @@ void CUDAModule::reset() {
 
 void CUDAModule::calculateBestPass() {
     int i,j;
-    static nType result[2 * PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
+    static nType result[2 * POINT_TYPES* PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
+    //传球方式*撒点方式*传球球员*传球角度*传球距离*防守球员
+    //如果运行效率不高，可以把CUDAModule和SkillUtils.cu中的POINT_TYPES设为1
     reset();
 
     for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -227,6 +236,7 @@ void CUDAModule::calculateBestPass() {
         players[i].Vel.y = this->pVision->ourPlayer(i).VelY();
         //printf("(vx,vy):(%f,%f)\n",players[i].Vel.x,players[i].Vel.y);
         players[i].isValid = this->pVision->ourPlayer(i).Valid();
+        players[i].dir = this->pVision->ourPlayer(i).Dir();
 //        if(receiver < 0)
 //            players[i].isValid = this->pVision->ourPlayer(i).Valid();
 //        else
@@ -241,12 +251,14 @@ void CUDAModule::calculateBestPass() {
         players[i + PARAM::Field::MAX_PLAYER].Vel.x = this->pVision->theirPlayer(i).VelX();
         players[i + PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->theirPlayer(i).VelY();
         players[i + PARAM::Field::MAX_PLAYER].isValid = this->pVision->theirPlayer(i).Valid();
+        players[i + PARAM::Field::MAX_PLAYER].dir = this->pVision->theirPlayer(i).Dir();
         //判断禁区和后卫
         //if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
         //    players[i + PARAM::Field::MAX_PLAYER].isValid = false;
         //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
     }
-    if (!SELF_PASS) players[leader].isValid = false;
+
+    players[leader].isValid = false;
 
     ball->x = leaderPos.x();
     ball->y = leaderPos.y();
@@ -257,24 +269,23 @@ void CUDAModule::calculateBestPass() {
 
     //printf("jiushiaasir\n");
 
-    static bool passValid[PLAYER_NUM * ANGLE_NUM * DIST_NUM][2];
+    static bool passValid[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][2];
 
-    for(i = 0; i < PLAYER_NUM * ANGLE_NUM * DIST_NUM; ++i){
+    for(i = 0; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; ++i){
+        ///// i%POINT_TYPES==0 接球车周围撒的点，i%POINT_TYPES==1 传球车前面撒的点
         passValid[i][0] = passValid[i][1] = true;
         for(j = 0; j < PLAYER_NUM; ++j){
-//            if(result[i * PLAYER_NUM + j].playerIndex == 6)
-//                printf("%d  ",result[i * PLAYER_NUM + j].isValid);
             if(result[i * PLAYER_NUM + j].isValid == 0)
                 passValid[i][0] = 0;
-            if(result[PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM + i * PLAYER_NUM + j].isValid == 0)
-                passValid[i][1] = 0;
+            if(result[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM + i * PLAYER_NUM + j].isValid == 0)
+                passValid[i][1] = 0; 
         }
 //        if(result[i * PLAYER_NUM].playerIndex == 6)
 //            printf("\nresult:%d\n",passValid[i][0]);
     }
 
     // Flat
-    for(i = 0; i < PLAYER_NUM * ANGLE_NUM * DIST_NUM; i++) {
+    for(i = 0; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; i++) {
         //printf("intertime:%f\n", result[i].interTime);
         if(result[i * PLAYER_NUM].interTime < 10 && result[i * PLAYER_NUM].interTime > 0 /*&& result[left].interTime < 10 && result[left].interTime > 0 && result[right].interTime < 10 && result[right].interTime > 0*/) {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
@@ -288,8 +299,8 @@ void CUDAModule::calculateBestPass() {
 //                if(!(PassPosEvaluate::instance()->validSelfPass(candidate,leaderPos)))continue;
 //            }
             double interTime = result[i * PLAYER_NUM].interTime;
-            if(passValid[i][0] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
-                               || PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)))   {
+            if(passValid[i][0] && (/*(SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
+                               || */PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)))   {
             passPoints.push_back(result[i * PLAYER_NUM]);
 //            if(result[i * PLAYER_NUM].playerIndex == 6) printf("catcher:%d\n",result[i * PLAYER_NUM].playerIndex);
 //            }
@@ -353,14 +364,14 @@ void CUDAModule::calculateBestPass() {
         }
     }
     // Chip
-    for(int i = PLAYER_NUM * ANGLE_NUM * DIST_NUM; i < PLAYER_NUM * ANGLE_NUM * DIST_NUM * 2; i++) {
+    for(int i = POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * 2; i++) {
         if(result[i * PLAYER_NUM].interTime < /*10*/20 && result[i * PLAYER_NUM].interTime > 0) {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
 //            if(!Utils::isValidChipPass(pVision, leaderPos, candidate)) continue;
 //            if(result[i * PLAYER_NUM].playerIndex != leader && !PassPosEvaluate::instance()->validPass(candidate,leaderPos,false)) continue;
 //            if(result[i * PLAYER_NUM].playerIndex == leader) continue;
 //            if(p0.dist(leaderPos) > 600) continue;
-            if(passValid[i - PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
+            if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
             chipPoints.push_back(result[i * PLAYER_NUM]);
             // 更新最佳挑射传球点
             // zak add: fit mullerrun
@@ -728,7 +739,8 @@ void CUDAModule::calculateSelfPass() {
         result[i*PLAYER_NUM].isValid = passValid[i];
         selfPassPoints.push_back(result[i*PLAYER_NUM]);
         // score evaluate
-        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
+//        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
+        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] * 0.05 + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
         pointsScore.push_back(pScore);
         if (pScore > bestSelfPassQ && passValid[i])
         {

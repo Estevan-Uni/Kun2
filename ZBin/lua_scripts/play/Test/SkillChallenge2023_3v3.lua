@@ -18,10 +18,10 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
-            return messi:passVel() * 1
+            return messi:passVel() * 0.86
         end
 
-        return messi:passVel() * 1
+        return messi:passVel() * 0.83
     end
     return vel
 end
@@ -112,8 +112,10 @@ firstState = "GetBall",
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
-    Center   = task.zmarking("First",_,getAttackerNum(1)),
+    -- Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
+    Receiver = task.zget(_,_,flag.norush),
+    -- Center   = task.zmarking("First",_,getAttackerNum(1)),
+    Center = task.zhelper(),
     match    = "{L}[C][R]"
 },
 

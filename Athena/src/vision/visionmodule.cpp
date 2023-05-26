@@ -1,4 +1,4 @@
-#include "visionmodule.h"
+﻿#include "visionmodule.h"
 #include "globaldata.h"
 #include "montage.h"
 #include "maintain.h"
@@ -22,6 +22,8 @@ auto vpm = ZSS::VParamManager::instance();
 bool IS_SIMULATION = false; // 是否仿真
 bool NEED_SAVE_DATA = false;
 bool NEED_CHIP_REGENERATE = false;
+bool HALF_COURT_SPLIT = false; // zak add: 只使用半场摄像头
+bool USE_LEFT_CAMSET = false; // zak add: 使用左半场摄像头
 }
 
 Semaphore chipsolverEvent;
@@ -42,6 +44,18 @@ CVisionModule::CVisionModule(QObject *parent)
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_DATA, "Alert/SaveRecMsg", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_CHIP_REGENERATE,"Sim/NeedRegenerateChipError", false);
+    cameraSet->append("0.0.0.0");
+    cameraSet->append("127.0.0.1");
+    if(USE_LEFT_CAMSET)
+    {
+        cameraSet->append("10.12.225.74");
+        cameraSet->append("10.12.225.20");
+    }
+    else
+    {
+        cameraSet->append("10.12.225.77");
+        cameraSet->append("10.12.225.40");
+    }
 }
 /**
  * @brief connect UDP for receive vision
@@ -136,9 +150,16 @@ double CVisionModule::saoConvert(double direction) {
 void CVisionModule::storeData() {
     static QByteArray datagram;
     while (udpReceiveSocket.hasPendingDatagrams()) {
+        QHostAddress source;
         datagram.resize(udpReceiveSocket.pendingDatagramSize());
-        udpReceiveSocket.readDatagram(datagram.data(), datagram.size());
-        parse((void*)datagram.data(), datagram.size());
+        udpReceiveSocket.readDatagram(datagram.data(), datagram.size(), &source);
+        QString addr = source.toString();
+        if(HALF_COURT_SPLIT){
+            if(cameraSet->contains(addr))
+                parse((void*)datagram.data(), datagram.size());
+        }else{
+            parse((void*)datagram.data(), datagram.size());
+        }
     }
 }
 /**

@@ -245,6 +245,7 @@ private:
     void receiveVisionMsg();
     void dealSpecialBall();
     void debugOnField();
+    void showMsg();
 };
 
 typedef NormalSingleton<CVisionModule> VisionModule;

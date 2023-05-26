@@ -48,7 +48,8 @@ struct PlayerStatus{
 	/// 控制方法 ： 用于底层运动控制 ，指定控制方法
 	bool is_specify_ctrl_method;									// 是否指定运动控制方法
 	CTRL_METHOD specified_ctrl_method;								// 指定的运动控制方法
-	
+	int style;
+
 	/// 踢球参数 ： 用于平射挑射控制 ，默认使用
 	bool needkick;													// 踢球动作执行开关
 	bool needdribble;												// 吸球动作执行开关  add by gty 16-6-15
@@ -57,11 +58,13 @@ struct PlayerStatus{
 	double kickprecision;											// 踢球朝向精度
 	double kickpower;												// 踢球力度
 	double chipkickpower;											// 挑球力度	
+	int dribble_power;												// 吸球力度
 
 	/// 速度参数 ： 用于直接速度控制 ，指定标签辅助 
 	double speed_x;													// 全局x方向平动速度
 	double speed_y;													// 全局y方向平动速度
 	double rotate_speed;											// 转动速度
+    double rotate_radius;											// 转动半径
     bool use_dir;                                                   // 下发指令是到底是用角度还是角速度 by cxw
     ///规划参数 ： 用于将路径规划限制在一个圆内
     bool path_plan_in_circle;
@@ -90,7 +93,7 @@ struct PlayerStatus{
 //    static const int ACCURATELY					= 0x00000800; // 精确行走，不考虑是否已经到达
 	static const int TURN_AROUND_FRONT				= 0x00001000; // 以车体正前方为中心旋转 --xxx---
 //    static const int DODGE_REFEREE_AREA			= 0x00002000; // 躲避开球50cm区域
-//    static const int SPECIFY_SPEED				= 0x00004000; // 指定速度
+    static const int USE_DIR						= 0x00004000; // use pid for angle
 //    static const int SPECIFY_ROTATE_SPEED			= 0x00008000; // 指定旋转速度
 //    static const int SPECIFY_ACCELERATION			= 0x00010000; // 指定加速度
 //    static const int SPECIFY_ROTATE_ACCELERATION	= 0x00020000; // 指定旋转加速度

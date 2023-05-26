@@ -70,7 +70,7 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
         }
     }
     zpm->loadParam(VIEW_FREQUENCE, "Debug/VIEW_FREQUENCE", 1.0);
-    zpm->loadParam(usedir, "IMU/useDir", true);
+    zpm->loadParam(usedir, "IMU/useIMU", true);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_DATA, "Alert/SaveRecMsg", false);
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);
@@ -245,7 +245,7 @@ void ActionModule::readData() {
                 for (int j = 0; j < PARAM::ROBOTNUM; j++ ) {
                     QDateTime UTC(QDateTime::currentDateTimeUtc());
                     qint64 current_time = UTC.toMSecsSinceEpoch();
-                    if (current_time - last_receive_time[color][j] > 3 * VIEW_FREQUENCE * 1000 && !no_response[j]) {
+                    if (current_time - last_receive_time[color][j] > 0.5 * VIEW_FREQUENCE * 1000 && !no_response[j]) {
                         no_response[color][j] = true;
                         GlobalData::instance()->robotInfoMutex.lock();
                         GlobalData::instance()->robotInformation[color][j].infrared = false;
@@ -377,10 +377,12 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     // num 0 ~ 3
     // id  0 ~ 15
     quint8 id = (quint8)command.robot_id();
-    double origin_vx = command.velocity_x() / 10.0; //mm -> cm
-    double origin_vy = command.velocity_y() / 10.0; //mm -> cm
+    double origin_vx = command.velocity_x(); 
+    double origin_vy = command.velocity_y(); 
     // speedRegulation(origin_vx, origin_vy, id);
     speedStandardization(id, origin_vx, origin_vy);
+    origin_vx = origin_vx / 10.0; //mm -> cm
+    origin_vy = origin_vy / 10.0; //mm -> cm
     bool use_dir = command.use_dir();
     double origin_vr = command.velocity_r();
 //    double vel_hope = command.raw_power();
@@ -463,6 +465,7 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 7),QString("%1").arg(power).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 8),QString("%1").arg(vx*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
         GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 9),QString("%1").arg(vy*10).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(DEBUG_X + (id+1)*200, DEBUG_Y + DEBUG_Y_STEP * 10),QString("%1").arg(id).toLatin1(),COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     }
 }
 
@@ -499,6 +502,7 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
     double min_power, max_power;
     QString key = "";
     QSettings *read_ini;
+    // kick   1 : chip   0 : flat
     if(power > 2000 or 1 == mode){
         read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
         std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);

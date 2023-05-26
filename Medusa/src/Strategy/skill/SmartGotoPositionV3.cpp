@@ -69,7 +69,9 @@ namespace{
     static bool needChangeDirBias[PARAM::Field::MAX_PLAYER] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
     bool useImmortal[PARAM::Field::MAX_PLAYER + 1] = {};
     static double dirBias[PARAM::Field::MAX_PLAYER];
-    bool USE_DIR;
+    bool force_DIR_PID;
+    // bool USE_IMU;
+    // bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -96,7 +98,12 @@ CSmartGotoPositionV3::CSmartGotoPositionV3()
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC,"CGotoPositionV2/RotationAcc",50);
     ZSS::ZParamManager::instance()->loadParam(DRAW_OBSTACLES, "Debug/DrawObst", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_RRT_TREE,"CGotoPositionV2/drawRrtTree",false);
-    ZSS::ZParamManager::instance()->loadParam(USE_DIR, "IMU/useDir", true);
+
+    // ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
+    // for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    // }
+    ZSS::ZParamManager::instance()->loadParam(force_DIR_PID, "CGotoPositionV2/force_DIR_PID", false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
 }
 
@@ -401,12 +408,16 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     }
 
 //    GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(newTask.player.max_acceleration).toLatin1(),COLOR_BLUE);
-    if(!USE_DIR){
-        newTask.player.use_dir = 0;
-    }
-    else{
-        newTask.player.use_dir = 1;
-    }
+    
+    // now player.use_dir is passed from above, and we judge it in below(gotoPosition)
+    // if(!USE_IMU){
+    //     newTask.player.use_dir = 0;
+    // }
+    // else if(use_imu[vecNumber]){
+    //     newTask.player.use_dir = 1;
+    // }
+    if (force_DIR_PID) newTask.player.flag |= PlayerStatus::USE_DIR;//for test
+
 //     GDebugEngine::Instance()->gui_debug_line(pVision->ourPlayer(task().executor).Pos(),pVision->ourPlayer(task().executor).Pos()+Utils::Polar2Vector(150, task().player.angle));
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(PARAM::Field::PITCH_LENGTH/4, PARAM::Field::PITCH_WIDTH/4), QString("%1, %2").arg(self.ImuDir()).arg(self.ImuRotateVel()).toLatin1(), COLOR_GREEN);
     /*CZKDEBUG*///qDebug()<<"czkdebug: "<<self.ImuDir();

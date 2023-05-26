@@ -1,4 +1,4 @@
-#include "ZGoalie.h"
+﻿#include "ZGoalie.h"
 #include "VisionModule.h"
 #include "parammanager.h"
 #include "geometry.h"
@@ -47,7 +47,7 @@ namespace{
     bool checkCollision(const CVisionModule*,int,const CGeoSegment&);
 
     bool DEBUG = true;
-    bool SIM_GAME = false;
+    // bool SIM_GAME = false;
 
 //    const double SAFE_ARRIVED_TIME = 0.01;
     double SAFE_ARRIVED_TIME;
@@ -64,7 +64,7 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
-    ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
+    // ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
 //    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
     SAFE_ARRIVED_TIME = 0.01;
 }
@@ -203,7 +203,10 @@ void CZGoalie::plan(const CVisionModule* pVision){
     const CGeoPoint dribble_pos(ball+ball2self.unit()*(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER-2*10));
     const CGeoPoint dribble_back_pos(ball+ball2point.unit()*30*10);
 
-    const double dribble_back_dir = ball.x()<DRIBBLE_TARGET_X ? ball2point.dir() : Utils::Normalize(ball2point.dir()+PARAM::Math::PI);
+    // const double dribble_back_dir = ball.x()<DRIBBLE_TARGET_X ? ball2point.dir() : Utils::Normalize(ball2point.dir()+PARAM::Math::PI);
+    // by An
+    const CVector ball2target = (pos - ball);
+    const double dribble_back_dir = ball.x()<DRIBBLE_TARGET_X ? ball2target.dir() : Utils::Normalize(ball2target.dir());
 
     bool collision = false;
     if(can_inter){
@@ -225,7 +228,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
             }
             DribbleStatus::Instance()->setDribbleCommand(player, 3);
             if(fraredOn>4){DribbleStatus::Instance()->setDribbleCommand(player, 3);
-                setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,200*10,15,50*10,5,flag));
+                // setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,200*10,15,50*10,5,flag));
+                setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,100*10,15,30*10,5,flag));//by An
             }else{
                 setSubTask(PlayerRole::makeItGoto(player,dribble_pos,Utils::Normalize(ball2self.dir()+PARAM::Math::PI),CVector(0,0),0,300*10,50,200*10,30,flag));
             }

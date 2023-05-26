@@ -8,24 +8,24 @@
 class CPlayerSpeedV2 : public CPlayerCommand{
 public:
 //    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag = 0);
-    CPlayerSpeedV2():_xspeed(0), _yspeed(0), _rspeed(0), _use_dir(1){};
-    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useDir, unsigned char dribble, int flag = 0);
+    CPlayerSpeedV2():_xspeed(0), _yspeed(0), _rspeed(0), _use_imu(1){};
+    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag = 0);
     virtual void execute(int realNum);	// 2015/7/11 add by bykang
 	virtual CVector getAffectedVel() const;
 	virtual double getAffectedRotateSpeed() const;
-    virtual bool getAffectedUseDir() const;
+    virtual bool getAffectedUseImu() const;
 	virtual void toStream(std::ostream& os) const;
 protected:
 	double xspeed() const{ return _xspeed; }
 	double yspeed() const{ return _yspeed; }
 	double rspeed() const{ return _rspeed; }
-    bool use_dir() const{ return _use_dir; }
+    bool use_imu() const{ return _use_imu; }
 	int commandType() const;
 private:
 	double _xspeed;
 	double _yspeed;
 	double _rspeed;
-    bool _use_dir;
+    bool _use_imu;
 };
 
 /************************************************************************/

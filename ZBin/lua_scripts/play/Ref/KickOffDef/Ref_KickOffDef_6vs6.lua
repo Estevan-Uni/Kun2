@@ -7,9 +7,6 @@ local function KICKOFF_DEF_POS(str)
 	end
 end
 
-local MiddlePos = CGeoPoint:new_local(-2500,0)
-local DefenderPos = CGeoPoint:new_local(-3300,0)
-
 local DefendPos = {
 	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000, param.penaltyWidth/2+1000),
 	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000, -param.penaltyWidth/2-1000),
@@ -38,8 +35,8 @@ end,
 	Leader   = task.goSpeciPos(DefendPos[1], 0, DSS_FLAG),
 	Special  = task.goSpeciPos(DefendPos[2], 0, DSS_FLAG),
 	Assister = task.goSpeciPos(KICKOFF_DEF_POS("middle"), 0, DSS_FLAG),
-	Middle   = task.zback(2,1),
-	Defender = task.zback(2,2),
+	Middle   = task.zback(2,1,_,flag.avoid_stop_ball_circle),
+	Defender = task.zback(2,2,_,flag.avoid_stop_ball_circle),
 	Goalie   = task.zgoalie(),
 	match    = "[LS][MD][A]"
 },

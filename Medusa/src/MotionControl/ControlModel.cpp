@@ -31,6 +31,8 @@
 using namespace std;
 namespace {
       bool IS_SIMULATION = ZSS::ZParamManager::instance()->value("Alert/IsSimulation", QVariant(false)).toBool();
+      double real_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_acc_factor",QVariant(1.9)).toDouble();
+      double real_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_rot_acc_factor",QVariant(6.5)).toDouble();
 }
 /// BangBang control from Cornell : zero final velocity trajectory
 void CControlModel::makeZeroFinalVelocityPath(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability)
@@ -67,17 +69,31 @@ void CControlModel::makeZeroFinalVelocityTheta(const PlayerPoseT& start, const P
 void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode, bool use_dir)
 {
     _pathList.clear();
-    double accel_factor = 1.9;
-    double angle_accel_factor = 6.5;
+    // we assume that these are reasonable values for the robot
+    double accel_factor = real_acc_factor;
+    double angle_accel_factor = real_rot_acc_factor;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
         angle_accel_factor = 2.0;
     }
-
-//    cout << "ControlModel"<< endl;
-//    cout << start.X()<<" "<<start.Y()<<" "<<start.Vel().mod()<<" "<<start.RotVel()<< endl;
-//    cout << final.X() << " " << final.Y() << " " << final.Vel().mod() << endl;
-    goto_point_omni(start,final,capability,accel_factor,angle_accel_factor,_nextStep, mode, use_dir);
+    
+    double kJm = 1500;//Moment of inertia / mass , need to be 2000+
+    double kw = 1.0;
+    double ang_dif = fabs(Utils::Normalize(start.Dir() - final.Dir()));
+    if (ang_dif > 0.5) {
+        kw = 1.01 - ang_dif / 50;
+    }
+    // calcu kv and kw to satisfy the total max acc
+    // m * v' + J * w' = generalized force
+    double new_acc_factor = capability.maxAccel / (capability.maxAccel / accel_factor + kJm * capability.maxAngularAccel / angle_accel_factor - kJm * capability.maxAngularAccel / angle_accel_factor * kw);
+    double new_angle_accel_factor;
+    if (new_acc_factor<2.5 && new_acc_factor>0.5){
+        new_angle_accel_factor = kw * angle_accel_factor;
+    }else{
+        new_angle_accel_factor = angle_accel_factor;
+        new_acc_factor = accel_factor;
+    }
+    goto_point_omni(start,final,capability,new_acc_factor,new_angle_accel_factor,_nextStep, mode, use_dir);
 }
 
 /// Trapezoidal control from ZJU : zero final velocity trajectory

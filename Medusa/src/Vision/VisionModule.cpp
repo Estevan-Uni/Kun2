@@ -36,6 +36,7 @@ namespace {
     bool IS_SIMULATION = false; // 是否仿真
     bool isYellow = false;
     bool side = false;
+    bool vision_info;
     const int TEAM_BINARY[2] = {(1 << 8),(1 << 9)};
     std::thread* visionThread = nullptr;
     //	XBoxController xboxCtrl(1);
@@ -53,6 +54,7 @@ CVisionModule::CVisionModule()
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight", false);
+    ZSS::ZParamManager::instance()->loadParam(vision_info, "Debug/vision_info",false);
 
     WorldModel::Instance()->registerVision(this);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -126,7 +128,6 @@ void CVisionModule::receiveVisionMsg() {
                 if (ball.x() > 88888 && ball.y() > 88888) {
                     //理论上不应该进入这个if
                     visionTemp.ball.x = -32768;
-                    visionTemp.ball.x = -32768;
                     visionTemp.BallRawVel.setVector(0, 0);
                     visionTemp.ball.valid = false;
                 } else {
@@ -139,7 +140,6 @@ void CVisionModule::receiveVisionMsg() {
                     visionTemp.BallLastTouch = ball.last_touch();
                     visionTemp.BallVel.setVector(ball.vel_x(), ball.vel_y());
                     visionTemp.BallRawVel.setVector(ball.raw_vel_x(), ball.raw_vel_y());
-//                    visionTemp.BallRawVel.setVector(ball.raw_x()-)
                     //chip option info
                     if(ball.has_real_x()&&ball.has_real_y()&&ball.has_real_z())
                         visionTemp.realPos.formXYZ(ball.real_x(), ball.real_y(), ball.real_z());
@@ -463,6 +463,8 @@ void CVisionModule::updateRefereeMsg() {
     } else if (_gameState.ourBallPlacement()) { //2018 Canada Ball Placement mession
         if(_nextRefereeMsg == ""){
             _refereeMsg = "OurBallPlacement";
+        }else if(_nextRefereeMsg == "TheirIndirectKick" || _nextRefereeMsg == "TheirDirectKick"){ //zak 2023/5/18 fit auto referee when opponent give up ballplacement
+            _refereeMsg = "OurBallPlacement";
         }else{
             _refereeMsg = _nextRefereeMsg;
         }
@@ -470,6 +472,8 @@ void CVisionModule::updateRefereeMsg() {
         _refereeMsg = "";
     }
     _realRefereeMsg = _refereeMsg;
+    if(_refereeMsg == "GameStop" && (_nextRefereeMsg == "OurIndirectKick" || _nextRefereeMsg == "OurDirectKick"))
+        _refereeMsg = _nextRefereeMsg;
     if(_gameState.ourBallPlacement()){
         _realRefereeMsg = "OurBallPlacement";
     }else if(_gameState.theirBallPlacement()){
@@ -607,4 +611,54 @@ void CVisionModule::debugOnField() {
         GDebugEngine::Instance()->gui_debug_arc(ball().Pos(), 4 * PARAM::Field::BALL_SIZE, 0, 360, COLOR_PURPLE);
         GDebugEngine::Instance()->gui_debug_arc(ball().Pos(), 2 * PARAM::Field::BALL_SIZE, 0, 360, COLOR_PURPLE);
     }
+    if (vision_info){
+        showMsg();
+    }
+}
+
+void CVisionModule::showMsg(){
+
+    double DEBUG_X = 0;
+    double DEBUG_TEXT_LENGTH = 10.0;
+    double DEBUG_TITLE = 600;
+    double DEBUG_X_STEP = PARAM::Field::PITCH_LENGTH / 32;
+    double DEBUG_Y = 0;
+    double DEBUG_Y_STEP = -PARAM::Field::PITCH_WIDTH / 35;
+    double DEBUG_SIZE = 40;
+    double DEBUG_WEIGHT = 40;
+
+    QString ID = "ID";
+    QString Velocity_X = "VX";
+    QString Velocity_Y = "VY";
+    QString Velocity_X_L = "VXl";
+    QString Velocity_Y_L = "VYl";
+    QString Velocity_R = "VR";
+    QString Dir = "DIR";
+
+    QTextStream ID_stream(&ID);
+    QTextStream Velocity_X_stream(&Velocity_X);
+    QTextStream Velocity_Y_stream(&Velocity_Y);
+    QTextStream Velocity_X_L_stream(&Velocity_X_L);
+    QTextStream Velocity_Y_L_stream(&Velocity_Y_L);
+    QTextStream Velocity_R_stream(&Velocity_R);
+    QTextStream Dir_stream(&Dir);
+
+
+    for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
+        CVector local_vel = ourPlayer(i).Vel().rotate(-ourPlayer(i).Dir());
+        ID_stream << qSetFieldWidth(6) << i;
+        // Velocity_X_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().x(),'f',0);
+        // Velocity_Y_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Vel().y(),'f',0);
+        Velocity_X_L_stream << qSetFieldWidth(6) << QString::number(local_vel.x(),'f',0);
+        Velocity_Y_L_stream << qSetFieldWidth(6) << QString::number(local_vel.y(),'f',0);
+        Velocity_R_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).RotVel(),'f',2);
+        Dir_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Dir(),'f',2);
+    }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * -1), ID.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 2), Velocity_R.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 3), Dir.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
 }

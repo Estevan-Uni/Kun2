@@ -22,6 +22,7 @@ private:
     CVector ball_fixed_vel;
     int kick_flag;
     int kick_cycle;
+    double locked_angle;
     CGeoPoint me_temp_pos;
     CGeoPoint target_pos;
     //chaseball dist adjust params

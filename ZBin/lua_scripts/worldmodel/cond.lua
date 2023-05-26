@@ -32,6 +32,10 @@ function isGameOn()
 	return vision:gameState():gameOn()
 end
 
+function isGameStop()
+	return vision:getCurrentRefereeMsg() == "GameStop"
+end
+
 function isNormalStart()
 	return vision:gameState():canEitherKickBall()
 end

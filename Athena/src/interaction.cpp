@@ -209,11 +209,11 @@ bool Interaction::controlMedusa2(bool control) {
 }
 void Interaction::imuclean(int team) {
     bool IS_SIM;
-    bool USEDIR;
+    bool USEIMU;
     ZSS::ZParamManager::instance()->loadParam(IS_SIM, "Alert/IsSimulation", false);
-    ZSS::ZParamManager::instance()->loadParam(USEDIR, "IMU/useDir", true);
+    ZSS::ZParamManager::instance()->loadParam(USEIMU, "IMU/useIMU", true);
     //qDebug()<<"imu clean"<<IS_SIM<<PARAM::USE_DIR;
-    if(!IS_SIM && USEDIR) {
+    if(!IS_SIM && USEIMU) {
         RobotSensor::instance()->imureset(team);
         RobotSensor::instance()->imuend = false;
         if(RobotSensor::instance()->imucleaning[team]){
@@ -281,8 +281,8 @@ void Interaction::robotControl(int id, int team) {
 }
 
 void Interaction::kill() {
-    bool USEDIR;
-    ZSS::ZParamManager::instance()->loadParam(USEDIR, "IMU/useDir", true);
+    bool USEIMU;
+    ZSS::ZParamManager::instance()->loadParam(USEIMU, "IMU/useIMU", true);
     ZRecRecorder::instance()->stop();
     QProcess killTask;
 #ifdef WIN32
