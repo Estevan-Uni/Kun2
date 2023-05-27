@@ -1,4 +1,4 @@
-local DSS_FLAG = flag.allow_dss + flag.dodge_ball
+local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local linePos = function(num)
     return CGeoPoint:new_local(param.pitchLength/2 + 100, -param.pitchWidth / 2 + (num - 1) * 325)

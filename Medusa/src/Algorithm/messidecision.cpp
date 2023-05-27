@@ -126,6 +126,7 @@ CMessiDecision::CMessiDecision()
     , _isFlat(true)
     , _canKick(false)
     , _canKickReceiver(false)
+    , _canShoot(false)
     , fixedReceiver_flag(false)
     , _state("GetBall")
     , _laststate("GetBall")
@@ -181,45 +182,23 @@ CMessiDecision::CMessiDecision()
 }
 
 void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
-    auto t1 = std::chrono::high_resolution_clock::now();
     //更新图像信息
     _pVision = pVision;
     _cycle = pVision->getCycle();
     //计算state
     judgeState();
-    auto t2 = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>( t2 - t1 ).count();
-    std::cout << "judgeState: " << duration << std::endl;
     //确定leader
     confirmLeader();
-    auto t3 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t3 - t2 ).count();
-    std::cout << "confirmLeader: " << duration << std::endl;
     //计算leader的截球点
     generateLeaderPos();
-    auto t4 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t4 - t3 ).count();
-    std::cout << "generateLeaderPos: " << duration << std::endl;
     _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
-    auto t5 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t5 - t4 ).count();
-    std::cout << "canShoot: " << duration << std::endl;
     //计算Receiver跑位点
     generateReceiverAndPos();
-    auto t6 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t6 - t5 ).count();
-    std::cout << "generateReceiverAndPos: " << duration << std::endl;
     //计算其他进攻车的跑位点
     if(needRunPos())    //zak debug: enable generating otherpos whenever needed by straight calling the function
         generateOtherRunPos();
-    auto t7 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t7 - t6 ).count();
-    std::cout << "generateOtherRunPos: " << duration << std::endl;
     //判断leader状态
     judgeLeaderState();
-    auto t8 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t8 - t7 ).count();
-    std::cout << "judgeLeaderState: " << duration << std::endl;
     // DEBUG INFO
     if(MESSI_DEBUG) {
         GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
@@ -246,11 +225,6 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         ZSelfTunningModule::Instance()->showDebugInfo();
     //获得laststate方便计算点的判断
     _laststate = _state;
-    auto t9 = std::chrono::high_resolution_clock::now();
-    duration = std::chrono::duration_cast<std::chrono::microseconds>( t9 - t1 ).count();
-    std::cout << "total: " << duration << std::endl;
-    std::cout << "-------------------" << std::endl;
-
 //    const MobileVisionT ball = pVision->ball();
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3000),QString("ball.rawpos(%1, %2)").arg(ball.RawPos().x()).arg(ball.RawPos().y()).toLatin1());
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3200),QString("ball.rawpos(%1, %2)").arg(ball.Pos().x()).arg(ball.Pos().y()).toLatin1());

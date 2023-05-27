@@ -6,6 +6,7 @@ local pick_pos = CGeoPoint:new_local(0,0)
 local roll_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local option_pos = CGeoPoint:new_local(0,0)
+local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 local strategy = 0
 local leftFlag  = 1
 local kickPower = 0
@@ -19,6 +20,7 @@ local MIDDLE_KICK = false
 local CAN_DIRECT_SHOOT = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
+local rotationNum = 0
 
 local PASS_POS = function ()
 	return pass_pos
@@ -50,9 +52,9 @@ local lineUpPos = function (num)
 end
 local SUPPORT_POS = function (num, total)
     if num % 2 == 0 then
-        return CGeoPoint:new_local(-param.pitchLength / 6, - (num - 1) * param.pitchWidth / (total - 1))
+        return CGeoPoint:new_local(-param.pitchLength / 6, - math.modf(num/2) * param.pitchWidth / 12)
     else
-        return CGeoPoint:new_local(-param.pitchLength / 6, (num - 1) * param.pitchWidth / (total - 1))
+        return CGeoPoint:new_local(-param.pitchLength / 6, math.modf(num/2) * param.pitchWidth / 12)
     end
 end
 local ATTACK_POS = function (num)
@@ -104,6 +106,7 @@ local initVariable = function()
 	elseif ball_pos:x() < param.pitchLength / 3 then
 		MIDDLE_KICK = true
 	end
+    rotationNum = player.getNextOnCourt()
 end
 
 local computeTime = function()
@@ -133,7 +136,7 @@ local chooseTarget = function()
         if strategy > 3 then
             strategy = 1
         end
-        initVariable()
+        -- initVariable()
     end
     if strategy == 1 then
         target_pos = roll_pos
@@ -191,6 +194,22 @@ local getFlag = function()
     end
 end
 
+
+local substitutionPlayer = function()
+    return rotationNum
+end
+
+local availablePlayer = function(num, total)
+    return function()
+        local onCourtPlayer = player.getOnCourtNum(num)
+        if onCourtPlayer == rotationNum then
+            return player.getOnCourtNum(total + 1)
+        else
+            return onCourtPlayer
+        end
+    end
+end
+
 local KICKER_TASK = function()
 	return function()
 		if cond.ballPlaceFinish() then
@@ -239,6 +258,19 @@ local Debug = function()
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
 end
 
+local showNum = function()
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), "rotationNum: " .. rotationNum, 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,400), availablePlayer(1,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,500), availablePlayer(2,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,600), availablePlayer(3,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,700), availablePlayer(4,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,800), availablePlayer(5,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,900), availablePlayer(6,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), availablePlayer(7,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1100), availablePlayer(8,9)(), 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1200), availablePlayer(9,9)(), 3)
+end
+
 gPlayTable.CreatePlay{
 
 firstState = "initState",
@@ -249,7 +281,7 @@ firstState = "initState",
 		BP_FINISH = false
         initVariable()
         Debug()
-		return "Prepare"
+		return "Substitution"
 	end,
 	Leader   = task.stop(),
 	Receiver = task.stop(),
@@ -263,6 +295,28 @@ firstState = "initState",
     Center   = task.stop(),
     Goalie   = task.zgoalie(),
 	match    = "[LRAMTBSDFC]"
+},
+
+["Substitution"] = {
+    switch = function()
+        if bufcnt(player.pos(rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or rotationNum == -1 or BP_FINISH then
+            return "Prepare"
+        end
+        Debug()
+        showNum()
+    end,
+    [substitutionPlayer] = task.substitution(),
+    [availablePlayer(1,9)] = KICKER_TASK(TARGET_POS),
+    [availablePlayer(2,9)] = task.zdrag(lineUpPos(1)),
+    [availablePlayer(3,9)] = task.zdrag(lineUpPos(2)),
+    [availablePlayer(4,9)] = task.zdrag(lineUpPos(3)),
+    [availablePlayer(5,9)] = task.zdrag(lineUpPos(4)),
+    [availablePlayer(6,9)] = LEFTBACK_TASK,
+    [availablePlayer(7,9)] = RIGHTBACK_TASK,
+    [availablePlayer(8,9)] = task.zback(2,1),
+    [availablePlayer(9,9)] = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = ""
 },
 
 ["Prepare"] = {
@@ -287,8 +341,8 @@ firstState = "initState",
 	Middle   = task.zdrag(lineUpPos(3)),
     Tier     = task.zdrag(lineUpPos(4)),
     Breaker  = task.zdrag(lineUpPos(5)),
-    Special  = LEFTBACK_TASK_2,
-    Defender = RIGHTBACK_TASK_2,
+    Special  = LEFTBACK_TASK,
+    Defender = RIGHTBACK_TASK,
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
@@ -331,6 +385,9 @@ firstState = "initState",
 		end
         if cond.ballMoved() then
             return "exit"
+        end
+        if bufcnt(not messi:canDirectKick(), 30) then
+            return "Judge"
         end
         Debug()
 	end,

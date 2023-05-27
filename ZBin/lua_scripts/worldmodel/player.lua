@@ -600,3 +600,33 @@ function stayPos4ballplace(role)
         end
         return compute
 end
+
+function getNextOnCourt()
+	local num = gOurIndirectTable.rotationNum
+	for i = num + 1, param.maxPlayer - 1 do
+		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+			gOurIndirectTable.rotationNum = i
+			return i
+		end
+	end
+	for i = 0, num - 1 do
+		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+			gOurIndirectTable.rotationNum = i
+			return i
+		end
+	end
+end
+
+function getOnCourtNum(num)
+	local idx = num
+	for i = 0, param.maxPlayer - 1 do
+		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+			idx = idx - 1
+			if idx == 0 then
+				return i
+			end
+		end
+	end
+	print("getOnCourtNum error")
+	return -1
+end
