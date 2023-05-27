@@ -97,6 +97,7 @@ private:
     bool _isFlat;
     bool _canKick;
     bool _canKickReceiver;
+    bool _canShoot;
     bool fixedReceiver_flag;
     bool _zbackJudgeFlag;
     string _state;

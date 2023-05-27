@@ -173,7 +173,7 @@ bool CShootModule::canShoot(const CVisionModule *pVision, CGeoPoint shootPos)
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
     if(shootPos.dist(bestTarget) > 4000)
         return false;
-     return generateBestTarget(pVision, bestTarget, shootPos);
+     return generateBestTarget(pVision, bestTarget, shootPos, false);
     //return ShootModule::Instance()->GenerateShootDir(robotNum);
 }
 
@@ -227,7 +227,7 @@ bool CShootModule::theyCanShoot(const CVisionModule *pVision, CGeoPoint shootPos
     }
 }
 
-bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos)
+bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos, const bool findBest)
 {
     // if (pVision->getCycle() - lastCycle >= 1) {
     //     isCalculated = false;
@@ -301,6 +301,8 @@ bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &b
                 }
                 lastTarget = tempTarget;
                 lastInterTime = nowInterTime;
+                if(!findBest && bestInterTime > 0)
+                    return true;
             }
         }
         if(isDebug)

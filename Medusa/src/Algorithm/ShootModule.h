@@ -21,7 +21,7 @@ class CShootModule{
 public:
     CShootModule();
     bool generateShootDir(const int player=-1);
-    bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
+    bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0), const bool findBest = true);
     bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const int playerNum);
     double generateBestTimeDiff(const CVisionModule *pVision, const CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
 //    bool  validShootPos(const CVisionModule* pVision, CGeoPoint shootPos, double ballVel, CGeoPoint target, double &interTime,

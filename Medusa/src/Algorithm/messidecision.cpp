@@ -181,27 +181,50 @@ CMessiDecision::CMessiDecision()
 }
 
 void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
+    auto t1 = std::chrono::high_resolution_clock::now();
     //更新图像信息
     _pVision = pVision;
     _cycle = pVision->getCycle();
     //计算state
     judgeState();
+    auto t2 = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>( t2 - t1 ).count();
+    std::cout << "judgeState: " << duration << std::endl;
     //确定leader
     confirmLeader();
+    auto t3 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t3 - t2 ).count();
+    std::cout << "confirmLeader: " << duration << std::endl;
     //计算leader的截球点
     generateLeaderPos();
+    auto t4 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t4 - t3 ).count();
+    std::cout << "generateLeaderPos: " << duration << std::endl;
+    _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
+    auto t5 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t5 - t4 ).count();
+    std::cout << "canShoot: " << duration << std::endl;
     //计算Receiver跑位点
     generateReceiverAndPos();
+    auto t6 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t6 - t5 ).count();
+    std::cout << "generateReceiverAndPos: " << duration << std::endl;
     //计算其他进攻车的跑位点
     if(needRunPos())    //zak debug: enable generating otherpos whenever needed by straight calling the function
         generateOtherRunPos();
+    auto t7 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t7 - t6 ).count();
+    std::cout << "generateOtherRunPos: " << duration << std::endl;
     //判断leader状态
     judgeLeaderState();
+    auto t8 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t8 - t7 ).count();
+    std::cout << "judgeLeaderState: " << duration << std::endl;
     // DEBUG INFO
     if(MESSI_DEBUG) {
         GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), _state.c_str() + QString("    leader: %1  receiver: %2  Cycle: %3").arg(_leader).arg(_receiver).arg(_lastChangeLeaderCycle).toLatin1(), COLOR_ORANGE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(ShootModule::Instance()->canShoot(_pVision, _leaderPos)).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(/*ShootModule::Instance()->canShoot(_pVision, _leaderPos)*/_canShoot).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::selfPass ? "SelfPass" : PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2  Flat: %3  Chip: %4").arg(_isFlat).arg(_canKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), (QString("recompute cycle: %1 %2  ").arg(_lastRecomputeCycle).arg(inValidPassCnt) + QString("condition: ").append(RECALCULATE::recomputeCondition)).toLatin1(), COLOR_ORANGE);
@@ -223,6 +246,10 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         ZSelfTunningModule::Instance()->showDebugInfo();
     //获得laststate方便计算点的判断
     _laststate = _state;
+    auto t9 = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::microseconds>( t9 - t1 ).count();
+    std::cout << "total: " << duration << std::endl;
+    std::cout << "-------------------" << std::endl;
 
 //    const MobileVisionT ball = pVision->ball();
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3000),QString("ball.rawpos(%1, %2)").arg(ball.RawPos().x()).arg(ball.RawPos().y()).toLatin1());
@@ -578,7 +605,8 @@ bool CMessiDecision::needRunPos() {
         needRunPos = true;
     }
     //射门时不需要算
-    if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+    // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+    if(_canShoot)
         needRunPos = false;
     return needRunPos;
 }
@@ -654,7 +682,8 @@ void CMessiDecision::generateReceiverAndPos() {
             _receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[0] : STATIC_POS[1];
     }
     // 判断能不能射门
-    if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
+    // if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
+    if(_canShoot){
         _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
         _passVel = 6000;
         _isFlat = true;
@@ -903,12 +932,12 @@ void CMessiDecision::judgeLeaderState() {
     //计算传球力度
     if(PASS::selfPass)
     {
-        SIGNAL_TO_CUDA = true;
+        // SIGNAL_TO_CUDA = true;
         _leaderState = "SELFPASS";
     }
     else
     {
-        SIGNAL_TO_CUDA = false;
+        // SIGNAL_TO_CUDA = false;
         _leaderState = "PASS";
     }
     if(Utils::InTheirPenaltyArea(_passPos, 0))
@@ -968,7 +997,8 @@ void CMessiDecision::judgeLeaderState() {
 
     //射门
     if(Utils::InTheirPenaltyArea(_passPos, 0)){
-        if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+        // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+        if(_canShoot)
         {
             _canKick = true;
             _leaderState = "SHOOT";
