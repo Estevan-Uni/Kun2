@@ -40,6 +40,7 @@ gOurIndirectTable = {
         lastRefCycle = 0
 }
 
+-- moved all tables to tactic.lua
 gSkill = {
         "SmartGoto",
         "SmoothGoto",
