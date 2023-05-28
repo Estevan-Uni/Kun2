@@ -126,6 +126,7 @@ CMessiDecision::CMessiDecision()
     , _isFlat(true)
     , _canKick(false)
     , _canKickReceiver(false)
+    , _canShoot(false)
     , fixedReceiver_flag(false)
     , _state("GetBall")
     , _laststate("GetBall")
@@ -190,6 +191,7 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     confirmLeader();
     //计算leader的截球点
     generateLeaderPos();
+    _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
     //计算Receiver跑位点
     generateReceiverAndPos();
     //计算其他进攻车的跑位点
@@ -201,7 +203,7 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     if(MESSI_DEBUG) {
         GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), _state.c_str() + QString("    leader: %1  receiver: %2  Cycle: %3").arg(_leader).arg(_receiver).arg(_lastChangeLeaderCycle).toLatin1(), COLOR_ORANGE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.05 : 0)).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(/*ShootModule::Instance()->canShoot(_pVision, _leaderPos)*/_canShoot).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::selfPass ? "SelfPass" : PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2  Flat: %3  Chip: %4").arg(_isFlat).arg(_canKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), (QString("recompute cycle: %1 %2  ").arg(_lastRecomputeCycle).arg(inValidPassCnt) + QString("condition: ").append(RECALCULATE::recomputeCondition)).toLatin1(), COLOR_ORANGE);
@@ -223,7 +225,6 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         ZSelfTunningModule::Instance()->showDebugInfo();
     //获得laststate方便计算点的判断
     _laststate = _state;
-
 //    const MobileVisionT ball = pVision->ball();
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3000),QString("ball.rawpos(%1, %2)").arg(ball.RawPos().x()).arg(ball.RawPos().y()).toLatin1());
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-3200),QString("ball.rawpos(%1, %2)").arg(ball.Pos().x()).arg(ball.Pos().y()).toLatin1());
@@ -578,7 +579,8 @@ bool CMessiDecision::needRunPos() {
         needRunPos = true;
     }
     //射门时不需要算
-    if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+    // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+    if(_canShoot)
         needRunPos = false;
     return needRunPos;
 }
@@ -654,7 +656,8 @@ void CMessiDecision::generateReceiverAndPos() {
             _receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[0] : STATIC_POS[1];
     }
     // 判断能不能射门
-    if (ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.05 : 0)) {
+    // if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
+    if(_canShoot){
         _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
         _passVel = 6000;
         _isFlat = true;
@@ -903,12 +906,12 @@ void CMessiDecision::judgeLeaderState() {
     //计算传球力度
     if(PASS::selfPass)
     {
-        SIGNAL_TO_CUDA = true;
+        // SIGNAL_TO_CUDA = true;
         _leaderState = "SELFPASS";
     }
     else
     {
-        SIGNAL_TO_CUDA = false;
+        // SIGNAL_TO_CUDA = false;
         _leaderState = "PASS";
     }
     if(Utils::InTheirPenaltyArea(_passPos, 0))
@@ -968,7 +971,8 @@ void CMessiDecision::judgeLeaderState() {
 
     //射门
     if(Utils::InTheirPenaltyArea(_passPos, 0)){
-        if(ShootModule::Instance()->canShoot(_pVision, _leaderPos, Utils::InTheirPenaltyArea(_leaderPos, 800) ? 0.1 : 0))
+        // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
+        if(_canShoot)
         {
             _canKick = true;
             _leaderState = "SHOOT";
@@ -1065,11 +1069,23 @@ bool CMessiDecision::canDirectKick() {
     } else {
         ballPos = vision->ball().Pos();
     }
-    std::vector<int> enemyNumVec;
-    return (WorldModel::Instance()->getEnemyAmountInArea(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PITCH_LENGTH / 2, - PARAM::Field::PENALTY_AREA_WIDTH / 2, PARAM::Field::PENALTY_AREA_WIDTH / 2, enemyNumVec) > 1)
-        && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
-        && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
+    // std::vector<int> enemyNumVec;
+    // return (WorldModel::Instance()->getEnemyAmountInArea(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PITCH_LENGTH / 2, - PARAM::Field::PENALTY_AREA_WIDTH / 2, PARAM::Field::PENALTY_AREA_WIDTH / 2, enemyNumVec) > 1)
+    //     && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
+    //     && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
+    return ShootModule::Instance()->canShoot(vision, ballPos);
 }
+
+bool CMessiDecision::theyCanDirectKick() {
+    CGeoPoint ballPos;
+    if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
+        ballPos = vision->getBallPlacementPosition();
+    } else {
+        ballPos = vision->ball().Pos();
+    }
+    return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.1);
+}
+
 
 // add chip predict api in messi, gh
 bool CMessiDecision::chipBallState(){

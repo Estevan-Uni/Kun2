@@ -1,6 +1,6 @@
 local defender = 0
 local targetPos = CGeoPoint:new_local(4500,0)
-local DSS_FLAG = flag.allow_dss + flag.dodge_ball
+local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local function chipPos()
     return function()

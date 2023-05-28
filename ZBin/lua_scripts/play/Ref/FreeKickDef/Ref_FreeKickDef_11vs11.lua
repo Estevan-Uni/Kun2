@@ -1,5 +1,6 @@
 --zak temp write for tech challenge
 local DSS_FLAG = flag.allow_dss + flag.avoid_stop_ball_circle + flag.avoid_their_ballplacement_area
+local attackerAmount = 0
 
 --zak mark: fit 12*9 court. Better use field param
 local COR_DEF_POS1 = {
@@ -15,6 +16,16 @@ local COR_DEF_POS2 = {
 	CGeoPoint:new_local(-4200,-500),
 	CGeoPoint:new_local(-4400,1600),
 	CGeoPoint:new_local(-4400,-1600),
+}
+
+local Pri = {
+	"Zero",
+	"First",
+	"Second",
+	"Third",
+	"Fourth",
+	"Fifth",
+	"Sixth"
 }
 
 function getAttackerNum(i)
@@ -49,6 +60,16 @@ local KICKER_TASK = function()
 	end
 end
 
+local DEFEND_TASK = function(num)
+	return function()
+		if num <= attackerAmount then
+			return task.zmarking(Pri[num], DSS_FLAG, getAttackerNum(num - 1))
+		else
+			return task.goSpeciPos(DEFEND_POS(num - attackerAmount), player.toBallDir, DSS_FLAG)
+		end
+	end
+end
+
 gPlayTable.CreatePlay{
 
 firstState = "beginning",
@@ -58,13 +79,15 @@ switch = function()
 		return "exit"
 	end
 
-	local attackerAmount = defenceSquence:attackerAmount()
+	attackerAmount = defenceSquence:attackerAmount()
 	if attackerAmount < 0 then
 		attackerAmount = 0
 	elseif attackerAmount > 7 then
 		attackerAmount = 7
 	end
-
+	if gCurrentState == "DefendShoot" or messi:theyCanDirectKick() then
+		return "DefendShoot"
+	end
 	return "attacker"..attackerAmount
 end,
 
@@ -80,7 +103,22 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[L][SMDTR]"
+	match    = "[L][SMDTR][AFCB]"
+},
+
+["DefendShoot"] = {
+	Leader   = KICKER_TASK(),
+	Special  = DEFEND_TASK(1),
+	Middle   = DEFEND_TASK(2),
+	Defender = DEFEND_TASK(3),
+	Tier     = DEFEND_TASK(4),
+	Receiver = DEFEND_TASK(5),
+	Assister = task.zback(4,1),
+	Fronter  = task.zback(4,2),
+	Center   = task.zback(4,3),
+	Breaker  = task.zback(4,4),
+	Goalie   = task.zgoalie(),
+	match    = "[L][AFCB][S][M][D][T][R]"
 },
 
 ["attacker0"] = {
@@ -95,7 +133,7 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[L][SMDTR]"
+	match    = "[L][SMDTR][AFCB]"
 },
 
 ["attacker1"] = {
@@ -110,7 +148,7 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[R][L][SMDT]"
+	match    = "[L][R][SMDT][AFCB]"
 },
 
 ["attacker2"] = {
@@ -125,7 +163,7 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[RT][L][SMD]"
+	match    = "[L][RT][SMD][AFCB]"
 },
 
 ["attacker3"] = {
@@ -140,7 +178,7 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[RTD][L][SM]"
+	match    = "[L][RTD][SM][AFCB]"
 },
 
 ["attacker4"] = {
@@ -155,7 +193,7 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[RTDM][L][S]"
+	match    = "[L][RTDM][S][AFCB]"
 },
 
 ["attacker5"] = {
@@ -170,37 +208,37 @@ end,
 	Center   = task.zback(4,3),
 	Breaker  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[RTDMS][L]"
+	match    = "[L][RTDMS][AFCB]"
 },
 
 ["attacker6"] = {
-	Leader   = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
+	Leader   = KICKER_TASK(),
 	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
 	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
 	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
 	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
 	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "(AFCB)[RTDMSL]"
-},
-
-["attacker7"] = {
-	Leader   = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
-	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
-	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zmarking("Sixth", DSS_FLAG, getAttackerNum(6)),
+	Assister = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
 	Fronter  = task.zback(3,1),
 	Center   = task.zback(3,2),
 	Breaker  = task.zback(3,3),
 	Goalie   = task.zgoalie(),
-	match    = "(FCB)[RTDMSLA]"
+	match    = "[L][RTDMSA][FCB]"
+},
+
+["attacker7"] = {
+	Leader   = KICKER_TASK(),
+	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
+	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
+	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
+	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
+	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
+	Assister = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
+	Fronter  = task.zmarking("Sixth", DSS_FLAG, getAttackerNum(6)),
+	Center   = task.zback(2,1),
+	Breaker  = task.zback(2,2),
+	Goalie   = task.zgoalie(),
+	match    = "[L][RTDMSAF][CB]"
 },
 
 name = "Ref_FreeKickDef_11vs11",

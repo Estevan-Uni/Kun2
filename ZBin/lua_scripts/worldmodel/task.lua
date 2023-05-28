@@ -649,6 +649,13 @@ function noneZeroRush(p, d, a, f, r, v)
 	return {mexe, mpos}
 end
 
+function substitution()
+	local p = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
+	local idir = 0
+	local f= flag.allow_dss + flag.avoid_stop_ball_circle
+	local mexe, mpos = GoCmuRush{pos = p, dir = idir, acc = nil, flag = f,rec = nil,vel = nil}
+	return {mexe, mpos}
+end
 ------------------------------------ 防守相关的skill ---------------------------------------
 
 function defendHead(f, middlePoint)

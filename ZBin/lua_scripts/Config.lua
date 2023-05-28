@@ -37,7 +37,9 @@ gRoleFixNum = {
 gOurIndirectTable = {
         -- 在OurIndirectKick控制脚本中可以进行改变的值
         -- 上一次定位球的Cycle
-        lastRefCycle = 0
+        lastRefCycle = 0,
+        -- 通过换人区的车号 added by zak
+        rotationNum = 0
 }
 
 -- moved all tables to tactic.lua

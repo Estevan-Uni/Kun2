@@ -736,11 +736,6 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
                 cnt++;
                 if(cnt%30==0) GDebugEngine::Instance()->gui_debug_x(ballPos);
             }
-//            // 判断截球点是否合理
-//            bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
-//            // zak debug: 将判断上提到此处，不合理的点不再计算，减少计算量
-//            if (!interPosValid)
-//                break;
             //该车无法在场内截球，跳出循环
             if (!Utils::IsInField(ballPos) || ballMoveDist >= passLineDist) {
                 break;
@@ -750,9 +745,12 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
             double enemyArriveTime = predictedTheirTime(enemy, testPoint);
             //更新最差时间
             oneInterTime = enemyArriveTime + responseTime - ballMoveTime + SHOOT_INTER_TOLERANCE; //大于0拦不住，小于0拦得住
+            if(oneInterTime < 0){
+                interTime = oneInterTime;
+                return false;
+            }
             if(oneInterTime < oneWorstInterTime)
                 oneWorstInterTime = oneInterTime;
-
             // 判断截球点是否合理
             bool interPosValid = (!isGoalie && !Utils::InTheirPenaltyArea(ballPos, 0)) || (isGoalie && Utils::InTheirPenaltyArea(ballPos, 0));
             if(interPosValid && ballMoveDist < passLineDist && (ballVel < 1e-8 ||oneInterTime < 0)){
@@ -767,7 +765,7 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
         if(oneWorstInterTime < interTime)
             interTime = oneWorstInterTime;
     }
-//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-3000),QString("%1").arg(interTime).toLatin1(),COLOR_WHITE);
+
     if(interTime < 0)
         return false;
     return true;//for循环中所有车都不能截球，没有return false
