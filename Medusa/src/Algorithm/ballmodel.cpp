@@ -171,3 +171,12 @@ double CBallModel::chipPassVel(const CVisionModule *pVision, CGeoPoint passPos){
     passVel = std::max(passVel, 500.0);
     return passVel;
 }
+
+double CBallModel::rollVel(const double initVel, const double time){
+    if(time > initVel / ROLL_BALL_ACC) return 0;
+    else return initVel - ROLL_BALL_ACC * time;
+}
+double CBallModel::rollDist(const double initVel, const double time){
+    if(time > initVel / ROLL_BALL_ACC) return initVel * initVel / (2 * ROLL_BALL_ACC);
+    else return initVel * time - 0.5 * ROLL_BALL_ACC * time * time;
+}

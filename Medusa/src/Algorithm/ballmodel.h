@@ -27,6 +27,9 @@ public:
     double flatPassVel(const CVisionModule* pVision, CGeoPoint passPos, int receiver, double bufferTime=0, double angleError=0);
     // 计算挑射传球力度
     double chipPassVel(const CVisionModule* pVision, CGeoPoint passPos);
+    // seperate flat model to only roll
+    double rollVel(const double initVel, const double time);
+    double rollDist(const double initVel, const double time);
 };
 typedef Singleton <CBallModel> BallModel;
 
