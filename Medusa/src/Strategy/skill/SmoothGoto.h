@@ -18,5 +18,9 @@ protected:
 	double DEBUG_VEL_RATIO;
 	double DEBUG_ACC_RATIO;
 	double CONVERT_RATIO;
+	
+	// use in chase ball
+	double BALL_FRICTION;
+	double BALL_DEC;
 };
 #endif // __SMOOTH_GOTO_H__

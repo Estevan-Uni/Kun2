@@ -1,24 +1,32 @@
-local ORIGIN = CGeoPoint:new_local(0, 0)
-local TARGET = CGeoPoint:new_local(600, 0)
-local POS = CGeoPoint:new_local(300, 170)
--- local TEST_POS = {
---   CGeoPoint:new_local(-100, -100),
---   CGeoPoint:new_local(100, -100),
---   CGeoPoint:new_local(0, 100),
--- }
-
-local USE_ZPASS = gOppoConfig.USE_ZPASS
-
+local TARGET_DIR_VALUE = math.pi/2
+local TARGET_DIR = function()
+  return TARGET_DIR_VALUE
+end
 gPlayTable.CreatePlay{
 
-firstState = "run1_blue",
+firstState = "init",
+-- firstState = "chase",
 
-["run1_blue"] = {
+["init"] = {
   switch = function()
+    if player.kickBall('a') then
+      return "chase"
+    end
   end,
-  a = task.zhelper(),
-  -- a = task.goSimplePos(pos.theirBestPlayer()),
+  a = task.zget(CGeoPoint:new_local(3500,-3000),nil,3800,kickflag.kick),
   match = "[a]"
+},
+["chase"] = {
+  switch = function()
+    -- if ball.posX() > 2000 then
+    --   TARGET_DIR_VALUE = math.pi
+    -- end
+    -- if ball.posX() < -2000 then
+    --   TARGET_DIR_VALUE = 0
+    -- end
+  end,
+  a = task.goSmooth(nil,TARGET_DIR),
+  match = "(a)"
 },
 
 name = "TestSkill",
