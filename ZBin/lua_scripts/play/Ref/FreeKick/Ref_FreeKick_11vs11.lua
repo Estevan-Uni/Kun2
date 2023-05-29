@@ -240,7 +240,7 @@ local LEFTBACK_TASK = function ()
 end
 
 local RIGHTBACK_TASK = function ()
-	return BACK_KICK and task.goCmuRush(SUPPORT_POS(2,2), player.toBallDir, _, DSS_FLAG) or MIDDLE_KICK and task.goCmuRush(SUPPORT_POS(1,1), player.toBallDir, _, DSS_FLAG)
+	return BACK_KICK and task.goCmuRush(SUPPORT_POS(2,2), player.toBallDir, _, DSS_FLAG) or MIDDLE_KICK and task.goCmuRush(SUPPORT_POS(1,1), player.toBallDir, _, DSS_FLAG) or task.zdrag(lineUpPos(7))
 end
 
 local LEFTBACK_TASK_2 = function ()

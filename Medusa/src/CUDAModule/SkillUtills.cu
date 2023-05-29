@@ -36,10 +36,14 @@
 
 //---外部參數---
 //场地参数
-#define PITCH_LENGTH (9000.0)
-#define PITCH_WIDTH (6000.0)
-#define PENALTY_LENGTH (1000.0)
-#define PENALTY_WIDTH (2000.0)
+// #define PITCH_LENGTH (9000.0)
+// #define PITCH_WIDTH (6000.0)
+// #define PENALTY_LENGTH (1000.0)
+// #define PENALTY_WIDTH (2000.0)
+#define PITCH_LENGTH (12000.0)
+#define PITCH_WIDTH (9000.0)
+#define PENALTY_LENGTH (1800.0)
+#define PENALTY_WIDTH (3600.0)
 #define FIELD_BUFFER (300.0)
 #define PENALTY_BUFFER (200.0)
 //摩擦參數

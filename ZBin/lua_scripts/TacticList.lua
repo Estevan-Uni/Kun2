@@ -206,5 +206,6 @@ gTestPlayTable = {
     "Test/TestSelfPass",
     "Test/TestRush",
     "Test/TestRegulationData",
-    "Test/TestShootGoalie"
+    "Test/TestShootGoalie",
+    "Test/TestAcc"
 }
