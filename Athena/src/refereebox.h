@@ -5,6 +5,7 @@
 #include <QUdpSocket>
 #include <QMutex>
 #include <thread>
+#include "singleton.hpp"
 #include "proto/cpp/ssl_referee.pb.h"
 /*
 //enum SSL_Referee_Command {
@@ -95,21 +96,26 @@ public:
         commandMutex.lock();
         _currentCommand = command;
         commandCounter++;
+        fillCommands();
         commandMutex.unlock();
     }
     Q_INVOKABLE void setNextCommand(int command){
         commandMutex.lock();
         _nextCommand = command;
+        fillCommands();
         commandMutex.unlock();
     }
     Q_INVOKABLE void changeSendMod(bool mod) {_test_mode = mod;}
+    Q_INVOKABLE void sendCommands();
+    Q_INVOKABLE void setInterfaceIndex(const int index) {_network_interface_index = index;}
+    Q_INVOKABLE void controlUDP(const bool);
 signals:
-
 public slots:
 private:
-    bool _test_mode;
+    std::atomic_bool _test_mode;
     int _ssl_port;
     int _zss_port;
+    int _network_interface_index;
     quint32 commandCounter;
     QUdpSocket *receiveSocket, *sendSocket;
     int _currentCommand;
@@ -118,9 +124,6 @@ private:
     Referee _ssl_referee;
 
     void receiveCommands();
-    void manualCommands();
-    void sendCommands();
-    std::thread* _receiveCmdThread;
+    void fillCommands();
 };
-
 #endif // REFEREEBOX_H

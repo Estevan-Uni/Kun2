@@ -5,51 +5,51 @@
 #include "staticparams.h"
 #include "globalsettings.h"
 #include "globaldata.h"
-//void multicastCommand(int state);
+#include "networkinterfaces.h"
 
 RefereeBox::RefereeBox(QObject *parent) :
     QObject(parent),
     _test_mode(false),
     _currentCommand(GameState::HALTED),
     _nextCommand(GameState::HALTED),
-    _receiveCmdThread(nullptr),
     receiveSocket(nullptr),
     sendSocket(nullptr){
-    ZSS::ZParamManager::instance()->loadParam(_ssl_port,"AlertPorts/SSL_RefereePort",10003);
-    ZSS::ZParamManager::instance()->loadParam(_zss_port,"AlertPorts/ZSS_RefereePort",39991);
 
     sendSocket = new QUdpSocket();
     receiveSocket = new QUdpSocket();
 
-    sendSocket->setSocketOption(QAbstractSocket::MulticastTtlOption, 1);
+//    sendSocket->setSocketOption(QAbstractSocket::MulticastTtlOption, 1);
     commandCounter = 1;
-
-    _receiveCmdThread = new std::thread([=] {receiveCommands();});
-    _receiveCmdThread->detach();
-
-    receiveSocket->bind(QHostAddress::AnyIPv4,_ssl_port, QUdpSocket::ShareAddress);
-    receiveSocket->joinMulticastGroup(QHostAddress(ZSS::REF_ADDRESS));
+    qDebug() << "in referee ctor";
+    fillCommands();
 }
 RefereeBox::~RefereeBox(){
-    delete _receiveCmdThread;
-    _receiveCmdThread = nullptr;
-
     delete receiveSocket;
     delete sendSocket;
 
 }
-
-void RefereeBox::manualCommands(){
+void RefereeBox::controlUDP(const bool sw){
+    if(sw){
+        ZSS::ZParamManager::instance()->loadParam(_ssl_port,"AlertPorts/SSL_RefereePort",10003);
+        ZSS::ZParamManager::instance()->loadParam(_zss_port,"AlertPorts/ZSS_RefereePort",39991);
+        receiveSocket->bind(QHostAddress::AnyIPv4,_ssl_port, QUdpSocket::ShareAddress);
+        receiveSocket->joinMulticastGroup(QHostAddress(ZSS::REF_ADDRESS),ZNetworkInterfaces::instance()->getFromIndex(_network_interface_index));
+        connect(receiveSocket, SIGNAL(readyRead()), this, SLOT(receiveCommands()), Qt::DirectConnection);
+    }else{  
+        disconnect(receiveSocket);
+        receiveSocket->abort();
+        sendSocket->abort();
+    }
+}
+void RefereeBox::fillCommands(){
     _ssl_referee.set_packet_timestamp(0);//todo
     _ssl_referee.set_stage(Referee_Stage_NORMAL_FIRST_HALF);//todo
     _ssl_referee.set_stage_time_left(0);//todo
 
-    commandMutex.lock();
     _ssl_referee.set_command(Referee_Command(_currentCommand));
     _ssl_referee.set_command_counter(commandCounter);//todo
     // add test for next_command
     _ssl_referee.set_next_command(Referee_Command(_nextCommand));
-    commandMutex.unlock();
 
     _ssl_referee.set_command_timestamp(0);//todo
     Referee_TeamInfo *yellow = _ssl_referee.mutable_yellow();
@@ -76,20 +76,18 @@ void RefereeBox::manualCommands(){
 }
 
 void RefereeBox::receiveCommands() {
-    while(true) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(3));
-        if (_test_mode) {
-            manualCommands();
-            sendCommands();
-        } else {
-            if (receiveSocket->state() == QUdpSocket::BoundState && receiveSocket->hasPendingDatagrams()) {
-                QByteArray datagram;
-                datagram.resize(receiveSocket->pendingDatagramSize());
-                receiveSocket->readDatagram(datagram.data(), datagram.size());
-                _ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+    static QByteArray datagram;
+    while (receiveSocket->state() == QUdpSocket::BoundState && receiveSocket->hasPendingDatagrams()) {
+        datagram.resize(receiveSocket->pendingDatagramSize());
+        receiveSocket->readDatagram(datagram.data(), datagram.size());
+        bool res = _ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+        if(!res){
+            qDebug() << "Athena:refereebox.cpp - referee box parse error";
+        }else{
+            if(!_test_mode)
                 sendCommands();
-            }
         }
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
     }
 }
 
@@ -98,8 +96,7 @@ void RefereeBox::sendCommands() {
     QByteArray buffer(size,0);
     _ssl_referee.SerializeToArray(buffer.data(), buffer.size());
     sendSocket->writeDatagram(buffer.data(), buffer.size(),
-                                 QHostAddress(ZSS::REF_ADDRESS), _zss_port);
+                                 QHostAddress(ZSS::LOCAL_ADDRESS), _zss_port);
     sendSocket->writeDatagram(buffer.data(), buffer.size(),
-                                 QHostAddress(ZSS::REF_ADDRESS), _zss_port+1);
-    _ssl_referee.Clear();
+                                 QHostAddress(ZSS::LOCAL_ADDRESS), _zss_port+1);
 }

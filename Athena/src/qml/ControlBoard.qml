@@ -116,11 +116,15 @@ Page{
                     ZComboBox{
                         id:interfaces4vision;
                         model:interaction.getInterfaces();
-                        onActivated: interaction.changeVisionInterface(currentIndex);
+                        onActivated: {
+                            interaction.changeVisionInterface(currentIndex);
+                            ZSS.RefereeBoxInstance.setInterfaceIndex(currentIndex);
+                        }
                         function updateModel(){
                             model = interaction.getInterfaces();
                             if(currentIndex >= 0)
                                 interaction.changeVisionInterface(currentIndex);
+                                ZSS.RefereeBoxInstance.setInterfaceIndex(currentIndex);
                         }
                         Component.onCompleted: {
                             interaction.getInterfaces();
@@ -165,6 +169,7 @@ Page{
                         onClicked: {
                             visionControls.ifConnected = !visionControls.ifConnected;
                             interaction.setVision(visionControls.ifConnected,simulation.checked);
+                            ZSS.RefereeBoxInstance.controlUDP(visionControls.ifConnected);
                             if (control.isReplaying ) {
                                 ZSS.RecSlider.toggleStopped();
                                 control.isReplaying  = false;

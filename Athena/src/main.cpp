@@ -20,6 +20,7 @@
 #include "rec_slider.h"
 #include "chipsolver.h"
 #include "zautoshootfit.h"
+#include "qsingleton.h"
 
 namespace ZSS {
 }
@@ -31,7 +32,9 @@ void qmlRegister() {
     qmlRegisterType<Interaction4Field>("ZSS", 1, 0, "Interaction4Field");
     qmlRegisterType<RefBoxCommand>("ZSS", 1, 0, "RefBoxCommand");
     qmlRegisterType<GameState>("ZSS", 1, 0, "GameState");
-    qmlRegisterType<RefereeBox>("ZSS", 1, 0, "RefereeBox");
+//    qmlRegisterType<RefereeBox>("ZSS", 1, 0, "RefereeBox");   
+    qmlRegisterSingletonType<RefereeBox>("ZSS", 1, 0, "RefereeBoxInstance", &qinstance<RefereeBox>);
+
     qmlRegisterType<ParamInterface>("ZSS", 1, 0, "ParamModel");
     qmlRegisterType<DocumentHandler>("ZSSDocument", 1, 0, "DocumentHandler");
     qmlRegisterType<ViewerInterface>("ZSS", 1, 0, "ViewerInterface");

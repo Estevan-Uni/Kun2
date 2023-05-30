@@ -29,13 +29,13 @@ bool drawPathLine = true;
 bool drawViaPoints = false;
 
 /// dealing with the shaking when approaching the target
-const double DIST_REACH_CRITICAL = 2;	// [unit : cm]
+const double DIST_REACH_CRITICAL = 20;	// [unit : mm]
 const double SlowFactor = 0.5;
 const double FastFactor = 1.2;
 
 /// motion control parameters
-double MAX_TRANSLATION_SPEED = 400;		// [unit : cm/s]
-double MAX_TRANSLATION_ACC = 600;		// [unit : cm/s2]
+double MAX_TRANSLATION_SPEED = 4000;		// [unit : mm/s]
+double MAX_TRANSLATION_ACC = 6000;		// [unit : mm/s2]
 double MAX_ROTATION_SPEED = 5;			// [unit : rad/s]
 double MAX_ROTATION_ACC = 15;			// [unit : rad/s2]
 double TRANSLATION_ACC_LIMIT = 1000;

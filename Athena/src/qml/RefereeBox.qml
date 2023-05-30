@@ -3,16 +3,15 @@ import QtQuick.Controls 2.3
 import QtQuick.Controls.Styles 1.4
 import ZSS 1.0 as Client
 ScrollView {
-    Client.RefereeBox { id : refereeBox; }
-//    Timer {
-//        id:refBoxTimer;
-//        interval:16;
-//        running:false;
-//        repeat:true;
-//        onTriggered: {
-//            refereeBox.multicastCommand();
-//        }
-//    }
+    Timer {
+        id:refBoxTimer;
+        interval:13;
+        running:false;
+        repeat:true;
+        onTriggered: {
+            Client.RefereeBoxInstance.sendCommands();
+        }
+    }
     id : root;
     property bool useFSM : true;
     property var color : ["#ddd","#79a6ea","#fbeb9c"];
@@ -53,7 +52,7 @@ ScrollView {
             return;
         }
         controlButtons(state);
-        refereeBox.changeCommand(index);
+        Client.RefereeBoxInstance.changeCommand(index);
     }
     function controlButtons(state){
         function unify(onOff){ haltGame = stopGame = forceStart = normalStart = teamControl = onOff; }
@@ -111,17 +110,17 @@ ScrollView {
                     onClicked: changeState();
                     function changeState(){
                         refBoxSwitch.refereeSwitch = !refBoxSwitch.refereeSwitch;
-                        refereeBox.changeSendMod(refBoxSwitch.refereeSwitch);
-//                        run();
+                        Client.RefereeBoxInstance.changeSendMod(refBoxSwitch.refereeSwitch);
+                        run();
                     }
-//                    function run(){
-//                        if(refBoxSwitch.refereeSwitch){
-//                            refBoxTimer.start();
-//                        }else{
-//                            refBoxTimer.stop();
-//                        }
-//                    }
-//                    Component.onCompleted: run();
+                    function run(){
+                        if(refBoxSwitch.refereeSwitch){
+                            refBoxTimer.start();
+                        }else{
+                            refBoxTimer.stop();
+                        }
+                    }
+                    Component.onCompleted: run();
                 }
             }
         }
@@ -271,7 +270,7 @@ ScrollView {
                         highlighted:next_command == index;
                         onClicked: {
                             root.next_command = index;
-                            refereeBox.setNextCommand(index);
+                            Client.RefereeBoxInstance.setNextCommand(index);
                         }
                         Component.onCompleted: {
                             color = root.color[modelData.cmd_type];
