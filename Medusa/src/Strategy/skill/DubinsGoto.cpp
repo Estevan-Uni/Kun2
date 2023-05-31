@@ -21,10 +21,12 @@ namespace  {
     const double vball_thread = 50;
     const double v_prekick = 1200;
     const double step = 50;
+    bool isSim = false;
 }
 
 CDubinsGoto::CDubinsGoto()
 {
+    ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     //initialize
     last_cycle = 0;
     clearParams();
@@ -165,7 +167,7 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
     myTask.player.rotate_radius = r_dubins;
     myTask.player.use_dir = 0; //usedir
     myTask.player.style = 2; //style
-    myTask.player.dribble_power = 0; //dribble_power
+    myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
     myTask.player.speed_x = 1000;
     myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
     myTask.player.max_rot_speed = 10; //wmax
