@@ -113,7 +113,7 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
 
     if (predictDanger(pVision) && !task().player.specify_path_plan_area)
-    {   
+    {
         setSubTask(PlayerRole::makeItSmartGoto(vecNum, task().player.pos, me.Dir(), task().player.flag));
         CStatedTask::plan(pVision);
     }
@@ -218,11 +218,12 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         double dot_vw_2 = 0.9*pow(ffmax,2)/(m_car*radius*radius+I_car);
         double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
         double aw_real, time_acc, time_dec, time_flat, time_all;
-        double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot ,acc_factor for sim should be 3.5
+        double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         compute_motion_1d(-angle_dist, rotVel, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+
         rotVel += aw_real*delt;
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
-        nextSpeed = CVector(vx_offset, -rotVel*radius);
+        nextSpeed = CVector(vx_offset, -rotVel*radius*fabs(angle_dist)/PARAM::Math::PI);
     }
 
     //debug
@@ -311,7 +312,6 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     lastcycle = pVision->getCycle();
     //receive task
     const int vecNum = task().executor;
-    const bool usedir = task().player.use_dir;
     style = task().player.style;
     vclose = task().player.vel.x();
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
@@ -579,8 +579,6 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     rotVel = fmax(rotVel, -wmax);
     rotVel = fmin(rotVel, wmax);
 
-    if (isSim) dribble_power = 2;
-
     // check dss only write trackline
     if (task().player.flag & PlayerStatus::ALLOW_DSS) {
         int priority = 0;
@@ -589,7 +587,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         CGeoPoint finalPos = task().player.pos;
         double usedtime = predictedTime(me, finalPos, finalVel);// use compute motion 2d ,may not be accurate
         CVector tempVel = DynamicSafetySearch::Instance()->SafetySearch(vecNum, globalVel, pVision, priority, finalPos, task().player.flag, usedtime, vmax); //may wrong
-        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) { 
+        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) {
         }
         else {
             if (new_debug){
@@ -599,7 +597,6 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         }
         nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
     }
-
-    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, usedir, dribble_power));
+    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, 0, dribble_power));
 }
 
