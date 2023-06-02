@@ -150,7 +150,7 @@ void CZBack::plan(const CVisionModule *pVision)
     // L
     bool isDribble = flag & PlayerStatus::DRIBBLING;
 
-    int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    int bestEnemyNum = ZSkillUtils::instance()->getTheirHoldingPlayer() != -1 ? ZSkillUtils::instance()->getTheirHoldingPlayer() : ZSkillUtils::instance()->getTheirBestPlayer();
     int defendNum = task().ball.Sender;
 
     const PlayerVisionT& bestEnemy = pVision->theirPlayer(bestEnemyNum);
@@ -260,6 +260,7 @@ void CZBack::plan(const CVisionModule *pVision)
         }
     }
 
+    // todo: change pos if route across penalty
     GuardTask.player.pos = guardPos;
 
     // GDebugEngine

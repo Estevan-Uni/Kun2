@@ -31,6 +31,7 @@ private:
     CGeoPoint testPosLeftDown;
     CGeoPoint testPosRightUp;
     bool StopSelfPass;
+    bool teammateBlock(const CVisionModule* pVision, const CGeoPoint &start, const CGeoPoint &target, const float &threshold) const;
 };
 
 

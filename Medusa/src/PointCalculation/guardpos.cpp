@@ -271,7 +271,7 @@ int CGuardPos::checkValidNum(int guardNum)
 
 bool CGuardPos::validBackPos(CGeoPoint backPos, int realNum)
 {
-    return vision->ourPlayer(realNum).Pos().dist(backPos) <= VALID_THRESHOLD;
+    return vision->ourPlayer(realNum).Pos().dist(backPos) <= VALID_THRESHOLD && !Utils::InOurPenaltyArea(backPos, 200);
 }
 
 int CGuardPos::missingBackIndex(int i)
