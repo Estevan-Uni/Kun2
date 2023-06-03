@@ -9,10 +9,10 @@
 namespace ZSS {
 class ActionModule : public QObject {
     Q_OBJECT
-  public:
+public:
     ActionModule(QObject *parent = 0);
     ~ActionModule();
-    void sendLegacy(int t, const ZSS::Protocol::Robots_Command&);
+    void sendLegacy(int t, const ZSS::New::Robots_Command&);
     bool connectRadio(int, int);
     bool disconnectRadio(int);
     void setSimulation(bool);
@@ -21,7 +21,6 @@ class ActionModule : public QObject {
     QStringList getAllAddress();
     QString getRealAddress(int team);
     int getAddressNum();
-    void encodeLegacy(const ZSS::Protocol::Robot_Command& command, QByteArray& tx, int num, int team);
     void saveData(int team, int id, qint64 time, short*);
     void saveCommand(int id, qint64 time, double vx, double vy, double vr);
     int reportVec[PARAM::TEAMS];
@@ -34,19 +33,20 @@ class ActionModule : public QObject {
         double fc = -1;
     };
     KickParam kick_param[PARAM::ROBOTNUM];
-  private slots:
+private slots:
     void readData();
-  private:
+private:
     void sendStartPacket(int, int);
-  private:
+private:
     QByteArray tx;
     QByteArray rx;
     QUdpSocket sendSocket;
     QUdpSocket receiveSocket;
     QMutex sendMutex;
-  signals:
+signals:
     void receiveRobotInfo(int, int);
 };
 typedef Singleton<ActionModule> ZActionModule;
+class ActionModuleWifi{};
 }
 #endif // ZACTIONMODULE_H

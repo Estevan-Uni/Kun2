@@ -16,6 +16,7 @@
 #include "debugengine.h"
 #include <QSettings>
 namespace ZSS {
+void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team);
 namespace {
 const int TRANSMIT_PACKET_SIZE = 25;const int TRANS_FEEDBACK_SIZE = 26;
 const int TRANSMIT_START_PACKET_SIZE = 6;
@@ -32,8 +33,8 @@ void speedStandardization(quint8 id, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
 const QStringList radioSendAddress2choose=  {"10.12.225.240", "10.12.225.241"};
 const QStringList radioReceiveAddress2choose =  {"10.12.225.240", "10.12.225.241"};
-QString radioSendAddress[PARAM::TEAMS] = {"10.12.225.142","10.12.225.130"};
-QString radioReceiveAddress[PARAM::TEAMS] = { "10.12.225.142","10.12.225.130"};
+QString radioSendAddress[PARAM::TEAMS] = {radioSendAddress2choose[0],radioSendAddress2choose[1]};
+QString radioReceiveAddress[PARAM::TEAMS] = {radioReceiveAddress2choose[0],radioReceiveAddress2choose[1]};
 int blue_sender_interface,blue_receiver_interface,yellow_sender_interface,yellow_receiver_interface;
 std::thread* receiveThread = nullptr;
 bool IS_SIMULATION;
@@ -152,7 +153,7 @@ void ActionModule::sendStartPacket(int t, int frequency) {
     qDebug() << "Frequency:" << frequency << " Send IP:" << radioSendAddress[t] << " Receive IP:" << radioReceiveAddress[t];
 }
 
-void ActionModule::sendLegacy(int t, const ZSS::Protocol::Robots_Command& commands) {
+void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
     // this 't' is color
     auto& socket = sendSocket;
     int id = -1;
@@ -177,7 +178,7 @@ void ActionModule::sendLegacy(int t, const ZSS::Protocol::Robots_Command& comman
             count = 0;
         }
         auto& command = commands.command(i);
-        encodeLegacy(command, this->tx, count++, id);
+        encodeVelLegacy(command, this->tx, count++, id);
     }
     socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
     if (false) {
@@ -328,21 +329,21 @@ void ActionModule::saveCommand(int id, qint64 time, double vx, double vy, double
     }
 }
 
-void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QByteArray& tx, int num, int team) {
+void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team) {
 //    const static qint16 V_MAX = (1 << 9) - 1;
 //    const static qint16 VR_MAX = (1 << 11) - 1;
     // send back to vision module
     // num 0 ~ 3
     // id  0 ~ 15
     quint8 id = (quint8)command.robot_id();
-    double origin_vx = command.velocity_x(); 
-    double origin_vy = command.velocity_y(); 
+    double origin_vx = command.cmd_vel().velocity_x();
+    double origin_vy = command.cmd_vel().velocity_y();
     // speedRegulation(origin_vx, origin_vy, id);
     speedStandardization(id, origin_vx, origin_vy);
     origin_vx = origin_vx / 10.0; //mm -> cm
     origin_vy = origin_vy / 10.0; //mm -> cm
-    bool use_dir = command.use_dir();
-    double origin_vr = command.velocity_r();
+    bool use_dir = command.cmd_vel().use_imu();
+    double origin_vr = command.cmd_vel().velocity_r();
 //    double vel_hope = command.raw_power();
     double vel_hope = 0;
 //    double dt = 1. / Athena::FRAME_RATE;
@@ -354,10 +355,10 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
     qint64 current_time = UTC.toMSecsSinceEpoch();
 
     bool report = usedir? GlobalData::instance()->robotInformation[team][id].needreport || !GlobalData::instance()->robotInformation[team][id].imucleaned : false;
-    report = report || (((current_time - ZActionModule::instance()->last_receive_time[team][id]) >= 3 * VIEW_FREQUENCE * 1000) && (reportVec[team] < 0));
+    report = report || (((current_time - ZActionModule::instance()->last_receive_time[team][id]) >= 3 * VIEW_FREQUENCE * 1000) && (ZSS::ZActionModule::instance()->reportVec[team] < 0));
 //    if(id == 5) report = true;
-    if (report && reportVec[team] == -1) {
-        reportVec[team] = id;
+    if (report && ZSS::ZActionModule::instance()->reportVec[team] == -1) {
+        ZSS::ZActionModule::instance()->reportVec[team] = id;
     }
 //    if (fabs(theta) > 0.00001) {
 //        //            if (i==0) cout << theta << " " <<vx << " "<< vy << " ";
@@ -375,17 +376,16 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
 //    vy = limitRange(vy,(qint16)-V_MAX,V_MAX);
 //    vr = limitRange(vr,(qint16)-VR_MAX,VR_MAX);
     if(NEED_SAVE_COMMAND) {
-        saveCommand(id, current_time, origin_vx, origin_vy, origin_vr);
+        ZSS::ZActionModule::instance()->saveCommand(id, current_time, origin_vx, origin_vy, origin_vr);
     }
     qint16 abs_vx = std::abs(vx);
     qint16 abs_vy = std::abs(vy);
     qint16 abs_vr = std::abs(vr);
     // flat&chip m/s -> cm/s
-    // kick   1 : chip   0 : flat
-    bool kick = command.kick();
-    quint16 speed = command.power(); //mm
+    quint16 speed = command.desire_power()*1000; //m -> mm
     quint8 power = 0;
     double send_power;
+    bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
     if(speed > 5) {
         //    qDebug() << "getAllAddress------";
         send_power = speed;
@@ -393,16 +393,17 @@ void ActionModule::encodeLegacy(const ZSS::Protocol::Robot_Command& command, QBy
         if (!USE_LEVEL_OF_KICK) {
             power = (quint8)speed;
         } else {
-            power = kickStandardization(team, id, kick, speed, vel_hope);
+            if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
+                power = kickStandardization(team, id, kick, speed, vel_hope);
+            }
 //            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
-
         }
         if(power>127)power = 127;
         AutoShootFit::instance()->getKickPower(power, send_power);
     }
 //    if(power>0)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1").arg(power).toLatin1());
 //     dribble -1 ~ +1 -> -3 ~ +3
-    qint8 dribble = command.dribbler_spin() > 0.5 ? 3 : 0;
+    qint8 dribble = command.dribble_spin() > 0.5 ? 3 : 0;
     tx[0] = (tx[0]) | (1 << (3 - num));
     tx[num * 4 + 1] = ((quint8)report << 7) | ((quint8)kick << 6) | dribble << 4 | id;
     tx[num * 4 + 2] = (vx >> 8 & 0x80) | (abs_vx & 0x7f);

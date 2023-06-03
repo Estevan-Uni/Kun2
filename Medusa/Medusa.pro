@@ -356,6 +356,7 @@ SOURCES += \
     share/proto/cpp/ssl_referee.pb.cc \
     share/proto/cpp/vision_detection.pb.cc \
     share/proto/cpp/zss_cmd.pb.cc \
+    share/proto/cpp/zss_cmd_type.pb.cc \
     share/proto/cpp/zss_debug.pb.cc \
     share/proto/cpp/zss_geometry.pb.cc \
     share/parammanager.cpp \
@@ -562,6 +563,7 @@ HEADERS += \
     share/proto/cpp/ssl_referee.pb.h \
     share/proto/cpp/vision_detection.pb.h \
     share/proto/cpp/zss_cmd.pb.h \
+    share/proto/cpp/zss_cmd_type.pb.h \
     share/proto/cpp/zss_debug.pb.h \
     share/proto/cpp/zss_geometry.pb.h \
     share/parammanager.h \

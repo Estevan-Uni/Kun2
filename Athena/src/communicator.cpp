@@ -14,7 +14,6 @@ namespace {
 int fps[2] = {0, 0};
 std::mutex m_fps;
 std::thread* receiveThread[PARAM::TEAMS];
-bool USEDIR;
 }
 int Communicator::getFPS(int t) {
     int res = 0;
@@ -62,6 +61,7 @@ void Communicator::reloadSimulation(){
 
 void Communicator::receiveCommand(int t) {
     QByteArray datagram;
+    ZSS::New::Robots_Command commands;
     while(true) {
         std::this_thread::sleep_for(std::chrono::milliseconds(3));
         if (receiveSocket[t].state() == QUdpSocket::BoundState && receiveSocket[t].hasPendingDatagrams()) {
@@ -70,16 +70,18 @@ void Communicator::receiveCommand(int t) {
             m_fps.unlock();
             datagram.resize(receiveSocket[t].pendingDatagramSize());
             receiveSocket[t].readDatagram(datagram.data(), datagram.size());
-            ZSS::Protocol::Robots_Command commands;
             commands.ParseFromArray(datagram, datagram.size());
             commandBuffer[t].valid = true;
             for(int i = 0; i < commands.command_size(); i++) {
                 auto& command = commands.command(i);
-                RobotSpeed rs(command.velocity_x(), command.velocity_y(), command.velocity_r(), command.use_dir());
-                commandBuffer[t].robotSpeed[command.robot_id()] = rs;
-                //qDebug()<<"czkdebug:: medusa kick"<<command.kick()<<command.power();
+                if (command.cmd_type() == ZSS::New::Robot_Command_CmdType_CMD_VEL) {
+                    RobotSpeed rs(command.cmd_vel().velocity_x(), command.cmd_vel().velocity_y(), command.cmd_vel().velocity_r(), command.cmd_vel().use_imu());
+                    commandBuffer[t].robotSpeed[command.robot_id()] = rs;
+                }else{
+                    // TODO fix for other type cmd
+                    qDebug() << "communicator : Not RobotSpeed type cmd";
+                }
             }
-
             if(isSimulation) {
                 ZSS::ZSimModule::instance()->sendSim(t, commands);
             }
@@ -99,7 +101,7 @@ void Communicator::sendCommand(int team, int id) {
     if (flat || chip) {
         AutoShootFit::instance()->getKickerMes(team, id, chip);
     }
-    ZSS::Protocol::Robot_Status robot_status;
+    ZSS::New::Robot_Status robot_status;
     robot_status.set_robot_id(id);
     robot_status.set_infrared(infrared);
     robot_status.set_flat_kick(flat);

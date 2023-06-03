@@ -14,11 +14,10 @@ public:
     ~SimModule();
     bool connectSim(bool);
     bool disconnectSim(bool);
-    void sendSim(int t, ZSS::Protocol::Robots_Command& command);
-private slots:
-    void readBlueData();
-    void readYellowData();
+    void sendSim(int t, ZSS::New::Robots_Command& command);
 private:
+    void readTeamData(int, QUdpSocket&);
+    // void readYellowData();
     QByteArray tx;
     QByteArray rx;
     // QUdpSocket sendSocket;

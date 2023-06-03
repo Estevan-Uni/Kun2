@@ -8,7 +8,7 @@
 namespace  {
 auto zpm = ZSS::ZParamManager::instance();
 bool IMUDebug;
-ZSS::Protocol::Robots_Command command;
+ZSS::New::Robots_Command command;
 auto ipm = ZSS::IParamManager::instance();
 double Normalize(double angle) {
     const double M_2PI = PARAM::Math::PI * 2;
@@ -100,11 +100,16 @@ void CRobotSensor::imuClean(int team, int i) {
     GlobalData::instance()->robotInformation[team][i].needreport = true ;
     auto robot_command = command.add_command();
     robot_command->set_robot_id(i);
-    robot_command->set_use_dir(false);
-    robot_command->set_velocity_r(0);
-    robot_command->set_velocity_x(0);
-    robot_command->set_velocity_y(0);
-    robot_command->set_power(0);
+    robot_command->set_cmd_type(ZSS::New::Robot_Command_CmdType_CMD_VEL);
+    auto cmd_vel = robot_command->mutable_cmd_vel();
+    cmd_vel->set_use_imu(false);
+    cmd_vel->set_velocity_r(0);
+    cmd_vel->set_velocity_x(0);
+    cmd_vel->set_velocity_y(0);
+    robot_command->set_kick_mode(ZSS::New::Robot_Command_KickMode_NONE);
+    robot_command->set_desire_power(0.0);
+    robot_command->set_kick_discharge_time(0.0);
+    robot_command->set_dribble_spin(0.0);
     ZSS::ZActionModule::instance()->sendLegacy(team, command);
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 }
