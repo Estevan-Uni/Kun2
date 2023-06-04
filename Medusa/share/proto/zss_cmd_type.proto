@@ -16,6 +16,13 @@ message Odom{
     repeated Pose poses = 1;
 }
 
+message CmdWheel {
+    float wheel1 = 1;
+    float wheel2 = 2;
+    float wheel3 = 3;
+    float wheel4 = 4;
+}
+
 message CmdVel {
     // velocity in m/s
     float velocity_x = 1;

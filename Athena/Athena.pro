@@ -83,7 +83,6 @@ HEADERS += \
     ../Medusa/share/staticparams.h \
     ../Medusa/share/parammanager.h \
     ../Medusa/share/proto/cpp/grSim_Commands.pb.h \
-    ../Medusa/share/proto/cpp/grSimMessage.pb.h \
     ../Medusa/share/proto/cpp/grSim_Packet.pb.h \
     ../Medusa/share/proto/cpp/grSim_Replacement.pb.h \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_detection.pb.h \
@@ -158,7 +157,6 @@ SOURCES += \
     ../Medusa/share/geometry.cpp \
     ../Medusa/share/parammanager.cpp \
     ../Medusa/share/proto/cpp/grSim_Commands.pb.cc \
-    ../Medusa/share/proto/cpp/grSimMessage.pb.cc \
     ../Medusa/share/proto/cpp/grSim_Packet.pb.cc \
     ../Medusa/share/proto/cpp/grSim_Replacement.pb.cc \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_detection.pb.cc \

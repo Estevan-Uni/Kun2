@@ -338,7 +338,6 @@ SOURCES += \
     src/PointCalculation/guardpos.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
     share/proto/cpp/grSim_Commands.pb.cc \
-    share/proto/cpp/grSimMessage.pb.cc \
     share/proto/cpp/grSim_Packet.pb.cc \
     share/proto/cpp/grSim_Replacement.pb.cc \
     share/proto/cpp/messages_robocup_ssl_detection.pb.cc \
@@ -545,7 +544,6 @@ HEADERS += \
     src/RefereeBox/RefereeBoxIf.h \
     src/RefereeBox/referee_commands.h \
     share/proto/cpp/grSim_Commands.pb.h \
-    share/proto/cpp/grSimMessage.pb.h \
     share/proto/cpp/grSim_Packet.pb.h \
     share/proto/cpp/grSim_Replacement.pb.h \
     share/proto/cpp/messages_robocup_ssl_detection.pb.h \

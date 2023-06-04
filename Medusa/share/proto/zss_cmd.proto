@@ -62,19 +62,21 @@ message Robot_Command {
     bool need_report = 6;
     enum CmdType {
         STOP = 0;
-        CMD_VEL = 1;
-        CMD_POSE = 2;
-        CMD_CHASE = 3;
+        CMD_WHEEL = 1;
+        CMD_VEL = 2;
+        CMD_POSE = 3;
+        CMD_CHASE = 4;
     }
     CmdType cmd_type = 7;
     CmdVel cmd_vel = 8;
     CmdPose cmd_pose = 9;
     CmdChase cmd_chase = 10;
+    CmdWheel cmd_wheel = 11;
     enum CommType {
         DEFAULT = 0;
         SERIAL = 1;
         UDP_24L01 = 2;
         UDP_WIFI = 3;
     }
-    CommType comm_type = 11;
+    CommType comm_type = 12;
 }
