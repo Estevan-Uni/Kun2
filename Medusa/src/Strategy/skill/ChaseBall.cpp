@@ -20,10 +20,10 @@ namespace  {
     const double close_thread = 200;
     const double precise_angle = 0.1;
     const double rough_angle = 0.2;
+    const double MAX_ACC = 4000;
     const bool chaseball_verbose = false;
     bool isSim = false;
     bool testPower_Mode = false;
-    int line_dribble = 1;
 }
 
 ofstream ofs;
@@ -39,7 +39,6 @@ CChaseBall::CChaseBall()
     clearParams();
     if(testPower_Mode) ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::trunc);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
-    ZSS::ZParamManager::instance()->loadParam(line_dribble, "CircleMotion/Line_dribble", 1);
 }
 
 void CChaseBall::clearParams()
@@ -107,7 +106,7 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
         }
         case 1:
         {
-            KP_normal = 1000;
+            KP_normal = 800;
             KP_small = 600;
             break;
         }
@@ -266,23 +265,19 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         }
         bool rotateSafety = Free_Rotate || (!Free_Rotate && fabs(me.RotVel()) < 1.0);
 
-        if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread && state_adjust == 0 && rotateSafety
-                && me.Vel().rotate(-me.Dir()).x() > 0 && fabs(me.Vel().rotate(-me.Dir()).y()) < 1000)
+        if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread /*&& state_adjust == 0 && rotateSafety
+                && me.Vel().rotate(-me.Dir()).x() > 0 && fabs(me.Vel().rotate(-me.Dir()).y()) < 1000*/)
         {
             if (testPower_Mode) kick_power = task().player.kickpower;
-//            kick_power = 2000;
-//            if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = 200;
             KickStatus::Instance()->setKick(robotNum, kick_power);
             myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
-            myTask.player.dribble_power = line_dribble; //dribble_power
-            myTask.player.use_dir = 0; //usedir
+            myTask.player.dribble_power = 0;
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
             myTask.player.vel = CVector(400,0); //vclose
             myTask.player.max_speed = 3000;
-            
         }
         else
         {
@@ -290,52 +285,28 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             //turn
             CVector target_vec = (target_pos-me.RawPos()).unit();
             double angle_dist = target_vec.theta(me_dir);
-            int isAntiCircle = angle_dist>0 ? 1 : -1;
-            CVector ball2me = me.RawPos() - ballPos;
-            double bias_dir = ball2me.rotate(isAntiCircle*PARAM::Math::PI/2).dir();
-
-
-//            CVector v1 = Utils::Polar2Vector(1000, me.Dir());
-//            CVector v2 = ballPos - me.RawPos();
-//            v2 = Utils::Polar2Vector(1000, v2.dir());
-//            double add_angle = v2.theta(v1);
-
-//            double off_angle = ball2me.rotate(isAntiCircle*PARAM::Math::PI/2 + add_angle).dir();
-//            CVector center_off_vec = Utils::Polar2Vector(center_offset, off_angle);
-//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,200), QString("meVelx:%1").arg(me.Vel().rotate(me.Dir()).x()).toLatin1());
-
-            double p = PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
-            double limit_dist = (180+p)*fabs(angle_dist)*0.6-p;
-
-            CGeoPoint turn_center = ballPos + Utils::Polar2Vector(limit_dist, bias_dir);
-
-//            myTask.player.pos = turn_center;
-//            myTask.player.rotate_radius = /*0.2*fabs(me.Vel().rotate(me.Dir()).x())*/ 130;
-//            if (fabs(angle_dist) < PARAM::Math::PI/6)
-//            {
-//                myTask.player.pos = ballPos;
-//                myTask.player.rotate_radius = radius;
-//            }
-
             myTask.player.pos = ballPos;
-            myTask.player.rotate_radius = radius;
-
-            myTask.player.use_dir = 0; //usedir
+            double aw_real, time_acc, time_dec, time_flat, time_all;
+            double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot, acc_factor for sim should be 3.5
+            double wmax = 10, dot_vw = 20;
+            compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
+            double rotate_radius = fmax(moveDist/2, radius);
+            if (isSim) rotate_radius = radius;
+            myTask.player.rotate_radius = rotate_radius;
             myTask.player.style = 2; //style
-            myTask.player.dribble_power = 1; //dribble_power 1
-            double target_vel = 500; //used to be 200
-            if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) {
-                target_vel = 1500;
-            }
-            double acc = target_vel - VisionModule::Instance()->previousLocalCommand(task().executor,1).x();
-            acc = std::copysign(std::fmin(std::abs(acc), 20), acc);
-            target_vel = VisionModule::Instance()->previousLocalCommand(task().executor,1).x() + acc;
-
-            myTask.player.speed_x = std::fmin(target_vel, 500); //used  to be 500
-            if (myTask.player.speed_x < 0) myTask.player.speed_x = 0; //vx_offset
-
+            myTask.player.dribble_power = isSim ? 2 : 1; //dribble_power
+            double angle_dist_offset = 31.4 - fabs(angle_dist)*10;
+            CVector ori_vx = (!ball.Valid() && Utils::IsInFieldV2(ball.Pos())) ? me.Vel() : ball.Vel();
+            double ori_vx_offset = ori_vx.rotate(-me.Dir()).x() - MAX_ACC/PARAM::Vision::FRAME_RATE;
+            ori_vx_offset = fmax(ori_vx_offset, 300);
+            double vx_offset = angle_dist_offset + ori_vx_offset;
+            vx_offset = fmin(vx_offset, 1500);
+            if (isSim) vx_offset /= 2;
+            myTask.player.speed_x = vx_offset;
             myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
-            myTask.player.max_rot_speed = 10; //wmax
+            myTask.player.max_rot_speed = wmax; //wmax
+
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
             //decide when to stop adjusting
@@ -366,7 +337,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     {
         //chaseball
         me_temp_pos = CGeoPoint(0,0);
-        myTask.player.dribble_power = 1;
+        myTask.player.dribble_power = isSim ? 2 : 1;
         myTask.player.pos = ballPos;
         if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
         else ball_fixed_vel = ballPos-me.RawPos();
@@ -374,7 +345,6 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
         myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
         // myTask.player.angle = target_angle;
-        myTask.player.use_dir = 0;
         myTask.player.style = 1;
         myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+400,0); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
@@ -403,21 +373,10 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.dribble_power = 0; //dribble
         myTask.player.pos = me.RawPos();
         myTask.player.angle = me.Dir();
-        myTask.player.use_dir = 0;
         myTask.player.style = 1; //style
         myTask.player.vel = CVector(0,0); //vclose
         myTask.player.max_speed = 50;
     }
-
-//    //test turn
-//    myTask.player.pos = me.RawPos() + Utils::Polar2Vector(radius, me.Dir());
-//    myTask.player.angle = radius;
-//    myTask.player.ispass = 0; //usedir
-//    myTask.player.flag = 2; //style
-//    myTask.player.kick_flag = 0; //dribble_power
-//    myTask.player.speed_x = 0;
-//    myTask.player.max_rot_speed = 0; //circle_out_angle
-//    myTask.player.max_deceleration = 10; //wmax
 
     if (testPower_Mode)
     {

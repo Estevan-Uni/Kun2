@@ -285,7 +285,8 @@ void CMessiDecision::judgeState() {
         bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(_pVision->ball().Pos()) < HOLDBALL_DIST;
         bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(_leader);
         bool isChipState = _pVision->ball().ChipBallState() && Utils::IsInField(_pVision->ball().SecondChipPos());
-        if(leaderInfrared || ((_ourBall || (leaderHoldBall && !enemyHoldBall) /*|| leaderInfrared*/) && !isChipState)) {
+        // if(leaderInfrared || ((_ourBall || (leaderHoldBall && !enemyHoldBall) /*|| leaderInfrared*/) && !isChipState)) {
+        if((_ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState) {
             temp = "Pass";
         } else if(_theirBall || /*_state == "initState" || */enemyHoldBall) {
             temp = "GetBall";
@@ -315,7 +316,7 @@ void CMessiDecision::judgeState() {
         else if (temp == "Pass" && count >= 15/*20*/) {
             _state = "Pass";
             count = 0;
-        } else if (temp == "GetBall" && count >= 5) {
+        } else if (temp == "GetBall" && count > 5 && !PASS::selfPass) {
             _state = "GetBall";
             count = 0;
         }

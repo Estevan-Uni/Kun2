@@ -75,7 +75,7 @@ gPlayTable.CreatePlay{
 firstState = "beginning",
 
 switch = function()
-	if cond.ballMoved() then
+	if cond.ballMoved() and not cond.ourBallPlace() then
 		return "exit"
 	end
 
