@@ -122,7 +122,7 @@ private:
     int _nextCommand;
     QMutex commandMutex;
     Referee _ssl_referee;
-
+public slots:
     void receiveCommands();
     void fillCommands();
 };

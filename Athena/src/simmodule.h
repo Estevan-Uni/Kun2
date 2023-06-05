@@ -12,8 +12,8 @@ class SimModule : public QObject{
 public:
     SimModule(QObject *parent = 0);
     ~SimModule();
-    bool connectSim(bool);
-    bool disconnectSim(bool);
+    bool connectSim(int);
+    bool disconnectSim(int);
     void sendSim(int t, ZSS::New::Robots_Command& command);
 private:
     void readTeamData(int, QUdpSocket&);

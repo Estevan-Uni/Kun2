@@ -35,7 +35,7 @@ SimModule::SimModule(QObject *parent) : QObject(parent) {
         if(connectSim(i)){
             auto& socket = i==PARAM::YELLOW ? yellowReceiveSocket : blueReceiveSocket;
             auto& _thread = i==PARAM::YELLOW ? yellowReceiveThread : blueReceiveThread;
-            _thread = new std::thread([&] {readTeamData(i,socket);});
+            _thread = new std::thread([&,i]{readTeamData(i,socket);});
             _thread->detach();
         }
     }
@@ -46,8 +46,8 @@ SimModule::~SimModule() {
     blueReceiveSocket.abort();
 }
 
-bool SimModule::connectSim(bool color) {
-    if(color) {
+bool SimModule::connectSim(int color) {
+    if(color==PARAM::YELLOW) {
         if(yellowReceiveSocket.bind(QHostAddress::AnyIPv4, ZSS::Sim::YELLOW_STATUS_PORT, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
             qDebug() << "Yellow connect successfully!!!";
             return true;
@@ -61,8 +61,8 @@ bool SimModule::connectSim(bool color) {
     return false;
 }
 
-bool SimModule::disconnectSim(bool color) {
-    if(color) {
+bool SimModule::disconnectSim(int color) {
+    if(color==PARAM::YELLOW) {
         yellowReceiveSocket.disconnectFromHost();
     } else {
         blueReceiveSocket.disconnectFromHost();
@@ -71,7 +71,7 @@ bool SimModule::disconnectSim(bool color) {
 }
 
 void SimModule::readTeamData(int _TEAM, QUdpSocket& _socket) {
-    qDebug() << "Reading Blue Data!";
+    qDebug() << "Reading Data! " << (_TEAM==0?"BLUE":"YELLOW");
     QByteArray datagram;
     ZSS::New::Robots_Status robotsPacket;
     while(true){
@@ -143,6 +143,7 @@ void SimModule::sendSim(int t, ZSS::New::Robots_Command& command) {
     QByteArray data(size, 0);
     grsim_packet.SerializeToArray(data.data(), data.size());
     command_socket.writeDatagram(data, size, QHostAddress(simAddress), ZSS::Athena::SIM_SEND);
+    grsim_commands->release_robot_commands();
 }
 
 }

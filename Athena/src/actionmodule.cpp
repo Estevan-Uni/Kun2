@@ -330,6 +330,7 @@ void ActionModule::saveCommand(int id, qint64 time, double vx, double vy, double
 }
 
 void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team) {
+//    qDebug() << QString::fromStdString(command.DebugString());
 //    const static qint16 V_MAX = (1 << 9) - 1;
 //    const static qint16 VR_MAX = (1 << 11) - 1;
     // send back to vision module
@@ -340,8 +341,8 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     double origin_vy = command.cmd_vel().velocity_y();
     // speedRegulation(origin_vx, origin_vy, id);
     speedStandardization(id, origin_vx, origin_vy);
-    origin_vx = origin_vx / 10.0; //mm -> cm
-    origin_vy = origin_vy / 10.0; //mm -> cm
+    origin_vx = origin_vx * 100.0; //m -> cm
+    origin_vy = origin_vy * 100.0; //m -> cm
     bool use_dir = command.cmd_vel().use_imu();
     double origin_vr = command.cmd_vel().velocity_r();
 //    double vel_hope = command.raw_power();

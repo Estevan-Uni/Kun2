@@ -81,8 +81,8 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
         return;
     }
     commands[number].dribble_spin = dribble;
-    commands[number].velocity_x = vx;
-    commands[number].velocity_y = vy;
+    commands[number].velocity_x = vx/1000.0;
+    commands[number].velocity_y = vy/1000.0;
     commands[number].velocity_r = vr;
     commands[number].use_dir = use_dir;
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 800), QString("CommandInterface.cpp : CMDvx: %1, CMDvy: %2, CMDvr: %3").arg(vx).arg(vy).arg(vr).toLatin1(), COLOR_GREEN);
@@ -94,8 +94,8 @@ void CCommandInterface::setKick(int num, double kp, double cp) {
         //std::cout << "Robot Number Error in Simulator setKick" << std::endl;
         return;
     }
-    commands[number].flat_kick = kp;
-    commands[number].chip_kick = cp;
+    commands[number].flat_kick = kp/1000.0;
+    commands[number].chip_kick = cp/1000.0;
 }
 void CCommandInterface::sendCommands() {
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-400,-200),"COMMAND_VALID : ",COLOR_GRAY);
@@ -146,6 +146,7 @@ void CCommandInterface::sendCommands() {
     QByteArray data(size, 0);
     ::robots_command.SerializeToArray(data.data(), size);
     command_socket->writeDatagram(data.data(), size, QHostAddress(ZSS::LOCAL_ADDRESS), ZSS::Athena::CONTROL_SEND[TEAM]);
+//    qDebug() << QString::fromStdString(::robots_command.DebugString());
     ::robots_command.Clear();
     memset(commands,0,sizeof(RobotCommand)*PARAM::Field::MAX_PLAYER);
 }

@@ -145,6 +145,8 @@ SelfTunningResult.yaml
 
 build*/
 
+.vscode
+
 grsim0
 grsim1
 Crazy/
