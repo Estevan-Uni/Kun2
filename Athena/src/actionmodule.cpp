@@ -58,7 +58,7 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     tx.resize(TRANSMIT_PACKET_SIZE);
     tx[0] = 0x40;
     if(receiveSocket.bind(QHostAddress::AnyIPv4, PORT_RECEIVE, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
-        qDebug() << "****** start receive ! ******";
+        qDebug() << "****** actionmodule UDP_24L01 start receive ! ******";
         receiveThread = new std::thread([ = ] {readData();});
         receiveThread->detach();
     } else {
@@ -76,13 +76,94 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);
     ZSS::ZParamManager::instance()->loadParam(SHOW_FIT_RESULT, "ZAutoFit/SHOW_FIT_RESULT", false);
+
+    // new wifi version
+    ZNetworkInterfaces::instance()->updateInterfaces();
+    resetWifiCommInterface(0);
 }
 
 ActionModule::~ActionModule() {
     sendSocket.disconnectFromHost();
     receiveSocket.disconnectFromHost();
+
+    // new wifi version
+    _n_recvMcSocket.disconnectFromHost();
+    _n_recvSocket.disconnectFromHost();
+    _n_sendSocket.disconnectFromHost();
 }
 
+void ActionModule::resetWifiCommInterface(int _interface_index){
+    if(_n_last_interface == _interface_index){
+        return;
+    }
+    _n_last_interface = _interface_index;
+    ZSS::ZParamManager::instance()->loadParam(_n_mcPort,"WifiComm/MulticastPort",13134);
+    ZSS::ZParamManager::instance()->loadParam(_n_mcAddr,"WifiComm/MulticastAddress","225.225.225.225");
+    ZSS::ZParamManager::instance()->loadParam(_n_recvPort,"WifiComm/ReceivePort",14134);
+    ZSS::ZParamManager::instance()->loadParam(_n_sendPort,"WifiComm/SendPort",14234);
+    if(_n_binded){
+        disconnect(&_n_recvMcSocket);
+        disconnect(&_n_recvSocket);
+        _n_recvMcSocket.abort();
+        _n_recvSocket.abort();
+        for(int i=0;i<PARAM::TEAMS;i++){
+            for(int j=0;j<PARAM::ROBOTNUM;j++){
+                _n_address[i][j] = "";
+            }
+        }
+    }
+    auto res = _n_recvMcSocket.bind(QHostAddress::AnyIPv4,_n_mcPort,QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
+    res = res && _n_recvMcSocket.joinMulticastGroup(QHostAddress(_n_mcAddr),ZNetworkInterfaces::instance()->getFromIndex(_interface_index));
+    connect(&_n_recvMcSocket, SIGNAL(readyRead()), this, SLOT(n_mcRecvData()), Qt::DirectConnection);
+    if(res){
+        qDebug() << "****** UDP_WIFI  Multicast start receive ! - " << ZNetworkInterfaces::instance()->getFromIndex(_interface_index).humanReadableName() << "******";
+    }else{
+        qDebug() << "****** UDP_WIFI  Multicast failed !!! - " << ZNetworkInterfaces::instance()->getFromIndex(_interface_index).humanReadableName() << "******";
+    }
+    res = res && _n_recvSocket.bind(QHostAddress::AnyIPv4,_n_recvPort,QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
+    connect(&_n_recvSocket, SIGNAL(readyRead()), this, SLOT(n_recvData()), Qt::DirectConnection);
+    if(res){
+        qDebug() <<"****** UDP_WIFI NormalRecv start receive ! ******";
+    }else{
+        qDebug() <<"****** UDP_WIFI NormalRecv failed !!! ******";
+    }
+    _n_binded = true;
+}
+void ActionModule::n_mcRecvData(){
+    static QByteArray datagram;
+    ZSS::New::Multicast_Status mc_status;
+    while(_n_recvMcSocket.hasPendingDatagrams()){
+        QHostAddress source;
+        datagram.resize(_n_recvMcSocket.pendingDatagramSize());
+        _n_recvMcSocket.readDatagram(datagram.data(), datagram.size(), &source);
+        auto res = mc_status.ParseFromArray(datagram.data(),datagram.size());
+        if(!res){
+            continue;
+        }
+        int team = -1;
+        if(mc_status.team() == ZSS::New::Multicast_Status_Team_BLUE){
+            team = PARAM::BLUE;
+        }
+        else if(mc_status.team() == ZSS::New::Multicast_Status_Team_YELLOW){
+            team = PARAM::YELLOW;
+        }else{
+            continue;
+        }
+        if(team >= 0){
+            _n_address[team][mc_status.robot_id()] = QString::fromStdString(mc_status.ip());
+        }
+    }
+}
+void ActionModule::n_recvData(){
+    static QByteArray datagram;
+    while(_n_recvSocket.hasPendingDatagrams()){
+        QHostAddress source;
+        datagram.resize(_n_recvSocket.pendingDatagramSize());
+        _n_recvSocket.readDatagram(datagram.data(), datagram.size(), &source);
+        qDebug() << "n_recvData: " << datagram.size();
+        // TODO: parse datagram
+    }
+}
 bool ActionModule::connectRadio(int id, int frq) {
     bool color;
     if(id >= 0 && id < PARAM::TEAMS) {
@@ -170,15 +251,30 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
     tx[0] = 0x40;
 //    qDebug() << size;
     for(int i = 0; i < size; i++) {
-        if(count == 4) {
-            socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
-            std::this_thread::sleep_for(std::chrono::microseconds(3500));
-            tx.fill(0x00);
-            tx[0] = 0x40;
-            count = 0;
+        auto comm_type = commands.command(i).comm_type();
+        switch(comm_type) {
+            case ZSS::New::Robot_Command_CommType_UDP_24L01:{
+                if(count == 4) {
+                    socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
+                    std::this_thread::sleep_for(std::chrono::microseconds(3500));
+                    tx.fill(0x00);
+                    tx[0] = 0x40;
+                    count = 0;
+                }
+                auto& command = commands.command(i);
+                encodeVelLegacy(command, this->tx, count++, id);
+                break;
+            }
+        case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
+                auto robot_id = commands.command(i).robot_id();
+                if(_n_address[id][robot_id] != ""){
+                    std::string data = commands.command(i).SerializeAsString();
+                    _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
+                }else{
+                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
+                }
+            }
         }
-        auto& command = commands.command(i);
-        encodeVelLegacy(command, this->tx, count++, id);
     }
     socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
     if (false) {

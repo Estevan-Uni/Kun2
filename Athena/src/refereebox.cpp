@@ -20,7 +20,6 @@ RefereeBox::RefereeBox(QObject *parent) :
 
 //    sendSocket->setSocketOption(QAbstractSocket::MulticastTtlOption, 1);
     commandCounter = 1;
-    qDebug() << "in referee ctor";
     fillCommands();
 }
 RefereeBox::~RefereeBox(){

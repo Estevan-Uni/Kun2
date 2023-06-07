@@ -37,7 +37,7 @@ Window {
     property int pos_x : 0
     property int pos_y : 0
     property bool ctrlC : false;
-    property bool coordination_mode_float : true;
+    property bool coordination_mode_float : false;
     Shortcut{
         sequence: "esc";
         onActivated: {

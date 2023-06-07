@@ -33,6 +33,7 @@ Page{
         onTriggered: {
             interaction.updateInterfaces();
             interfaces4vision.updateModel();
+            interfaces4WifiComm.updateModel();
 //            interfaces4BlueSender.updateModel();
 //            interfaces4BlueReceiver.updateModel();
 //            interfaces4YellowSender.updateModel();
@@ -183,7 +184,6 @@ Page{
             }
             ZGroupBox{
                 title: qsTr("Medusa")
-
                 Grid{
                     width:parent.width;
                     verticalItemAlignment: Grid.AlignVCenter;
@@ -192,6 +192,21 @@ Page{
                     rowSpacing: 5;
                     columns:1;
                     property int itemWidth : (width - (columns-1) * columnSpacing - 2*padding)/columns;
+                    ZComboBox{
+                        id:interfaces4WifiComm;
+                        model:interaction.getInterfaces();
+                        onActivated: {
+                            interaction.changeActionWifiCommInterface(currentIndex);
+                        }
+                        function updateModel(){
+                            model = interaction.getInterfaces();
+                            if(currentIndex >= 0)
+                                interaction.changeActionWifiCommInterface(currentIndex);
+                        }
+                        Component.onCompleted: {
+                            interaction.getInterfaces();
+                        }
+                    }
                     ZButton{
                         icon.source:control.monitorConnect ? "/source/stop.png" : "/source/start.png";
                         onClicked: {
@@ -454,7 +469,7 @@ Page{
             ZSS.Display{
                 type:1;
                 width:parent.width - 2*parent.padding;
-                height:300;
+                height:270;
                 onWidthChanged: {
                     resetSize(width,height);
                 }

@@ -43,10 +43,25 @@ private:
     QUdpSocket sendSocket;
     QUdpSocket receiveSocket;
     QMutex sendMutex;
+public: // use for new version udp wifi comm;
+    void resetWifiCommInterface(int);
+public slots:
+    void n_mcRecvData();
+    void n_recvData();
+private:
+    bool _n_binded;
+    int _n_last_interface = -1;
+    QString _n_address[PARAM::TEAMS][PARAM::ROBOTNUM];
+    QString _n_mcAddr;
+    int _n_mcPort;
+    int _n_recvPort;
+    int _n_sendPort;
+    QUdpSocket _n_recvMcSocket;
+    QUdpSocket _n_recvSocket;
+    QUdpSocket _n_sendSocket;
 signals:
     void receiveRobotInfo(int, int);
 };
 typedef Singleton<ActionModule> ZActionModule;
-class ActionModuleWifi{};
 }
 #endif // ZACTIONMODULE_H

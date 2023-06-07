@@ -25,6 +25,7 @@ class Interaction : public QObject {
     Q_INVOKABLE void updateInterfaces();
     Q_INVOKABLE void changeVisionInterface(int);
     Q_INVOKABLE void changeRadioInterface(bool ifBlue,bool ifSender,int);
+    Q_INVOKABLE void changeActionWifiCommInterface(int);
 
     Q_INVOKABLE void setVision(bool, bool);
     Q_INVOKABLE int  getCameraNumber() {

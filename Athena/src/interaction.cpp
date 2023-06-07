@@ -81,6 +81,9 @@ void Interaction::changeVisionInterface(int index){
 void Interaction::changeRadioInterface(bool ifBlue,bool ifSender,int index){
 //    qDebug() << "radio  interface : " << ifBlue << ifSender << index;
 }
+void Interaction::changeActionWifiCommInterface(int index){
+    ZSS::ZActionModule::instance()->resetWifiCommInterface(index);
+}
 void Interaction::setIfEdgeTest(bool ifEdgeTest) {
     VisionModule::instance()->setIfEdgeTest(ifEdgeTest);
 }

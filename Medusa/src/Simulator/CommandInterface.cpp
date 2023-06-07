@@ -1,11 +1,7 @@
 ﻿#include "CommandInterface.h"
-#include "ServerInterface.h"
 #include "OptionModule.h"
 #include <iostream>
-#include "grSim_Packet.pb.h"
-#include "zss_cmd.pb.h"
 #include "staticparams.h"
-#include "game_state.h"
 #include "parammanager.h"
 #include "staticparams.h"
 #include <cmath>
@@ -14,6 +10,7 @@
 #include "VisionModule.h"
 #include <thread>
 #include <GDebugEngine.h>
+#include <fmt/format.h>
 CCommandInterface* CCommandInterface::_instance = 0;
 namespace {
 bool side;
@@ -59,6 +56,13 @@ CCommandInterface::CCommandInterface(const COptionModule *pOption, QObject *pare
     ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(USEIMU, "IMU/useIMU", true);
     ZSS::ZParamManager::instance()->loadParam(COMMANDDEBUG, "Debug/CommandDebug", false);
+    for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
+        auto res = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",i)), false).toBool();
+        ROBOT_COMM_TYPE[i] = res?ZSS::New::Robot_Command_CommType_UDP_WIFI:ZSS::New::Robot_Command_CommType_UDP_24L01;
+        if(res){
+            qDebug() << "ROBOT_COMM_TYPE[" << i << "] = " << ROBOT_COMM_TYPE[i];
+        }
+    }
     TEAM = isYellow ? PARAM::YELLOW : PARAM::BLUE;
     command_socket = new QUdpSocket();
     receiveSocket = new QUdpSocket();
@@ -85,7 +89,7 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
     commands[number].velocity_y = vy/1000.0;
     commands[number].velocity_r = vr;
     commands[number].use_dir = use_dir;
-//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 800), QString("CommandInterface.cpp : CMDvx: %1, CMDvy: %2, CMDvr: %3").arg(vx).arg(vy).arg(vr).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 800), QString("CommandInterface.cpp : CMDvx: %1, CMDvy: %2, CMDvr: %3").arg(vx).arg(vy).arg(vr).toLatin1(), COLOR_GREEN);
 
 }
 void CCommandInterface::setKick(int num, double kp, double cp) {
@@ -106,6 +110,7 @@ void CCommandInterface::sendCommands() {
         }
         auto robot_command = robots_command.add_command();
         robot_command->set_robot_id(i);
+        robot_command->set_comm_type(ROBOT_COMM_TYPE[i]);
 
         robot_command->set_cmd_type(ZSS::New::Robot_Command::CmdType::Robot_Command_CmdType_CMD_VEL);
         auto robot_cmd_vel = robot_command->mutable_cmd_vel();

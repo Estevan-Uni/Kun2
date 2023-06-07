@@ -592,7 +592,7 @@ void Field::repaint() {//change here!!!!!!!
     if(pixmapMutex.try_lock()){
         pixmap->fill(COLOR_DARKGREEN);
         paintInit();
-        pixmapPainter.setOpacity(0.35);
+        pixmapPainter.setOpacity(0.15);
         pixmapPainter.drawImage(0,0,_logo);
         pixmapPainter.setOpacity(1);
         imageMutex.lock();
