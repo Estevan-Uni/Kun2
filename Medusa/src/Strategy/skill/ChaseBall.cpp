@@ -265,8 +265,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         }
         bool rotateSafety = Free_Rotate || (!Free_Rotate && fabs(me.RotVel()) < 1.0);
 
-        if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread /*&& state_adjust == 0 && rotateSafety
-                && me.Vel().rotate(-me.Dir()).x() > 0 && fabs(me.Vel().rotate(-me.Dir()).y()) < 1000*/)
+        if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread /*&& state_adjust == 0*/ && rotateSafety
+                && me.Vel().rotate(-me.Dir()).x() > 0 && fabs(me.Vel().rotate(-me.Dir()).y()) < 1000)
         {
             if (testPower_Mode) kick_power = task().player.kickpower;
             KickStatus::Instance()->setKick(robotNum, kick_power);
@@ -290,10 +290,10 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot, acc_factor for sim should be 3.5
             double wmax = 10, dot_vw = 20;
             compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
-            double rotate_radius = fmax(moveDist/2, radius);
-            if (isSim) rotate_radius = radius;
-            myTask.player.rotate_radius = rotate_radius;
+//            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
+//            double rotate_radius = fmax(moveDist/2, radius);
+//            if (isSim) rotate_radius = radius;
+            myTask.player.rotate_radius = radius;
             myTask.player.style = 2; //style
             myTask.player.dribble_power = isSim ? 2 : 1; //dribble_power
             double angle_dist_offset = 31.4 - fabs(angle_dist)*10;

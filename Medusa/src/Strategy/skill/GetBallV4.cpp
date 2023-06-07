@@ -55,6 +55,7 @@ const int INTER = 3;
 const int CHASE = 4;
 const int RUSH = 5;
 const int CHIP = 6;
+const int ROBBERY = 7;
 
 bool IF_DEBUG = true;
 const double DEBUG_TEXT_HIGH = 50*10;
@@ -612,6 +613,32 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
+    /*******************get ball out of their mouth!!!******************/
+        if (getBallMode == ROBBERY) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
+            const PlayerVisionT& theirHoldingPlayer = pVision->theirPlayer(ZSkillUtils::instance()->getTheirHoldingPlayer());
+            CGeoPoint ballPos = ball.Valid() ? ball.Pos() : theirHoldingPlayer.Pos() + Utils::Polar2Vector(100, theirHoldingPlayer.Dir());
+            double dir = theirHoldingPlayer.Dir();
+            CVector offset = Utils::Polar2Vector(100, dir);
+            double mydir = me.Dir();
+            double targetDir = Utils::Normalize(PARAM::Math::PI + dir);
+            if(fabs(Utils::Normalize(targetDir - mydir)) > PARAM::Math::PI / 6 || fabs(Utils::Normalize(me2Ball.dir() - targetDir)) > PARAM::Math::PI / 6){
+                getballTask.player.pos = ballPos + offset;
+                getballTask.player.angle = me2Ball.dir();
+            }
+            else{
+                getballTask.player.pos = ballPos;
+                getballTask.player.angle = targetDir;
+            }
+            if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300)
+                setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
+            else
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
+                                                    CVector(0,0),0,
+                                                    400*10, 30,
+                                                    300*10, 60, //max speed
+                                                    getballTask.player.flag));
+        }
 
     /******************static get ball**************/
     if (getBallMode == STATIC) {
@@ -848,6 +875,11 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     const int kick_flag = task().player.kick_flag;
+    if(ZSkillUtils::instance()->getTheirHoldingPlayer() != -1)
+    {
+        getBallMode = ROBBERY;
+        return;
+    }
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1").arg(kick_flag & PlayerStatus::NO_RUSH).toLatin1());
     /************** special judge *******************/
 //    if (kick_flag & PlayerStatus::NO_RUSH || (lastGetBallMode != INTER_TOUCH && lastGetBallMode != INTER && Utils::InTheirPenaltyArea(ball.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE) && Utils::InTheirPenaltyArea(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*6))){

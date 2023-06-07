@@ -869,7 +869,7 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         {
             double theirFacing = pVision->theirPlayer(i).Dir();
             double ballToThem = (pVision->ball().Pos() - pVision->theirPlayer(i).Pos()).dir();
-            bool closeDist = ball.dist(pVision->theirPlayer(i).Pos()) < 100;
+            bool closeDist = ball.dist(pVision->theirPlayer(i).Pos()) < 150;
             bool inFrontOfFace = abs(ballToThem - theirFacing) < 1;
             if(pVision->theirPlayer(i).Valid() && closeDist && inFrontOfFace)
             {
