@@ -1,9 +1,14 @@
 local testPos  = {
-	CGeoPoint:new_local(-1732,-1000),
-	CGeoPoint:new_local(0,2000),
-	CGeoPoint:new_local(1732,-1000),
-	CGeoPoint:new_local(-2000,0),
-	CGeoPoint:new_local(2000,0)
+  CGeoPoint:new_local(-1732,-1000),
+  CGeoPoint:new_local(0,2000),
+  CGeoPoint:new_local(1732,-1000),
+  CGeoPoint:new_local(-3000,-2500),
+  CGeoPoint:new_local(3000,-2500)
+}
+
+local lineMotionPos = {
+  CGeoPoint:new_local(-5000, -2000),
+  CGeoPoint:new_local(5000, -4000)
 }
 
 
@@ -46,10 +51,10 @@ function getFlag()
 end
 
 function goaliePassPos()
-	local gPos = function ()
-		return messi:goaliePassPos()
-	end
-	return gPos
+  local gPos = function ()
+    return messi:goaliePassPos()
+  end
+  return gPos
 end
 
 local debugfunction1 = function ()
@@ -69,78 +74,141 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "run1",
+firstState = "LineMotionBack",
 
 ["ready"] = {
   switch = function()
-	if bufcnt(player.infraredOn("Kicker"),10) and ball.inOurPenaltyCheck(200)==false and ball.inTheirPenaltyCheck(200)==false and ball.inFieldCheck(200) then
-      return "run1"
+  if bufcnt(player.infraredOn("Kicker"),10) and ball.inOurPenaltyCheck(200)==false and ball.inTheirPenaltyCheck(200)==false and ball.inFieldCheck(200) then
+      return "Chase1"
     end
   end,
-  Kicker = task.fetchBall(testPos[1],0,0), 
+  Kicker = task.fetchBall(testPos[1],_,false), 
   -- Kicker = task.goCmuRush(ball.pos(),math.pi/4, _, DSS_FLAG),
   match = ""
 },
 
+["Chase1"] = {
+  switch = function()
+    if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+      return "ready"
+    end
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase2"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[4], math.atan2(testPos[5]:y()-testPos[4]:y(), testPos[5]:x()-testPos[4]:x()), 0),
+  -- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+  match = ""
+},
+
+["Chase2"] = {
+  switch = function()
+    if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+      return "ready"
+    end
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase1"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[5], math.atan2(testPos[4]:y()-testPos[5]:y(), testPos[4]:x()-testPos[5]:x()), 0),
+
+  match = ""
+},
+
+["Chase3"] = {
+  switch = function()
+    if player.toTargetDist("Kicker")<500 then
+      return "Chase1"
+    end
+  end,
+  Kicker = task.goChaseBall(testPos[3], math.atan2(testPos[1]:y()-testPos[3]:y(), testPos[1]:x()-testPos[3]:x()), 0),
+
+  match = ""
+},
+
 ["run1"] = {
-	switch = function()
+  switch = function()
   debugfunction2()
-		if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
-			return "ready"
-		end
-		if player.toTargetDist("Kicker")<500 then
-			return "run2"
-		end
-	end,
-	Kicker = task.goSelfPass(testPos[4], math.atan2(testPos[5]:y()-testPos[4]:y(), testPos[5]:x()-testPos[4]:x()), 0),
-	-- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
-	match = ""
+    if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+      return "ready"
+    end
+    if player.toTargetDist("Kicker")<500 then
+      return "run2"
+    end
+  end,
+  Kicker = task.goSelfPass(testPos[4], math.atan2(testPos[5]:y()-testPos[4]:y(), testPos[5]:x()-testPos[4]:x()), 0),
+  -- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+  match = ""
 },
 
 ["run2"] = {
-	switch = function()
+  switch = function()
   debugfunction2()
-		if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
-			return "ready"
-		end
-		if player.toTargetDist("Kicker")<500 then
-			return "run1"
-		end
-	end,
-	Kicker = task.goSelfPass(testPos[5], math.atan2(testPos[4]:y()-testPos[5]:y(), testPos[4]:x()-testPos[5]:x()), 0),
+    if ball.inOurPenaltyCheck(200) or ball.inTheirPenaltyCheck(200) or (ball.inFieldCheck(200)==false and ball.valid()) then
+      return "ready"
+    end
+    if player.toTargetDist("Kicker")<500 then
+      return "run1"
+    end
+  end,
+  Kicker = task.goSelfPass(testPos[5], math.atan2(testPos[4]:y()-testPos[5]:y(), testPos[4]:x()-testPos[5]:x()), 0),
 
-	match = ""
+  match = ""
 },
 
-["testcirclemotion"] = {
-	switch = function()
-	end,
-	Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-	match = ""
+["testCircleMotion"] = {
+  switch = function()
+  end,
+  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
+  Kicker = task.goCircleV2(CGeoPoint:new_local(5000, -2250), 0, _, 0, 3),
+  match = ""
 },
+
+["testLineMotion"] = {
+  switch = function()
+    debugEngine:gui_debug_line(lineMotionPos[2],CGeoPoint:new_local(lineMotionPos[2]:x()-10000, lineMotionPos[2]:y()))
+    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 50) then
+      return "LineMotionBack"
+    end
+  end,
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, _, 0, 3),
+  match = ""
+},
+
+["LineMotionBack"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,50) then
+      return "testLineMotion"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], -math.pi/2),
+  match = ""
+},
+
+
 
 ["testZMarking"] = {
-	switch = function()
-	end,
-	-- Tier = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
-	Tier = task.zmarking("Zero",_,getAttackerNum(0)),
-	-- Goalie = task.goCmuRush(testPos[1],math.pi/2, _, DSS_FLAG),
-	Goalie = task.zget(),
-	match = ""
+  switch = function()
+  end,
+  -- Tier = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
+  Tier = task.zmarking("Zero",_,getAttackerNum(0)),
+  -- Goalie = task.goCmuRush(testPos[1],math.pi/2, _, DSS_FLAG),
+  Goalie = task.zget(),
+  match = ""
 },
 
 ["testZGet"] = {
-	switch = function()
-	end,
-	Kicker = task.zget(),
-	match = ""
+  switch = function()
+  end,
+  Kicker = task.zget(),
+  match = ""
 },
 
 ["testFetchBall1"] = {
   switch = function()
-  	if bufcnt(player.toPointDist("Kicker", testPos[1])<200, 50) then
-  		return "testKick1"
-  	end
+    if bufcnt(player.toPointDist("Kicker", testPos[1])<200, 50) then
+      return "testKick1"
+    end
   end,
   Kicker = task.fetchBall(testPos[1],0,0), 
   match = ""
@@ -148,9 +216,9 @@ firstState = "run1",
 
 ["testKick1"] = {
   switch = function()
-  	if player.infraredOn("Kicker")==false then
-  		return "testFetchBall2"
-  	end
+    if player.infraredOn("Kicker")==false then
+      return "testFetchBall2"
+    end
   end,
   Kicker = task.zget(testPos[2],_, kick_power, flag.kick),
   match = ""
@@ -158,9 +226,9 @@ firstState = "run1",
 
 ["testFetchBall2"] = {
   switch = function()
-  	if bufcnt(player.toPointDist("Kicker", testPos[2])<200, 50) then
-  		return "testKick2"
-  	end
+    if bufcnt(player.toPointDist("Kicker", testPos[2])<200, 50) then
+      return "testKick2"
+    end
   end,
   Kicker = task.fetchBall(testPos[2],0,0), 
   match = ""
@@ -168,9 +236,9 @@ firstState = "run1",
 
 ["testKick2"] = {
   switch = function()
-  	if player.infraredOn("Kicker")==false then
-  		return "testFetchBall1"
-  	end
+    if player.infraredOn("Kicker")==false then
+      return "testFetchBall1"
+    end
   end,
   Kicker = task.zget(testPos[1],_, kick_power, flag.kick),
   match = ""
@@ -178,9 +246,9 @@ firstState = "run1",
 
 -- ["testZfreekick"] = {
 --   switch = function()
---   	if (ball.velMod() > 1500) then
---   		return "Wait"
---   	end
+--    if (ball.velMod() > 1500) then
+--      return "Wait"
+--    end
 --   end,
 --   Kicker = task.zfreekick(testPos[1], _,_,flag.kick),
 --   match = ""
@@ -188,9 +256,9 @@ firstState = "run1",
 
 ["Wait"] = {
   switch = function()
-  	if bufcnt(1, 300) then
-  		return "testZfreekick"
-  	end
+    if bufcnt(1, 300) then
+      return "testZfreekick"
+    end
   end,
   Kicker = task.stop(),
   match = ""
@@ -207,46 +275,10 @@ firstState = "run1",
 },
 
 
-["Chase1"] = {
-  switch = function()
-    debugfunction1()
-    if player.toTargetDist("Kicker")<500 then
-      return "Chase2"
-    end
-  end,
-  Kicker = task.goChaseBall(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
-  -- Kicker = task.goSelfPass(testPos[1], math.atan2(testPos[2]:y()-testPos[1]:y(), testPos[2]:x()-testPos[1]:x()), 0),
-  match = ""
-},
-
-["Chase2"] = {
-  switch = function()
-  debugfunction1()
-    if player.toTargetDist("Kicker")<500 then
-      return "Chase3"
-    end
-  end,
-  Kicker = task.goChaseBall(testPos[2], math.atan2(testPos[3]:y()-testPos[2]:y(), testPos[3]:x()-testPos[2]:x()), 0),
-
-  match = ""
-},
-
-["Chase3"] = {
-  switch = function()
-  debugfunction1()
-    if player.toTargetDist("Kicker")<500 then
-      return "Chase1"
-    end
-  end,
-  Kicker = task.goChaseBall(testPos[3], math.atan2(testPos[1]:y()-testPos[3]:y(), testPos[1]:x()-testPos[3]:x()), 0),
-
-  match = ""
-},
-
 name = "TestWs",
 applicable ={
-	exp = "a",
-	a = true
+  exp = "a",
+  a = true
 },
 attribute = "attack",
 timeout = 99999
