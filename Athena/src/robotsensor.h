@@ -14,7 +14,8 @@ struct RobotInformation {
     double imuRotateDir;
     bool imucleaned;
     bool imuavailable;
-    RobotInformation(): infrared(false), flat(false), chip(false), battery(0), capacitance(0), needreport(false), imuDir(0), rawImuDir(0), imuRotateDir(0), imucleaned(false), imuavailable(false){}
+    bool wifiMulticast;
+    RobotInformation(): infrared(false), flat(false), chip(false), battery(0), capacitance(0), needreport(false), imuDir(0), rawImuDir(0), imuRotateDir(0), imucleaned(false), imuavailable(false),wifiMulticast(false){}
 
 //    RobotInformation(): infrared(false), flat(false), chip(false), battery(0), capacitance(0) {}
 };

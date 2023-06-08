@@ -141,26 +141,59 @@ void ActionModule::n_mcRecvData(){
             continue;
         }
         int team = -1;
-        if(mc_status.team() == ZSS::New::Multicast_Status_Team_BLUE){
+        int id = mc_status.robot_id();
+        if(mc_status.team() == ZSS::New::Team::BLUE){
             team = PARAM::BLUE;
         }
-        else if(mc_status.team() == ZSS::New::Multicast_Status_Team_YELLOW){
+        else if(mc_status.team() == ZSS::New::Team::YELLOW){
             team = PARAM::YELLOW;
         }else{
             continue;
         }
         if(team >= 0){
-            _n_address[team][mc_status.robot_id()] = QString::fromStdString(mc_status.ip());
+            _n_address[team][id] = QString::fromStdString(mc_status.ip());
         }
+//        qDebug() << "got mc " << team << id;
+        GlobalData::instance()->robotInfoMutex.lock();
+        GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
+        GlobalData::instance()->robotInformation[team][id].battery = mc_status.battery();
+        GlobalData::instance()->robotInformation[team][id].capacitance = mc_status.capacitance();
+        GlobalData::instance()->robotInfoMutex.unlock();
     }
 }
 void ActionModule::n_recvData(){
     static QByteArray datagram;
+    ZSS::New::Robot_Status pb_status;
     while(_n_recvSocket.hasPendingDatagrams()){
         QHostAddress source;
         datagram.resize(_n_recvSocket.pendingDatagramSize());
         _n_recvSocket.readDatagram(datagram.data(), datagram.size(), &source);
-        qDebug() << "n_recvData: " << datagram.size();
+        auto res = pb_status.ParseFromArray(datagram.data(),datagram.size());
+        if(!res){
+            continue;
+        }
+        int team = -1;
+        if(pb_status.team() == ZSS::New::Team::BLUE){
+            team = PARAM::BLUE;
+        }
+        else if(pb_status.team() == ZSS::New::Team::YELLOW){
+            team = PARAM::YELLOW;
+        }else{
+            continue;
+        }
+        int id = pb_status.robot_id();
+        if(source.toString() != _n_address[team][id]){
+            qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
+            continue;
+        }
+        GlobalData::instance()->robotInfoMutex.lock();
+        GlobalData::instance()->robotInformation[team][id].infrared = pb_status.infrared()>=0;
+        GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60; // 13ms*5
+        GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60;
+//        for(auto& wheel_vel:*pb_status.mutable_wheel_encoder()){
+//            qDebug() << "got wheel vel : " << wheel_vel;
+//        }
+        GlobalData::instance()->robotInfoMutex.unlock();
         // TODO: parse datagram
     }
 }

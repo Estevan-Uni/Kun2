@@ -150,6 +150,12 @@ void RobotInfoViewer::drawRobotInfo(int n){
     double dx;
 
     bool visiable = GlobalData::instance()->processRobot[0].robot[_type-2][n].valid;
+    if(GlobalData::instance()->robotInformation[_type-2][n].wifiMulticast){
+        p.setPen(QPen(QColor("#26E050"),3,Qt::DashDotLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(x(n,0.05),y(n,0.05),w(0.9),h(0.9),5,5);
+        if(!visiable) return;
+    }
     if(!visiable){
         p.setPen(QPen(QColor(255,255,255,50),3,Qt::DashDotLine));
         p.setBrush(Qt::NoBrush);
