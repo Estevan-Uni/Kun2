@@ -1248,39 +1248,24 @@ CGeoPoint SkillUtils::getMarkingPoint (CGeoPoint markingPos, CVector markingVel,
 
 double SkillUtils::holdBallDir(const CVisionModule *pVision, int robotNum){
     static const int DIS_THRESHOLD = 800;
-
+    static const int FOCUS_DIST = 400;
+    static const int CLOSE_DIST = 200;
     // 计算多人包夹时的角度
-    double finalAngle = 0;
+    double sum_x = 0,sum_y = 0;
     double coeff = 0;
+    double single_coeff = 0;
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
         if(!pVision->theirPlayer(i).Valid()) continue;
         if(pVision->theirPlayer(i).Pos().dist(me.Pos()) > DIS_THRESHOLD) continue;
         const PlayerVisionT& enemy = pVision->theirPlayer(i);
         CVector enemy2me = me.Pos() - enemy.Pos();
-        double targetAngle = enemy2me.dir()/* > 0 ? 2*PARAM::Math::PI - enemy2me.dir() : -1*enemy2me.dir()*/;
-        finalAngle += targetAngle/enemy2me.mod();
-        coeff += 1/enemy2me.mod();
+        single_coeff = (FOCUS_DIST-CLOSE_DIST)*(FOCUS_DIST-CLOSE_DIST)/std::max(10.0,(enemy2me.mod()-CLOSE_DIST));
+        sum_x += single_coeff*enemy2me.x();
+        sum_y += single_coeff*enemy2me.y();
+        coeff += single_coeff;
     }
-    if(std::fabs(finalAngle) < 1e-4) return 1e8;
-
-    finalAngle /= coeff;
-    // 计算最佳距离
-    double anotherAngle = finalAngle < PARAM::Math::PI ? finalAngle + PARAM::Math::PI : finalAngle - PARAM::Math::PI;
-    double diff1 = 0, diff2 = 0;
-    for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
-        if(!pVision->theirPlayer(i).Valid()) continue;
-        if(pVision->theirPlayer(i).Pos().dist(me.Pos()) > DIS_THRESHOLD) continue;
-        const PlayerVisionT& enemy = pVision->theirPlayer(i);
-        CVector enemy2me = me.Pos() - enemy.Pos();
-        double targetAngle = enemy2me.dir()/* > 0 ? 2*PARAM::Math::PI - enemy2me.dir() : -1*enemy2me.dir()*/;
-        double d_angle1 = fabs(targetAngle-finalAngle) < PARAM::Math::PI ? fabs(targetAngle-finalAngle) : 2*PARAM::Math::PI - fabs(targetAngle-finalAngle);
-        diff1 += d_angle1/enemy2me.mod();
-        double d_angle2 = abs(targetAngle-anotherAngle) < PARAM::Math::PI ? fabs(targetAngle-anotherAngle) : 2*PARAM::Math::PI - fabs(targetAngle-anotherAngle);
-        diff2 += d_angle2/enemy2me.mod();
-    }
-    if(diff1 > diff2)finalAngle = anotherAngle;
-    return finalAngle;
+    return std::atan2(sum_y,sum_x);
 }
 
 bool SkillUtils::predictedInterTimeV2(const CVector ballVel, const CGeoPoint ballPos, const PlayerVisionT me, CGeoPoint& interceptPoint, double& interTime, double responseTime) {

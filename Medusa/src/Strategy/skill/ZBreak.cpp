@@ -22,6 +22,7 @@ namespace {
     double DRIBBLE_DIST;
     double NEED_PUSH_DIST;
     bool safeMode;
+    bool staticMode;
     enum {
         SIDEMOVE = 1,
         DRIBBLE = 2,
@@ -47,6 +48,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_DIST,"ZBreak/DRIBBLE_DIST",70*10);
     ZSS::ZParamManager::instance()->loadParam(NEED_PUSH_DIST,"ZBreak/NEED_PUSH_DIST",700);
     ZSS::ZParamManager::instance()->loadParam(safeMode,"ZBreak/safeMode",false);
+    ZSS::ZParamManager::instance()->loadParam(staticMode,"ZBreak/staticMode",false);
 }
 
 void CZBreak::plan(const CVisionModule* pVision) {
@@ -137,19 +139,21 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
         auto target_ball_pos = move_point;
         auto target_dir = (final_target-me.Pos()).dir();
-        if((move_point - me.Pos()).mod() > NEED_PUSH_DIST){
-            target_dir = (move_point-me.Pos()).dir();
-        }
         if(safeMode) {
+            if((move_point - me.Pos()).mod() > NEED_PUSH_DIST){
+                target_dir = (move_point-me.Pos()).dir();
+            }
+        }
+        grabTask.player.pos = target_ball_pos+me2Ball.rotate(me.Dir()-target_dir);
+        grabTask.player.angle = target_dir;
+        if(staticMode){
             grabTask.player.pos = me.Pos();
-            if(needBreakThrough) target_dir= ZSkillUtils::instance()->holdBallDir(pVision, vecNumber);
         }
         if(Utils::InTheirPenaltyArea(grabTask.player.pos, 40*10) || Utils::InTheirPenaltyArea(me.Pos(), 40*10)) {
             grabTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(grabTask.player.pos, 40*10);
         }
-        grabTask.player.pos = move_point+Utils::Polar2Vector(MOVE_RADIUS, target_dir+PARAM::Math::PI);
-        grabTask.player.angle = target_dir;
-        if((shootGoal && canShootGoal) || !needBreakThrough){
+        // force BREAK_THROUGH
+        if((shootGoal && canShootGoal)){
             grabTask.player.flag = PlayerStatus::DRIBBLING;
         }else{
             grabTask.player.flag = PlayerStatus::DRIBBLING | PlayerStatus::BREAK_THROUGH;
@@ -233,7 +237,6 @@ CPlayerCommand* CZBreak::execute(const CVisionModule* pVision) {
 namespace{
 CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target,const CGeoPoint& dribblePoint,const bool isChip,bool& canShoot,bool& needBreakThrough){
     canShoot = false;
-    needBreakThrough = false;
     const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
     double max_straight_dist = -9999*10;
     double to_target_dist = 9999*10;
@@ -243,18 +246,6 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         auto test_enemy = pVision->theirPlayer(i);
         if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) enemy_points.push_back(test_enemy.Pos());
-    }
-//    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-//        if(i==vecNumber) continue;
-//        auto test_enemy = pVision->ourPlayer(i);
-//        if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST) enemy_points.push_back(test_enemy.Pos());//, PARAM::Vehicle::V2::PLAYER_SIZE*1.5)
-//    }
-    for(auto test_enemy : enemy_points){
-        auto me2enemy = test_enemy - move_point;
-        if(me2enemy.mod() < 60*10 && fabs(Utils::Normalize(me.Dir() - me2enemy.dir())) < PARAM::Math::PI/2){
-            needBreakThrough = true;
-            break;
-        }
     }
     if(VERBOSE){
         for(auto test_enemy : enemy_points) GDebugEngine::Instance()->gui_debug_arc(test_enemy,RADIUS,0.0f,360.0f,COLOR_BLACK);
