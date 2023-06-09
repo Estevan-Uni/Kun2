@@ -276,7 +276,8 @@ extern "C" int Skill_SmoothGoto(lua_State* L){
     playerTask.player.pos = CGeoPoint(x,y);
     playerTask.player.angle = dir;
     playerTask.player.vel = CVector(vel_x,vel_y);
-    CPlayerTask* pTask = TaskFactoryV2::Instance()->SmoothGoto(playerTask);
+    playerTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
+    CPlayerTask* pTask = TaskFactoryV2::Instance()->SmartGotoPosition(playerTask);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
     return 0;
 }

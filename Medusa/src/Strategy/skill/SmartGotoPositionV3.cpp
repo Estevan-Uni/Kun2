@@ -11,6 +11,7 @@
 #include <iostream>
 #include "parammanager.h"
 #include <iostream>
+#include <fmt/core.h>
 #include <RRTPathPlannerNew.h>
 
 namespace{
@@ -76,6 +77,11 @@ namespace{
     // bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
 using namespace PARAM::Vehicle::V2;
+
+CGeoPoint predictFinalTargetPos(const CGeoPoint& point,const CVector& vel){
+    double dist = vel.mod2()/(2*MAX_TRANSLATION_DEC);
+    return point + Utils::Polar2Vector(dist,vel.dir());
+}
 
 CSmartGotoPositionV3::CSmartGotoPositionV3()
 {
@@ -152,6 +158,19 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     //需要躲避对方放球的椭圆区域
     bool avoidTheirBallPlacementArea = (WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement" && !(task().player.flag&PlayerStatus::NOT_AVOID_PENALTY));
     CGeoPoint finalTargetPos = task().player.pos;
+    CGeoPoint initTargetPos = task().player.pos;
+    switch(task().player.motion_mode){
+        case PlayerStatus::MotionMode::CHASE_BALL:{
+            auto* _tempTask = static_cast<CMotionTask*>(TaskFactoryV2::Instance()->SmoothGoto(task()));
+            _tempTask->plan(pVision);
+            auto targetPos = _tempTask->getPredictedTargetPos();
+            auto targetVel = _tempTask->getPredictedTargetVel();
+            initTargetPos = finalTargetPos = predictFinalTargetPos(targetPos,targetVel);
+            break;
+        }
+        default:
+            break;
+    }
     const bool shrinkTheirPenalty = Utils::InTheirPenaltyArea(finalTargetPos, 40*10) || Utils::InTheirPenaltyArea(myPos, 40*10);
     //设置运行参数
     _capability = setCapability(pVision);
@@ -293,10 +312,12 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     startNew.pos = myPos;
     targetNew.pos = finalTargetPos;
     //第一种情况：可以直接到目标点(预处理后、预处理前)
+    bool straightToGoal = false;
     if (obsNew.check(startNew.pos, targetNew.pos) ||
             obsNew.check(self.Pos(), targetNew.pos) ||
             self.Pos().dist(finalTargetPos) < PARAM::Vehicle::V2::PLAYER_SIZE * 2) { // the robot can directly head to the final pos
         middlePoint = finalTargetPos;
+        straightToGoal = true;
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos, QString("Can direct go to!!!").toLatin1());
     }
     //第二种情况：上次规划的中间点仍然可以用，且还没有到达中间点
@@ -468,14 +489,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 //                visionDirAve[vecNumber] = 0;
 //            }
 //        }
-        if (!(playerFlag & PlayerStatus::USE_IMMORTAL_RUSH))//不用goimmortal
-        {
-            setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));  // QRIGIN
-            _lastCycle = pVision->getCycle();
-            CPlayerTask::plan(pVision);
-            return ;
-        }
-        else
+        if ((playerFlag & PlayerStatus::USE_IMMORTAL_RUSH))//不用goimmortal
         {
             /*************************************************************************************************************************************************************/
             /*MODIFIED BY CXW: ADDING GOIMMORTALRUSH*/
@@ -548,7 +562,22 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_msg(task().player.pos, QString("11111111111111111, %1").arg(self.ImuRotateVel()).toLatin1());
         }
     //qDebug()<<"goal angle"<<task().player.angle;
-    setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
+    GDebugEngine::Instance()->gui_debug_x(middlePoint, COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(middlePoint,"middlePoint", COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_x(initTargetPos, COLOR_BLUE);
+    GDebugEngine::Instance()->gui_debug_msg(initTargetPos,fmt::format("originTargetPos,straight:{}",straightToGoal).c_str(), COLOR_BLUE);
+    if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
+        switch(task().player.motion_mode){
+            case PlayerStatus::MotionMode::CHASE_BALL:
+                setSubTask(TaskFactoryV2::Instance()->SmoothGoto(newTask));
+                break;
+            default:
+                setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
+                break;
+        }
+    }else{
+        setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
+    }
 
     _lastCycle = pVision->getCycle();
     CPlayerTask::plan(pVision);

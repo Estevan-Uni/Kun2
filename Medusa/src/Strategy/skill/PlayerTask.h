@@ -55,4 +55,14 @@ public:
 private:
 	int _state; // 当前状态  
 };
+//////////////// MotionTask ///////////////////////
+class CMotionTask : public CStatedTask{
+public:
+    CMotionTask() = default;
+    CGeoPoint getPredictedTargetPos() {return _predictedTargetPos;}
+    CVector getPredictedTargetVel() {return _predictedTargetVel;}
+protected:
+	CGeoPoint _predictedTargetPos;
+	CVector _predictedTargetVel;
+};
 #endif // _PLAYER_TASK_H_
