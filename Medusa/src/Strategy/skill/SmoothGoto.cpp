@@ -86,7 +86,7 @@ CPlayerCommand* CSmoothGoto::execute(const CVisionModule* pVision){
     const auto target_vel = task().player.vel;
     const double target_dir = task().player.angle;
 
-    const auto start_pos = pVision->ourPlayer(executor).RawPos();
+    const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto start_vel = pVision->ourPlayer(executor).Vel();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
     const auto start_dir = pVision->ourPlayer(executor).Dir();
@@ -143,7 +143,7 @@ CPlayerCommand* CSmoothGoto::execute(const CVisionModule* pVision){
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel.dir())).projection(start_pos);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = std::abs(Utils::Normalize(proj2ball.dir() - ball_vel.dir())) < M_PI/2 || ball_vel.mod() < 300  ? 1.0 : -1.0;
-    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff),-10.0,_p_*2.5)*0.4;
+    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff),-10.0,_p_*2.5)*0.3;
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
     

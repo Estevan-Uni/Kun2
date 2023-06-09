@@ -214,6 +214,12 @@ bool Interaction::controlMedusa2(bool control) {
         QStringList args;
         medusaProcess2->start(name,args);
         QTextStream(stdout) << "\n------------------------------------\n" << "running 2 " << name << "\n------------------------------------\n";
+        if(!medusaProcess2->waitForStarted()){
+            qDebug() << "failed to start!";
+            qDebug() << medusaProcess2->exitCode();
+        }else{
+            qDebug() << "success";
+        }
         RobotSensor::instance()->MedusaOn = true;
     }
     return true;
