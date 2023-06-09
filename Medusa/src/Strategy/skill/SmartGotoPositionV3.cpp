@@ -70,6 +70,8 @@ namespace{
     bool useImmortal[PARAM::Field::MAX_PLAYER + 1] = {};
     static double dirBias[PARAM::Field::MAX_PLAYER];
     bool force_DIR_PID;
+    bool USE_VEL_RATIO_OBS;
+    double MAX_VEL_FOR_OBS_RATIO;
     // bool USE_IMU;
     // bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
@@ -98,6 +100,8 @@ CSmartGotoPositionV3::CSmartGotoPositionV3()
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC,"CGotoPositionV2/RotationAcc",50);
     ZSS::ZParamManager::instance()->loadParam(DRAW_OBSTACLES, "Debug/DrawObst", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_RRT_TREE,"CGotoPositionV2/drawRrtTree",false);
+    ZSS::ZParamManager::instance()->loadParam(USE_VEL_RATIO_OBS,"CGotoPositionV2/velRatio",true);
+    ZSS::ZParamManager::instance()->loadParam(MAX_VEL_FOR_OBS_RATIO,"CGotoPositionV2/velMaxSpeed4Ratio",1000.0);
 
     // ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
     // for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -209,8 +213,8 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(playerFlag & PlayerStatus::BREAK_THROUGH) {
         buffer = 55;
     }
-
-    double avoidLength = 200 + buffer;
+    double velRatio = USE_VEL_RATIO_OBS ? std::clamp(self.RawVel().mod(),0.0,MAX_VEL_FOR_OBS_RATIO)/MAX_VEL_FOR_OBS_RATIO : 1;
+    double avoidLength = velRatio*(200 + buffer);
     if(playerFlag & PlayerStatus::SLOWLY){
         avoidLength = 100;
     }
@@ -218,10 +222,10 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     ObstaclesNew obsNew(avoidLength);
     //如果是zbreak，就让躲避距离小一点
     if(!(playerFlag & PlayerStatus::BREAK_THROUGH)) {
-        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, OPP_AVOID_DIST, TEAMMATE_AVOID_DIST, BALL_AVOID_DIST, shrinkTheirPenalty, debuffer);
+        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, velRatio*OPP_AVOID_DIST, TEAMMATE_AVOID_DIST, BALL_AVOID_DIST, shrinkTheirPenalty, debuffer);
     }
     else {
-        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10, PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10, PARAM::Field::BALL_SIZE + 50.0, shrinkTheirPenalty, debuffer);
+        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, velRatio*(PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10/**/), PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10, PARAM::Field::BALL_SIZE + 50.0, shrinkTheirPenalty, debuffer);
     }
     //对方放球需要避开球到放球点之间半径为50cm的圈 //china open human ballplacement
     if(avoidTheirBallPlacementArea) {
