@@ -149,7 +149,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }
         grabTask.player.pos = move_point+Utils::Polar2Vector(MOVE_RADIUS, target_dir+PARAM::Math::PI);
         grabTask.player.angle = target_dir;
-        GDebugEngine::Instance()->gui_debug_line(move_point, target_dir, COLOR_ORANGE);
         if((shootGoal && canShootGoal) || !needBreakThrough){
             grabTask.player.flag = PlayerStatus::DRIBBLING;
         }else{
