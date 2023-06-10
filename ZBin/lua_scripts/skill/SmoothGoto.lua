@@ -1,5 +1,5 @@
 function SmoothGoto(task)
-    local idir = task.dir or 0
+    local ipos = task.pos or 0
 	local ikp = task.kp or 0.0
 	local iflag = task.kick_flag or 0
 	execute = function(runner)
@@ -9,9 +9,9 @@ function SmoothGoto(task)
             kp = ikp
         end
 		if type(idir) == "function" then
-			mdir = idir()
+			mpos = ipos()
         else
-            mdir = idir
+            mpos = ipos
         end
 		if type(iflag) == "function" then
 			kick_flag = iflag()
@@ -19,15 +19,10 @@ function SmoothGoto(task)
 			kick_flag = iflag
 		end
 
-		return CSmoothGoto(runner,mdir,kp,kick_flag)
+		return CSmoothGoto(runner,mpos:x(),mpos:y(),kp,kick_flag)
 	end
 
 	matchPos = function()
-		-- if type(task.pos) == "function" then
-		-- 	mpos = task.pos()
-		-- else
-		-- 	mpos = task.pos
-		-- end
 		return ball.pos()
 	end
 

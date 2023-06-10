@@ -95,8 +95,6 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     lastCycle = pVision->getCycle();
     const int executor = task().executor;
     const auto target_pos = task().player.pos;
-    const auto target_vel = task().player.vel;
-    const double target_dir = task().player.angle;
 
     const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto start_vel = pVision->ourPlayer(executor).Vel();
@@ -115,7 +113,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel.dir())).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = std::abs(Utils::Normalize(proj2ball.dir() - ball_vel.dir())) < M_PI/2 || ball_vel.mod() < 300  ? 1.0 : -1.0;
-    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff),-10.0,_p_*2.5)*0.3;
+    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff),-10.0,_p_*1.8)*0.23;
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
@@ -124,7 +122,8 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     double acc_time = 0,dec_time = 0,const_time = 0,overdec = 0;
     double run_dist = chase_1d(start_vel.mod(),ball_vel.mod(),dirdiff > 0 ? proj2ball.mod() : 0,MAX_ACC,MAX_VEL,BALL_DEC,acc_time,dec_time,const_time,overdec);
     const CGeoPoint chase_ball_pos = ball_pos + Utils::Polar2Vector(std::max(0.0,run_dist-me2ball.mod()),ball_vel.dir());
-    const auto chase_target_pos = chase_ball_pos + Utils::Polar2Vector(buffer2ball,M_PI+target_dir);
+    const double origin_target_dir = (target_pos-ball.Pos()).dir();
+    const auto chase_target_pos = chase_ball_pos + Utils::Polar2Vector(buffer2ball,M_PI+origin_target_dir);
     const auto me2target_pos = chase_target_pos - start_pos;
     // store for parent planner task to check
     _predictedTargetPos = chase_target_pos;
@@ -139,7 +138,18 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     }
     CVector contr_vel = me2target_pos.unit() * std::max(0.0,control_vel_mod);
     contr_vel = contr_vel.rotate(-start_dir);
+    const int kick_flag = task().player.kick_flag;
+    const CVector ball_need_vel = Utils::Polar2Vector(task().player.kickpower,origin_target_dir);
+//    auto temp_vel = ball_vel.rotate(-ball_need_vel.dir());
+    auto temp_vel = s_raw_vel.rotate(-ball_need_vel.dir());
+    temp_vel.setVector(std::max(0.0,temp_vel.x()),temp_vel.y());
+    const CVector ball_kick_vel = ball_need_vel - temp_vel.rotate(ball_need_vel.dir());
 
+    if(kick_flag&PlayerStatus::KICK){
+        KickStatus::Instance()->setKick(executor, ball_kick_vel.mod());
+    }else if(kick_flag&PlayerStatus::CHIP){
+        KickStatus::Instance()->setChipKick(executor, ball_kick_vel.mod());
+    }
     GDebugEngine::Instance()->gui_debug_msg(chase_target_pos,"target",COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_line(start_pos,chase_target_pos,COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_x(chase_target_pos,COLOR_CYAN);
@@ -148,15 +158,11 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-200),fmt::format(" dec : {:.2f}",dec_time).c_str(),COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-300),fmt::format(" const : {:.2f}",const_time).c_str(),COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-400),fmt::format(" meVel : {:.0f}, ctVel : {:.0f}",start_vel.mod(),contr_vel.mod()).c_str(),COLOR_CYAN);
+        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(400,400),start_pos+ball_kick_vel,COLOR_WHITE);
+        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(400,400),start_pos+ball_vel,COLOR_WHITE);
+        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(400,400),start_pos+ball_need_vel,COLOR_RED);
     }
-    double rotate_speed = rotate_pid_controller.control(Utils::Normalize(target_dir - start_dir));
-    const double kick_power = task().player.kickpower;
-    const int kick_flag = task().player.kick_flag;
-    if(kick_flag&PlayerStatus::KICK){
-        KickStatus::Instance()->setKick(executor, kick_power);
-    }else if(kick_flag&PlayerStatus::CHIP){
-        KickStatus::Instance()->setChipKick(executor, kick_power);
-    }
+    double rotate_speed = rotate_pid_controller.control(Utils::Normalize(ball_kick_vel.dir() - start_dir));
 
     _vx = contr_vel.x();
     _vy = contr_vel.y();

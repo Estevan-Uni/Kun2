@@ -267,11 +267,12 @@ extern "C" int Skill_SmartGotoPoint(lua_State *L)
 extern "C" int Skill_SmoothGoto(lua_State* L){
     TaskT playerTask;
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
-    double dir = LuaModule::Instance()->GetNumberArgument(2, NULL);
-    double kp = LuaModule::Instance()->GetNumberArgument(3, NULL);
-    double kickflag = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double x = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double y = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double kp = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double kickflag = LuaModule::Instance()->GetNumberArgument(5, NULL);
     playerTask.executor = runner;
-    playerTask.player.angle = dir;
+    playerTask.player.pos = CGeoPoint(x,y);
     playerTask.player.kickpower = kp;
     playerTask.player.kick_flag = kickflag;
     playerTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
