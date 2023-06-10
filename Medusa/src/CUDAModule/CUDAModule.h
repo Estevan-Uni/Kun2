@@ -93,7 +93,7 @@ class CUDAModule {
     void setLeaderPos(CGeoPoint leaderPos){ this->leaderPos = leaderPos; }
     void setReceiver(int _receiver) { receiver = _receiver; }
     void setNeymar(int _neymar) { neymar = _neymar; }
-    void setNeymarPos(CGeoPoint neymarPos) { selfPassFinalPos = neymarPos; bestSelfPassPos = neymarPos; }
+    void setNeymarPos(CGeoPoint neymarPos) { selfPassFinalPos = neymarPos;}
     void reset();
     bool IsTurnTooMuch(CGeoPoint candi);
     bool posAcrossPenalty(CGeoPoint candi);
