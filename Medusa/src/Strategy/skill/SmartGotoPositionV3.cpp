@@ -168,6 +168,14 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             initTargetPos = finalTargetPos = predictFinalTargetPos(targetPos,targetVel);
             break;
         }
+        case PlayerStatus::MotionMode::CIRCLE_MOTION:{
+            auto* _tempTask = static_cast<CMotionTask*>(TaskFactoryV2::Instance()->CircleMoveV2(task()));
+            _tempTask->plan(pVision);
+            auto targetPos = _tempTask->getPredictedTargetPos();
+            auto targetVel = _tempTask->getPredictedTargetVel();
+            initTargetPos = finalTargetPos = predictFinalTargetPos(targetPos,targetVel);
+            break;
+        }
         default:
             break;
     }
@@ -568,12 +576,18 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     GDebugEngine::Instance()->gui_debug_msg(initTargetPos,fmt::format("originTargetPos,straight:{}",straightToGoal).c_str(), COLOR_BLUE);
     if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
         switch(task().player.motion_mode){
-            case PlayerStatus::MotionMode::CHASE_BALL:
+            case PlayerStatus::MotionMode::CHASE_BALL:{
                 setSubTask(TaskFactoryV2::Instance()->SmoothGoto(newTask));
                 break;
-            default:
+            }
+            case PlayerStatus::MotionMode::CIRCLE_MOTION:{
+                setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(newTask));
+                break;
+            }
+        default:{
                 setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
                 break;
+            }
         }
     }else{
         setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));

@@ -303,7 +303,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             double vx_offset = angle_dist_offset + ori_vx_offset;
             vx_offset = fmin(vx_offset, 1500);
             if (isSim) vx_offset /= 2;
-            myTask.player.speed_x = vx_offset;
+            myTask.player.vel = CVector(vx_offset, 0).rotate(me.Dir());
+//            myTask.player.speed_x = vx_offset;
             myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
             myTask.player.max_rot_speed = wmax; //wmax
 
@@ -345,14 +346,12 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
         myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
         // myTask.player.angle = target_angle;
-        myTask.player.style = 1;
+        myTask.player.style = 3; //onlytrackline
         myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+400,0); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
         myTask.player.max_speed = 4000;
-        myTask.player.rotdir = 2; //onlytrackline
-
 
         if (chaseball_verbose)
         {
@@ -365,18 +364,18 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     //judge dribble
     if (kick_flag) myTask.player.dribble_power = 0; //dribble power
 
-    //avoid
-    double buffer = 50;
-    if ((!Utils::IsInFieldV2(ball.Pos(), buffer) || Utils::InOurPenaltyArea(ball.Pos(), buffer) || Utils::InTheirPenaltyArea(ball.Pos(), buffer))
-            && (Utils::IsInFieldV2(me.RawPos(), buffer) && !Utils::InOurPenaltyArea(me.RawPos(), buffer) && !Utils::InTheirPenaltyArea(me.RawPos(), buffer)))
-    {
-        myTask.player.dribble_power = 0; //dribble
-        myTask.player.pos = me.RawPos();
-        myTask.player.angle = me.Dir();
-        myTask.player.style = 1; //style
-        myTask.player.vel = CVector(0,0); //vclose
-        myTask.player.max_speed = 50;
-    }
+//    //avoid
+//    double buffer = 50;
+//    if ((!Utils::IsInFieldV2(ball.Pos(), buffer) || Utils::InOurPenaltyArea(ball.Pos(), buffer) || Utils::InTheirPenaltyArea(ball.Pos(), buffer))
+//            && (Utils::IsInFieldV2(me.RawPos(), buffer) && !Utils::InOurPenaltyArea(me.RawPos(), buffer) && !Utils::InTheirPenaltyArea(me.RawPos(), buffer)))
+//    {
+//        myTask.player.dribble_power = 0; //dribble
+//        myTask.player.pos = me.RawPos();
+//        myTask.player.angle = me.Dir();
+//        myTask.player.style = 1; //style
+//        myTask.player.vel = CVector(0,0); //vclose
+//        myTask.player.max_speed = 50;
+//    }
 
     if (testPower_Mode)
     {
@@ -402,7 +401,8 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1600),QString("Chaseball_target.y: %1").arg(task().player.pos.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1800),QString("totarget_dist: %1").arg(me.RawPos().dist(task().player.pos)).toLatin1());
     }
-    setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
+    myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(myTask));
     CStatedTask::plan(pVision);
 }
 

@@ -76,6 +76,7 @@ struct PlayerStatus{
 	enum struct MotionMode{											// 速度规划标签
 		DEFAULT = 0,												// 默认
 		CHASE_BALL = 1,												// 追球（SmoothGoto）
+        CIRCLE_MOTION = 2,                                          // SelfPass bottom
 	};
 	MotionMode motion_mode = MotionMode::DEFAULT;					// 速度规划标签
     static const bool IS_RECTANGLE_PENALTY			= true;		  // 选择矩形/类椭圆禁区 added by Wang in 2018/3/21
