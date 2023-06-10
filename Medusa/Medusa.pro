@@ -284,6 +284,7 @@ INCLUDEPATH += \
     share/proto/cpp
 
 SOURCES += \
+    src/Algorithm/pid_controller.cpp \
     src/Algorithm/BallSpeedModel.cpp \
     src/Algorithm/BallStatus.cpp \
     src/Algorithm/BestPlayer.cpp \
@@ -475,6 +476,7 @@ SOURCES += \
     src/OpenACCModule/OpenACCCore.cpp
 
 HEADERS += \
+    src/Algorithm/pid_controller.h \
     src/Algorithm/BallSpeedModel.h \
     src/Algorithm/BallStatus.h \
     src/Algorithm/BestPlayer.h \

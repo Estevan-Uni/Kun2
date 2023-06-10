@@ -3,6 +3,8 @@
 // create in 2023.5.26 
 // use algorithm in fast-planner(https://github.com/HKUST-Aerial-Robotics/Fast-Planner)
 #include <skill/PlayerTask.h>
+#include "pid_controller.h"
+
 class CSmoothGoto : public CMotionTask{
 public:
     static CGeoPoint predictTargetPose(const CVisionModule* pVision,const TaskT& task);
@@ -29,5 +31,7 @@ protected:
     double _vx;
     double _vy;
     double _vr;
+
+    pid_controller rotate_pid_controller;
 };
 #endif // __SMOOTH_GOTO_H__

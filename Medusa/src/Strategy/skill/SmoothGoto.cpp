@@ -23,6 +23,15 @@ CSmoothGoto::CSmoothGoto(){
     else
         ZSS::ZParamManager::instance()->loadParam(BALL_FRICTION, "AlertParam/Friction4Real", 800.0);
     BALL_DEC = BALL_FRICTION / 2.0;
+
+    //
+    double angle_p,angle_i,angle_d,MAX_ROT_SPEED;
+    ZSS::ZParamManager::instance()->loadParam(angle_p, "CSmoothGoto/ANGLE_PID_P", 4.5);//5
+    ZSS::ZParamManager::instance()->loadParam(angle_i, "CSmoothGoto/ANGLE_PID_I", 0.05);//0.05
+    ZSS::ZParamManager::instance()->loadParam(angle_d, "CSmoothGoto/ANGLE_PID_D", 9);//8
+    ZSS::ZParamManager::instance()->loadParam(MAX_ROT_SPEED, "CSmoothGoto/ANGLE_MAX_SPEED", 5);//8
+    rotate_pid_controller.set_param(angle_p,angle_i,angle_d,-MAX_ROT_SPEED,MAX_ROT_SPEED);
+
 }
 /*
  * ds > 0
@@ -94,15 +103,16 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
+    const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto robot_mouse_center = start_pos + Utils::Polar2Vector(_p_,start_dir);
+
     const auto ball = pVision->ball();
     const auto ball_pos = ball.Pos();
     const auto ball_vel = ball.Vel();
-    const auto me2ball = (ball_pos - start_pos);
-
-    const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto me2ball = (ball_pos - robot_mouse_center);
 
     // bufferdist
-    const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel.dir())).projection(start_pos);
+    const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel.dir())).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = std::abs(Utils::Normalize(proj2ball.dir() - ball_vel.dir())) < M_PI/2 || ball_vel.mod() < 300  ? 1.0 : -1.0;
     const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff),-10.0,_p_*2.5)*0.3;
@@ -112,7 +122,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const double buffer2ball = _p_+bufferdist;
 
     double acc_time = 0,dec_time = 0,const_time = 0,overdec = 0;
-    double run_dist = chase_1d(start_vel.mod(),ball_vel.mod(),dirdiff > 0 ? proj2ball.mod() : -proj2ball.mod() ,MAX_ACC,MAX_VEL,BALL_DEC,acc_time,dec_time,const_time,overdec);
+    double run_dist = chase_1d(start_vel.mod(),ball_vel.mod(),dirdiff > 0 ? proj2ball.mod() : 0,MAX_ACC,MAX_VEL,BALL_DEC,acc_time,dec_time,const_time,overdec);
     const CGeoPoint chase_ball_pos = ball_pos + Utils::Polar2Vector(std::max(0.0,run_dist-me2ball.mod()),ball_vel.dir());
     const auto chase_target_pos = chase_ball_pos + Utils::Polar2Vector(buffer2ball,M_PI+target_dir);
     const auto me2target_pos = chase_target_pos - start_pos;
@@ -139,9 +149,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-300),fmt::format(" const : {:.2f}",const_time).c_str(),COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-400),fmt::format(" meVel : {:.0f}, ctVel : {:.0f}",start_vel.mod(),contr_vel.mod()).c_str(),COLOR_CYAN);
     }
-    double d_angle = Utils::Normalize(target_dir - start_dir);
-    int rotate_dir = d_angle>0?1:-1;
-    double rotate_speed = rotate_dir*std::sqrt(std::fabs(d_angle)*2*10)*0.7;//sqrt(2al)
+    double rotate_speed = rotate_pid_controller.control(Utils::Normalize(target_dir - start_dir));
     KickStatus::Instance()->setKick(executor, 3000);
     _vx = contr_vel.x();
     _vy = contr_vel.y();

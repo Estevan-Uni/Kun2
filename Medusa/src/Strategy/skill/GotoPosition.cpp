@@ -328,16 +328,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 
     double rotVel;// 旋转速度
 
-    if (use_ang_pid && ang_pid_debug){
-        GDebugEngine::Instance()->gui_debug_msg(vecPos+ CVector(-1000, 1300), QString("target %1, now %2").arg(final.Dir()).arg(self.Dir()).toLatin1());
-        ang_pid.show_before(vecPos);
-    }
-    ang_pid.update(Utils::Normalize(final.Dir() - self.Dir()));
-    if (use_ang_pid && ang_pid_debug){
-        ang_pid.show_after(vecPos);
-    }    
     if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *10) {
-        rotVel = ang_pid.get();
+        rotVel = ang_pid.control(Utils::Normalize(final.Dir() - self.Dir()));
     }
     else {
         rotVel = control.getNextStep().RotVel();	
@@ -534,74 +526,4 @@ CGeoPoint CGotoPositionV2::avoidPenaltyArea(const CVisionModule* pVision, const 
         }
     }
     return target;
-}
-
-pid_controller::pid_controller()
-{
-    _p = 0;
-    _i = 0;
-    _d = 0;
-    _max = 0;
-    _min = 0;
-    _pre_error = 0;
-    _integral = 0;
-    _output = 0;
-}
-
-pid_controller::pid_controller(double p, double i, double d, double max, double min)
-{
-    _p = p;
-    _i = i;
-    _d = d;
-    _max = max;
-    _min = min;
-    _pre_error = 0;
-    _integral = 0;
-    _output = 0;
-}
-
-void pid_controller::update(double error){
-    double pout = _p * error;
-    double iout = _i * _integral;
-    double dout = _d * (error - _pre_error);
-    double output = pout + iout + dout;
-    if(output > _max) output = _max;
-    else if(output < _min) output = _min;
-    _pre_error = error;
-    _integral += error;
-    _integral *= 0.9;
-    if (_integral > _max) _integral = _max;
-    else if (_integral < _min) _integral = _min;
-    _output = output;
-}
-
-double pid_controller::get()
-{
-    return _output;
-}
-
-void pid_controller::set_param(double p, double i, double d, double max, double min)
-{
-    _p = p;
-    _i = i;
-    _d = d;
-    _max = max;
-    _min = min;
-}
-
-void pid_controller::reset()
-{
-    _pre_error = 0;
-    _integral = 0;
-    _output = 0;
-}
-
-void pid_controller::show_before(CGeoPoint pos)
-{
-    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1100), QString("I:%1, pre_e:%2").arg(_integral).arg(_pre_error).toLatin1());
-}
-
-void pid_controller::show_after(CGeoPoint pos)
-{
-    GDebugEngine::Instance()->gui_debug_msg(pos+ CVector(-1000, 1200), QString("e:%1, out:%2").arg(_pre_error).arg(_output).toLatin1());
 }
