@@ -581,7 +581,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
                 break;
             }
             case PlayerStatus::MotionMode::CIRCLE_MOTION:{
-                setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(newTask));
+                setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(task()));
                 break;
             }
         default:{

@@ -405,7 +405,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         if (!ZSelfPass_ZBreak) setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
         else
         {
-            setSubTask(PlayerRole::makeItZBreak(robotNum, selfPass_nextPos, power, -1, precision));
+            setSubTask(PlayerRole::makeItZBreak(robotNum, selfPass_nextPos, power, 0, precision));
             MessiDecision::Instance()->fixedReceiver(true);
         }
     }
