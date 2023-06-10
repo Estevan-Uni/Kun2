@@ -168,7 +168,7 @@ void::CDubinsGoto::plan(const CVisionModule* pVision)
     myTask.player.use_dir = 0; //usedir
     myTask.player.style = 2; //style
     myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
-    myTask.player.speed_x = 1000;
+    myTask.player.vel = CVector(1000, 0).rotate(me.Dir());
     myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
     myTask.player.max_rot_speed = 10; //wmax
 
