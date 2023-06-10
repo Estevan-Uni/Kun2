@@ -150,7 +150,14 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
         GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(0,-400),fmt::format(" meVel : {:.0f}, ctVel : {:.0f}",start_vel.mod(),contr_vel.mod()).c_str(),COLOR_CYAN);
     }
     double rotate_speed = rotate_pid_controller.control(Utils::Normalize(target_dir - start_dir));
-    KickStatus::Instance()->setKick(executor, 3000);
+    const double kick_power = task().player.kickpower;
+    const int kick_flag = task().player.kick_flag;
+    if(kick_flag&PlayerStatus::KICK){
+        KickStatus::Instance()->setKick(executor, kick_power);
+    }else if(kick_flag&PlayerStatus::CHIP){
+        KickStatus::Instance()->setChipKick(executor, kick_power);
+    }
+
     _vx = contr_vel.x();
     _vy = contr_vel.y();
     _vr = rotate_speed;

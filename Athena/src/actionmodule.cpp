@@ -362,6 +362,7 @@ void ActionModule::readData() {
             int capacitance = 0;
             short wheelVel[4] = {0};
             int truepower = 0;
+//            qDebug() << "got data";
             if(data[0] == (char)0xff && data[1] == (char)0x02) {
                 id       = (quint8)data[2];
                 infrared = (quint8)data[3] & 0x40;
@@ -407,6 +408,7 @@ void ActionModule::readData() {
                 GlobalData::instance()->robotInformation[color][id].battery = battery/256.0;//std::min(std::max((battery - LOW_BATTERY) / (FULL_BATTERY - LOW_BATTERY), 0.0), 1.0);
                 GlobalData::instance()->robotInformation[color][id].capacitance = std::min(std::max((capacitance - LOW_CAPACITANCE) / (FULL_CAPACITANCE - LOW_CAPACITANCE), 0.0), 1.0);
                 GlobalData::instance()->robotInfoMutex.unlock();
+//                qDebug() << id << infrared << flat << chip;
                 emit receiveRobotInfo(color, id);
             }
             QDateTime UTC(QDateTime::currentDateTimeUtc());

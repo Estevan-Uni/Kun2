@@ -267,15 +267,13 @@ extern "C" int Skill_SmartGotoPoint(lua_State *L)
 extern "C" int Skill_SmoothGoto(lua_State* L){
     TaskT playerTask;
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
-    double x = LuaModule::Instance()->GetNumberArgument(2, NULL);
-	double y = LuaModule::Instance()->GetNumberArgument(3, NULL);
-    double dir = LuaModule::Instance()->GetNumberArgument(4, NULL);
-    double vel_x = LuaModule::Instance()->GetNumberArgument(5, NULL);
-    double vel_y = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    double dir = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double kp = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double kickflag = LuaModule::Instance()->GetNumberArgument(4, NULL);
     playerTask.executor = runner;
-    playerTask.player.pos = CGeoPoint(x,y);
     playerTask.player.angle = dir;
-    playerTask.player.vel = CVector(vel_x,vel_y);
+    playerTask.player.kickpower = kp;
+    playerTask.player.kick_flag = kickflag;
     playerTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
     CPlayerTask* pTask = TaskFactoryV2::Instance()->SmartGotoPosition(playerTask);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);

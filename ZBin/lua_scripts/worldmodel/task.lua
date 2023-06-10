@@ -519,8 +519,8 @@ function goSpeciPos(p, d, f, a) -- 2014-03-26 增加a(加速度参数)
 	return {mexe, mpos}
 end
 
-function goSmooth(end_pos,end_dir,end_vel)
-	local mexe, mpos = SmoothGoto{pos = end_pos,dir = end_dir,vel = end_vel}
+function goSmooth(target_dir,target_kick_power,kick_flag)
+	local mexe, mpos = SmoothGoto{dir = target_dir,kp = target_kick_power,kick_flag = kick_flag}
 	return {mexe, mpos}
 end
 

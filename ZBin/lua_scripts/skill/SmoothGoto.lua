@@ -1,25 +1,25 @@
 function SmoothGoto(task)
-    local ipos = task.pos or CGeoPoint:new_local(0,0)
     local idir = task.dir or 0
-    local ivel = task.vel or CVector:new_local(0,0)
+	local ikp = task.kp or 0.0
+	local iflag = task.kick_flag or 0
 	execute = function(runner)
-		if type(ipos) == "function" then
-			mpos = ipos()
+		if type(ikp) == "function" then
+			kp = ikp()
         else
-            mpos = ipos
+            kp = ikp
         end
 		if type(idir) == "function" then
 			mdir = idir()
         else
             mdir = idir
         end
-        if type(ivel) == "function" then
-			mvel = ivel()
-        else
-            mvel = ivel
-        end
+		if type(iflag) == "function" then
+			kick_flag = iflag()
+		else
+			kick_flag = iflag
+		end
 
-		return CSmoothGoto(runner,mpos:x(),mpos:y(),mdir,mvel:x(),mvel:y())
+		return CSmoothGoto(runner,mdir,kp,kick_flag)
 	end
 
 	matchPos = function()
@@ -28,7 +28,7 @@ function SmoothGoto(task)
 		-- else
 		-- 	mpos = task.pos
 		-- end
-		return CGeoPoint:new_local(0,0)
+		return ball.pos()
 	end
 
 	return execute, matchPos
