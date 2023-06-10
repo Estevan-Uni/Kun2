@@ -76,10 +76,7 @@ std::thread* scoreThread = nullptr;
 std::thread* freeKickThread = nullptr;
 double THEIR_CHIP_RESPONSE_TIME = 0.0;
 double THEIR_RESPONSE_TIME = 0.0;
-//<<<<<<< HEAD
 bool saveData = false;
-//=======
-//
 double close_thread = 500;
 double far_thread = 3000;
 
@@ -89,7 +86,7 @@ CUDAModule::CUDAModule()
     , bestChipPassPos(CGeoPoint(9999, 9999))
     , bestFlatShootPos(CGeoPoint(9999, 9999))
     , bestChipShootPos(CGeoPoint(9999, 9999))
-    , bestSelfPassPos(CGeoPoint(9999, 9999))
+    , bestSelfPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-100, 0))
     , selfPassFinalPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-100, 0))
     , bestSelfPassQ(-9999)
     , bestFlatPassQ(-9999)
@@ -736,6 +733,7 @@ void CUDAModule::calculateSelfPass() {
     if(show_selfpass_debug){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2000), QString("testFlag: %1").arg(testFlag).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2200), QString("bestSelfPassQ: %1").arg(bestSelfPassQ).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2400), QString("finalSelfPassQ(%1, %2)").arg(selfPassFinalPos.x()).arg(selfPassFinalPos.y()).toLatin1());
     }
     if (show_selfpass_points) {
 

@@ -214,18 +214,23 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     double kick_angle_thread = preciseMode==1? precise_angle : rough_angle;
     double kick_power;
 
-    if (isSim) kick_power = 2200;
+    if (isSim)
+    {
+        kick_power = me.Pos().dist(target_pos);
+        kick_power = fmin(kick_power, 4000);
+        kick_power = fmax(kick_power, 2000);
+    }
     else
     {
-//        kick_power = min(1200 - ball.Vel().mod()/2, BallModel::instance()->chipPassVel(pVision, target_pos)/1.5);
-//        kick_power = min(kick_power, 1500.0);
-//        kick_power = max(kick_power, 100.0);
-//        if (!ball.Valid()) kick_power = 100;
+        kick_power = me.Pos().dist(target_pos);
+        kick_power = min(kick_power, 3000.0);
+        kick_power = max(kick_power, 800.0);
+        if (!ball.Valid()) kick_power = 800;
 
-        double KP_normal = 0, KP_small = 0;
-        generateKickPower(KP_normal, KP_small);
-        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
-        else kick_power = KP_normal;
+//        double KP_normal = 0, KP_small = 0;
+//        generateKickPower(KP_normal, KP_small);
+//        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
+//        else kick_power = KP_normal;
     }
 
     if (chaseball_verbose)
