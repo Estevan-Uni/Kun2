@@ -2,7 +2,7 @@
 #define CCIRCLEMOTIONV2_H
 #include <skill/PlayerTask.h>
 
-class CCircleMotionV2 : public CStatedTask{
+class CCircleMotionV2 : public CMotionTask{
 public:
     CCircleMotionV2();
     virtual void plan(const CVisionModule* pVision);
@@ -10,8 +10,8 @@ public:
     void trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision);
     void clearParam();
     virtual CPlayerCommand * execute(const CVisionModule *pVision);
-    void driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision);
     bool predictDanger(const CVisionModule* pVision);
+    void driftTurn(const CGeoPoint targetPoint, const CVisionModule* pVision);
     virtual bool isEmpty() const {
         return false;
     }

@@ -1107,13 +1107,19 @@ extern "C" int Skill_CircleMoveV2(lua_State* L){
 }
 
 extern "C" int Skill_ChaseBall(lua_State* L){
+    TaskT playerTask;
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
     double x = LuaModule::Instance()->GetNumberArgument(2, NULL);
     double y = LuaModule::Instance()->GetNumberArgument(3, NULL);
     CGeoPoint pos = CGeoPoint(x, y);
     double angle = LuaModule::Instance()->GetNumberArgument(4, NULL);
     int preciseMode = LuaModule::Instance()->GetNumberArgument(5, NULL);
-    CPlayerTask* pTask = PlayerRole::makeItChaseBall(runner, pos, angle, preciseMode);
+    playerTask.executor = runner;
+    playerTask.player.pos = CGeoPoint(x,y);
+    playerTask.player.angle = angle;
+    playerTask.player.style = preciseMode;
+    playerTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+    CPlayerTask* pTask = TaskFactoryV2::Instance()->ChaseBall(playerTask);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
     return 0;
 }
