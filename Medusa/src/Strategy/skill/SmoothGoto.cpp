@@ -10,6 +10,7 @@
 #include "Factory.h"
 #include "DribbleStatus.h"
 #include "fmt/core.h"
+#include "kickregulation.h"
 CSmoothGoto::CSmoothGoto(){
     ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"CSmoothGoto/MaxSpeed",4000);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"CSmoothGoto/MaxAcc",6000);

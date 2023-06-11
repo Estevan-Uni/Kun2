@@ -16,6 +16,8 @@ bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
 double coef4Robot = 0.0;
 double coef4Ball = 0.0;
+double coef4Chip = 0.8;
+double chipDegree = 45.0;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 }
 
@@ -33,6 +35,9 @@ CKickRegulation::CKickRegulation()
 
     ZSS::ZParamManager::instance()->loadParam(coef4Robot, "KickRegulation/coef4Robot", 0.8);
     ZSS::ZParamManager::instance()->loadParam(coef4Ball, "KickRegulation/coef4Ball", 0.2);
+    ZSS::ZParamManager::instance()->loadParam(coef4Chip, "KickRegulation/coef4Chip", 0.8);
+    ZSS::ZParamManager::instance()->loadParam(chipDegree, "KickRegulation/chipDegree", 45.0);
+
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
@@ -200,7 +205,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         return 0.0;
     }
     const auto ballVel = vision->ball().Vel();
-    const CVector originBallVelNeed = Utils::Polar2Vector(needBallVel,needDir);
+    const double needVel = isChip ? std::sqrt(needBallVel*1000*PARAM::Physics::G/(2*std::tan(chipDegree/180.0*M_PI)))/coef4Chip : needBallVel;
+    const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
     const auto meDir = me.Dir();
     const auto meSupportVel = me.Vel() + Utils::Polar2Vector(me.RotVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,meDir+M_PI/2);
 //    auto supportVel
@@ -217,7 +223,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
     }
     if(dirError<tolerance){
-        return kickVel.mod();
+        return isChip ? coef4Chip*2*kickVel.mod2()*std::tan(chipDegree)/(1000*PARAM::Physics::G) : kickVel.mod();
     }
     return 0.0;
 }
