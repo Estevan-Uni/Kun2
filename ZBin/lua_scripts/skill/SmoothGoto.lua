@@ -1,6 +1,6 @@
 function SmoothGoto(task)
     local ipos = task.pos or 0
-	local ikp = task.kp or 0.0
+	local ikp = task.kp or 0
 	local iflag = task.kick_flag or 0
 	execute = function(runner)
 		if type(ikp) == "function" then
@@ -8,7 +8,7 @@ function SmoothGoto(task)
         else
             kp = ikp
         end
-		if type(idir) == "function" then
+		if type(ipos) == "function" then
 			mpos = ipos()
         else
             mpos = ipos

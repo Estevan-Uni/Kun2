@@ -9,7 +9,7 @@ KalmanFilter::KalmanFilter():
     A(Matrix2d::createIdentity(4)),
     Q(Matrix2d::createIdentity(4) * 0.1),
     H(Matrix2d::createIdentity(2, 4)),
-    R(Matrix2d::createIdentity(2) * 20),
+    R(Matrix2d::createIdentity(2) * 50),
     x_(4, 1),
     P_(4, 4),
     z(2, 1) {

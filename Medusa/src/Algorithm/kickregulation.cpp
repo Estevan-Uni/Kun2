@@ -177,8 +177,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-200), QString("realvp: %1   realvt: %2 2veldir:%3").arg(paralVel).arg(tanVel).arg(vel2faceDir).toLatin1(),COLOR_RED);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-400), QString("ballrot: %1 error_imu: %2 error_img: %3").arg(ballRotVel).arg(error_imu).arg(error_img).toLatin1(),COLOR_RED);
     }
-    double tolerance_img = 2 * tolerance;
-    if(error_imu > tolerance)// || error_img > tolerance_img)
+    double tolerance_img = tolerance;
+    if(error_img > tolerance_img)// || error_imu > tolerance)
         return 0.0;
     if(isChip){
         if(IS_SIMULATION) return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);

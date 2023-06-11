@@ -26,11 +26,19 @@ protected:
     // use in chase ball
     double BALL_FRICTION;
     double BALL_DEC;
+    double PRECISION;
+    double USE_ZGET_DEGREE_MIN;
+    double USE_ZGET_DEGREE_MAX;
 
     // plan result
     double _vx;
     double _vy;
     double _vr;
+    enum struct SmoothGotoStatus{
+        DEFAULT = 0,
+        ZGET_RUSH = 1,
+    };
+    SmoothGotoStatus _status = SmoothGotoStatus::DEFAULT;
 
     pid_controller rotate_pid_controller;
 };

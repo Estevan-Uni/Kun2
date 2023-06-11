@@ -126,13 +126,10 @@ void CSmartGotoPositionV3::toStream(std::ostream& os) const
 /// 规划接口
 void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 {
-
     // testing Autest file
 //#include "AuTest.h"
 //    AUTest::Instance()->set_double(0, 10.23);
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("11111111111111111, %1").arg(AUTest::Instance()->get_double(0)).toLatin1(),  COLOR_GREEN);
-
-
     if ((lastFinalPoint[task().executor] - task().player.pos).mod() > 5*10) {
         lastPoint[task().executor] = task().player.pos;
         lastFinalPoint[task().executor] = task().player.pos;
@@ -570,21 +567,17 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_msg(task().player.pos, QString("11111111111111111, %1").arg(self.ImuRotateVel()).toLatin1());
         }
     //qDebug()<<"goal angle"<<task().player.angle;
-    GDebugEngine::Instance()->gui_debug_x(middlePoint, COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(middlePoint,"middlePoint", COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_x(initTargetPos, COLOR_BLUE);
-    GDebugEngine::Instance()->gui_debug_msg(initTargetPos,fmt::format("originTargetPos,straight:{}",straightToGoal).c_str(), COLOR_BLUE);
     if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
         switch(task().player.motion_mode){
             case PlayerStatus::MotionMode::CHASE_BALL:{
-                setSubTask(TaskFactoryV2::Instance()->SmoothGoto(newTask));
+                setSubTask(TaskFactoryV2::Instance()->SmoothGoto(task()));
                 break;
             }
             case PlayerStatus::MotionMode::CIRCLE_MOTION:{
                 setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(task()));
                 break;
             }
-        default:{
+            default:{
                 setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
                 break;
             }
