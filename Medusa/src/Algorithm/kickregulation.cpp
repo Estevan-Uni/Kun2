@@ -1,3 +1,4 @@
+#include <fmt/core.h>
 #include "kickregulation.h"
 #include "staticparams.h"
 #include "Global.h"
@@ -13,6 +14,8 @@ bool IS_SIMULATION = false;
 bool KICK_DEBUG = true;
 bool IS_RIGHT = false;
 bool DEBUG_PRINT = false;
+double coef4Robot = 0.0;
+double coef4Ball = 0.0;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 }
 
@@ -27,6 +30,9 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER_RADIO, "KickRegulation/dribblePowerRadio", 1.0);
     ZSS::ZParamManager::instance()->loadParam(FLAT_KICK_MAX, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
+
+    ZSS::ZParamManager::instance()->loadParam(coef4Robot, "KickRegulation/coef4Robot", 0.8);
+    ZSS::ZParamManager::instance()->loadParam(coef4Ball, "KickRegulation/coef4Ball", 0.2);
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
@@ -127,65 +133,91 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
 }
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance) {
-    auto& kicker = vision->ourPlayer(player);
+//    auto& kicker = vision->ourPlayer(player);
 
-    if (std::fabs(kicker.Dir() - needDir) > PARAM::Math::PI / 2) {
+//    if (std::fabs(kicker.Dir() - needDir) > PARAM::Math::PI / 2) {
+//        return 0.0;
+//    }
+
+//    double vel2targetDir, needTanVel, needParalVel;
+//    double vel2faceDir, tanVel, paralVel, ballRotVel;
+//    double vel2targetDir_img, needTanVel_img, needParalVel_img, paralVel_img;
+//    if(isChip) needBallVel = std::sqrt(9800.0 * needBallVel/ (2 * std::tan(DRIBBLE_CHIP_DIR)));
+//    if(!IS_SIMULATION){
+//        vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
+//        vel2targetDir = Utils::Normalize(needDir - kicker.ImuDir());
+//    }
+
+//    else {
+//        vel2targetDir = vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
+//    }
+
+//    needTanVel = needBallVel * std::sin(vel2targetDir);
+//    needParalVel = needBallVel * std::cos(vel2targetDir);
+
+//    needTanVel_img = needBallVel * std::sin(vel2targetDir_img);
+//    needParalVel_img = needBallVel * std::cos(vel2targetDir_img);
+
+//    float vel2faceDir_img;
+//    float tanVel_img;
+//    if(!IS_SIMULATION){
+//        vel2faceDir = Utils::Normalize(kicker.RawVel().dir() - kicker.ImuDir());
+//        vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.Dir());
+//    }
+//    else vel2faceDir = vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.Dir());
+//    paralVel = kicker.RawVel().mod() * std::cos(vel2faceDir);
+//    paralVel_img = kicker.RawVel().mod() * std::cos(vel2faceDir_img);
+//    if(!IS_SIMULATION) ballRotVel = kicker.ImuRotateVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+//    else ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+////    qDebug()<<"vw:%lf"<<kicker.ImuRotateVel();
+//    if(!IS_SIMULATION) ballRotVel *= std::abs(kicker.ImuRotateVel()) / 1.3;
+//    tanVel = kicker.RawVel().mod() * std::sin(vel2faceDir) + ballRotVel;
+//    tanVel_img = kicker.RawVel().mod() * std::sin(vel2faceDir_img) + ballRotVel;
+//    if(tanVel * tanVel > needBallVel * needBallVel) return 0.0;
+
+//    double error_imu = std::abs(Utils::Normalize(std::asin(needTanVel / needBallVel) - std::asin(tanVel / needBallVel)));
+//    double error_img = std::abs(Utils::Normalize(std::asin(needTanVel_img / needBallVel) - std::asin(tanVel_img / needBallVel)));
+//    if(DEBUG_PRINT){
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,200), QString("needDir: %1  kickerDir: %2 velDir: %3").arg(needDir).arg(kicker.Dir()).arg(kicker.RawVel().dir()).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("needvp: %1  needvt: %2 2targetdir: %3").arg(needParalVel).arg(needTanVel).arg(vel2targetDir).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-200), QString("realvp: %1   realvt: %2 2veldir:%3").arg(paralVel).arg(tanVel).arg(vel2faceDir).toLatin1(),COLOR_RED);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-400), QString("ballrot: %1 error_imu: %2 error_img: %3").arg(ballRotVel).arg(error_imu).arg(error_img).toLatin1(),COLOR_RED);
+//    }
+//    double tolerance_img = tolerance;
+//    if(error_img > tolerance_img)// || error_imu > tolerance)
+//        return 0.0;
+//    if(isChip){
+//        if(IS_SIMULATION) return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);
+//        needBallVel = (-paralVel + std::sqrt(paralVel * paralVel + 2 * needParalVel * 9800.0 / std::tan(DRIBBLE_CHIP_DIR))) / 2;
+//        return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);
+//    }
+//    if(IS_SIMULATION) return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
+//    if(needBallVel < 1100) return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
+//    return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
+
+    auto& me = vision->ourPlayer(player);
+    if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
         return 0.0;
     }
-
-    double vel2targetDir, needTanVel, needParalVel;
-    double vel2faceDir, tanVel, paralVel, ballRotVel;
-    double vel2targetDir_img, needTanVel_img, needParalVel_img, paralVel_img;
-    if(isChip) needBallVel = std::sqrt(9800.0 * needBallVel/ (2 * std::tan(DRIBBLE_CHIP_DIR)));
-    if(!IS_SIMULATION){
-        vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
-        vel2targetDir = Utils::Normalize(needDir - kicker.ImuDir());
-    }
-
-    else {
-        vel2targetDir = vel2targetDir_img = Utils::Normalize(needDir - kicker.Dir());
-    }
-
-    needTanVel = needBallVel * std::sin(vel2targetDir);
-    needParalVel = needBallVel * std::cos(vel2targetDir);
-
-    needTanVel_img = needBallVel * std::sin(vel2targetDir_img);
-    needParalVel_img = needBallVel * std::cos(vel2targetDir_img);
-
-    float vel2faceDir_img;
-    float tanVel_img;
-    if(!IS_SIMULATION){
-        vel2faceDir = Utils::Normalize(kicker.RawVel().dir() - kicker.ImuDir());
-        vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.Dir());
-    }
-    else vel2faceDir = vel2faceDir_img = Utils::Normalize(kicker.RawVel().dir() - kicker.Dir());
-    paralVel = kicker.RawVel().mod() * std::cos(vel2faceDir);
-    paralVel_img = kicker.RawVel().mod() * std::cos(vel2faceDir_img);
-    if(!IS_SIMULATION) ballRotVel = kicker.ImuRotateVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    else ballRotVel = kicker.RotVel() * PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-//    qDebug()<<"vw:%lf"<<kicker.ImuRotateVel();
-    if(!IS_SIMULATION) ballRotVel *= std::abs(kicker.ImuRotateVel()) / 1.3;
-    tanVel = kicker.RawVel().mod() * std::sin(vel2faceDir) + ballRotVel;
-    tanVel_img = kicker.RawVel().mod() * std::sin(vel2faceDir_img) + ballRotVel;
-    if(tanVel * tanVel > needBallVel * needBallVel) return 0.0;
-
-    double error_imu = std::abs(Utils::Normalize(std::asin(needTanVel / needBallVel) - std::asin(tanVel / needBallVel)));
-    double error_img = std::abs(Utils::Normalize(std::asin(needTanVel_img / needBallVel) - std::asin(tanVel_img / needBallVel)));
+    const auto ballVel = vision->ball().Vel();
+    const CVector originBallVelNeed = Utils::Polar2Vector(needBallVel,needDir);
+    const auto meDir = me.Dir();
+    const auto meSupportVel = me.Vel() + Utils::Polar2Vector(me.RotVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,meDir+M_PI/2);
+//    auto supportVel
+    auto temp_meSupportVel = meSupportVel.rotate(-meDir);
+    auto temp_ballVel = ballVel.rotate(-meDir);
+    const auto final_meSupportVel = CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+    CVector kickVel = originBallVelNeed + (-final_meSupportVel);
+    const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
     if(DEBUG_PRINT){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,200), QString("needDir: %1  kickerDir: %2 velDir: %3").arg(needDir).arg(kicker.Dir()).arg(kicker.RawVel().dir()).toLatin1(),COLOR_RED);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("needvp: %1  needvt: %2 2targetdir: %3").arg(needParalVel).arg(needTanVel).arg(vel2targetDir).toLatin1(),COLOR_RED);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-200), QString("realvp: %1   realvt: %2 2veldir:%3").arg(paralVel).arg(tanVel).arg(vel2faceDir).toLatin1(),COLOR_RED);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,-400), QString("ballrot: %1 error_imu: %2 error_img: %3").arg(ballRotVel).arg(error_imu).arg(error_img).toLatin1(),COLOR_RED);
+        const auto drawStart = me.Pos()+CVector(300,300);
+        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*final_meSupportVel,COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
     }
-    double tolerance_img = tolerance;
-    if(error_img > tolerance_img)// || error_imu > tolerance)
-        return 0.0;
-    if(isChip){
-        if(IS_SIMULATION) return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);
-        needBallVel = (-paralVel + std::sqrt(paralVel * paralVel + 2 * needParalVel * 9800.0 / std::tan(DRIBBLE_CHIP_DIR))) / 2;
-        return (2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0);
+    if(dirError<tolerance){
+        return kickVel.mod();
     }
-    if(IS_SIMULATION) return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
-    if(needBallVel < 1100) return std::sqrt(needBallVel * needBallVel - tanVel * tanVel);
-    return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
+    return 0.0;
 }
