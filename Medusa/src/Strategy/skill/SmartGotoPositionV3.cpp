@@ -1049,4 +1049,3 @@ CGeoPoint CSmartGotoPositionV3::finalPointBallPlacement(const CGeoPoint &startPo
     return targetNew;
 }
 
-
