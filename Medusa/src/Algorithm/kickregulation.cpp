@@ -225,7 +225,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
     }
     if(dirError<tolerance){
-        return isChip ? coef4Chip*2*kickVel.mod2()*std::tan(chipDegree)/(1000*PARAM::Physics::G) : kickVel.mod();
+        return isChip ? coef4Chip*2*kickVel.mod2()/std::tan(chipDegree/180.0*M_PI)/(1000*PARAM::Physics::G) : kickVel.mod();
     }
     return 0.0;
 }
