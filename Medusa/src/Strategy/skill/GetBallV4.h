@@ -19,6 +19,7 @@ struct interInfo {
 class CGetBallV4 :public CStatedTask {
 public:
 	CGetBallV4();
+    virtual void reset(const TaskT& task);
 	virtual void plan(const CVisionModule* pVision);
 	virtual bool isEmpty()const { return false; }
 	virtual CPlayerCommand* execute(const CVisionModule* pVision);
@@ -64,6 +65,8 @@ private:
 //    double interPointYs[FILTER_NUM] = {0};
 //    list <interInfo> inters;
     bool lastInterState = false;
+
+    double RUSH_DIR = 0;
 };
 
 #endif //_GET_BALL_V4_H__

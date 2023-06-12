@@ -218,11 +218,11 @@ void CCommandInterface::showCommands(){
 
     for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
         ID_stream << qSetFieldWidth(6) << i;
-        Velocity_X_stream << qSetFieldWidth(6) << QString::number(commands[i].velocity_x,'f',0);
-        Velocity_Y_stream << qSetFieldWidth(6) << QString::number(commands[i].velocity_y,'f',0);
+        Velocity_X_stream << qSetFieldWidth(6) << QString::number(commands[i].velocity_x*1000,'f',0);
+        Velocity_Y_stream << qSetFieldWidth(6) << QString::number(commands[i].velocity_y*1000,'f',0);
         Velocity_R_stream << qSetFieldWidth(6) << QString::number(commands[i].velocity_r,'f',2);
-        Kick_Power_stream << qSetFieldWidth(6) << QString::number(commands[i].flat_kick,'f',0);
-        Chip_Power_stream << qSetFieldWidth(6) << QString::number(commands[i].chip_kick,'f',0);
+        Kick_Power_stream << qSetFieldWidth(6) << QString::number(commands[i].flat_kick*1000,'f',0);
+        Chip_Power_stream << qSetFieldWidth(6) << QString::number(commands[i].chip_kick*1000,'f',0);
         isDribbling_stream << qSetFieldWidth(6) << QString::number(commands[i].dribble_spin,'f',0);
         Use_Dir_stream << qSetFieldWidth(6) << (commands[i].use_dir ? "1" : "0");
     }

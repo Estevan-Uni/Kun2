@@ -16,7 +16,7 @@ protected:
 
 private:
     bool current_trajectory_safe;
-    void validateFinalTarget(CGeoPoint& finalTarget, const CVisionModule* pVision, bool shrinkTheirPenalty, double avoidLength, bool isGoalie);
+    void validateFinalTarget(CGeoPoint& finalTarget, const CVisionModule* pVision, bool shrinkTheirPenalty, double avoidLength, bool isGoalie, double reTargetDir = 2*M_PI*99999);
     void validateStartPoint(CGeoPoint& startPoint, double avoidLength, bool isGoalie, ObstaclesNew& obs);
 
     CGeoPoint finalPointBallPlacement(const CGeoPoint& startPoint, const CGeoPoint& target, const CGeoPoint& segPoint1, const CGeoPoint& segPoint2, const double avoidLength, ObstaclesNew& obst, bool& canDirect);

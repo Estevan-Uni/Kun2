@@ -37,12 +37,11 @@ double AVOID_FIELD_SIDE = 100;
 double RUSH_ACC = 500.0*10;
 double RUSH_SPEED = 1200;
 double RUSH_ROTATE_ACC = 160;
-double RUSH_DIR = 0;
 double STATIC_ROTATE_ACC = 200;
 bool FORCE_AVOID = true;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
-const double directGetBallDirLimit = PARAM::Math::PI / 6;
+const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
 const double touchDist = 150*10;					   //在touchDist内能截球则Touch
 int FraredBuffer = 30;
 
@@ -116,7 +115,18 @@ CGetBallV4::CGetBallV4() {
     RUSH_DIR = 0;
     //    inters.clear();
 }
+void CGetBallV4::reset(const TaskT& task){
+    CPlayerTask::reset(task);
+    setState(BEGINNING);
+    needAvoidBall = false;
+    canGetBall = false;
 
+    lastInterState = false;
+    //        hysteresisPredict(pVision, robotNum, interPoint, interTime, 0.1);
+    interPoint = ZSkillUtils::instance()->getOurInterPoint(task.executor);
+    interTime = ZSkillUtils::instance()->getOurInterTime(task.executor);
+    chipInterPoint = CGeoPoint(99999,99999);
+}
 void CGetBallV4::plan(const CVisionModule* pVision) {
     const int robotNum = task().executor;
     // new call
@@ -161,7 +171,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     chip = kick_flag & PlayerStatus::CHIP;//是否挑射
     needdribble = kick_flag & PlayerStatus::DRIBBLE;
     safeMode = kick_flag & PlayerStatus::SAFE;
-    rushMode = kick_flag & PlayerStatus::RUSH;
+    rushMode = true;//kick_flag & PlayerStatus::RUSH;
     ballplacement = kick_flag & PlayerStatus::NOT_AVOID_PENALTY;
     // qDebug()<<"czkdebug::getballv4 flag: "<<kick_flag;
     /*****************拿球Task初始化***************/
@@ -273,7 +283,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
         //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
 
-        if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*50;
+        if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500;
         double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
 
         CVector ball2target = targetPoint - ball.RawPos();
@@ -307,24 +317,26 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             //     k_pre = 0.0;
             // }
             double k_pre = 0.0;
-            getballTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
+            double predictRatio = 0.4;
+            double predictDist = std::min(me2Ball.mod()*predictRatio,1000.0);
+            getballTask.player.pos = ball.Pos();// + Utils::Polar2Vector(predictDist,me2Ball.dir());//CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
             // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
             // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
-            if(ballVel.mod()>100) vel = Utils::Polar2Vector(RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
+            if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
             else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
 
-            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
-                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
-                vel = CVector(0,0);
-            }
-            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-                getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
-                vel = CVector(0,0);
-            }
-            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
-                vel = CVector(0,0);
-            }
+//            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+//                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+//                vel = CVector(0,0);
+//            }
+//            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
+//                getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
+//                vel = CVector(0,0);
+//            }
+//            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+//                getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+//                vel = CVector(0,0);
+//            }
             if(IF_DEBUG) {
                 GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,1001001);
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
@@ -703,7 +715,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
         getBallMode = rushMode ? RUSH : STATIC;
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
-            getBallMode = STATIC;
+            getBallMode = RUSH;
         }
         return;
     } else {

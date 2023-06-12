@@ -181,7 +181,7 @@ end
 function zbreak(target, p, chip, precision, is_penalty)
 	local itarget
 	local ipower
-	local ikick = chip and kickflag.chip or kickflag.kick
+	local ikick = chip and kickflag.chip+kickflag.kick or kickflag.kick
 	local iprecision
 	local ipenalty
 	if target ~= nil then

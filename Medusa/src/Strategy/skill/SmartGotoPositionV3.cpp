@@ -155,6 +155,10 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     //需要躲避对方放球的椭圆区域
     bool avoidTheirBallPlacementArea = (WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement" && !(task().player.flag&PlayerStatus::NOT_AVOID_PENALTY));
     CGeoPoint finalTargetPos = task().player.pos;
+    CVector finalTargetVel = task().player.vel;
+    CGeoPoint predictZeroVelFinalPos = predictFinalTargetPos(finalTargetPos,finalTargetVel);
+    const CGeoPoint originZeroVelFinalPos = predictZeroVelFinalPos;
+//    CGeoPoint finalTargetPos = predictFinalTargetPos(task().player.pos,task().player.vel);
     CGeoPoint initTargetPos = task().player.pos;
     switch(task().player.motion_mode){
         case PlayerStatus::MotionMode::CHASE_BALL:{
@@ -176,7 +180,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         default:
             break;
     }
-    const bool shrinkTheirPenalty = Utils::InTheirPenaltyArea(finalTargetPos, 40*10) || Utils::InTheirPenaltyArea(myPos, 40*10);
+    const bool shrinkTheirPenalty = Utils::InTheirPenaltyArea(predictZeroVelFinalPos, 40*10) || Utils::InTheirPenaltyArea(myPos, 40*10);
     //设置运行参数
     _capability = setCapability(pVision);
     //zbreak仅在圈内规划
@@ -208,7 +212,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     else {
         buffer = 50;
     }
-    if ((self.Pos() - finalTargetPos).mod() < 800) {
+    if ((self.Pos() - predictZeroVelFinalPos).mod() < 800) {
         buffer /= 2;
     }
 // 躲避禁区对其进行膨胀
@@ -255,7 +259,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(avoidTheirBallPlacementArea) {
         CGeoPoint segP1 = pVision->ball().Pos(), segP2(RefereeBoxInterface::Instance()->getBallPlacementPosX(), RefereeBoxInterface::Instance()->getBallPlacementPosY());
         bool addObs;
-        finalTargetPos = finalPointBallPlacement(myPos, finalTargetPos, segP1, segP2, avoidLength, obsNew, addObs);
+        predictZeroVelFinalPos = finalPointBallPlacement(myPos, predictZeroVelFinalPos, segP1, segP2, avoidLength, obsNew, addObs);
         if(addObs) {
             obsNew.addLongCircle(segP1, segP2, CVector(0.0, 0.0), ballPlacementDist, OBS_LONG_CIRCLE_NEW, false, true);
         }
@@ -267,12 +271,12 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         const double avoidRadius = 30.0*10;
         CGeoPoint ballPlacePoint(RefereeBoxInterface::Instance()->getBallPlacementPosX(), RefereeBoxInterface::Instance()->getBallPlacementPosY());
         if(ballPlacePoint.dist(self.Pos()) < avoidRadius)
-            finalTargetPos = Utils::MakeOutOfCircle(ballPlacePoint, avoidRadius, self.Pos(), avoidLength);
+            predictZeroVelFinalPos = Utils::MakeOutOfCircle(ballPlacePoint, avoidRadius, self.Pos(), avoidLength);
     }
 
     //处理无效目标点:在禁区内、在车身内、在场地外
     if(!avoidTheirBallPlacementArea)
-        validateFinalTarget(finalTargetPos, pVision, shrinkTheirPenalty, avoidLength + debuffer, isGoalie);
+        validateFinalTarget(predictZeroVelFinalPos, pVision, shrinkTheirPenalty, avoidLength + debuffer, isGoalie, finalTargetVel.mod() < 1 ? 99999:finalTargetVel.dir()+M_PI);
 
     //躲避stop状态中的球圈
     if(avoidBallCircle) {
@@ -281,27 +285,33 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         // if car is pushed into the circle, force to smaller the ball circle
         double avoidBallDistance = stopBallAvoidDist;
         if(self.Pos().dist(ballPos) < stopBallAvoidDist) avoidBallDistance = PARAM::Vehicle::V2::PLAYER_SIZE;
-        finalTargetPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, finalTargetPos, 50);
+        predictZeroVelFinalPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, predictZeroVelFinalPos, 50);
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos,"After out of circle");
-        if(!isGoalie)  finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, avoidLength + PARAM::Vehicle::V2::PLAYER_SIZE);
+        if(!isGoalie)  predictZeroVelFinalPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, predictZeroVelFinalPos, avoidLength + PARAM::Vehicle::V2::PLAYER_SIZE);
 //        Utils::MakeOutOfCircleAndInField(ballPos, stopBallAvoidDist, finalTargetPos, avoidLength);
     }
 
     //处理非零速时的末速度，避免车因为非零速冲进禁区或冲出场外
 
     CVector velNew = /*playerFlag & PlayerStatus::RUSH ? validateFinalVel(isGoalie, self.Pos(), finalTargetPos, task().player.vel) :*/ task().player.vel;
-    if (Utils::InTheirPenaltyArea(finalTargetPos, 40*10)) velNew = CVector(0,0);
+    if (Utils::InTheirPenaltyArea(predictZeroVelFinalPos, 40*10)) velNew = CVector(0,0);
     //处理规划起始点，防止rrt规划失败
     validateStartPoint(myPos, avoidLength, isGoalie, obsNew);
 
 
     // 初始点， 如果规划失败则直接冲向目标点
-    CGeoPoint middlePoint = finalTargetPos;
+    CGeoPoint middlePoint = predictZeroVelFinalPos;
 
     //设置新的子任务
     TaskT newTask(task());
-    newTask.player.pos = finalTargetPos;
-    newTask.player.vel = velNew;
+    if(originZeroVelFinalPos.dist(predictZeroVelFinalPos) > 1) {
+        newTask.player.pos = predictZeroVelFinalPos;
+        newTask.player.vel = CVector(0,0);
+    }
+    else {
+        newTask.player.pos = finalTargetPos;
+        newTask.player.vel = velNew;
+    }
     newTask.player.angle = task().player.angle;
     newTask.player.flag = playerFlag;
 
@@ -661,7 +671,7 @@ PlayerCapabilityT CSmartGotoPositionV3::setCapability(const CVisionModule* pVisi
 
 //处理无效目标点:在禁区内、在车身内、在场地外        寻找最近点
 
-void CSmartGotoPositionV3::validateFinalTarget(CGeoPoint& finalTarget,  const CVisionModule* pVision, bool shrinkTheirPenalty, double avoidLength, bool isGoalie) {
+void CSmartGotoPositionV3::validateFinalTarget(CGeoPoint& finalTarget,  const CVisionModule* pVision, bool shrinkTheirPenalty, double avoidLength, bool isGoalie, double reTargetDir) {
     //需要多避对方禁区20cm
     double theirPenaltyAvoidLength = avoidLength;
     if(!shrinkTheirPenalty) {
@@ -669,11 +679,11 @@ void CSmartGotoPositionV3::validateFinalTarget(CGeoPoint& finalTarget,  const CV
     }
     //界外和禁区内的点调整进来
     if(!(playerFlag & PlayerStatus::NOT_AVOID_PENALTY)) {
-        finalTarget = Utils::MakeInField(finalTarget, -avoidLength * 2);
+        finalTarget = Utils::MakeInField(finalTarget, -250);// 300mm
         if(!isGoalie && Utils::InOurPenaltyArea(finalTarget, avoidLength))
-            finalTarget = Utils::MakeOutOfOurPenaltyArea(finalTarget, avoidLength);
+            finalTarget = Utils::MakeOutOfOurPenaltyArea(finalTarget, avoidLength,reTargetDir);
         if(Utils::InTheirPenaltyArea(finalTarget, theirPenaltyAvoidLength)) {
-            finalTarget = Utils::MakeOutOfTheirPenaltyArea(finalTarget, theirPenaltyAvoidLength);
+            finalTarget = Utils::MakeOutOfTheirPenaltyArea(finalTarget, theirPenaltyAvoidLength,reTargetDir);
         }
     }
 //    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
