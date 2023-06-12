@@ -44,7 +44,7 @@ CRefereeBoxInterface::CRefereeBoxInterface():_playMode(PMNone) {
         REFEREE_PORT += 1; // use to fight against in simulation mode
 
     receiveSocket.bind(QHostAddress::AnyIPv4,REFEREE_PORT, QUdpSocket::ShareAddress);
-    receiveSocket.joinMulticastGroup(QHostAddress(ZSS::REF_ADDRESS)); // receive Athena ref, need to change ZSS_ADDRESS
+//    receiveSocket.joinMulticastGroup(QHostAddress(ZSS::REF_ADDRESS)); // receive Athena ref, need to change ZSS_ADDRESS
 }
 
 ZSS_THREAD_FUNCTION void CRefereeBoxInterface::start() {
@@ -69,7 +69,11 @@ void CRefereeBoxInterface::receivingLoop() {
         while (receiveSocket.state() == QUdpSocket::BoundState && receiveSocket.hasPendingDatagrams()) {
             datagram.resize(receiveSocket.pendingDatagramSize());
             receiveSocket.readDatagram(datagram.data(), datagram.size());
-            ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+            auto res = ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+            if(!res){
+                qDebug() << "got ref command but parse failed";
+                continue;
+            }
 //            unsigned long long packet_timestamp = ssl_referee.packet_timestamp();
 //            const auto& stage = ssl_referee.stage();
             const auto& command = ssl_referee.command();

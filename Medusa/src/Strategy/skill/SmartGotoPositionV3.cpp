@@ -157,9 +157,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     CGeoPoint finalTargetPos = task().player.pos;
     CVector finalTargetVel = task().player.vel;
     CGeoPoint predictZeroVelFinalPos = predictFinalTargetPos(finalTargetPos,finalTargetVel);
-    const CGeoPoint originZeroVelFinalPos = predictZeroVelFinalPos;
-//    CGeoPoint finalTargetPos = predictFinalTargetPos(task().player.pos,task().player.vel);
-    CGeoPoint initTargetPos = task().player.pos;
+    CGeoPoint initTargetPos = finalTargetPos;
     switch(task().player.motion_mode){
         case PlayerStatus::MotionMode::CHASE_BALL:{
             auto* _tempTask = static_cast<CMotionTask*>(TaskFactoryV2::Instance()->SmoothGoto(task()));
@@ -259,7 +257,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(avoidTheirBallPlacementArea) {
         CGeoPoint segP1 = pVision->ball().Pos(), segP2(RefereeBoxInterface::Instance()->getBallPlacementPosX(), RefereeBoxInterface::Instance()->getBallPlacementPosY());
         bool addObs;
-        predictZeroVelFinalPos = finalPointBallPlacement(myPos, predictZeroVelFinalPos, segP1, segP2, avoidLength, obsNew, addObs);
+        finalTargetPos = finalPointBallPlacement(myPos, finalTargetPos, segP1, segP2, avoidLength, obsNew, addObs);
         if(addObs) {
             obsNew.addLongCircle(segP1, segP2, CVector(0.0, 0.0), ballPlacementDist, OBS_LONG_CIRCLE_NEW, false, true);
         }
@@ -270,13 +268,15 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             !(playerFlag & PlayerStatus::NOT_AVOID_PENALTY)) {
         const double avoidRadius = 30.0*10;
         CGeoPoint ballPlacePoint(RefereeBoxInterface::Instance()->getBallPlacementPosX(), RefereeBoxInterface::Instance()->getBallPlacementPosY());
-        if(ballPlacePoint.dist(self.Pos()) < avoidRadius)
-            predictZeroVelFinalPos = Utils::MakeOutOfCircle(ballPlacePoint, avoidRadius, self.Pos(), avoidLength);
+        if(ballPlacePoint.dist(self.Pos()) < avoidRadius){
+            finalTargetPos = Utils::MakeOutOfCircle(ballPlacePoint, avoidRadius, self.Pos(), avoidLength);
+        }
     }
 
     //处理无效目标点:在禁区内、在车身内、在场地外
-    if(!avoidTheirBallPlacementArea)
-        validateFinalTarget(predictZeroVelFinalPos, pVision, shrinkTheirPenalty, avoidLength + debuffer, isGoalie, finalTargetVel.mod() < 1 ? 99999:finalTargetVel.dir()+M_PI);
+    if(!avoidTheirBallPlacementArea){
+        validateFinalTarget(finalTargetPos, pVision, shrinkTheirPenalty, avoidLength + debuffer, isGoalie, finalTargetVel.mod() < 1 ? 99999:finalTargetVel.dir()+M_PI);
+    }
 
     //躲避stop状态中的球圈
     if(avoidBallCircle) {
@@ -285,10 +285,11 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         // if car is pushed into the circle, force to smaller the ball circle
         double avoidBallDistance = stopBallAvoidDist;
         if(self.Pos().dist(ballPos) < stopBallAvoidDist) avoidBallDistance = PARAM::Vehicle::V2::PLAYER_SIZE;
-        predictZeroVelFinalPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, predictZeroVelFinalPos, 50);
+        finalTargetPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, finalTargetPos, 50);
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos,"After out of circle");
-        if(!isGoalie)  predictZeroVelFinalPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, predictZeroVelFinalPos, avoidLength + PARAM::Vehicle::V2::PLAYER_SIZE);
-//        Utils::MakeOutOfCircleAndInField(ballPos, stopBallAvoidDist, finalTargetPos, avoidLength);
+        if(!isGoalie)  {
+            finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, avoidLength + PARAM::Vehicle::V2::PLAYER_SIZE);
+        }//        Utils::MakeOutOfCircleAndInField(ballPos, stopBallAvoidDist, finalTargetPos, avoidLength);
     }
 
     //处理非零速时的末速度，避免车因为非零速冲进禁区或冲出场外
@@ -300,18 +301,12 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 
 
     // 初始点， 如果规划失败则直接冲向目标点
-    CGeoPoint middlePoint = predictZeroVelFinalPos;
+    CGeoPoint middlePoint = finalTargetPos;
 
     //设置新的子任务
     TaskT newTask(task());
-    if(originZeroVelFinalPos.dist(predictZeroVelFinalPos) > 1) {
-        newTask.player.pos = predictZeroVelFinalPos;
-        newTask.player.vel = CVector(0,0);
-    }
-    else {
-        newTask.player.pos = finalTargetPos;
-        newTask.player.vel = velNew;
-    }
+    newTask.player.pos = finalTargetPos;
+    newTask.player.vel = velNew;
     newTask.player.angle = task().player.angle;
     newTask.player.flag = playerFlag;
 

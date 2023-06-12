@@ -79,12 +79,14 @@ void RefereeBox::receiveCommands() {
     while (receiveSocket->state() == QUdpSocket::BoundState && receiveSocket->hasPendingDatagrams()) {
         datagram.resize(receiveSocket->pendingDatagramSize());
         receiveSocket->readDatagram(datagram.data(), datagram.size());
-        bool res = _ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
-        if(!res){
-            qDebug() << "Athena:refereebox.cpp - referee box parse error";
-        }else{
-            if(!_test_mode)
+        if(!_test_mode){
+            bool res = _ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+            if(!res){
+                qDebug() << "Athena:refereebox.cpp - referee box parse error";
+            }else{
+                qDebug() << "referee got command : " << QString::fromStdString(_ssl_referee.DebugString()) << _test_mode;
                 sendCommands();
+            }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(3));
     }
