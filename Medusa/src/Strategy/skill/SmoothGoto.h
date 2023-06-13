@@ -1,13 +1,10 @@
 #ifndef __SMOOTH_GOTO_H__
 #define __SMOOTH_GOTO_H__
-// create in 2023.5.26 
-// use algorithm in fast-planner(https://github.com/HKUST-Aerial-Robotics/Fast-Planner)
 #include <skill/PlayerTask.h>
 #include "pid_controller.h"
 
 class CSmoothGoto : public CMotionTask{
 public:
-    static CGeoPoint predictTargetPose(const CVisionModule* pVision,const TaskT& task);
 	CSmoothGoto();
 	virtual void plan(const CVisionModule* pVision);
 	virtual CPlayerCommand* execute(const CVisionModule* pVision);
@@ -34,11 +31,6 @@ protected:
     double _vx;
     double _vy;
     double _vr;
-    enum struct SmoothGotoStatus{
-        DEFAULT = 0,
-        ZGET_RUSH = 1,
-    };
-    SmoothGotoStatus _status = SmoothGotoStatus::DEFAULT;
 
     pid_controller rotate_pid_controller;
 };
