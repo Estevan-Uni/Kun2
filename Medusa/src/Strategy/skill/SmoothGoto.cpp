@@ -8,7 +8,6 @@
 #include "KickStatus.h"
 #include "utils.h"
 #include "Factory.h"
-#include "DribbleStatus.h"
 #include "fmt/core.h"
 #include "kickregulation.h"
 CSmoothGoto::CSmoothGoto(){
@@ -110,12 +109,14 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const auto target_pos = task().player.pos;
 
     const auto start_pos = pVision->ourPlayer(executor).Pos();
-    const auto start_vel = pVision->ourPlayer(executor).Vel();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
+    const double coef4vel = 0.012;
+    const auto start_vel = (1-coef4vel)*pVision->ourPlayer(executor).Vel()+coef4vel*s_raw_vel;
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
-    const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const double _dp_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER - PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
+    const double debuff = 4;
+    const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-debuff;
+    const double _dp_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER - PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER+debuff;
     const auto robot_mouse_center = start_pos + Utils::Polar2Vector(_p_,start_dir);
 
     const auto ball = pVision->ball();
@@ -130,8 +131,8 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel_dir)).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = (std::abs(Utils::Normalize(proj2ball.dir() - ball_vel_dir)) < M_PI/2)  ? 1.0 : -1.0;
-    const double _ratio_ = 0.1;
-    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff)*_ratio_,-10.0,_dp_);
+    const double _ratio_ = 0.3;
+    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff)*_ratio_,-6.0,_dp_);
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
@@ -157,7 +158,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     }else if(const_time >= DELTA_T){
         control_vel_mod = start_vel.mod() + MAX_ACC*acc_time;
     }else if(dec_time >= DELTA_T){
-        control_vel_mod = start_vel.mod() - overdec*(DELTA_T-const_time-acc_time);
+        control_vel_mod = start_vel.mod() - overdec*(DELTA_T-const_time-acc_time)+MAX_ACC*acc_time;
     }else{
         control_vel_mod = start_vel.mod() - overdec*dec_time + MAX_ACC*acc_time;
     }
@@ -204,12 +205,11 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 //        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(400,400),start_pos+CVector(400,400)+Utils::Polar2Vector(start_dir,1000),COLOR_BLUE);
 //        GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(400,400),fmt::format("rErr:{:.1f}°",(rotate_error/M_PI*180)).c_str(),COLOR_BLUE);
     }
-    DribbleStatus::Instance()->setDribbleCommand(executor, 3);
     _vx = contr_vel.x();
     _vy = contr_vel.y();
     _vr = rotate_speed;
 }
 CPlayerCommand* CSmoothGoto::execute(const CVisionModule* pVision){
-    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,3));
+    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,0));
 }
 void CSmoothGoto::toStream(std::ostream& os) const{}
