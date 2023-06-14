@@ -48,7 +48,13 @@ local TARGET_POS = function ()
     end
 end
 local lineUpPos = function (num)
-    return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400 * num, 0)
+    return function()
+        if BACK_KICK then
+            return CGeoPoint:new_local(param.pitchLength / 4 - 400 * num, 0) 
+        else
+            return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400 * num, 0) 
+        end
+    end
 end
 local SUPPORT_POS = function (num, total)
     if num % 2 == 0 then
@@ -138,6 +144,9 @@ local chooseTarget = function()
         end
         -- initVariable()
     end
+    if BACK_KICK then
+        strategy = 3
+    end
     if strategy == 1 then
         target_pos = roll_pos
     elseif strategy == 2 then
@@ -173,7 +182,7 @@ local checkTarget = function()
         changeTarget()
         return true
     end
-    if TARGET_POS():y() < 0 then
+    if TARGET_POS():y() < 0 and (not BACK_KICK) then
         debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "BACK_KICK")
         chooseTarget()
         return false
@@ -299,7 +308,7 @@ firstState = "initState",
 
 ["Substitution"] = {
     switch = function()
-        if bufcnt(player.pos(rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or rotationNum == -1 or BP_FINISH then
+        if bufcnt(player.pos(rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
             return "Prepare"
         end
         Debug()
@@ -346,7 +355,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
-    match    = "{L}[R][D][TB][AMS][FC]"
+    match    = "(L)[R][D][TB][FC][AMS]"
 },
 
 ["Judge"] = {
@@ -375,7 +384,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
-    match    = "{LR}{AMTBSDFC}"
+    match    = "{LRDTBFCAMS}"
 },
 
 ["DirectKick"] = {
@@ -402,7 +411,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
 	Goalie   = task.zgoalie(),
-	match    = "{LRAMTBSDFC}"
+	match    = "{LRDTBFCAMS}"
 },
 
 ["Wait"] = {
@@ -429,7 +438,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
-    match    = "{LRAMTBSDFC}"
+    match    = "{LRDTBFCAMS}"
 },
 
 ["Kick"] = {
@@ -450,7 +459,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
-    match    = "{LRAMTBSDFC}"
+    match    = "{LRDTBFCAMS}"
 },
 
 ["Fix"] = {
@@ -460,7 +469,7 @@ firstState = "initState",
         end
         Debug()
     end,
-    Leader   = task.zfreekick(TARGET_POS, POWER,_, getFlag),
+    Leader   = task.zdrag(pos.getOtherPos(1)),
     Receiver = RECEIVER_TASK,
     Assister = task.continue(),
     Middle   = task.continue(),
@@ -471,7 +480,7 @@ firstState = "initState",
     Fronter  = task.zback(2,1),
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
-    match    = "{LRAMTBSDFC}"
+    match    = "{LRDTBFCAMS}"
 },
 
 name = "Ref_FreeKick_11vs11",

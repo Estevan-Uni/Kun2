@@ -10,7 +10,7 @@ namespace  {
 
     bool SkillChallenge2023 = false;
 
-    int FREEKICK_RANGE = 1200;
+    int FREEKICK_RANGE = 4000;
 
     double BREAKTHROUGH_INCLINATION = 0.0;
 
@@ -46,6 +46,7 @@ namespace  {
     const float wGuardTime = 0.07f;
     const float wClosestEnemyDist = 0.05f;
     const float wFrontPass = 0.05f;
+    const float wPassDist = 0.1f;
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
@@ -72,7 +73,7 @@ namespace  {
     }
 }
 CPassPosEvaluate::CPassPosEvaluate(){
-    ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 1000);
+    ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 3000);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_DEBUG, "FreeKick/DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(BREAKTHROUGH_INCLINATION, "Messi/BREAKTHROUGH_INCLINATION", 0.0);
 //    ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::wAngle2Goal, "FreeKick/Angle2Goal", 0.0);
@@ -186,6 +187,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel() > 0 ?  
                         0 : fabs(vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel());
     float nextTurnAngle = fabs(leaderToPassPos.dir() - passPosToSelfPassDest.dir());
+    float passDist = leaderToPassPos.mod();
     // zak add: for supporter, calculate a score considering making next pass
     // note: idealy, should calculate scores according to the threat to pass to a better shooter
     // maybe use CUDA to do this, as it needs parallel calculation 2023/4/6
@@ -297,6 +299,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
     frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 6;
+    passDist = passDist > PARAM::Field::PITCH_LENGTH / 3 ? 1 : passDist / PARAM::Field::PITCH_LENGTH;
 
     // float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
@@ -329,7 +332,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         + SHOOT_PARAM::wAvailableAngle * availableAngle
                         + SHOOT_PARAM::wGuardTime * guardMinTime
                         + SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + SHOOT_PARAM::wFrontPass * frontPassScore));
+                        + SHOOT_PARAM::wFrontPass * frontPassScore
+                        + SHOOT_PARAM::wPassDist * passDist));
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
@@ -492,13 +496,16 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
                 candidate = candidate + Utils::Polar2Vector(freekickPointBuf, PARAM::Math::PI / 2 * ((candidate.y() > 0) ? 1 : -1));
                 if (Utils::InTheirPenaltyArea(candidate, FREE_KICK_PARAM::min2PenaltyDist/10))
                     continue;
-                if (candidate.dist(vision->ball().Pos()) < PARAM::Field::PITCH_LENGTH / 6) //防止离球过近
+                if (candidate.dist(kickStartPos) < PARAM::Field::PITCH_LENGTH / 6) //防止离球过近
+                    continue;
+                if (candidate.dist(kickStartPos) > MAX_CHIP_DIST)
                     continue;
                 if(!Utils::IsInField(candidate, 50)) continue;
                 //if (std::fabs(kickStartPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() * kickStartPos.y() > 0)
                     //continue;
                 //if (std::fabs(kickStartPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && std::fabs(candidate.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2)
                     //continue;
+//                GDebugEngine::Instance()->gui_debug_x(candidate);
                 candidates.push_back(candidate);
             }
         }
@@ -510,13 +517,16 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
                     CGeoPoint candidate(c_x,c_y);
                     if (Utils::InTheirPenaltyArea(candidate, FREE_KICK_PARAM::min2PenaltyDist))
                         continue;
-                    if (candidate.dist(vision->ball().Pos()) < PARAM::Field::PITCH_LENGTH / 10) //防止离球过近
+                    if (candidate.dist(kickStartPos) < PARAM::Field::PITCH_LENGTH / 6) //防止离球过近
+                        continue;
+                    if (candidate.dist(kickStartPos) > MAX_CHIP_DIST)
                         continue;
                     if(!Utils::IsInField(candidate, 800)) continue;
                     //if (std::fabs(kickStartPos.y()) > PARAM::Fi‘eld::PENALTY_AREA_WIDTH / 2 && candidate.y() * kickStartPos.y() > 0)
                         //continue;
                     //if (std::fabs(kickStartPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && std::fabs(candidate.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2)
                         //continue;
+//                    GDebugEngine::Instance()->gui_debug_x(candidate);
                     candidates.push_back(candidate);
                 }
             }
@@ -533,12 +543,15 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
                     if (Utils::InTheirPenaltyArea(candidate, FREE_KICK_PARAM::min2PenaltyDist))
                         continue;
                     if(!Utils::IsInField(candidate, 800)) continue;
+                    if (candidate.dist(kickStartPos) > MAX_CHIP_DIST)
+                        continue;
 //                    if (candidate.dist(vision->ball().Pos()) < PARAM::Field::PITCH_LENGTH / 6) //防止离球过近
 //                        continue;
                     //if (std::fabs(kickStartPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() * kickStartPos.y() > 0)
                         //continue;
                     //if (std::fabs(kickStartPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && std::fabs(candidate.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2)
                         //continue;
+//                    GDebugEngine::Instance()->gui_debug_x(candidate);
                     candidates.push_back(candidate);
                 }
             }
@@ -554,12 +567,16 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
                     if (Utils::InTheirPenaltyArea(candidate, FREE_KICK_PARAM::min2PenaltyDist))
                         continue;
                     if(!Utils::IsInField(candidate, 800)) continue;
+                    if(candidate.dist(GOAL) > 4000) continue;
+                    if (candidate.dist(kickStartPos) > MAX_CHIP_DIST)
+                        continue;
 //                    if (candidate.dist(vision->ball().Pos()) < PARAM::Field::PITCH_LENGTH / 6) //防止离球过近
 //                        continue;
                     //if (std::fabs(kickStartPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 && candidate.y() * kickStartPos.y() > 0)
                         //continue;
                     //if (std::fabs(kickStartPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && std::fabs(candidate.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2)
                         //continue;
+//                    GDebugEngine::Instance()->gui_debug_x(candidate);
                     candidates.push_back(candidate);
                 }
             }

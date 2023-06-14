@@ -81,8 +81,10 @@ void CZBreak::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
     bool canShootGoal = false;
     if(shootGoal) {
-        final_target = CGeoPoint(PARAM::Field::PITCH_LENGTH/2,0);
-        canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,final_target,ball.Pos());
+//        final_target = CGeoPoint(PARAM::Field::PITCH_LENGTH/2,0);
+//        canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,final_target,ball.Pos());
+        final_target = ShootModule::Instance()->getBestTarget();
+        canShootGoal = ShootModule::Instance()->canShoot();
     }
 
     // 传球精度控制

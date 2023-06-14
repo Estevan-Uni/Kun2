@@ -32,6 +32,7 @@ private:
     CGeoPoint testPosRightUp;
     bool StopSelfPass;
     bool teammateBlock(const CVisionModule* pVision, const CGeoPoint &start, const CGeoPoint &target, const float &threshold) const;
+    int needBlockEnemy(const CVisionModule* pVision, const int &num) const;
 };
 
 

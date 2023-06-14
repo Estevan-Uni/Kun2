@@ -15,17 +15,25 @@ local Pass_Pos = {
 	CGeoPoint:new_local(3500,2000),
 }
 
-local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
+local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
-function getPassVel()
-    local vel = function ()
-        if messi:needChip() then 
-            return messi:passVel()
-        end
+local randFlag = 0
+local fixTime = 0
 
-        return messi:passVel()
-    end
-    return vel
+local PASS_POS = function()
+    return Pass_Pos[randFlag]
+end
+
+local KICKOFF_POS = function()
+    return Init_Pos[randFlag]
+end
+
+local ASSISTER_TASK = function()
+	return randFlag == 1 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+end
+
+local SPECIAL_TASK = function()
+	return randFlag == 2 and task.zget(PASS_POS,_,cp.toTarget(PASS_POS),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
 end
 
 gPlayTable.CreatePlay{
@@ -33,11 +41,13 @@ firstState = "initial",
 
 ["initial"] = {
 	switch = function ()
+		math.randomseed(os.time())
+        randFlag = math.random(2)
 		return "Start"
 	end,
 	Leader   = task.goSpeciPos(CGeoPoint:new_local(-200, -200), _, DSS_FLAG),
-	Assister = task.goCmuRush(Init_Pos[1],_,_,DSS_FLAG),
-	Special  = task.goCmuRush(Init_Pos[2],_,_,DSS_FLAG),
+	Assister = task.goCmuRush(Init_Pos[1],player.toBallDir,_,DSS_FLAG),
+	Special  = task.goCmuRush(Init_Pos[2],player.toBallDir,_,DSS_FLAG),
 	Center   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
 	Fronter  = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
 	Middle   = task.goCmuRush(Init_Pos[5],player.toBallDir,_,DSS_FLAG),
@@ -58,9 +68,9 @@ firstState = "initial",
 			return "exit"
 		end
 	end,
-	Leader   = task.staticGetBall(Init_Pos[1], false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-	Assister = task.goCmuRush(Init_Pos[1],_,_,DSS_FLAG),
-	Special  = task.goCmuRush(Init_Pos[2],_,_,DSS_FLAG),
+	Leader   = task.staticGetBall(KICKOFF_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+	Assister = task.goCmuRush(Init_Pos[1],player.toBallDir,_,DSS_FLAG),
+	Special  = task.goCmuRush(Init_Pos[2],player.toBallDir,_,DSS_FLAG),
 	Center   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
 	Fronter  = task.goCmuRush(Init_Pos[4],player.toBallDir,_,DSS_FLAG),
 	Middle   = task.goCmuRush(Init_Pos[5],player.toBallDir,_,DSS_FLAG),
@@ -78,7 +88,7 @@ firstState = "initial",
 			return "Pass"
 		end
 	end,
-	Leader   = task.staticGetBall(Init_Pos[1], false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+	Leader   = task.staticGetBall(KICKOFF_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -98,7 +108,7 @@ firstState = "initial",
 			return "SecondPass"
 		end
 	end,
-	Leader   = task.zfreekick(Init_Pos[1],5500,_,flag.kick),
+	Leader   = task.zfreekick(KICKOFF_POS,5500,_,flag.kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -114,13 +124,37 @@ firstState = "initial",
 
 ["SecondPass"] = {
 	switch = function ()
-		if player.kickBall("Assister") then
+		if player.kickBall("Assister") or player.kickBall("Special") then
+			fixTime = cp.toTargetTime(PASS_POS) * 0.5
+			return "Fix"
+		end
+		if bufcnt(true, 350) then
 			return "exit"
 		end
 	end,
-	Leader   = task.zdrag(Pass_Pos[1]),
-	Assister = task.zget(Pass_Pos[1],_,4500,flag.kick+flag.chip),
-	Special  = task.zdrag(pos.getOtherPos(5)),
+	Leader   = task.goCmuRush(PASS_POS,player.toBallDir,_,flag.allow_dss),
+	Assister = ASSISTER_TASK,
+	Special  = SPECIAL_TASK,
+	Center   = task.zdrag(pos.getOtherPos(4)),
+	Fronter  = task.zdrag(pos.getOtherPos(3)),
+	Middle   = task.zdrag(pos.getOtherPos(2)),
+	Defender = task.zdrag(pos.getOtherPos(1)),
+	Receiver = task.zback(3,3),
+	Breaker  = task.zback(3,2),
+	Tier     = task.zback(3,1),
+	Goalie   = task.zgoalie(),
+	match    = "{LASCFMD}"
+},
+
+["Fix"] = {
+	switch = function ()
+		if bufcnt(true, fixTime) then
+			return "exit"
+		end
+	end,
+	Leader   = task.goCmuRush(PASS_POS,player.toBallDir,_,flag.allow_dss),
+	Assister = ASSISTER_TASK,
+	Special  = SPECIAL_TASK,
 	Center   = task.zdrag(pos.getOtherPos(4)),
 	Fronter  = task.zdrag(pos.getOtherPos(3)),
 	Middle   = task.zdrag(pos.getOtherPos(2)),
