@@ -31,7 +31,7 @@ struct RobotCommands {
 class CGlobalData {
   public:
     CGlobalData();
-    void setCameraMatrix(bool);
+    void setCameraMatrix(bool,int);
     bool cameraUpdate[PARAM::CAMERA];
     bool cameraControl[PARAM::CAMERA];
     bool processControl[3];

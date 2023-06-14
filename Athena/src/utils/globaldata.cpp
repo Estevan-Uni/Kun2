@@ -108,14 +108,19 @@ void CGlobalData::saoConvertEdge() {
     }
 }
 
-void CGlobalData::setCameraMatrix(bool real) {
-    zpm->loadParam(saoAction, "Alert/SaoAction", 0);
+void CGlobalData::setCameraMatrix(bool real,int __saoAction) {
+    saoAction = __saoAction;
     if (real) {
         for (int i = 0; i < PARAM::CAMERA; i++) {
-            double x, y;
-            vpm->loadParam(x, "Camera" + QString::number(i) + "CenterX", 0);
-            vpm->loadParam(y, "Camera" + QString::number(i) + "CenterY", 0);
-            cameraMatrix[i].fillCenter(saoConvert(CGeoPoint(x, y)));
+            cameraMatrix[i].fillCenter((CGeoPoint(0.0,0.0)));
+            cameraMatrix[i].leftedge.min = 0;
+            cameraMatrix[i].leftedge.max = 0;
+            cameraMatrix[i].rightedge.min = 0;
+            cameraMatrix[i].rightedge.max = 0;
+            cameraMatrix[i].downedge.min = 0;
+            cameraMatrix[i].downedge.max = 0;
+            cameraMatrix[i].upedge.min = 0;
+            cameraMatrix[i].upedge.max = 0;
         }
         //saoConvertEdge();
         CameraInit();
@@ -149,13 +154,13 @@ void CGlobalData::CameraInit() {
 //        cameraMatrix[i].upedge.max = cameraMatrix[i].campos.y() + PARAM::Field::PITCH_WIDTH/2 + 100;
 //    }
     for (int i = 0; i < 4; i++) {
-        cameraMatrix[i].leftedge.min = cameraMatrix[i].campos.x() - PARAM::Field::PITCH_LENGTH/4;
-        cameraMatrix[i].leftedge.max = cameraMatrix[i].campos.x() - PARAM::Field::PITCH_LENGTH/4 - 100;
-        cameraMatrix[i].rightedge.min = cameraMatrix[i].campos.x() + PARAM::Field::PITCH_LENGTH/4;
-        cameraMatrix[i].rightedge.max = cameraMatrix[i].campos.x() + PARAM::Field::PITCH_LENGTH/4 + 100;
-        cameraMatrix[i].downedge.min = cameraMatrix[i].campos.y() - PARAM::Field::PITCH_WIDTH/4;
-        cameraMatrix[i].downedge.max = cameraMatrix[i].campos.y() - PARAM::Field::PITCH_WIDTH/4 - 100;
-        cameraMatrix[i].upedge.min = cameraMatrix[i].campos.y() + PARAM::Field::PITCH_WIDTH/4;
-        cameraMatrix[i].upedge.max = cameraMatrix[i].campos.y() + PARAM::Field::PITCH_WIDTH/4 + 100;
+        cameraMatrix[i].leftedge.min = 0;
+        cameraMatrix[i].leftedge.max = 0;
+        cameraMatrix[i].rightedge.min = 0;
+        cameraMatrix[i].rightedge.max = 0;
+        cameraMatrix[i].downedge.min = 0;
+        cameraMatrix[i].downedge.max = 0;
+        cameraMatrix[i].upedge.min = 0;
+        cameraMatrix[i].upedge.max = 0;
     }
 }

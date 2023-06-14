@@ -70,7 +70,7 @@ bool CVisionModule::showIfEdgeTest() {
 void CVisionModule::udpSocketConnect(bool real) {
     real ? zpm->loadParam(vision_port, "AlertPorts/Vision4Real", 10005) : zpm->loadParam(vision_port, "AlertPorts/Vision4Sim", 10020);
     zpm->loadParam(saoAction, "Alert/SaoAction", 0);
-    GlobalData::instance()->setCameraMatrix(real);
+    GlobalData::instance()->setCameraMatrix(real,saoAction);
     //qDebug() << "VisionPort : " << vision_port;
     udpReceiveSocket.bind(QHostAddress::AnyIPv4, vision_port, QUdpSocket::ShareAddress);
     udpReceiveSocket.joinMulticastGroup(QHostAddress(ZSS::SSL_ADDRESS),ZNetworkInterfaces::instance()->getFromIndex(interface));
@@ -400,6 +400,8 @@ void CVisionModule::edgeTest() {
                 if (currentball.pos.x() > currentCamera.rightedge.min) currentCamera.rightedge.min = currentball.pos.x();
                 if (currentball.pos.y() > currentCamera.upedge.min) currentCamera.upedge.min = currentball.pos.y();
                 if (currentball.pos.y() < currentCamera.downedge.min) currentCamera.downedge.min = currentball.pos.y();
+                currentCamera.campos.setX((currentCamera.leftedge.min+currentCamera.rightedge.min)/2);
+                currentCamera.campos.setY((currentCamera.upedge.min+currentCamera.downedge.min)/2);
             }
         }
     }
