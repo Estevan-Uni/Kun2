@@ -1,6 +1,7 @@
 ﻿#ifndef __MESSAGEFORMAT_H__
 #define __MESSAGEFORMAT_H__
 #include "staticparams.h"
+#include "parammanager.h"
 #include <iostream>
 #include "geometry.h"
 /************************************************************************/
@@ -26,7 +27,7 @@ namespace {
 
 //enum ballState {received, touched, kicked, struggle, chip_pass, flat_pass};
 
-double cam_height = 4170;
+double cam_height = 6000;
 
 struct Ball {
     double height;
@@ -106,7 +107,9 @@ struct SingleCamera {
     CGeoPoint campos;
     double height;
     CameraEdge leftedge, rightedge, upedge, downedge;
-    SingleCamera(): height(cam_height) {} //set 3800mm as an example（in our lab）
+    SingleCamera(): height(cam_height) {
+        ZSS::ZParamManager::instance()->loadParam(height,"AlertParam/CamHeight[mm]",6000.0);
+    } //set 3800mm as an example（in our lab）
     void fillCenter(double x, double y) {
         campos.fill(x, y);
         leftedge.min = rightedge.min = x;
