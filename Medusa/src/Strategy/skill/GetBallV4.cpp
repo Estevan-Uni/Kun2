@@ -313,10 +313,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             ///// add some prediction to make it rush faster
             CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
-            CVector rushOffset = ball.Vel() * me2Ball.mod() / me.Vel().mod();
+            CVector rushOffset = ball.Vel().mod() < 300 ? CVector(0,0) : ball.Vel() * me2Ball.mod() / me.Vel().mod();
             if(rushOffset.mod() > PARAM::Field::PITCH_LENGTH / 2.0) rushOffset = rushOffset / rushOffset.mod() * PARAM::Field::PITCH_LENGTH / 2.0;
             getballTask.player.pos = ball.Pos() + rushOffset;
-            double ballVelFactor = ballVel.mod() > 2000 ? 1.0 : ballVel.mod() / 2000.0;
+            double ballVelFactor = ballVel.mod() > 2000 ? 1.0 : ballVel.mod() < MIN_BALL_MOVING_VEL ? 0.0 : ballVel.mod() / 2000.0;
             angle = Utils::Normalize((getballTask.player.pos - me.Pos()).dir() * (1 - ballVelFactor) + ballVel.dir() * ballVelFactor);
             // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
             // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
@@ -332,6 +332,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
             else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
             double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
+            vel = vel * k_dist;
 
 //            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
 //                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
