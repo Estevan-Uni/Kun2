@@ -183,7 +183,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     bool shootGoal = Utils::InTheirPenaltyArea(targetPoint, 0);
     if(shootGoal && !ballplacement){//shoot goal
         power = shoot_limit;
-        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
+//        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
+        targetPoint = ShootModule::Instance()->leaderBestTarget();
     }
     getballTask.player.angle = (targetPoint - me.RawPos()).dir();
     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), targetPoint, COLOR_RED);
@@ -283,8 +284,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
         //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
 
-        if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500;
-        double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
+        // if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500;
+        // double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
+        double angle = me2Ball.dir();
 
         CVector ball2target = targetPoint - ball.RawPos();
         if (!Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
@@ -295,7 +297,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.flag |= PlayerStatus::RUSH;
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         needdribble = true;
-
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rush", COLOR_ORANGE);
         if(fraredOn < 3){
             CVector vel = CVector(0,0);
 
@@ -311,19 +313,25 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             ///// add some prediction to make it rush faster
             CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+            CVector rushOffset = ball.Vel() * me2Ball.mod() / me.Vel().mod();
+            if(rushOffset.mod() > PARAM::Field::PITCH_LENGTH / 2.0) rushOffset = rushOffset / rushOffset.mod() * PARAM::Field::PITCH_LENGTH / 2.0;
+            getballTask.player.pos = ball.Pos() + rushOffset;
+            double ballVelFactor = ballVel.mod() > 2000 ? 1.0 : ballVel.mod() / 2000.0;
+            angle = Utils::Normalize((getballTask.player.pos - me.Pos()).dir() * (1 - ballVelFactor) + ballVel.dir() * ballVelFactor);
             // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
             // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
             // if (ball.RawPos().dist(me.RawPos())<400 && me.Vel().mod()>RUSH_SPEED) {
             //     k_pre = 0.0;
             // }
-            double k_pre = 0.0;
-            double predictRatio = 0.4;
-            double predictDist = std::min(me2Ball.mod()*predictRatio,1000.0);
-            getballTask.player.pos = ball.Pos();// + Utils::Polar2Vector(predictDist,me2Ball.dir());//CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
+            // double k_pre = 0.0;
+            // double predictRatio = 0.2;
+            // double predictDist = std::min(me2Ball.mod()*predictRatio,1000.0);
+            // getballTask.player.pos = ball.Pos();// + Utils::Polar2Vector(predictDist,me2Ball.dir());//CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
             // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
             // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
             if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
             else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
+            double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
 
 //            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
 //                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
@@ -472,31 +480,31 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
-        if (getBallMode == ROBBERY) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
-            const PlayerVisionT& theirHoldingPlayer = pVision->theirPlayer(ZSkillUtils::instance()->getTheirHoldingPlayer());
-            CGeoPoint ballPos = ball.Valid() ? ball.Pos() : theirHoldingPlayer.Pos() + Utils::Polar2Vector(100, theirHoldingPlayer.Dir());
-            double dir = theirHoldingPlayer.Dir();
-            CVector offset = Utils::Polar2Vector(100, dir);
-            double mydir = me.Dir();
-            double targetDir = Utils::Normalize(PARAM::Math::PI + dir);
-            if(fabs(Utils::Normalize(targetDir - mydir)) > PARAM::Math::PI / 6 || fabs(Utils::Normalize(me2Ball.dir() - targetDir)) > PARAM::Math::PI / 6){
-                getballTask.player.pos = ballPos + offset;
-                getballTask.player.angle = me2Ball.dir();
-            }
-            else{
-                getballTask.player.pos = ballPos;
-                getballTask.player.angle = targetDir;
-            }
-            if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300)
-                setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
-            else
-                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
-                                                    CVector(0,0),0,
-                                                    400*10, 30,
-                                                    300*10, 60, //max speed
-                                                    getballTask.player.flag));
+    if (getBallMode == ROBBERY) {
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
+        const PlayerVisionT& theirHoldingPlayer = pVision->theirPlayer(ZSkillUtils::instance()->getTheirHoldingPlayer());
+        CGeoPoint ballPos = ball.Valid() ? ball.Pos() : theirHoldingPlayer.Pos() + Utils::Polar2Vector(100, theirHoldingPlayer.Dir());
+        double dir = theirHoldingPlayer.Dir();
+        CVector offset = Utils::Polar2Vector(100, dir);
+        double mydir = me.Dir();
+        double targetDir = Utils::Normalize(PARAM::Math::PI + dir);
+        if(fabs(Utils::Normalize(targetDir - mydir)) > PARAM::Math::PI / 6 || fabs(Utils::Normalize(me2Ball.dir() - targetDir)) > PARAM::Math::PI / 6){
+            getballTask.player.pos = ballPos + offset;
+            getballTask.player.angle = me2Ball.dir();
         }
+        else{
+            getballTask.player.pos = ballPos;
+            getballTask.player.angle = targetDir;
+        }
+        if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300)
+            setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
+        else
+            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
+                                                CVector(0,0),0,
+                                                400*10, 30,
+                                                300*10, 60, //max speed
+                                                getballTask.player.flag));
+    }
 
     /******************static get ball**************/
     if (getBallMode == STATIC) {

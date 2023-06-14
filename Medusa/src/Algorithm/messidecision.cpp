@@ -191,7 +191,9 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     confirmLeader();
     //计算leader的截球点
     generateLeaderPos();
-    _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
+    ShootModule::Instance()->generateShootInfo(vision);
+//    _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
+    _canShoot = ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot();
     //计算Receiver跑位点
     generateReceiverAndPos();
     //计算其他进攻车的跑位点
@@ -399,7 +401,7 @@ void CMessiDecision::confirmLeader() {
                 bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
                 // zak add: allow zback to get ball when there's few attacker
                 bool backGetBall = (defenceSquence->attackerAmount()<2 || (ballInZback)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
-                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) && !TaskMediator::Instance()->isGoalie(i))){ /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){*/
+                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) && TaskMediator::Instance()->goalie() != i)){ /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){*/
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
 //                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
@@ -893,13 +895,14 @@ bool CMessiDecision::canShootGuard() {
 CGeoPoint CMessiDecision::goaliePassPos() {
     CGeoPoint leaderPos = _pVision->ourPlayer(_leader ).Pos();
     // leader在前场时传leader
-    if(leaderPos.x() > 0)
+    if(leaderPos.x() > 0 && Utils::IsInField(leaderPos, 0))
         return leaderPos;
     // 否则传到对方禁区前沿制造混乱
+    // 6000是最大挑球距离
     else if(_pVision->ball().Y() > 0)
-        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
+        return vision->ball().Pos() + Utils::Polar2Vector(6000, -PARAM::Math::PI /6);
     else
-        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500);
+        return vision->ball().Pos() + Utils::Polar2Vector(6000, PARAM::Math::PI /6);
 }
 
 // 判断leader状态
@@ -1074,17 +1077,18 @@ bool CMessiDecision::canDirectKick() {
     // return (WorldModel::Instance()->getEnemyAmountInArea(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PITCH_LENGTH / 2, - PARAM::Field::PENALTY_AREA_WIDTH / 2, PARAM::Field::PENALTY_AREA_WIDTH / 2, enemyNumVec) > 1)
     //     && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
     //     && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
-    return ShootModule::Instance()->canShoot(vision, ballPos);
+//    return ShootModule::Instance()->canShoot(vision, ballPos);
+    return ShootModule::Instance()->canShoot();
 }
 
 bool CMessiDecision::theyCanDirectKick() {
     CGeoPoint ballPos;
-    if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
+    if(vision->getCurrentRefereeMsg() == "OurBallPlacement" || vision->getCurrentRefereeMsg() == "TheirBallPlacement") {
         ballPos = vision->getBallPlacementPosition();
     } else {
         ballPos = vision->ball().Pos();
     }
-    return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.1);
+    return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.05);
 }
 
 

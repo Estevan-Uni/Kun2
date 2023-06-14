@@ -1,16 +1,16 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_half_field + flag.avoid_stop_ball_circle
 
 local DefendPos = {
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,0),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,-250),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,250),
 	CGeoPoint:new_local(-200,1500),
 	CGeoPoint:new_local(-200,-1500),
-	CGeoPoint:new_local(-1700,500),
-	CGeoPoint:new_local(-1700,-500),
-	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+500,2000),
-	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+500,-2000),
-	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,200),
-	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+200,-200),
-	CGeoPoint:new_local(-1600,2700),
-	CGeoPoint:new_local(-1600,-2700),
+	CGeoPoint:new_local(-700,0),
+	CGeoPoint:new_local(-2200,-500),
+	CGeoPoint:new_local(-2200,500),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000,2000),
+	CGeoPoint:new_local(-param.pitchLength/2+param.penaltyDepth+1000,-2000),
 }
 
 gPlayTable.CreatePlay{
@@ -20,8 +20,6 @@ firstState = "Defend",
 switch = function()
 	if cond.ballMoved() then
 		return "exit"
-	else
-		return "Defend"
 	end
 end,
 

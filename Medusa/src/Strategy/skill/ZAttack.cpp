@@ -24,6 +24,7 @@ namespace {
         ZMARKING,
         ZSELFPASS,
         ZCLEAR,
+        ZCHASE,
         NO_TASK
     };
     auto taskMode = TaskMode::NO_TASK;
@@ -111,7 +112,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
     // CGeoPoint shoot_target(PARAM::Field::PITCH_LENGTH/2,0);
     // bool canShootGoal = ShootModule::Instance()->generateBestTarget(pVision,shoot_target,ball.Pos());
     // bool canShootGoal = ball.valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos());
-    bool canShootGoal = ball.Valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos()) : ShootModule::Instance()->canShoot(pVision,me.Pos());//zak change
+//    bool canShootGoal = ball.Valid() ? ShootModule::Instance()->canShoot(pVision,ball.Pos()) : ShootModule::Instance()->canShoot(pVision,me.Pos());//zak change
+    bool canShootGoal = ShootModule::Instance()->canShoot();
     bool needkick = kick_flag & PlayerStatus::KICK;
     bool needchip = kick_flag & PlayerStatus::CHIP;
     bool blocked = teammateBlock(pVision, me.Pos(), passTarget, 300);
@@ -122,6 +124,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
+    int threatEnemy = -1;
     // static CGeoPoint selfPass_startPos = selfPass_nextPos;//wzf
     // static bool SPPos_Stable = false;
     // static int state_cnt = 0;
@@ -212,7 +215,14 @@ void CZAttack::plan(const CVisionModule* pVision) {
             //zak add: wait for shoot
             if(shootGoal && needkick){
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+                double chaseDir = me2ball.dir();
+                double ballVelDir = ball.Vel().dir();
+                double targetDir = (ShootModule::Instance()->getBestTarget() - me.Pos()).dir();
+                if(fabs(Utils::Normalize(ballVelDir - targetDir)) < PARAM::Math::PI / 3 && fabs(Utils::Normalize(chaseDir - ballVelDir) < PARAM::Math::PI / 3)
+                        && fabs(Utils::Normalize(chaseDir - targetDir) < PARAM::Math::PI / 3))
+                    taskMode = TaskMode::ZCHASE;
+                else
+                    taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
             }
             // zak add: clear
             else if(needClearance){
@@ -224,9 +234,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
                 // flag_shift = theirTime < 0.50 ? true : false;
                 ZSelfPass_ZBreak = false;
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
-//                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : // TaskMode::ZGET;
-//                                              fraredOn > maxFrared - 2 ? TaskMode::ZBREAK : TaskMode::ZGET; // chh added
+                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
             }
             else
             {              
@@ -269,7 +277,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS -> ZBREAK").toLatin1());
                         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare SelfPass", COLOR_YELLOW);
                     }
-                    taskMode = TaskMode::ZBREAK;
+                    taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
                 }
             }
         }
@@ -320,7 +328,11 @@ void CZAttack::plan(const CVisionModule* pVision) {
 //            taskMode = TaskMode::ZBREAK;
 //        }
 //        }
-        taskMode = TaskMode::ZGET;
+        threatEnemy = needBlockEnemy(pVision, robotNum);
+        if(threatEnemy != -1)
+            taskMode = TaskMode::ZBLOCKING;
+        else
+            taskMode = TaskMode::ZGET;
     }
     if(ws_debug)
     {
@@ -351,16 +363,20 @@ void CZAttack::plan(const CVisionModule* pVision) {
         }
         else if(lastTaskMode == TaskMode::ZSELFPASS && StopSelfPass && verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 600, DEBUG_TEXT_DIR), "DANGER!!!");
         else if(StopSelfPass && ws_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3200),"fuckingDangerous");
+        if(lastTaskMode == TaskMode::ZCHASE && shootGoal && needkick)
+            taskMode = TaskMode::ZCHASE;
     }
     else //no frared
     {
-        if (Aggressive_Mode)
-        {
-            if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 15) taskMode = TaskMode::ZSELFPASS;
-        }
-        else if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 5)
-        {
-            taskMode = TaskMode::ZSELFPASS;
+        if(!shootGoal){
+            if (Aggressive_Mode)
+            {
+                if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 15) taskMode = TaskMode::ZSELFPASS;
+            }
+            else if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 5)
+            {
+                taskMode = TaskMode::ZSELFPASS;
+            }
         }
     }
 
@@ -426,19 +442,20 @@ void CZAttack::plan(const CVisionModule* pVision) {
 
     if (taskMode == TaskMode::ZBLOCKING){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBLOCKING", COLOR_RED);
-        double blockingDist = 20*10;//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Vehicle::V2::PLAYER_SIZE;
-        double rotDir = enemy.RotVel() > 0 ? 1.0 : -1.0;
-        auto blockingPoint = enemy.Pos() + Utils::Polar2Vector(blockingDist, enemy2ourGoal.dir());
-        auto blockingVel = enemy.Vel() + Utils::Polar2Vector(enemy.RotVel()*blockingDist , enemy.Dir() + rotDir*PARAM::Math::PI/2);
-        if (me2enemy.mod() < 90*10)
-            setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
-        else
-            setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
+        setSubTask(PlayerRole::makeItSimpleGoto(robotNum, pVision->theirPlayer(threatEnemy).Pos(), -PARAM::Math::PI, 0));
+        // double blockingDist = 20*10;//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Vehicle::V2::PLAYER_SIZE;
+        // double rotDir = enemy.RotVel() > 0 ? 1.0 : -1.0;
+        // auto blockingPoint = enemy.Pos() + Utils::Polar2Vector(blockingDist, enemy2ourGoal.dir());
+        // auto blockingVel = enemy.Vel() + Utils::Polar2Vector(enemy.RotVel()*blockingDist , enemy.Dir() + rotDir*PARAM::Math::PI/2);
+        // if (me2enemy.mod() < 90*10)
+        //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
+        // else
+        //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
     }
-    if (taskMode == TaskMode::ZCIRCLE_PASS){
-        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCIRCLE_PASS", COLOR_RED);
-        setSubTask(PlayerRole::makeItZCirclePass(robotNum, passTarget, power, kick_flag));
-    }
+    // if (taskMode == TaskMode::ZCIRCLE_PASS){
+    //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCIRCLE_PASS", COLOR_RED);
+    //     setSubTask(PlayerRole::makeItZCirclePass(robotNum, passTarget, power, kick_flag));
+    // }
     if (taskMode == TaskMode::ZMARKING){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZMARKING", COLOR_RED);
 
@@ -465,9 +482,19 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
     if (taskMode == TaskMode::ZCLEAR){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCLEAR", COLOR_RED);
-        CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(1000,0) : me.Pos().y() > 0 ? CVector(0, 1000) : CVector(0, -1000);
+        CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(800,0) : me.Pos().y() > 0 ? CVector(0, 1000) : CVector(0, -800);
         if((me.Pos() - clearStartPos).mod() > 800) offset = CVector(0,0);
-        setSubTask(PlayerRole::makeItGoto(robotNum, me.Pos()+offset, (passTarget - me.Pos()).dir()));
+        setSubTask(PlayerRole::makeItGoto(robotNum, me.RawPos()+offset, (passTarget - me.Pos()).dir()));
+    }
+    if (taskMode == TaskMode::ZCHASE){
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_RED);
+        TaskT chaseTask;
+        chaseTask.executor = robotNum;
+        chaseTask.player.pos = ShootModule::Instance()->getBestTarget();
+        chaseTask.player.kickpower = shoot_limit;
+        chaseTask.player.kick_flag = kick_flag;
+        chaseTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
     }
     lastTaskMode = taskMode;//wzf   把lastTaskMode移到这里了
     // force dribble -- mark
@@ -696,6 +723,35 @@ bool CZAttack::teammateBlock(const CVisionModule* pVision, const CGeoPoint &star
         }
     }
     return false;
+}
+
+int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
+{
+    const CGeoPoint pos = pVision->ourPlayer(num).Pos();
+    if(!Utils::InOurPenaltyArea(pos, 1000)) return -1;
+    const CGeoLine ballLine(pVision->ball().Pos(), pVision->ball().Vel().dir());
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
+    {
+        if(!pVision->theirPlayer(i).Valid()) continue;
+        CGeoPoint enemy = pVision->theirPlayer(i).Pos();
+        double enemy2Goal = (CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2,0) - enemy).dir();
+        double enemyDir = pVision->theirPlayer(i).Dir();
+        double dirDiff = fabs(Utils::Normalize(enemy2Goal - enemyDir));
+        CGeoPoint enemyInterPos = ballLine.projection(enemy);
+        if(Utils::InOurPenaltyArea(enemyInterPos, 0))
+            enemyInterPos = Utils::MakeOutOfOurPenaltyArea(enemyInterPos, 100);
+        double enemy2BallLine = enemyInterPos.dist(enemy);
+        CGeoPoint meInterPos = ballLine.projection(pos);
+        if(Utils::InOurPenaltyArea(meInterPos, 0))
+            meInterPos = Utils::MakeOutOfOurPenaltyArea(meInterPos, 100);
+        double me2BallLine = meInterPos.dist(pos);
+        if(enemy2BallLine < 1000 && dirDiff < PARAM::Math::PI / 4 && me2BallLine > enemy2BallLine + 100 
+            && Utils::InOurPenaltyArea(enemy, 1000))
+        {
+            return i;
+        }
+    }
+    return -1;
 }
 
 CPlayerCommand* CZAttack::execute(const CVisionModule* pVision) {
