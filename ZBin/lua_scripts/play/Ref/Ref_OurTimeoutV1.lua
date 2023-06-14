@@ -1,89 +1,70 @@
 --暂停脚本，我方暂停与敌方暂停都会调用，左右需要side调整
-local TargetPosG  = CGeoPoint:new_local(-3000,-500)
-local TargetPos1  = CGeoPoint:new_local(-2500, -500)
-local TargetPos2  = CGeoPoint:new_local(-2000,-500)
-local TargetPos3  = CGeoPoint:new_local(-2300, -160)
-local TargetPos4  = CGeoPoint:new_local(-2700, 170)
-local TargetPos5  = CGeoPoint:new_local(-3000, 500)
-local TargetPos6  = CGeoPoint:new_local(-2500,500)
-local TargetPos7  = CGeoPoint:new_local(-2000, 500)
+local TargetPosG  = CGeoPoint:new_local(-3800,0)
+local centerPoint = CGeoPoint:new_local(-1000,0)
+local levelDist = 700
+local firstDist = 500
+local angle = math.pi*0.4
+local angle2 = math.pi/3
+local angle3 = math.pi/2
+local posList = {
+	centerPoint + Utils.Polar2Vector(1*levelDist,math.pi-angle/2+angle/2*0),
+	centerPoint + Utils.Polar2Vector(1*levelDist,math.pi-angle/2+angle/2*1),
+	centerPoint + Utils.Polar2Vector(1*levelDist,math.pi-angle/2+angle/2*2),
+	centerPoint + Utils.Polar2Vector(2*levelDist,math.pi-angle2/2+angle2/2*0),
+	centerPoint + Utils.Polar2Vector(2*levelDist,math.pi-angle2/2+angle2/2*1),
+	centerPoint + Utils.Polar2Vector(2*levelDist,math.pi-angle2/2+angle2/2*2),
+	centerPoint + Utils.Polar2Vector(3*levelDist,math.pi-angle3/2+angle3/3*0),
+	centerPoint + Utils.Polar2Vector(3*levelDist,math.pi-angle3/2+angle3/3*1),
+	centerPoint + Utils.Polar2Vector(3*levelDist,math.pi-angle3/2+angle3/3*2),
+	centerPoint + Utils.Polar2Vector(3*levelDist,math.pi-angle3/2+angle3/3*3),
+}
+local validRobotNum = playerNum or 11
+local TargetPos = function(n)
+	return posList[n+1]
+end
+local checkValidRobotNum = function()
+	validRobotNum = 0
+	for i = 0, param.maxPlayer - 1 do
+		if player.valid(i) then
+			validRobotNum = validRobotNum + 1
+		end
+	end
+end
 gPlayTable.CreatePlay{
 
 firstState = "imuset",
--- firstState = "move",
 
 ["imuset"] = {
 	switch = function ()
+		checkValidRobotNum()
 	end,
-	Leader   = task.goCmuRush(TargetPos1,math.pi/2,1500,flag.allow_dss),
-	Special  = task.goCmuRush(TargetPos2,math.pi/2,1500,flag.allow_dss),
-	Middle   = task.goCmuRush(TargetPos3,math.pi/2,1500,flag.allow_dss),
-	Defender = task.goCmuRush(TargetPos4,math.pi/2,1500,flag.allow_dss),
-	Assister = task.goCmuRush(TargetPos5,math.pi/2,1500,flag.allow_dss),
-	Goalie   = task.goCmuRush(TargetPosG,math.pi/2,1500,flag.allow_dss),
-	Breaker  = task.goCmuRush(TargetPos6,math.pi/2,1500,flag.allow_dss),
-	Center   = task.goCmuRush(TargetPos7,math.pi/2,1500,flag.allow_dss),
-	match = "[LSMDACB]"
+	a = task.goCmuRush(TargetPos(0),0,1500,flag.allow_dss),
+	b = task.goCmuRush(TargetPos(1),0,1500,flag.allow_dss),
+	c = task.goCmuRush(TargetPos(2),0,1500,flag.allow_dss),
+	d = task.goCmuRush(TargetPos(3),0,1500,flag.allow_dss),
+	e = task.goCmuRush(TargetPos(4),0,1500,flag.allow_dss),
+	f = task.goCmuRush(TargetPos(5),0,1500,flag.allow_dss),
+	g = task.goCmuRush(TargetPos(6),0,1500,flag.allow_dss),
+	h = task.goCmuRush(TargetPos(7),0,1500,flag.allow_dss),
+	i = task.goCmuRush(TargetPos(8),0,1500,flag.allow_dss),
+	j = task.goCmuRush(TargetPos(9),0,1500,flag.allow_dss),
+	Goalie   = task.goCmuRush(TargetPosG,0,1500,flag.allow_dss),
+	match = "[abcdefghij]"
 },
 
-["move"] = {
-	switch = function ()
-		if bufcnt(
-			player.toTargetDist("Assister") <20 and 
-			player.toTargetDist("Leader")   <20 and 
-			player.toTargetDist("Special")  <20 and 
-			player.toTargetDist("Defender") <20 and 
-			player.toTargetDist("Middle")   <20 and 
-			player.toTargetDist("Goalie")   <20 and
-			player.toTargetDist("Breaker")  <20 and
-			player.toTargetDist("Center")   <20
-			,20,999) then
-			return "turn"
-		end
-	end,
-	Leader   = task.goCmuRush(TargetPos1,0,150,flag.allow_dss),
-	Special  = task.goCmuRush(TargetPos2,0,150,flag.allow_dss),
-	Middle   = task.goCmuRush(TargetPos3,0,150,flag.allow_dss),
-	Defender = task.goCmuRush(TargetPos4,0,150,flag.allow_dss),
-	Assister = task.goCmuRush(TargetPos5,0,150,flag.allow_dss),
-	Breaker  = task.goCmuRush(TargetPos6,0,150,flag.allow_dss),
-	Center   = task.goCmuRush(TargetPos7,0,150,flag.allow_dss),
-	Goalie   = task.goCmuRush(TargetPosG,0,150,flag.allow_dss),
-	match = "[LSMDACB]"
-},
-
-["turn"] = {
-	switch = function ()
-		if bufcnt(true,150) then
-			return "turn"
-		end
-	end,
-	Leader   = task.goCmuRush(TargetPos1,0,150,flag.allow_dss),
-	Special  = task.goCmuRush(TargetPos2,0,150,flag.allow_dss),
-	Middle   = task.goCmuRush(TargetPos3,0,150,flag.allow_dss),
-	Defender = task.goCmuRush(TargetPos4,0,150,flag.allow_dss),
-	Assister = task.goCmuRush(TargetPos5,0,150,flag.allow_dss),
-	Goalie   = task.goCmuRush(TargetPosG,0,150,flag.allow_dss),
-	Breaker  = task.goCmuRush(TargetPos6,0,150,flag.allow_dss),
-	Center   = task.goCmuRush(TargetPos7,0,150,flag.allow_dss),
-	match = "[LSMDACB]"
-},
-
-
-["halt"] = {
-	switch = function()
-
-	end,
-	["Leader"]   = task.stop(),
-	["Special"]  = task.stop(),
-	["Assister"] = task.stop(),
-	["Defender"] = task.stop(),
-	["Middle"]   = task.stop(),
-	["Center"]   = task.stop(),
-	["Breaker"]  = task.stop(),
-	["Goalie"]   = task.stop(),
-	match = "[LSADMCB]"
-},
+-- ["halt"] = {
+-- 	switch = function()
+-- 	end,
+-- 	["Leader"]   = task.stop(),
+-- 	["Special"]  = task.stop(),
+-- 	["Assister"] = task.stop(),
+-- 	["Defender"] = task.stop(),
+-- 	["Middle"]   = task.stop(),
+-- 	["Center"]   = task.stop(),
+-- 	["Breaker"]  = task.stop(),
+-- 	["Goalie"]   = task.stop(),
+-- 	match = "[LSADMCB]"
+-- },
 
 name = "Ref_OurTimeoutV1",
 applicable ={

@@ -332,7 +332,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
             else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
             double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
-            vel = vel * k_dist;
+//            vel = vel * k_dist;
 
 //            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
 //                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
