@@ -517,7 +517,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
                       accel_factor,
                       a, time, time_acc, time_dec, time_flat);
 
-    return time;
+    return time*1.15;
 }
 
 double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Target, const CVector& targetVel) {

@@ -110,11 +110,11 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 
     const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
-    const double coef4vel = 0.016;
+    const double coef4vel = 0.015;
     const auto start_vel = (1-coef4vel)*pVision->ourPlayer(executor).Vel()+coef4vel*s_raw_vel;
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
-    const double debuff = 2;
+    const double debuff = -0;
     const double _dp_ratio = 2;
     const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-debuff;
     const double _dp_ = PARAM::Vehicle::V2::PLAYER_SIZE*_dp_ratio;
@@ -126,14 +126,14 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 
     const auto me2ball = (ball_pos - robot_mouse_center);
 
-    const auto ball_vel_dir = ball_vel.mod()>200?ball_vel.dir():me2ball.dir();
+    const auto ball_vel_dir = ball_vel.mod()>400?ball_vel.dir():me2ball.dir();
 
     // bufferdist
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel_dir)).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = (std::abs(Utils::Normalize(proj2ball.dir() - ball_vel_dir)) < M_PI/2)  ? 1.0 : -1.0;
-    const double _ratio_ = 0.1;
-    const double bufferdist = std::clamp(std::copysign(proj2ball.mod(),dirdiff)*_ratio_,-0.0,_dp_);
+    const double _ratio_ = 0.5;
+    const double bufferdist = _p_ + std::clamp(std::copysign(proj2ball.mod(),dirdiff)*_ratio_,-10.0,100.0);
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
@@ -148,12 +148,12 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     auto temp_robot_vel = s_raw_vel.rotate(-ball_need_vel.dir());
     temp_vel.setVector(std::max(temp_robot_vel.x(),temp_vel.x()),temp_vel.y());
     const CVector ball_kick_vel = ball_need_vel - temp_vel.rotate(ball_need_vel.dir());
-    const auto me_center_increment = Utils::Polar2Vector(_p_,M_PI+ball_kick_vel.dir());
+    const auto me_center_increment = Utils::Polar2Vector(bufferdist,M_PI+ball_kick_vel.dir());
     auto chase_target_pos = chase_ball_pos + me_center_increment;
 //    +Utils::Polar2Vector(-std::copysign(bufferdist,(ball_pos-start_pos)*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
     const auto me2target_pos = chase_target_pos - start_pos;
     const auto check_need_avoid_ball = -(ball_kick_vel * me2target_pos);
-    const auto avoid_dist = check_need_avoid_ball > 0 ? std::max(0.0,_dp_ - std::abs(me2target_pos.rotate(M_PI/2)*me_center_increment/me2target_pos.mod())): 0.0;
+    const auto avoid_dist = check_need_avoid_ball > 0 ? _dp_ratio*std::max(0.0,_dp_ - std::abs(me2target_pos.rotate(M_PI/2)*me_center_increment/me2target_pos.mod())): 0.0;
     GDebugEngine::Instance()->gui_debug_x(chase_target_pos);
     GDebugEngine::Instance()->gui_debug_msg(chase_target_pos,"chaseTarget111");
     chase_target_pos = chase_target_pos + Utils::Polar2Vector(-std::copysign(avoid_dist,me2target_pos*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
@@ -170,7 +170,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     }else{
         control_vel_mod = start_vel.mod() - overdec*dec_time + MAX_ACC*acc_time;
     }
-    CVector contr_vel = me2target_pos.unit() * std::max(0.0,control_vel_mod);
+    CVector contr_vel = (chase_target_pos - start_pos).unit() * std::max(0.0,control_vel_mod);
 //    const CVector d_vel = contr_vel - start_vel;
 //    const double d_vel_mod2 = d_vel.mod2();
 //    const double d_vel_mod_max = 2*DELTA_T*MAX_ACC;
@@ -218,6 +218,6 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     _vr = rotate_speed;
 }
 CPlayerCommand* CSmoothGoto::execute(const CVisionModule* pVision){
-    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,0));
+    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,3));
 }
 void CSmoothGoto::toStream(std::ostream& os) const{}

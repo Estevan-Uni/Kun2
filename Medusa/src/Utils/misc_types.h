@@ -35,6 +35,7 @@ struct PlayerStatus{
 	/// 跑位参数 ： 用于底层运动控制 , 默认使用
 	CGeoPoint pos;													// 全局目标跑位点
 	double angle;													// 全局目标到点朝向
+    double obs_avoid_dir_tendency = -M_PI + 2*M_PI*99999;           // 倾向的避障的方向（当目标点在障碍物内时）
 	CVector vel;													// 全局目标到点平动速度	
 	double rotvel;													// 全局目标到点转动速度
 	int rotdir;														// 旋转的方向
