@@ -12,6 +12,22 @@ public:
     virtual void plan(const CVisionModule* pVision);
     virtual bool isEmpty() const { return false; }
     virtual CPlayerCommand* execute(const CVisionModule* pVision);
+    struct GeneratedPoint{
+        CGeoPoint point;
+        CGeoPoint shootTarget;
+        bool canKick = false;
+        double toTargetDist = 99999;
+        double straightDist = 99999;
+        double enemyInterDist = 99999;
+        // compare function
+        bool operator < (const GeneratedPoint& p) const{
+            if(!canKick && p.canKick) return true;
+            if(canKick && !p.canKick) return false;
+            if(enemyInterDist < p.enemyInterDist) return true;
+            if(enemyInterDist > p.enemyInterDist) return false;
+            return toTargetDist>p.toTargetDist;
+        }
+    };
 protected:
     virtual void toStream(std::ostream& os) const { os << "Skill: ZBreak\n" << std::endl; }
 private:
@@ -23,6 +39,9 @@ private:
     int fraredOff;
     CGeoPoint dribblePoint;
     CGeoPoint move_point;
+
+//    std::vector<GeneratedPoint> testPoints;
+//    void generateNewTestPoints();
 };
 
 

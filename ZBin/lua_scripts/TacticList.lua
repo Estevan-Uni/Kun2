@@ -185,7 +185,7 @@ gTestPlayTable = {
     "Test/RegulationData",
     "Test/TestNonZeroV2",
     -- "Test/TestMultiple",
-    -- "Test/TestSkill2",
+    "Test/TestSkill2",
     "Test/TestWs",
     "Test/TestPass&Shoot",
     "Test/TestRunXbox",
@@ -207,5 +207,6 @@ gTestPlayTable = {
     "Test/TestRush",
     "Test/TestRegulationData",
     "Test/TestShootGoalie",
-    "Test/TestAcc"
+    "Test/TestAcc",
+    "Test/TestBallModel"
 }
