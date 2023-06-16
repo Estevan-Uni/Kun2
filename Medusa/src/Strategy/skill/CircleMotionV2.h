@@ -50,7 +50,6 @@ private:
     bool state1_lock;
     double vmax;
     double wmax;
-    double vclose;
     int style;
     int circleMode;
     double vx_offset;
