@@ -223,7 +223,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     else
     {
         kick_power = me.Pos().dist(target_pos);
-        kick_power = min(kick_power, 3000.0);
+        kick_power = min(kick_power, 2000.0);
         kick_power = max(kick_power, 800.0);
         if (!ball.Valid()) kick_power = 800;
 
@@ -281,7 +281,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.dribble_power = 0;
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
-            myTask.player.vel = CVector(400,0); //vclose
+            myTask.player.vel = CVector(400,0).rotate(me.Dir()); //vx_offset
             myTask.player.max_speed = 3000;
         }
         else
@@ -352,7 +352,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
         // myTask.player.angle = target_angle;
         myTask.player.style = 3; //onlytrackline
-        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0):CVector(ball.Vel().mod()+400,0); //vclose
+        myTask.player.vel = isSim ? CVector(ball.Vel().mod()+250,0).rotate(me.Dir()):CVector(ball.Vel().mod()+800,0).rotate(me.Dir()); //vclose
 //        if (ball.Vel().mod() > 1200) myTask.player.max_speed = ball.Vel().mod() - 100;
 //        else myTask.player.max_speed = ball.Vel().mod()+ 100; //!!!
 //        if (!Utils::IsInFieldV2(ball.Pos())) myTask.player.max_speed = 0;
