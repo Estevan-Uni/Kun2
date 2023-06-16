@@ -375,6 +375,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3100),QString("target_cutpoint_l.x: %1").arg(task().player.pos.x()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3300),QString("target_cutpoint_l.y: %1").arg(task().player.pos.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3500),QString("target_angle_l: %1").arg(task().player.angle).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3700),QString("vx_offset: %1").arg(vx_offset).toLatin1());
     }
     if(me.RawPos().dist(task().player.pos)<1e-4)
     {
@@ -508,7 +509,6 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
         double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
-        nextSpeed = nextSpeed + CVector(-1000,0).rotate(-me.Dir());
     }
 
     //debug
