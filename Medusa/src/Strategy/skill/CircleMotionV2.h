@@ -6,7 +6,7 @@ class CCircleMotionV2 : public CMotionTask{
 public:
     CCircleMotionV2();
     virtual void plan(const CVisionModule* pVision);
-    void trackCircle(const CGeoPoint& target, const double radius, const int circleMode, const CVisionModule *pVision);
+    void trackCircle(const CGeoPoint& target, const double radius, const int circleMode, const CVisionModule *pVision, bool inverse = false, int isAntiCircle = 0);
     void trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision);
     void clearParam();
     virtual CPlayerCommand * execute(const CVisionModule *pVision);

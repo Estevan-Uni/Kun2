@@ -12,6 +12,7 @@ public:
     virtual void plan(const CVisionModule* pVision);
     virtual bool isEmpty() const { return false; }
     virtual CPlayerCommand* execute(const CVisionModule* pVision);
+    bool marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, double& radius);
     struct GeneratedPoint{
         CGeoPoint point;
         CGeoPoint shootTarget;

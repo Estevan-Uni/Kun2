@@ -24,7 +24,7 @@ struct PlayerStatus{
                     max_acceleration(0.0),max_deceleration(0.0),max_rot_acceleration(0.0),max_speed(0.0),max_rot_speed(0.0),rotdir(0),
                     is_specify_ctrl_method(false),specified_ctrl_method(ZERO_FINAL),
 					needkick(true),needdribble(false),ispass(false),ischipkick(false),kickprecision(0.0),kickpower(0.0),chipkickpower(0.0),
-                    speed_x(0.0),speed_y(0.0),rotate_speed(0.0),path_plan_in_circle(false),path_plan_circle_center(CGeoPoint(1e8, 1e8)),path_plan_circle_radius(1e8),
+                    speed_x(0.0),speed_y(0.0),rotate_speed(0.0),rotate_radius(90.0),path_plan_in_circle(false),path_plan_circle_center(CGeoPoint(1e8, 1e8)),path_plan_circle_radius(1e8),
                     specify_path_plan_area(false),need_rot_to_angle(true),
                     use_dir(false){ }
 

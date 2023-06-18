@@ -239,7 +239,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
             else
             {              
                 // flag_shift = 1;
-                bool canSelfPass = canSelfPassCheck(pVision, selfPass_nextPos, selfPass_nextQ);
+//                bool canSelfPass = canSelfPassCheck(pVision, selfPass_nextPos, selfPass_nextQ);
+                bool canSelfPass = canSelfPassCheckV2(pVision);
                 // if(me2ball.dir() >= START_SP_LIMIT) selfPass_startPos = selfPass_nextPos;
                 // bool canInterTouch = canInterTouchCheck(pVision, selfPass_startPos);
                 // if(selfPassTouch_debug)
@@ -277,7 +278,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100,100), QString("ZGET -> ZSELFPASS -> ZBREAK").toLatin1());
                         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare SelfPass", COLOR_YELLOW);
                     }
-                    taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+                    taskMode = TaskMode::ZBREAK;
+                //    taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
                 }
             }
         }
@@ -368,7 +370,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
     else //no frared
     {
-        if(!shootGoal){
+        if(!canShootGoal){
             if (Aggressive_Mode)
             {
                 if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 15) taskMode = TaskMode::ZSELFPASS;
@@ -627,7 +629,7 @@ bool CZAttack::canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass
             if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
             auto& enemy = pVision->theirPlayer(enemyNum);
 
-            //judge enemyTooClose and InFront'
+            //judge enemyTooClose and InFront
             double enemyAlpha = (enemy.Pos() - me.RawPos()).theta(selfPass_nextPos - me.RawPos());
 //            if (enemy.Pos().dist(me.RawPos()) < enemy_close_thread && fabs(enemyAlpha) < PARAM::Math::PI/2)
 //            {
@@ -694,6 +696,28 @@ bool CZAttack::canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass
 //    }
     return canSelfPass;
 }
+
+bool CZAttack::canSelfPassCheckV2(const CVisionModule *pVision)
+{
+    const auto& me = pVision->ourPlayer(task().executor);
+    CVector meDir = Utils::Polar2Vector(1, me.Dir());
+    const double enemy_close_thread = 500;
+    const double enemy_infront_thread = PARAM::Math::PI/2;
+    std::vector<int> enemyNumVec;
+
+    if (WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), enemy_close_thread, enemyNumVec, 0))
+    {
+        for (auto enemyNum : enemyNumVec)
+        {
+            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+            auto& enemy = pVision->theirPlayer(enemyNum);
+            double enemyInfront = (enemy.Pos() - me.RawPos()).theta(meDir);
+            if (fabs(enemyInfront) < enemy_infront_thread) return false;
+        }
+    }
+    return true;
+}
+
 
 double CZAttack::closeOffsetTime(const CVisionModule* pVision, int robotNum, int bestEnemyNum)
 {
