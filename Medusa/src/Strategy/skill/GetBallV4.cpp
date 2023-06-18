@@ -298,8 +298,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         needdribble = true;
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rush", COLOR_ORANGE);
-        if(fraredOn < 3){
-            CVector vel = CVector(0,0);
+        if(fraredOn < 5){
+            // CVector vel = CVector(0,0);
 
             //// 旧的目标点
             // if(ball.Valid()&&ballVel.mod()>100) {
@@ -312,10 +312,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
 
             ///// add some prediction to make it rush faster
-            CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
-            CVector rushOffset = ball.Vel().mod() < 300 ? CVector(0,0) : ball.Vel() * me2Ball.mod() / me.Vel().mod();
-            if(rushOffset.mod() > PARAM::Field::PITCH_LENGTH / 2.0) rushOffset = rushOffset / rushOffset.mod() * PARAM::Field::PITCH_LENGTH / 2.0;
+            // CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+            // use my speed and ball speed to predict inter point
+            CVector rushOffset = ball.Vel().mod() < 300 ? CVector(0,0) : ball.Vel() * me2Ball.mod() / (me.Vel().mod() - ball.Vel().mod() > RUSH_SPEED ? me.Vel().mod() - ball.Vel().mod() : RUSH_SPEED);
+            double distFactor = me2Ball.mod() > 1500 ? 1.0 : me2Ball.mod() / 1500.0;
+            rushOffset = rushOffset * distFactor;
             getballTask.player.pos = ball.Pos() + rushOffset;
+            if(!Utils::IsInField(getballTask.player.pos, -300)) getballTask.player.pos = Utils::MakeInField(getballTask.player.pos, -300);
             double ballVelFactor = ballVel.mod() > 2000 ? 1.0 : ballVel.mod() < MIN_BALL_MOVING_VEL ? 0.0 : ballVel.mod() / 2000.0;
             angle = Utils::Normalize((getballTask.player.pos - me.Pos()).dir() * (1 - ballVelFactor) + ballVel.dir() * ballVelFactor);
             // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
@@ -329,9 +332,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             // getballTask.player.pos = ball.Pos();// + Utils::Polar2Vector(predictDist,me2Ball.dir());//CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
             // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
             // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
-            if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
-            else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
-            double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
+            // if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
+            // else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
+            // double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
 //            vel = vel * k_dist;
 
 //            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
@@ -346,13 +349,19 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 //                getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
 //                vel = CVector(0,0);
 //            }
+            double vel = std::min(RUSH_SPEED + ball.Vel().mod(), 4000.0);
+            double angleDiff = fabs(Utils::Normalize(angle - me.Dir()));
+            vel -= angleDiff > M_PI_2 ? vel : vel * angleDiff / M_PI_2;
+            CVector velVector = Utils::Polar2Vector(vel, angle);
             if(IF_DEBUG) {
                 GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,1001001);
-                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
+                // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel).toLatin1());
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
             }
             RUSH_DIR = angle;
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
+            // setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
+            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, velVector, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
         }else{
             CVector vel = (getballTask.player.pos - me.Pos()).unit()*100;
             angle = getballTask.player.angle;
