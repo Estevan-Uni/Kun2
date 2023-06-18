@@ -14,6 +14,7 @@ public:
     virtual CPlayerCommand* execute(const CVisionModule* pVision);
     bool canInterTouchCheck(const CVisionModule* pVision,CGeoPoint selfPassPos);
     bool canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass_nextPos, double selfPass_nextQ);
+    bool canSelfPassCheckV2(const CVisionModule* pVision);
     double me2interTimeCal(const CVisionModule* pVision, CGeoPoint interPos);
     double enemy2interTimeCal(CGeoPoint enemyPos, CVector enemyVel, CGeoPoint interPos);
     double closeOffsetTime(const CVisionModule* pVision, int robotNum, int bestEnemyNum);
