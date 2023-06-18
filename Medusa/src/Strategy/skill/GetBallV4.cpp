@@ -31,6 +31,7 @@ double NORMAL_CHASE_DIR = 45.0;   //根据球踢出后偏移的角度判断是�
 double NORMAL_TOUCH_DIR = 60.0;   //根据球踢出后偏移的角度判断是否要touch
 const double MIN_BALL_MOVING_VEL = 500;  // 球速小于这个值就算不在滚 //used to be 700 only in judgemode for challenge for the ball
 double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个值就rush
+double RUSH_BALL_BUFFER_DIR = 50;
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
 
@@ -94,6 +95,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(NORMAL_TOUCH_DIR, "GetBall/TouchAngle", 70.0);
     ZSS::ZParamManager::instance()->loadParam(NORMAL_CHASE_DIR, "GetBall/ChaseAngle", 45.0);
     ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_DIR, "GetBall/RushBallAngle", 30.0);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_BUFFER_DIR, "GetBall/RushBallBufferAngle", 45.0);
     ZSS::ZParamManager::instance()->loadParam(FORCE_AVOID, "GetBall/ForceAvoid", true);
     // ZSS::ZParamManager::instance()->loadParam(responseTime, "GetBall/ResponseTime", 0.15);
     ZSS::ZParamManager::instance()->loadParam(AVOID_PENALTY, "GetBall/AvoidPenalty", 300);
@@ -736,9 +738,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             getBallMode = RUSH;
         }
         return;
-    } else {
-        getBallMode = INTER; //as default
     }
+    getBallMode = INTER; //as default
     if (isTouch) {//Touch优先级最高,进行一次判断，若不能touch，则isTouch为false
         getBallMode = WAIT_TOUCH;
         return;
@@ -751,36 +752,10 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         }
     }
     /************** normal judge *******************/
-    //    interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
-    //    interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
-    //    hysteresisPredict(pVision, robotNum, interPoint, interTime, 0.1);
     interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
     interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
-    //    meanFilter(robotNum, interTime, interPoint);
-    //    if(IF_DEBUG){
-    ////        for(int i=0; i<FILTER_NUM; i++){
-    ////            GDebugEngine::Instance()->gui_debug_x(CGeoPoint(interPointXs[i], interPointYs[i]), COLOR_ORANGE);
-    ////            GDebugEngine::Instance()->gui_debug_arc(CGeoPoint(interPointXs[i], interPointYs[i]), i, 0.0f, 360.0f, COLOR_ORANGE);
-    ////        }
-    ////        GDebugEngine::Instance()->gui_debug_x(interPoint, COLOR_YELLOW);
-    //        GDebugEngine::Instance()->gui_debug_arc(interPoint, 8*10, 0.0f, 360.0f, COLOR_YELLOW);
-    //    }
-
-    //    double interPointJump = sqrt((interPointXs[FILTER_NUM-1]-interPointXs[FILTER_NUM-2])*(interPointXs[FILTER_NUM-1]-interPointXs[FILTER_NUM-2])
-    //            + (interPointYs[FILTER_NUM-1]-interPointYs[FILTER_NUM-2])*(interPointYs[FILTER_NUM-1]-interPointYs[FILTER_NUM-2]));
-
-
-    //    if(interPointJump > 30*10)
-    ////    if(Utils::IsInField(interPoint, 9))
-    //        lastInterState = true;
-    //    else lastInterState = false;
 
     CVector interPoint2target = targetPoint - interPoint;
-//    GDebugEngine::Instance()->gui_debug_x(targetPoint);
-//    GDebugEngine::Instance()->gui_debug_msg(targetPoint,"t",COLOR_GREEN);
-//    GDebugEngine::Instance()->gui_debug_x(interPoint);
-//    GDebugEngine::Instance()->gui_debug_msg(interPoint,"i",COLOR_GREEN);
-//    GDebugEngine::Instance()->gui_debug_line(ball.Pos(),ball.Pos()+Utils::Polar2Vector(1000,ball.Vel().dir()),COLOR_GREEN);
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
     if(fraredOn < 4 && ballAngleDiff < (NORMAL_TOUCH_DIR+10) * PARAM::Math::PI / 180) { // May touch
@@ -792,8 +767,13 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         }
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;
-    } 
-    if(fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir())) < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+    }
+    const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
+    if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+        getBallMode = RUSH;
+        return;
+    }
+    if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
         getBallMode = RUSH;
         return;
     }
