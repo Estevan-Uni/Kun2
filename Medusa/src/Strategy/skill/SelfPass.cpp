@@ -73,12 +73,12 @@ void::CSelfPass::plan(const CVisionModule* pVision)
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
     int fraredon = RobotSensor::Instance()->fraredOn(robotNum);
-    if (!frared || fraredon % upgrade_cycle == 3 || next_pos.dist(final_pos)<1e-4) replan_flag = true;
+    if (!frared || fraredon % upgrade_cycle == 3 || next_pos.dist(final_pos)<1e-4 || ZCUDAModule::instance()->getBestSelfPassQ() < -9000) replan_flag = true;
     if (selfpass_verbose){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2600,-400),QString("replan_flag: %1").arg(replan_flag).toLatin1());
     }
 
-    if (frared && replan_flag)
+    if (replan_flag)
     {
         next_pos = ZCUDAModule::instance()->getBestSelfPass();
         next_q = ZCUDAModule::instance()->getBestSelfPassQ();

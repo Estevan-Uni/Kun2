@@ -14,6 +14,7 @@ public:
     virtual bool isEmpty() const {
         return false;
     }
+    bool marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoint nextPos, int& rotate_dir, double& radius);
 //    void kickAndchase(const CVisionModule* pVision);
 
 private:
