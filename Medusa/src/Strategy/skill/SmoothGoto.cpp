@@ -110,14 +110,14 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 
     const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
-    const double coef4vel = 0.02;
+    const double coef4vel = 0.026;
     const auto start_vel = (1-coef4vel)*pVision->ourPlayer(executor).Vel()+coef4vel*s_raw_vel;
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
     const double debuff = -0;
-    const double _dp_ratio = 1.5;
+    const double _dp_ratio = 1.0;
     const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-debuff;
-    const double _dp_ = PARAM::Vehicle::V2::PLAYER_SIZE;
+    const double _dp_ = 1.4*PARAM::Vehicle::V2::PLAYER_SIZE;
     const auto robot_mouse_center = start_pos + Utils::Polar2Vector(_p_,start_dir);
 
     const auto ball = pVision->ball();
@@ -132,8 +132,8 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel_dir)).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = (std::abs(Utils::Normalize(proj2ball.dir() - ball_vel_dir)) < M_PI/2)  ? 1.0 : -1.0;
-    const double _ratio_ = 0.8;
-    const double bufferdist = _p_ + std::clamp((std::copysign(proj2ball.mod(),dirdiff))*_ratio_,-4.0,10.0);
+    const double _ratio_ = 2.5;
+    const double bufferdist = _p_ + std::clamp((std::copysign(proj2ball.mod(),dirdiff))*_ratio_,-10.0,30.0);
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
@@ -152,8 +152,12 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     auto chase_target_pos = chase_ball_pos + me_center_increment;
 //    +Utils::Polar2Vector(-std::copysign(bufferdist,(ball_pos-start_pos)*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
     const auto me2target_pos = chase_target_pos - start_pos;
-    const auto check_need_avoid_ball = -(ball_kick_vel * me2target_pos);
+    const auto check_need_avoid_ball = std::abs(Utils::Normalize(ball_kick_vel.dir() - me2target_pos.dir()))-M_PI/3;
     const auto avoid_dist = check_need_avoid_ball > 0 ? _dp_ratio*std::max(0.0,_dp_ - std::abs(me2target_pos.rotate(M_PI/2)*me_center_increment/me2target_pos.mod())): 0.0;
+    GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()));
+    GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()),"kick_dir");
+    GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()));
+    GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()),fmt::format("me2t_dir,{:.0f},{:.0f}",check_need_avoid_ball*180/M_PI,avoid_dist).c_str());
     GDebugEngine::Instance()->gui_debug_x(chase_target_pos);
     GDebugEngine::Instance()->gui_debug_msg(chase_target_pos,"chaseTarget111");
     chase_target_pos = chase_target_pos + Utils::Polar2Vector(-std::copysign(avoid_dist,me2target_pos*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
