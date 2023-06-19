@@ -107,7 +107,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(kn, "GetBall/TOUCH_kn", 0.3);
     ZSS::ZParamManager::instance()->loadParam(kt, "GetBall/TOUCH_kt", 0.6);
-    ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
+    // ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
     _lastCycle = 0;
     _lastUpdate = 0;
@@ -182,11 +182,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     }
 
     bool shootGoal = Utils::InTheirPenaltyArea(targetPoint, 0);
-    if(shootGoal && !ballplacement){//shoot goal
-        power = shoot_limit;
-//        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
-        targetPoint = ShootModule::Instance()->leaderBestTarget();
-    }
+//     if(shootGoal && !ballplacement){//shoot goal
+//         power = shoot_limit;
+// //        ShootModule::Instance()->generateBestTarget(pVision, targetPoint, me.RawPos());
+//         targetPoint = ShootModule::Instance()->leaderBestTarget();
+//     }
     getballTask.player.angle = (targetPoint - me.RawPos()).dir();
     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_line(me.RawPos(), targetPoint, COLOR_RED);
 

@@ -14,7 +14,7 @@ local BUSDEFENSE = false
 local USE_HELPER = true
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！
-local ATTACK_TEST = true
+local ATTACK_TEST = false
 local DEFEND_TEST = false
 
 local state = messi:nextState()
@@ -78,9 +78,19 @@ end
 
 local function ourBallJumpCond()
     if ATTACK_TEST then
+        local leader = leaderNum()
+        local receiver = receiverNum()
+        if leader ~= receiver and player.valid(receiver) then
+            gRoleNum["Leader"] = leader
+            gRoleNum["Receiver"] = receiver
+            
+        else
+            gRoleNum["Leader"] = leader
+        end
         return "AttackTest"
     end
     if DEFEND_TEST then
+        gRoleNum["Leader"] = leaderNum()
         return "DefendTest"
     end
     local state = messi:nextState()
@@ -94,8 +104,16 @@ local function ourBallJumpCond()
         return "BusDefense"
     end
 
-    if getOurNum() <= 7 then
-        gRoleNum["Leader"] = leaderNum() 
+    if getOurNum() <= 7 then    --少车时的特殊脚本
+        local leader = leaderNum()
+        local receiver = receiverNum()
+        if leader ~= receiver and player.valid(receiver) and state == "Pass" then
+            gRoleNum["Leader"] = leaderNum()
+            gRoleNum["Receiver"] = receiverNum()
+            
+        else
+            gRoleNum["Leader"] = leaderNum()
+        end
         return (getOurNum()+1).."car"
     end
 
@@ -106,15 +124,12 @@ local function ourBallJumpCond()
         --绕过match直接赋值
         local leader = leaderNum()
         local receiver = receiverNum()
-        -- print("valid:", receiver, player.valid(receiver))
-        if getOurNum() > 5 then 
-            if leader ~= receiver and player.valid(receiver) then
-                gRoleNum["Leader"] = leader
-                gRoleNum["Receiver"] = receiver
-                
-            else
-                gRoleNum["Leader"] = leader
-            end
+        if leader ~= receiver and player.valid(receiver) then
+            gRoleNum["Leader"] = leader
+            gRoleNum["Receiver"] = receiver
+            
+        else
+            gRoleNum["Leader"] = leader
         end
         return "Pass"..attackerAmount
 
@@ -122,10 +137,7 @@ local function ourBallJumpCond()
         if attackerAmount > 5 then 
             attackerAmount = 5
         end
-
-        if getOurNum() > 5 then 
-            gRoleNum["Leader"] = leaderNum()
-        end
+        gRoleNum["Leader"] = leaderNum()
         return state..attackerAmount
     elseif state == "fix" then
         gRoleNum["Leader"] = leaderNum()
@@ -253,9 +265,9 @@ firstState = "initState",
     Leader   = leaderTask(),
     Receiver = task.zhelper(),  
     --Receiver = task.zmarking("Zero",_,getAttackerNum(0)),
-    Assister = task.zmarking("First",_,getAttackerNum(1)),
-    Special  = task.zmarking("Second",_,getAttackerNum(2)),
-    Breaker  = task.zmarking("Third",_,getAttackerNum(3)),
+    Assister = task.zmarking("Zero",_,getAttackerNum(0)),
+    Special  = task.zmarking("First",_,getAttackerNum(1)),
+    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
     Tier     = task.zback(3,3),
     Middle   = task.zback(3,2),
     Defender = task.zback(3,1),

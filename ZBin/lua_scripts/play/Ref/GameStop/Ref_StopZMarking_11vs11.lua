@@ -4,6 +4,7 @@ local WAIT_POS2 = CGeoPoint:new_local(0, -500)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
 local DSS_FLAG = flag.dodge_ball+flag.allow_dss+flag.free_kick
 local DSS_FLAG2 = flag.avoid_stop_ball_circle+flag.free_kick
+local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 
 function getAttackerNum(i)
     return function ()
@@ -11,11 +12,22 @@ function getAttackerNum(i)
     end
 end
 
-gPlayTable.CreatePlay{
+local substitutionPlayer = function()
+    return gOurIndirectTable.rotationNum
+end
 
-firstState = "beginning",
+local availablePlayer = function(num, total)
+    return function()
+        local onCourtPlayer = player.getOnCourtNum(num)
+        if onCourtPlayer == gOurIndirectTable.rotationNum then
+            return player.getOnCourtNum(total + 1)
+        else
+            return onCourtPlayer
+        end
+    end
+end
 
-switch = function()	
+local normalSwitch = function()
 	if cond.isGameOn() then
 		return "finish"
 	end
@@ -26,15 +38,26 @@ switch = function()
 		attackerAmount = 7
 	end
 	return "attacker"..attackerAmount
-end,
+end
+
+gPlayTable.CreatePlay{
+
+firstState = "beginning",
 
 ["beginning"] = {
+	switch = function()
+		gOurIndirectTable.rotationNum = player.getNextOnCourt()
+		if vision:getValidNum() < 6 then
+			return "attacker0"
+		end
+		return "Substitution"
+	end,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
 	Breaker  = task.goCmuRush(SIDE2_POS, player.toBallDir, _, DSS_FLAG),
 	Receiver = task.goCmuRush(INTER2_POS, player.toBallDir, _, DSS_FLAG),
-	Tier     = task.goCmuRush(STOP_POS, player.toBallDir, _, DSS_FLAG),
+	Tier     = task.zmarking("Zero",DSS_FLAG2,getAttackerNum(0)),
 	Defender = task.zback(4,1),
 	Assister = task.zback(4,2),
 	Center   = task.zback(4,3),
@@ -43,7 +66,31 @@ end,
 	match    = "[L][DACF][SMBRT]"
 },
 
+["Substitution"] = {
+	switch = function()
+		if cond.isGameOn() then
+			return "finish"
+		end
+        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 then
+            return "attacker0"
+        end
+    end,
+    [substitutionPlayer] = task.substitution(),
+    [availablePlayer(1,9)] = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(2,9)] = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(3,9)] = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(4,9)] = task.goCmuRush(SIDE2_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(5,9)] = task.goCmuRush(INTER2_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(6,9)] = task.goCmuRush(STOP_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(7,9)] = task.zmarking("Zero",DSS_FLAG2,getAttackerNum(0)),
+    [availablePlayer(8,9)] = task.zback(2,1),
+    [availablePlayer(9,9)] = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = ""
+},
+
 ["attacker0"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
@@ -59,6 +106,7 @@ end,
 },
 
 ["attacker1"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
@@ -74,6 +122,7 @@ end,
 },
 
 ["attacker2"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
@@ -89,6 +138,7 @@ end,
 },
 
 ["attacker3"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
@@ -104,6 +154,7 @@ end,
 },
 
 ["attacker4"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.zmarking("Third",DSS_FLAG2,getAttackerNum(3)),
@@ -119,6 +170,7 @@ end,
 },
 
 ["attacker5"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.zmarking("Fourth",DSS_FLAG2,getAttackerNum(4)),
 	Middle   = task.zmarking("Third",DSS_FLAG2,getAttackerNum(3)),
@@ -134,6 +186,7 @@ end,
 },
 
 ["attacker6"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.zmarking("Fourth",DSS_FLAG2,getAttackerNum(4)),
 	Middle   = task.zmarking("Third",DSS_FLAG2,getAttackerNum(3)),
@@ -149,6 +202,7 @@ end,
 },
 
 ["attacker7"] = {
+	switch   = normalSwitch,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
 	Special  = task.zmarking("Fourth",DSS_FLAG2,getAttackerNum(4)),
 	Middle   = task.zmarking("Third",DSS_FLAG2,getAttackerNum(3)),

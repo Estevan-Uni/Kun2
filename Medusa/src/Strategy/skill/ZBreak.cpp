@@ -200,10 +200,10 @@ void CZBreak::plan(const CVisionModule* pVision) {
     auto vel_vertical_target = std::sin(me.Vel().dir()-me2target.dir())*me.Vel().mod();
     if(Utils::InOurPenaltyArea(passTarget,0))
         canShoot = false;
-    if(Utils::InTheirPenaltyArea(passTarget, 0)){
-//        canShoot = KickDirection::Instance()->getKickValid();
-        power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
-    }
+//     if(Utils::InTheirPenaltyArea(passTarget, 0)){
+// //        canShoot = KickDirection::Instance()->getKickValid();
+//         power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
+//     }
     if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
 
     power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0);

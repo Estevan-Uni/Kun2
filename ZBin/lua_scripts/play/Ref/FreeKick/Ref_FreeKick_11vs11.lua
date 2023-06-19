@@ -7,6 +7,7 @@ local roll_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local option_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
+local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
 local strategy = 0
 local leftFlag  = 1
 local kickPower = 0
@@ -20,7 +21,6 @@ local MIDDLE_KICK = false
 local CAN_DIRECT_SHOOT = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
-local rotationNum = 0
 
 local PASS_POS = function ()
 	return pass_pos
@@ -112,7 +112,7 @@ local initVariable = function()
 	elseif ball_pos:x() < param.pitchLength / 3 then
 		MIDDLE_KICK = true
 	end
-    rotationNum = player.getNextOnCourt()
+    gOurIndirectTable.rotationNum = player.getNextOnCourt()
 end
 
 local computeTime = function()
@@ -142,7 +142,6 @@ local chooseTarget = function()
         if strategy > 3 then
             strategy = 1
         end
-        -- initVariable()
     end
     if BACK_KICK then
         strategy = 3
@@ -158,19 +157,17 @@ local chooseTarget = function()
 end
 
 local changeTarget = function()
-    if enemy.distToPoint(pass_pos) > 300 then
+    if enemy.distToPoint(pass_pos) > 300 and player.closestDistToPos(pass_pos) < 500 then
         target_pos = pass_pos
-    elseif enemy.distToPoint(roll_pos) > 300 then
+    elseif enemy.distToPoint(roll_pos) > 300 and player.closestDistToPos(roll_pos) < 500 then
         target_pos = roll_pos
-    elseif enemy.distToPoint(option_pos) > 300 then
+    elseif enemy.distToPoint(option_pos) > 300 and player.closestDistToPos(option_pos) < 500 then
         target_pos = option_pos
-    else
-        target_pos = pass_pos
     end
 end
 
 local checkTarget = function()
-    if vision:getValidNum() <=2 then
+    if vision:getValidNum() <= 6 then
         return true
     end
     if bufcnt(true, 4.5 * param.frameRate) then
@@ -205,13 +202,13 @@ end
 
 
 local substitutionPlayer = function()
-    return rotationNum
+    return gOurIndirectTable.rotationNum
 end
 
 local availablePlayer = function(num, total)
     return function()
         local onCourtPlayer = player.getOnCourtNum(num)
-        if onCourtPlayer == rotationNum then
+        if onCourtPlayer == gOurIndirectTable.rotationNum then
             return player.getOnCourtNum(total + 1)
         else
             return onCourtPlayer
@@ -232,11 +229,11 @@ local KICKER_TASK = function()
 		end
 
 		if cond.theirBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then 
-            return task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+            return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
 		end
 
 		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Static " .. (BP_FINISH and "T" or "F"),4)
-		return task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+		return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
 	end
 end
 
@@ -268,7 +265,7 @@ local Debug = function()
 end
 
 local showNum = function()
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), "rotationNum: " .. rotationNum, 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), "rotationNum: " .. gOurIndirectTable.rotationNum, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,400), availablePlayer(1,9)(), 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,500), availablePlayer(2,9)(), 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,600), availablePlayer(3,9)(), 3)
@@ -290,6 +287,9 @@ firstState = "initState",
 		BP_FINISH = false
         initVariable()
         Debug()
+        if vision:getValidNum() < 6 then
+            return "Prepare"
+        end
 		return "Substitution"
 	end,
 	Leader   = task.stop(),
@@ -308,7 +308,8 @@ firstState = "initState",
 
 ["Substitution"] = {
     switch = function()
-        if bufcnt(player.pos(rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
+        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
+            initVariable()
             return "Prepare"
         end
         Debug()
@@ -339,6 +340,7 @@ firstState = "initState",
 			STOP_BALL_PLACE = true
 		end
 		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() then
+            initVariable()
             chooseTarget()
             return "Judge"
         end
@@ -400,7 +402,7 @@ firstState = "initState",
         end
         Debug()
 	end,
-	Leader   = task.zget(_, _, _, flag.kick + flag.safe + flag.norush),
+	Leader   = task.zget(_, _, _, flag.kick + flag.safe + flag.norush + flag.force_kick),
 	Receiver = RECEIVER_TASK,
     Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(PICK_POS(2), player.toBallDir, _, DSS_FLAG),
@@ -419,7 +421,7 @@ firstState = "initState",
         if messi:canDirectKick() then
             return "DirectKick"
         end
-        if bufcnt(true, HOLDING_CNT) and checkTarget() then
+        if bufcnt(true, HOLDING_CNT) and checkTarget() and (player.toTargetDist("Leader") < 100 or bufcnt(true, 4.5 * param.frameRate)) then
             return "Kick"
         end
         if cond.ballMoved() then
