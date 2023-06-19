@@ -477,28 +477,18 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         if (inverse)
         {
             vt0 = me.Vel()*me_dir;
-            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt0,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt0,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2));
             double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
             double vt1 = vt0 - delt*dotv;
-            if (vt1 > 0) vt1 = - delt*dotv;
+            if (vt1 > 0) vt1 = -delt*dotv;
             //vlim
             if (fabs(vt1) >= vmax)
             {
                 vt1 = vt1 >0 ? vmax : -vmax;
             }
             vt0 = vt1;
-//            CVector tocenter = Utils::Polar2Vector(radius, me.Dir()-isAntiCircle*PARAM::Math::PI/2);
-//            mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
-//            CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
-//            if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
-//            vn1_vec = vn1_vec.rotate(-me.Dir());
-//            vn1_vec.setVector(0,vn1_vec.y());
             rotVel = -isAntiCircle*vt1/radius;
-//            CVector me2center = center-me.RawPos();
-//            CVector me_dir_target = me2center.rotate(isAntiCircle*PARAM::Math::PI/2);
-//            angle_dist = me_dir_target.theta(me_dir);
-//            rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
-            nextSpeed = CVector(vt1,0) /*+ vn1_vec*/;
+            nextSpeed = CVector(vt1,0);
         }
         else
         {
