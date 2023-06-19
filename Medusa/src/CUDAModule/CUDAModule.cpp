@@ -304,7 +304,7 @@ void CUDAModule::calculateBestPass() {
             // 更新最佳平射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 3){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK);
                     float passScore = passScores.front();
                     if (passScore > bestFlatPassQ) {
@@ -373,7 +373,7 @@ void CUDAModule::calculateBestPass() {
             // 更新最佳挑射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 3){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK_CHIP);
                     float passScore = passScores.front();
                     if (passScore > bestChipPassQ) {

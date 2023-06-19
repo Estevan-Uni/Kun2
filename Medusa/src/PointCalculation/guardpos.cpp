@@ -93,8 +93,10 @@ void CGuardPos::generatePos(int guardNum)
     // 防守的目标
     CGeoPoint targetPos;
 //    guessEnemy(targetPos);
-    int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
-    CGeoPoint defendTarget = ball.Valid() ? ball.RawPos() : vision->theirPlayer(bestenemy).Pos();
+    // int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
+    // CGeoPoint defendTarget = ball.Valid() ? ball.RawPos() : vision->theirPlayer(bestenemy).Pos();
+    int holdEnemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
+    CGeoPoint defendTarget = ball.Valid() ? ball.RawPos() : holdEnemy == -1 ? ball.RawPos() : vision->theirPlayer(holdEnemy).Pos();
 //    if(_state == 1) defendTarget = targetPos;
     if(DEBUG_ZBACK) GDebugEngine::Instance()->gui_debug_x(defendTarget, 5);
     if ((defendTarget - GOAL_MIDDLE).dir() > (RIGHTBACK_CRITICAL_POINT - GOAL_MIDDLE).dir())
@@ -271,7 +273,7 @@ int CGuardPos::checkValidNum(int guardNum)
 
 bool CGuardPos::validBackPos(CGeoPoint backPos, int realNum)
 {
-    return vision->ourPlayer(realNum).Pos().dist(backPos) <= VALID_THRESHOLD && !Utils::InOurPenaltyArea(backPos, 200);
+    return vision->ourPlayer(realNum).Pos().dist(backPos) <= VALID_THRESHOLD;
 }
 
 int CGuardPos::missingBackIndex(int i)

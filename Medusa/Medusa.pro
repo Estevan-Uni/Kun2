@@ -324,6 +324,7 @@ SOURCES += \
     src/OtherLibs/cornell/TrajectorySupport.cpp \
     src/PathPlan/ChipBallJudge.cpp \
     src/PathPlan/DubinsCurve.cpp \
+    src/PathPlan/PRMPathPlanner.cpp \
     src/PathPlan/PathPlanner.cpp \
     src/PathPlan/PredictTrajectory.cpp \
     src/PathPlan/RRTPathPlanner.cpp \
@@ -528,6 +529,7 @@ HEADERS += \
     src/OtherLibs/nlopt/nlopt.hpp \
     src/PathPlan/ChipBallJudge.h \
     src/PathPlan/DubinsCurve.h \
+    src/PathPlan/PRMPathPlanner.h \
     src/PathPlan/PathPlanner.h \
     src/PathPlan/PredictTrajectory.h \
     src/PathPlan/RRTPathPlanner.h \

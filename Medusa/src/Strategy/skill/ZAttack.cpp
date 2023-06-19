@@ -40,6 +40,7 @@ namespace {
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;
+    double CHASE_DIR = 45;
     // bool selfPassTouch_debug = false;//wzf
     // bool ZSelfPass_ZGet = false;
     // const double SELFPASS_POS_LIMIT = 20000;
@@ -59,6 +60,7 @@ CZAttack::CZAttack() : fraredOn(0) {
     CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
     ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
+    ZSS::ZParamManager::instance()->loadParam(CHASE_DIR, "Messi/CHASE_DIR", 45);
 }
 
 void CZAttack::plan(const CVisionModule* pVision) {
@@ -215,11 +217,12 @@ void CZAttack::plan(const CVisionModule* pVision) {
             //zak add: wait for shoot
             if(shootGoal && needkick){
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
-                double chaseDir = me2ball.dir();
-                double ballVelDir = ball.Vel().dir();
-                double targetDir = (ShootModule::Instance()->getBestTarget() - me.Pos()).dir();
-                if(fabs(Utils::Normalize(ballVelDir - targetDir)) < PARAM::Math::PI / 3 && fabs(Utils::Normalize(chaseDir - ballVelDir) < PARAM::Math::PI / 3)
-                        && fabs(Utils::Normalize(chaseDir - targetDir) < PARAM::Math::PI / 3))
+                const double chaseDir = me2ball.dir();
+                const double ballVelDir = ball.Vel().dir();
+                const double targetDir = (ShootModule::Instance()->getBestTarget() - me.Pos()).dir();
+                const double chaseAngle = CHASE_DIR * PARAM::Math::PI / 180; 
+                if(fabs(Utils::Normalize(ballVelDir - targetDir)) < chaseAngle && fabs(Utils::Normalize(chaseDir - ballVelDir) < chaseAngle)
+                        && fabs(Utils::Normalize(chaseDir - targetDir) < chaseAngle))
                     taskMode = TaskMode::ZCHASE;
                 else
                     taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
@@ -753,6 +756,7 @@ int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
 {
     const CGeoPoint pos = pVision->ourPlayer(num).Pos();
     if(!Utils::InOurPenaltyArea(pos, 1000)) return -1;
+    if(!pVision->ball().Valid() || pVision->ball().Vel().mod() < 300) return -1;
     const CGeoLine ballLine(pVision->ball().Pos(), pVision->ball().Vel().dir());
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
     {
@@ -763,13 +767,13 @@ int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
         double dirDiff = fabs(Utils::Normalize(enemy2Goal - enemyDir));
         CGeoPoint enemyInterPos = ballLine.projection(enemy);
         if(Utils::InOurPenaltyArea(enemyInterPos, 0))
-            enemyInterPos = Utils::MakeOutOfOurPenaltyArea(enemyInterPos, 100);
+            enemyInterPos = Utils::MakeOutOfOurPenaltyArea(enemyInterPos, 100, pVision->ball().Vel().dir());
         double enemy2BallLine = enemyInterPos.dist(enemy);
         CGeoPoint meInterPos = ballLine.projection(pos);
         if(Utils::InOurPenaltyArea(meInterPos, 0))
-            meInterPos = Utils::MakeOutOfOurPenaltyArea(meInterPos, 100);
+            meInterPos = Utils::MakeOutOfOurPenaltyArea(meInterPos, 100, pVision->ball().Vel().dir());
         double me2BallLine = meInterPos.dist(pos);
-        if(enemy2BallLine < 1000 && dirDiff < PARAM::Math::PI / 4 && me2BallLine > enemy2BallLine + 100 
+        if(enemy2BallLine < 1000 && dirDiff < PARAM::Math::PI / 2 && me2BallLine > enemy2BallLine + 100 
             && Utils::InOurPenaltyArea(enemy, 1000))
         {
             return i;
