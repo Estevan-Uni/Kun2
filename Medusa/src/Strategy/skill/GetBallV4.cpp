@@ -34,10 +34,9 @@ double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个
 double RUSH_BALL_BUFFER_DIR = 50;
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
-
-double RUSH_ACC = 500.0*10;
+double RUSH_ACC = 400.0*10;
 double RUSH_SPEED = 1200;
-double RUSH_ROTATE_ACC = 160;
+double RUSH_ROTATE_ACC = 100;
 double STATIC_ROTATE_ACC = 200;
 bool FORCE_AVOID = true;
 
@@ -278,127 +277,110 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     }
     /***************** rush *****************/
     if(getBallMode == RUSH) {
-        CVector balltoMe = ball.Pos() - me.Pos();
-        CVector ballVel = ball.Vel();
+            CVector balltoMe = ball.Pos() - me.Pos();
+            CVector ballVel = ball.Vel();
 
-        // ？ if ball rolls to me reverse the ball vel
-        // if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = -ballVel;
-        if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
-        //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
+            // ？ if ball rolls to me reverse the ball vel
+            // if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = -ballVel;
+            if(fabs(balltoMe.theta(ball.Vel())) > M_PI/2.0) ballVel = CVector(0,0);
+            //以上写法是为了在截球的时候进入rush（球在低速时抢球）不要用屁股截球，但会导致球擦肩而过的时候车的朝向没有前瞻性
 
-        // if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*500;
-        // double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
-        double angle = me2Ball.dir();
+            if(ballVel.mod()<150) ballVel = CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*50;
+            double angle = ((ball.Pos() - me.Pos()) + ballVel + CVector(cos(RUSH_DIR), sin((RUSH_DIR)))*300).dir();
 
-        CVector ball2target = targetPoint - ball.RawPos();
-        if (!Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
-            getballTask.player.angle = ball2target.dir();
-        }
-
-        getballTask.player.flag |= PlayerStatus::DRIBBLING;
-        getballTask.player.flag |= PlayerStatus::RUSH;
-        getballTask.player.flag |= PlayerStatus::MIN_DSS;
-        needdribble = true;
-        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rush", COLOR_ORANGE);
-        if(fraredOn < 5){
-            // CVector vel = CVector(0,0);
-
-            //// 旧的目标点
-            // if(ball.Valid()&&ballVel.mod()>100) {
-            //     double temp_angle  = ball2Me.dir();
-            //     getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, /*temp_angle*/angle);
-            // }
-            // else if(ballVel.mod()<=100){
-            //     getballTask.player.pos = ball.Pos();
-            // }
-            // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
-
-            ///// add some prediction to make it rush faster
-            // CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
-            // use my speed and ball speed to predict inter point
-            CVector rushOffset = ball.Vel().mod() < 300 ? CVector(0,0) : ball.Vel() * me2Ball.mod() / (me.Vel().mod() - ball.Vel().mod() > RUSH_SPEED ? me.Vel().mod() - ball.Vel().mod() : RUSH_SPEED);
-            double distFactor = me2Ball.mod() > 1500 ? 1.0 : me2Ball.mod() / 1500.0;
-            rushOffset = rushOffset * distFactor;
-            getballTask.player.pos = ball.Pos() + rushOffset;
-            if(!Utils::IsInField(getballTask.player.pos, -300)) getballTask.player.pos = Utils::MakeInField(getballTask.player.pos, -300);
-            double ballVelFactor = ballVel.mod() > 2000 ? 1.0 : ballVel.mod() < MIN_BALL_MOVING_VEL ? 0.0 : ballVel.mod() / 2000.0;
-            angle = Utils::Normalize((getballTask.player.pos - me.Pos()).dir() * (1 - ballVelFactor) + ballVel.dir() * ballVelFactor);
-            // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
-            // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
-            // if (ball.RawPos().dist(me.RawPos())<400 && me.Vel().mod()>RUSH_SPEED) {
-            //     k_pre = 0.0;
-            // }
-            // double k_pre = 0.0;
-            // double predictRatio = 0.2;
-            // double predictDist = std::min(me2Ball.mod()*predictRatio,1000.0);
-            // getballTask.player.pos = ball.Pos();// + Utils::Polar2Vector(predictDist,me2Ball.dir());//CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
-            // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
-            // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
-            // if(ballVel.mod()>300) vel = Utils::Polar2Vector(std::min(4000.0,RUSH_SPEED + ballVel.mod()), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
-            // else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
-            // double k_dist = ball.Pos().dist(me.Pos()) > 1000 ? 1.0 : ball.Pos().dist(me.Pos()) / 1000.0 < 0.5 ? 0.5 : ball.Pos().dist(me.Pos()) / 1000.0;
-//            vel = vel * k_dist;
-
-//            if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
-//                Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
-//                vel = CVector(0,0);
-//            }
-//            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-//                getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
-//                vel = CVector(0,0);
-//            }
-//            if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-//                getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
-//                vel = CVector(0,0);
-//            }
-            double vel = std::min(RUSH_SPEED + ball.Vel().mod(), 4000.0);
-            double angleDiff = fabs(Utils::Normalize(angle - me.Dir()));
-            vel -= angleDiff > M_PI_2 ? vel : vel * angleDiff / M_PI_2;
-            CVector velVector = Utils::Polar2Vector(vel, angle);
-            if(IF_DEBUG) {
-                GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,1001001);
-                // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
-                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel).toLatin1());
-                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
-            }
-            RUSH_DIR = angle;
-            // setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, velVector, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
-        }else{
-            CVector vel = (getballTask.player.pos - me.Pos()).unit()*100;
-            angle = getballTask.player.angle;
-            auto&& angle_diff = fabs(Utils::Normalize(me.Dir() - angle));
-            double limit_angle_diff = Utils::limitRange(angle_diff,0.0,PARAM::Math::PI/4);
-//            auto&& bias_dir = Utils::Normalize(me.Dir()+limit_angle_diff+PARAM::Math::PI/3);
-
-            CVector meme = Utils::Polar2Vector(1, me.Dir());
-            CVector meme2target = Utils::Polar2Vector(1, angle);
-            double me_angle_diff = meme2target.theta(meme);
-            int isAntiCircle = me_angle_diff > 0 ? 1 : -1;
-            double bias_dir = meme.rotate(-isAntiCircle*PARAM::Math::PI/2).dir();
-
-            auto&& p = PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
-            auto&& limit_dist = (180+p)*angle_diff*1.0-p;
-            getballTask.player.pos = ball.Pos();//+Utils::Polar2Vector(limit_dist, bias_dir);
-
-            //红外触发达到一定程度时，原地持球
-            if(angle_diff<PARAM::Math::PI/8)
-                //chh changed
-                getballTask.player.pos = me.Pos();
-//                getballTask.player.pos = me.Pos()+(targetPoint-me.Pos()).unit()*50;
-            if(fraredOn>20) vel = CVector(0,0);
-            if(IF_DEBUG) {
-                GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,255255255);
-                GDebugEngine::Instance()->gui_debug_msg(getballTask.player.pos+Utils::Polar2Vector(400,angle),QString("d:%1 %2 %3").arg(angle_diff).arg(limit_angle_diff).arg(limit_dist).toLatin1(),10,255255255);
+            CVector ball2target = targetPoint - ball.RawPos();
+            if (!Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
+                getballTask.player.angle = ball2target.dir();
             }
 
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle,
-                                              vel,0,
-                                              450*10, RUSH_ROTATE_ACC / 2.0,
-                                              450*10, 10,
-                                              getballTask.player.flag));
+            getballTask.player.flag |= PlayerStatus::DRIBBLING;
+            getballTask.player.flag |= PlayerStatus::RUSH;
+            getballTask.player.flag |= PlayerStatus::MIN_DSS;
+            needdribble = true;
+
+            if(fraredOn < 3){
+
+                CVector vel = CVector(0,0);
+
+                //// 旧的目标点
+                // if(ball.Valid()&&ballVel.mod()>100) {
+                //     double temp_angle  = ball2Me.dir();
+                //     getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, /*temp_angle*/angle);
+                // }
+                // else if(ballVel.mod()<=100){
+                //     getballTask.player.pos = ball.Pos();
+                // }
+                // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
+
+                ///// add some prediction to make it rush faster
+                CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+                // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
+                // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
+                // if (ball.RawPos().dist(me.RawPos())<400 && me.Vel().mod()>RUSH_SPEED) {
+                //     k_pre = 0.0;
+                // }
+                double k_pre = 0.0;
+                getballTask.player.pos = CGeoPoint(k_pre*inter.x()+(1-k_pre)*ball.Pos().x(), k_pre*inter.y()+(1-k_pre)*ball.Pos().y());
+                // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
+                // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
+                if(ballVel.mod()>100) vel = Utils::Polar2Vector(RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
+                else vel = Utils::Polar2Vector(RUSH_SPEED, angle);
+
+                if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                    vel = CVector(0,0);
+                }
+                if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
+                    getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
+                    vel = CVector(0,0);
+                }
+                if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+                    vel = CVector(0,0);
+                }
+                if(IF_DEBUG) {
+                    GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,1001001);
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
+                }
+                RUSH_DIR = angle;
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
+
+            }else{
+                CVector vel = (getballTask.player.pos - me.Pos()).unit()*100;
+                angle = getballTask.player.angle;
+                auto&& angle_diff = fabs(Utils::Normalize(me.Dir() - angle));
+                double limit_angle_diff = Utils::limitRange(angle_diff,0.0,PARAM::Math::PI/4);
+    //            auto&& bias_dir = Utils::Normalize(me.Dir()+limit_angle_diff+PARAM::Math::PI/3);
+
+                CVector meme = Utils::Polar2Vector(1, me.Dir());
+                CVector meme2target = Utils::Polar2Vector(1, angle);
+                double me_angle_diff = meme2target.theta(meme);
+                int isAntiCircle = me_angle_diff > 0 ? 1 : -1;
+                double bias_dir = meme.rotate(-isAntiCircle*PARAM::Math::PI/2).dir();
+
+                auto&& p = PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER;
+                auto&& limit_dist = (180+p)*angle_diff*1.0-p;
+                getballTask.player.pos = ball.Pos();//+Utils::Polar2Vector(limit_dist, bias_dir);
+
+                //红外触发达到一定程度时，原地持球
+                if(angle_diff<PARAM::Math::PI/8)
+                    //chh changed
+                    getballTask.player.pos = me.Pos();
+    //                getballTask.player.pos = me.Pos()+(targetPoint-me.Pos()).unit()*50;
+                if(fraredOn>20) vel = CVector(0,0);
+                if(IF_DEBUG) {
+                    GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,255255255);
+                    GDebugEngine::Instance()->gui_debug_msg(getballTask.player.pos+Utils::Polar2Vector(400,angle),QString("d:%1 %2 %3").arg(angle_diff).arg(limit_angle_diff).arg(limit_dist).toLatin1(),10,255255255);
+                }
+
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle,
+                                                  vel,0,
+                                                  450*10, RUSH_ROTATE_ACC / 2.0,
+                                                  450*10, 10,
+                                                  getballTask.player.flag));
+            }
         }
-    }
 
     /***************** inter touch *****************/
     if(getBallMode == INTER_TOUCH) {
