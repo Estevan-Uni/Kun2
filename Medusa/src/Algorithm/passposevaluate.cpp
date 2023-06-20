@@ -298,7 +298,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     closestEnemyDist = closestEnemyDist > 2000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/2000);
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
-    frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 6 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 6;
+    frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 4 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 4;
     passDist = passDist > PARAM::Field::PITCH_LENGTH / 3 ? 1 : passDist / PARAM::Field::PITCH_LENGTH;
 
     // float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;

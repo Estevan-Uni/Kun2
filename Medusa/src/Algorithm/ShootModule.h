@@ -31,7 +31,8 @@ public:
 //	void getData(double shoot_vel, double shoot_dir, double outdir);
 
     void generateShootInfo(const CVisionModule *pVision);
-    bool theyCanShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer);
+    bool theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer=0.0);
+    bool canShootFrom(const CVisionModule *pVision, const CGeoPoint &shootPos, double &interTime);
     bool canShoot(){
         return keepedCanShoot;
     }
@@ -47,7 +48,7 @@ public:
 
 private:
     void reset();
-    void calculateTime(const CVisionModule *pVision, const bool isLeader);
+    double calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos = CGeoPoint(-9999,-9999));
 
 //----------避免一帧以内重复计算----
     // int lastCycle;

@@ -177,7 +177,7 @@ keepedTimeDiff(-9999), _leaderTimeDiff(-9999)
 //     //return ShootModule::Instance()->GenerateShootDir(robotNum);
 // }
 
-bool CShootModule::theyCanShoot(const CVisionModule *pVision, CGeoPoint shootPos, const double buffer)
+bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer)
 {
     CGeoPoint startPos;
     if (std::abs(shootPos.x()) < -16000) {
@@ -251,9 +251,22 @@ void CShootModule::generateShootInfo(const CVisionModule *pVision)
         keepedCanShoot = _leaderCanShoot = true;
 }
 
-void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader)
+bool CShootModule::canShootFrom(const CVisionModule *pVision, const CGeoPoint &shootPos, double &interTime)
 {
-    CGeoPoint startPos = isLeader ? MessiDecision::Instance()->leaderPos() : pVision->ball().Pos();
+    interTime = calculateTime(pVision, false, shootPos);
+    return interTime > 0;
+}
+
+double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos)
+{
+    bool fromPos = false;
+    CGeoPoint startPos = isLeader ? MessiDecision::Instance()->leaderPos() : pVision->ball().Valid() ? 
+            pVision->ball().Pos() : MessiDecision::Instance()->leaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir());
+    if(Utils::IsInField(shootPos))  //to reuse the function for calculation from a given shootPos
+    {
+        startPos = shootPos;
+        fromPos = true;
+    }
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
     const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2); // 左门柱
     const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2); // 右门柱
@@ -265,9 +278,12 @@ void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLead
     double leftAngle, rightAngle;
     if(abs(leftPostAngle - rightPostAngle) < 2 * tolerance)
     {
+        if(fromPos)
+            return -9999;
         isLeader ? _leaderCanShoot : keepedCanShoot = false;
         isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-        return;
+        isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
+        return -9999;
     }
     if(leftPostAngle > rightPostAngle){
         leftAngle = leftPostAngle - tolerance;
@@ -282,15 +298,21 @@ void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLead
     {
         if(!ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, bestTarget, bestInterTime, responsetime))
         {
+            if(fromPos)
+                return -9999;
             isLeader ? _leaderCanShoot : keepedCanShoot = false;
             isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-            return;
+            isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
+            return -9999;
         }
         else
         {
+            if(fromPos)
+                return bestInterTime;
             isLeader ? _leaderCanShoot : keepedCanShoot = true;
             isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-            return;
+            isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
+            return bestInterTime;
         }
     }
     for(int i = 0;  i * stepSize <= AngleRange; i++) {
@@ -311,13 +333,20 @@ void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLead
             }
         }
     }
+    if(fromPos)
+        return bestInterTime;
     if(bestInterTime < 0)
     {
         isLeader ? _leaderCanShoot : keepedCanShoot = false;
         isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
+        isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
     }
     else
     {
+        double interTime = -9999;
+        bool oldCanShoot = ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, isLeader ? _leaderBestTarget : keepedBestTarget, interTime, responsetime, AGGRESSIVE_SHOOT?200:-9999);
+        if(!oldCanShoot)
+            isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
         isLeader ? _leaderCanShoot : keepedCanShoot = true;
         if(keepedTimeDiff < 0) //newly available spot, update
         {
@@ -326,15 +355,13 @@ void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLead
         }
         else
         {
-            double interTime;
             if(bestInterTime - keepedTimeDiff > 0.1)    //new result significantly better than old one, update
             {
                 isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
                 isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
             }
             //old spot not available, update
-            else if(!ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, isLeader ? _leaderBestTarget : keepedBestTarget, interTime, responsetime, AGGRESSIVE_SHOOT?200:-9999) ||
-                    interTime < 0.05)
+            else if(!oldCanShoot || interTime < 0.05)
             {
                 isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
                 isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
@@ -344,8 +371,9 @@ void CShootModule::calculateTime(const CVisionModule *pVision, const bool isLead
     if(isDebug)
     {
         GDebugEngine::Instance()->gui_debug_line(startPos, isLeader ? _leaderBestTarget : keepedBestTarget, isLeader ? COLOR_CYAN : COLOR_RED);
-        GDebugEngine::Instance()->gui_debug_msg(isLeader ? _leaderBestTarget : keepedBestTarget, QString("%1").arg(bestInterTime).toLatin1(), isLeader ? COLOR_CYAN : COLOR_RED);
+        GDebugEngine::Instance()->gui_debug_msg(isLeader ? _leaderBestTarget : keepedBestTarget, QString("%1").arg(isLeader ? _leaderTimeDiff : keepedTimeDiff).toLatin1(), isLeader ? COLOR_CYAN : COLOR_RED);
     }
+    return isLeader ? _leaderTimeDiff : keepedTimeDiff;
 }
 
 // bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos, const bool findBest)

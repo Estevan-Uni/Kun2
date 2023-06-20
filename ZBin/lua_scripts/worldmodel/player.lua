@@ -616,13 +616,13 @@ end
 function getNextOnCourt()
 	local num = gOurIndirectTable.rotationNum
 	for i = num + 1, param.maxPlayer - 1 do
-		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+		if valid(i) and (gRoleFixNum["Goalie"] == nil or gRoleFixNum["Goalie"][1] ~= i)then
 			gOurIndirectTable.rotationNum = i
 			return i
 		end
 	end
 	for i = 0, num - 1 do
-		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+		if valid(i) and (gRoleFixNum["Goalie"] == nil or gRoleFixNum["Goalie"][1] ~= i)then
 			gOurIndirectTable.rotationNum = i
 			return i
 		end
@@ -632,7 +632,7 @@ end
 function getOnCourtNum(num)
 	local idx = num
 	for i = 0, param.maxPlayer - 1 do
-		if valid(i) and gRoleFixNum["Goalie"][1] ~= i then
+		if valid(i) and (gRoleFixNum["Goalie"] == nil or gRoleFixNum["Goalie"][1] ~= i)then
 			idx = idx - 1
 			if idx == 0 then
 				return i
@@ -641,4 +641,34 @@ function getOnCourtNum(num)
 	end
 	print("getOnCourtNum error")
 	return -1
+end
+
+function closestToPos(p)
+	local nearDist = 99999
+	local nearNum = 0
+	if type(p) == "function" then
+		p = p()
+	end
+	for i=0,15 do
+		local theDist = player.pos(i):dist(p)
+		if player.valid(i) and nearDist > theDist then
+			nearDist = theDist
+			nearNum = i
+		end
+	end
+	return nearNum
+end
+
+function closestDistToPos(p)
+	local nearDist = 99999
+	if type(p) == "function" then
+		p = p()
+	end
+	for i=0,15 do
+		local theDist = player.pos(i):dist(p)
+		if player.valid(i) and nearDist > theDist then
+			nearDist = theDist
+		end
+	end
+	return nearDist
 end

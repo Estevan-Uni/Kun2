@@ -59,6 +59,7 @@ bool show_run_pos = false;
 bool show_result_info = false;
 bool show_selfpass_debug = false;
 bool show_selfpass_points = false;
+bool SP_IGNORE_THEIR_GUARD = true;
 int showWeightNum = 0;
 bool IS_SIMULATION = true;
 bool FREE_KICK_DEBUG = false;
@@ -250,8 +251,8 @@ void CUDAModule::calculateBestPass() {
         players[i + PARAM::Field::MAX_PLAYER].isValid = this->pVision->theirPlayer(i).Valid();
         players[i + PARAM::Field::MAX_PLAYER].dir = this->pVision->theirPlayer(i).Dir();
         //判断禁区和后卫
-        //if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
-        //    players[i + PARAM::Field::MAX_PLAYER].isValid = false;
+        if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), SP_IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
+            players[i + PARAM::Field::MAX_PLAYER].isValid = false;
         //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
     }
 
@@ -304,7 +305,7 @@ void CUDAModule::calculateBestPass() {
             // 更新最佳平射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 3){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK);
                     float passScore = passScores.front();
                     if (passScore > bestFlatPassQ) {
@@ -373,7 +374,7 @@ void CUDAModule::calculateBestPass() {
             // 更新最佳挑射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 3){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK_CHIP);
                     float passScore = passScores.front();
                     if (passScore > bestChipPassQ) {
@@ -577,12 +578,11 @@ bool CUDAModule::posAcrossPenalty(CGeoPoint candi)
 
 bool CUDAModule::posTowardOutField(CGeoPoint candi)
 {
-    double cushion = 1000;
+    double extendLength = 800;
     const PlayerVisionT& me = this->pVision->ourPlayer(neymar);
-    //judge pos across our penalty
-    if (fabs(fabs((candi-me.RawPos()).dir())-PARAM::Math::PI/2) < PARAM::Math::PI/10 && fabs(candi.y()) > PARAM::Field::PITCH_WIDTH/2 - cushion)
-        return true;
-    else return false;
+    CGeoPoint extendPos = candi + Utils::Polar2Vector(extendLength, (candi-me.RawPos()).dir());
+    if (Utils::IsInFieldV2(extendPos, 0)) return false;
+    return true;
 }
 
 bool CUDAModule::posCollideTeammate(CGeoPoint candi)
@@ -609,9 +609,9 @@ bool CUDAModule::posCollideTeammate(CGeoPoint candi)
 //zak add: integrate jugements
 bool CUDAModule::routeSafeCheck(CGeoPoint candi)
 {
-    if(IsTurnTooMuch(candi))
+    /*if(IsTurnTooMuch(candi))
         return true;
-    else if(posAcrossPenalty(candi))
+    else */if(posAcrossPenalty(candi))
         return true;
     else if(posTowardOutField(candi))
         return true;
@@ -687,9 +687,10 @@ void CUDAModule::calculateSelfPass() {
         players[i + PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->theirPlayer(i).VelY();
         players[i + PARAM::Field::MAX_PLAYER].isValid = this->pVision->theirPlayer(i).Valid();
         //判断禁区和后卫
-        //if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
-        //    players[i + PARAM::Field::MAX_PLAYER].isValid = false;
-        //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
+//        if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
+//            players[i + PARAM::Field::MAX_PLAYER].isValid = false;
+        if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(),6*PARAM::Vehicle::V2::PLAYER_SIZE))
+            players[i + PARAM::Field::MAX_PLAYER].isValid = false;
     }
 
     BestSelfPass(players, ball, target, predictBallPos, sample_num, result, neymar, THEIR_RESPONSE_TIME, IS_SIMULATION);
@@ -704,7 +705,7 @@ void CUDAModule::calculateSelfPass() {
             if (pVision->theirPlayer(j).Valid()) QforSafe[i] += result[i * PLAYER_NUM + j].Q;
             CGeoPoint candi(result[i*PLAYER_NUM].interPos.x, result[i*PLAYER_NUM].interPos.y);
             bool distJudge = (ballPos.dist(candi) < close_thread && !STATIC_MODE) || (ballPos.dist(candi) > far_thread && !STATIC_MODE);
-            if(result[i * PLAYER_NUM + j].isValid == 0 || distJudge || routeSafeCheck(candi)/*IsTurnTooMuch(candi) || posAcrossPenalty(candi) || posTowardOutField(candi)*/)
+            if(result[i * PLAYER_NUM + j].isValid == 0 || distJudge || routeSafeCheck(candi))
                 passValid[i] = 0;
         }
         QforSafe[i] = pVision->getTheirValidNum()>0? QforSafe[i]/pVision->getTheirValidNum() : 0;

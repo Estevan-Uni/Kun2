@@ -9,6 +9,7 @@
 #include "singleton.h"
 #include "KickDirection.h"
 #include "guardpos.h"
+#include "GuardPosV2.h"
 #include "ChipBallJudge.h"
 #include "BestPlayer.h"
 #include "defence/DefenceInfo.h"
@@ -29,6 +30,7 @@ extern CGDebugEngine*  debugEngine;
 extern CWorldModel*	   world;
 extern CKickDirection* kickDirection;
 extern CGuardPos* guardpos;
+extern CGuardPosV2* guardposV2;
 extern SkillUtils* skillUtils;
 //extern CBestPlayer* bestPlayer;
 extern CDefenceInfo* defenceInfo;

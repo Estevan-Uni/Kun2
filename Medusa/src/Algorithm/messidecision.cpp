@@ -66,13 +66,15 @@ const int WRONG_LEADER_INTERTIME = 2;
 // 判断球在禁区前静止,ZBACK车辆可以拿球的时长  zak add
 const int ZBACK_GET_BALL_INTERTIME = 30;
 //无人持球时判断攻守状态的界限  zak add
-const int ATTACK_X = 2000;
-const int DEFEND_X = -2000;
+const int ATTACK_X = PARAM::Field::PITCH_LENGTH / 6;
+const int DEFEND_X = -PARAM::Field::PITCH_LENGTH / 6;
 // fixBuf的倍数
 double FIX_BUF_RATIO = 1;
 //射门时其他车的静态跑位点
 const CGeoPoint STATIC_POS[2] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
                                  CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4)};
+//射门球速上限
+double shootVelLimit = 6300;
 namespace PASS {
 bool passMode = true;
 bool selfPass = false;
@@ -171,6 +173,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
     ZSS::ZParamManager::instance()->loadParam(force_recalcu_dt, "Messi/force_recalcu_dt", 60);
     ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
+    ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "Shoot/FlatKickMax", 6300);
     #ifdef USE_OPENACC_MODULE
         USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
     #endif
@@ -661,8 +664,10 @@ void CMessiDecision::generateReceiverAndPos() {
     // 判断能不能射门
     // if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
     if(_canShoot){
-        _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
-        _passVel = 6000;
+        // _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
+        _passPos = RobotSensor::Instance()->IsInfraredOn(_leader) ? ShootModule::Instance()->getBestTarget() : 
+                ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
+        _passVel = shootVelLimit;
         _isFlat = true;
         //receiver应该跑的点，避免挡住射门路线
 //        _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];

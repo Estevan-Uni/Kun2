@@ -99,6 +99,34 @@ void CGDebugEngine::gui_debug_arc(const CGeoPoint& p, double r, double start_ang
 	p2->set_x(center.x + r);
     p2->set_y((center.y + r));
 }
+void CGDebugEngine::gui_debug_arc(const CGeoPoint& p1, const CGeoPoint& p2, double start_angle, double span_angle, int debug_color, int RGB_value){
+    std::scoped_lock<std::mutex> lock(debugMutex);
+    ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();
+    msg->set_type(ZSS::Protocol::Debug_Msg::Debug_Type::Debug_Msg_Debug_Type_ARC);
+    msg->set_color(ZSS::Protocol::Debug_Msg_Color(debug_color));
+    if(debug_color == COLOR_USE_RGB) {
+           msg->set_rgb_value(RGB_value);
+       }
+    ZSS::Protocol::Debug_Arc* arc = msg->mutable_arc();
+    arc->set_start(start_angle);
+    arc->set_span(span_angle);
+    ZSS::Protocol::Rectangle* rec = arc->mutable_rect();
+    ZSS::Protocol::Point
+        *p1_ = rec->mutable_point1(),
+        *p2_ = rec->mutable_point2();
+    CGeoPoint p1_G(p1.x(), p1.y());
+    CGeoPoint p2_G(p2.x(), p2.y());
+    if ( WorldModel::Instance()->option()->MySide() == PARAM::Field::POS_SIDE_RIGHT ){
+        p1_G.setX(-p1.x());
+        p1_G.setY(-p1.y());
+        p2_G.setX(-p2.x());
+        p2_G.setY(-p2.y());
+    }
+    p1_->set_x(p1_G.x());
+    p1_->set_y(p1_G.y());
+    p2_->set_x(p2_G.x());
+    p2_->set_y(p2_G.y());
+}
 void CGDebugEngine::gui_debug_triangle(const CGeoPoint& p1, const CGeoPoint& p2, const CGeoPoint& p3, int debug_color,int RGB_value){
     std::scoped_lock<std::mutex> lock(debugMutex);
     ZSS::Protocol::Debug_Msg* msg = guiDebugMsgs.add_msgs();

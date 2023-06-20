@@ -25,6 +25,8 @@ private:
     int fraredOn;
     int fraredOff;
     bool lastNeedDribbleBack;
+    CVector rushSpeed;
+    double rushDir;
 //    bool judgeInterPoint(const CVisionModule*);
 };
 

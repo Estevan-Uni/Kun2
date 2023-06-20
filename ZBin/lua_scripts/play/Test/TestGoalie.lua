@@ -1,0 +1,63 @@
+local shootpos = CGeoPoint:new_local(0, 0)
+local canshoot = false
+local LEADER_TASK = function()
+	if player.kickBall("Kicker") then
+		x = math.random() * 1000 + 2500
+		y = (math.random() - 0.5) * 4000
+		shootpos = CGeoPoint:new_local(x, y)
+	end
+	if bufcnt(ball.toPointDist(shootpos) < 200, 100) then
+		canshoot = true
+	end
+	if player.kickBall("Kicker") then
+		canshoot = false
+	end
+	if canshoot then
+		return task.zbreak(CGeoPoint:new_local(6000, 0))
+	end
+	if ball.toPointDist(shootpos) > 200 and not ball.inTheirPenaltyCheck(0) then
+		return task.fetchBall(shootpos,0,true)
+	end
+	
+	return task.stop()
+end
+
+gPlayTable.CreatePlay{
+
+firstState = IS_YELLOW and "defense" or "attack1",
+
+["defense"] = {
+	switch = function()
+	end,
+	Goalie = task.zgoalie(),
+	a = task.siuuuBack(3),
+	b = task.siuuuBack(3),
+	c = task.siuuuBack(3),
+	-- a = task.zback(3, 1),
+	-- b = task.zback(3, 2),
+	-- c = task.zback(3, 3),
+	-- b = task.siuuuBack(3),
+	-- d = task.siuuuBack(4),
+	-- c = task.zmarking("Zero",_,getAttackerNum(0)),
+	-- e = task.zmarking("First"),
+	-- d = task.zget(),
+	match = "{abc}"
+},
+["attack1"] = {
+	switch = function()
+	end,
+	-- Kicker = LEADER_TASK,
+	Kicker = LEADER_TASK,
+	match = ""
+},
+
+
+name = "TestGoalie",
+applicable ={
+	exp = "a",
+	a = true
+},
+attribute = "attack",
+timeout = 99999
+
+}

@@ -324,6 +324,7 @@ SOURCES += \
     src/OtherLibs/cornell/TrajectorySupport.cpp \
     src/PathPlan/ChipBallJudge.cpp \
     src/PathPlan/DubinsCurve.cpp \
+    src/PathPlan/PRMPathPlanner.cpp \
     src/PathPlan/PathPlanner.cpp \
     src/PathPlan/PredictTrajectory.cpp \
     src/PathPlan/RRTPathPlanner.cpp \
@@ -337,6 +338,7 @@ SOURCES += \
     src/PointCalculation/TouchKickPos.cpp \
     src/PointCalculation/WaitKickPos.cpp \
     src/PointCalculation/guardpos.cpp \
+    src/PointCalculation/GuardPosV2.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
     share/proto/cpp/grSim_Commands.pb.cc \
     share/proto/cpp/grSim_Packet.pb.cc \
@@ -416,6 +418,7 @@ SOURCES += \
     src/Strategy/skill/TouchKick.cpp \
     src/Strategy/skill/XBox.cpp \
     src/Strategy/skill/zback.cpp \
+    src/Strategy/skill/SiuuuBack.cpp \
     src/Strategy/skill/zdrag.cpp \
     src/Strategy/skill/zhelper.cpp \
     src/Strategy/skill/SmoothGoto.cpp \
@@ -528,6 +531,7 @@ HEADERS += \
     src/OtherLibs/nlopt/nlopt.hpp \
     src/PathPlan/ChipBallJudge.h \
     src/PathPlan/DubinsCurve.h \
+    src/PathPlan/PRMPathPlanner.h \
     src/PathPlan/PathPlanner.h \
     src/PathPlan/PredictTrajectory.h \
     src/PathPlan/RRTPathPlanner.h \
@@ -541,6 +545,7 @@ HEADERS += \
     src/PointCalculation/TouchKickPos.h \
     src/PointCalculation/WaitKickPos.h \
     src/PointCalculation/guardpos.h \
+    src/PointCalculation/GuardPosV2.h \
     src/RefereeBox/game_state.h \
     src/RefereeBox/playmode.h \
     src/RefereeBox/RefereeBoxIf.h \
@@ -630,6 +635,7 @@ HEADERS += \
     src/Strategy/skill/TouchKick.h \
     src/Strategy/skill/XBox.h \
     src/Strategy/skill/zback.h \
+    src/Strategy/skill/SiuuuBack.h \
     src/Strategy/skill/zdrag.h \
     src/Strategy/skill/zhelper.h \
     src/Strategy/skill/SmoothGoto.h \

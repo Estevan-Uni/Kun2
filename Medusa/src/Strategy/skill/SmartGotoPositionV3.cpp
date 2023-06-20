@@ -1,4 +1,4 @@
-#include "SmartGotoPositionV3.h"
+﻿#include "SmartGotoPositionV3.h"
 #include "skill/Factory.h"
 #include <utils.h>
 #include <TaskMediator.h>
@@ -13,6 +13,7 @@
 #include <iostream>
 #include <fmt/core.h>
 #include <RRTPathPlannerNew.h>
+#include <PRMPathPlanner.h>
 
 namespace{
     bool DRAW_RRT_TREE = false;
@@ -60,6 +61,10 @@ namespace{
     CRRTPathPlannerNew planner[PARAM::Field::MAX_PLAYER * 2 + 1];
     vector < stateNew > viaPoint[PARAM::Field::MAX_PLAYER];
 
+    bool USE_PRM = false;
+    CPRMPathPlanner prmPlanner[PARAM::Field::MAX_PLAYER * 2 + 1];
+    bool DRAW_PRM = false;
+
     CGeoPoint lastPoint[PARAM::Field::MAX_PLAYER];
     CGeoPoint lastFinalPoint[PARAM::Field::MAX_PLAYER];
     const double TEAMMATE_AVOID_DIST = PARAM::Vehicle::V2::PLAYER_SIZE + 40.0f; // 2014/03/13 修改，为了减少stop的时候卡住的概率 yys
@@ -106,6 +111,8 @@ CSmartGotoPositionV3::CSmartGotoPositionV3()
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC,"CGotoPositionV2/RotationAcc",50);
     ZSS::ZParamManager::instance()->loadParam(DRAW_OBSTACLES, "Debug/DrawObst", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_RRT_TREE,"CGotoPositionV2/drawRrtTree",false);
+    ZSS::ZParamManager::instance()->loadParam(USE_PRM,"CGotoPositionV2/PRM_ENABLE",false);
+    ZSS::ZParamManager::instance()->loadParam(DRAW_PRM,"CGotoPositionV2/PRM_DEBUG",false);
     ZSS::ZParamManager::instance()->loadParam(USE_VEL_RATIO_OBS,"CGotoPositionV2/velRatio",true);
     ZSS::ZParamManager::instance()->loadParam(MAX_VEL_FOR_OBS_RATIO,"CGotoPositionV2/velMaxSpeed4Ratio",1000.0);
 
@@ -302,6 +309,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 
     // 初始点， 如果规划失败则直接冲向目标点
     CGeoPoint middlePoint = finalTargetPos;
+    stateNew middle = stateNew(middlePoint, 0.0);
 
     //设置新的子任务
     TaskT newTask(task());
@@ -336,29 +344,55 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     }
     //第三种：其它，则重新规划
     else {
-        //zbreak的时候，需要只在一个圈内进行路径规划，防止dribbling犯规
-        if(onlyPlanInCircle) {
-            // GDebugEngine::Instance()->gui_debug_arc(planCircleCenter,planCircleRadius, 0, 360, COLOR_CYAN );
-            planner[vecNumber + PARAM::Field::MAX_PLAYER].initPlanner(100, 15, 20, 0.05, 0.0, PARAM::Vehicle::V2::PLAYER_SIZE / 2.0, false, onlyPlanInCircle, planCircleCenter, planCircleRadius);
-            planner[vecNumber + PARAM::Field::MAX_PLAYER].planPath(&obsNew, startNew, targetNew);
-            viaPoint[vecNumber] = planner[vecNumber + PARAM::Field::MAX_PLAYER].getPathPoints();
-//            GDebugEngine::Instance()->gui_debug_x(viaPoint[vecNumber])
-        }
-        //需要只在自己半场规划，防止kick off的时候犯规
-        else if(avoidHalfField && myPos.x() < -PARAM::Vehicle::V2::PLAYER_SIZE) {
-            planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10, avoidHalfField);
-            planner[vecNumber].planPath(&obsNew, startNew, targetNew);
-            viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
-        }
-        //一般情况下的rrt规划
-        else {
-            planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10);
-            planner[vecNumber].planPath(&obsNew, startNew, targetNew);
-            viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
-        }
-        //规划成功的情况则给中间点赋值，一般都是有中间点的
-        if(viaPoint[vecNumber].size() > 2) {
-            middlePoint = viaPoint[vecNumber][1].pos;
+        if(!USE_PRM){
+            //zbreak的时候，需要只在一个圈内进行路径规划，防止dribbling犯规
+            if(onlyPlanInCircle) {
+                // GDebugEngine::Instance()->gui_debug_arc(planCircleCenter,planCircleRadius, 0, 360, COLOR_CYAN );
+                planner[vecNumber + PARAM::Field::MAX_PLAYER].initPlanner(100, 15, 20, 0.05, 0.0, PARAM::Vehicle::V2::PLAYER_SIZE / 2.0, false, onlyPlanInCircle, planCircleCenter, planCircleRadius);
+                planner[vecNumber + PARAM::Field::MAX_PLAYER].planPath(&obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = planner[vecNumber + PARAM::Field::MAX_PLAYER].getPathPoints();
+    //            GDebugEngine::Instance()->gui_debug_x(viaPoint[vecNumber])
+            }
+            //需要只在自己半场规划，防止kick off的时候犯规
+            else if(avoidHalfField && myPos.x() < -PARAM::Vehicle::V2::PLAYER_SIZE) {
+                planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10, avoidHalfField);
+                planner[vecNumber].planPath(&obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
+            }
+            //一般情况下的rrt规划
+            else {
+                planner[vecNumber].initPlanner(250, 15, 20, 0.05, 0.55, 9.0*10);
+                planner[vecNumber].planPath(&obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = planner[vecNumber].getPathPoints();
+            }
+            //规划成功的情况则给中间点赋值，一般都是有中间点的
+            if(viaPoint[vecNumber].size() > 2) {
+                middlePoint = viaPoint[vecNumber][1].pos;
+            }
+        }else{
+            //zbreak的时候，需要只在一个圈内进行路径规划，防止dribbling犯规
+            if(onlyPlanInCircle) {
+                prmPlanner[vecNumber + PARAM::Field::MAX_PLAYER].initPlanner(false, onlyPlanInCircle, planCircleCenter, planCircleRadius);
+                prmPlanner[vecNumber + PARAM::Field::MAX_PLAYER].planPath(obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = prmPlanner[vecNumber + PARAM::Field::MAX_PLAYER].getPath();
+            }
+            //需要只在自己半场规划，防止kick off的时候犯规
+            else if(avoidHalfField && myPos.x() < -PARAM::Vehicle::V2::PLAYER_SIZE) {
+                prmPlanner[vecNumber].initPlanner(avoidHalfField);
+                prmPlanner[vecNumber].planPath(obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = prmPlanner[vecNumber].getPath();
+            }
+            //一般情况下的规划
+            else {
+                prmPlanner[vecNumber].initPlanner();
+                prmPlanner[vecNumber].planPath(obsNew, startNew, targetNew);
+                viaPoint[vecNumber] = prmPlanner[vecNumber].getPath();
+            }
+            //规划成功的情况则给中间点赋值，一般都是有中间点的
+            if(viaPoint[vecNumber].size() > 2) {
+                middlePoint = viaPoint[vecNumber][1].pos;
+                middle = viaPoint[vecNumber][1];
+            }
         }
     }
 
@@ -380,6 +414,23 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         for(size_t i = 1; !tree[vecNumber].second.empty() && i < tree[vecNumber].second.size(); i++) {
             GDebugEngine::Instance()->gui_debug_line(tree[vecNumber].second[i].first.pos, tree[vecNumber].second[tree[vecNumber].second[i].second].first.pos, COLOR_YELLOW);
             GDebugEngine::Instance()->gui_debug_x(tree[vecNumber].second[i].first.pos, COLOR_YELLOW);
+        }
+    }
+    if(DRAW_PRM){
+        auto nodes = prmPlanner[vecNumber].getNodes();
+        for(int i = 0; i < nodes.size(); i++){
+            GDebugEngine::Instance()->gui_debug_x(nodes[i].getPos(), COLOR_ORANGE);
+            auto neighbors = nodes[i].getNeighbors();
+            for(auto it = neighbors.begin(); it != neighbors.end(); it++){
+                GDebugEngine::Instance()->gui_debug_line(nodes[i].getPos(), nodes[it->first].getPos(), COLOR_ORANGE);
+            }
+        }
+        std::vector<CGeoPoint> points;
+        for(int i = 0; i < prmPlanner[vecNumber].getPath().size(); i++){
+            points.push_back(prmPlanner[vecNumber].getPath()[i].pos);
+        }
+        for(int i = 0; i < points.size() - 1; i++){
+            GDebugEngine::Instance()->gui_debug_line(points[i], points[i + 1], COLOR_CYAN);
         }
     }
     //记录中间点，作为下一次规划基础
@@ -432,6 +483,11 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(middlePoint.dist(task().player.pos) > 500) {
         newTask.player.vel = CVector(0.0, 0.0);
     }
+    // if(USE_PRM){
+    //     newTask.player.vel = middle.vel;
+    //     newTask.player.rotvel = middle.rotVel;
+    //     GDebugEngine::Instance()->gui_debug_msg(middlePoint, QString("%1").arg(middle.vel.mod()).toLatin1(),COLOR_BLUE);
+    // }
 
     //debug信息输出： 初始目标点， 真实自身位置， 处理过的目标点， 处理过的自身位置
     if(DRAW_PATH_POINT) {

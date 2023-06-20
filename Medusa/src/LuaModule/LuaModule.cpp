@@ -1080,6 +1080,14 @@ extern "C" int Skill_ZBack(lua_State* L){
     return 0;
 }
 
+extern "C" int Skill_SiuuuBack(lua_State* L){
+    int runner = LuaModule::Instance()->GetNumberArgument(1, 0.0);
+    int guardNum = LuaModule::Instance()->GetNumberArgument(2, 0.0);
+    CPlayerTask* pTask = PlayerRole::makeItSiuuuBack(runner, guardNum);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 extern "C" int Skill_CircleMove(lua_State* L){
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
     double x = LuaModule::Instance()->GetNumberArgument(2, NULL);
@@ -1215,5 +1223,6 @@ luaDef GUIGlue[] =
     {"CGoAndTurnKickV4",    Skill_GoAndTurnKickV4},
     {"CZDrag",              Skill_ZDrag},
     {"CZBack",              Skill_ZBack},
+    {"CSiuuuBack",          Skill_SiuuuBack},
 	{NULL, NULL}
 };

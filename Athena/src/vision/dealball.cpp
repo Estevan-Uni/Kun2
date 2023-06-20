@@ -259,7 +259,7 @@ void CDealBall::updateVel(const Matrix2d& tempMatrix, ReceiveVisionMessage& resu
     // 1.进行Kalman滤波，估计球的位置以及球速
     CGeoPoint filtPoint (tempMatrix(0, 0), tempMatrix(1, 0));
     CVector ballVel(tempMatrix(2, 0)* ZSS::Athena::FRAME_RATE, tempMatrix(3, 0)*ZSS::Athena::FRAME_RATE);
-    ballVel = ballVel / lostFrame;
+//    ballVel = ballVel / lostFrame;
     if (ballVel.mod()>7500) ballVel= ballVel.unit()*7500;
     // 2.延时补偿，根据延时帧率将位置和速度进行修正
     for( int i = 0; i < ZSS::Athena::TOTAL_LATED_FRAME; ++i ) {

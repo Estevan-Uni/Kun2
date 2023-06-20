@@ -103,6 +103,7 @@ public:
     CPlayerTask* GoAndTurnKickV4(const TaskT& task);
     CPlayerTask* ZDrag(const TaskT &task);
     CPlayerTask* ZBack(const TaskT &task);
+    CPlayerTask* SiuuBack(const TaskT &task);
 protected:
 	template < class CTaskType >
 	CPlayerTask* MakeTask( const TaskT& task );
@@ -189,6 +190,7 @@ namespace PlayerRole{
                                     const CGeoPoint& target,
                                     const CGeoPoint& waitPos);
     extern CPlayerTask* makeItZBack(const int num, const int guardNum, const int index, const double power, const int flag, const int defendNum);
+    extern CPlayerTask* makeItSiuuuBack(const int num, const int guardNum);
 }
 
 #endif // _TASK_FACTORY_V2_H_

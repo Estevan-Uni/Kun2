@@ -222,11 +222,11 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     }
     else
     {
-        kick_power = me.Pos().dist(target_pos);
-        kick_power = min(kick_power, 2000.0);
-        kick_power = max(kick_power, 800.0);
-        if (!ball.Valid()) kick_power = 800;
-
+        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+        double max_power = 1800;
+        double min_power = me.RawVel().mod() > 1500 ? 200 : 600;
+        kick_power = min(kick_power, max_power);
+        kick_power = max(kick_power, min_power);
 //        double KP_normal = 0, KP_small = 0;
 //        generateKickPower(KP_normal, KP_small);
 //        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
@@ -354,7 +354,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     {
         //chaseball
         me_temp_pos = CGeoPoint(0,0);
-        myTask.player.dribble_power = isSim ? 2 : 1;
+        myTask.player.dribble_power = isSim ? 2 : 0;
         myTask.player.pos = ballPos;
         if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
         else ball_fixed_vel = ballPos-me.RawPos();

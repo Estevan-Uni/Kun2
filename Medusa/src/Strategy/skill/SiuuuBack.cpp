@@ -1,0 +1,50 @@
+#include "SiuuuBack.h"
+#include "GuardPosV2.h"
+#include "skill/Factory.h"
+#include "SkillUtils.h"
+#include "KickStatus.h"
+#include "TaskMediator.h""
+
+namespace {
+    const double BUFFER = PARAM::Field::BALL_SIZE+PARAM::Vehicle::V2::PLAYER_SIZE*0.5;
+    CGeoPoint PENALTY_RIGHT_UP(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH+BUFFER, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
+    CGeoPoint PENALTY_RIGHT_DOWN(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH+BUFFER, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
+    CGeoPoint PENALTY_LEFT_UP(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
+    CGeoPoint PENALTY_LEFT_DOWN(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
+}
+
+SiuuuBack::SiuuuBack()
+{
+
+}
+
+void SiuuuBack::plan(const CVisionModule* pVision) {
+    int player = task().executor;
+    int guardNum = task().player.kick_flag;
+
+    const MobileVisionT& ball = pVision->ball();
+    const PlayerVisionT& me = pVision->ourPlayer(player);
+    int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
+    int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
+    CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? pVision->theirPlayer(bestenemy).Pos() : pVision->theirPlayer(holdenemy).Pos();
+    if(!Utils::IsInField(shootPos)) shootPos = CGeoPoint(0, 0);
+    bool in_penalty = PENALTY_LEFT_UP.x()<shootPos.x() && shootPos.x()<PENALTY_RIGHT_UP.x() && PENALTY_LEFT_UP.y()>shootPos.y() && shootPos.y()>PENALTY_LEFT_DOWN.y();
+    TaskT GuardTask(task());
+    GuardPosV2::Instance()->updateVision(pVision, guardNum);
+    CGeoPoint targetPos = GuardPosV2::Instance()->backPosVec(player);
+
+//    TaskMediator::Instance()->setRoleInLua(player, "back");
+
+    GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
+    GuardTask.player.pos = targetPos;
+    if(-M_PI/2.0<GuardTask.player.angle<M_PI/2.0)
+        KickStatus::Instance()->setChipKick(player, 2700);
+    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    CStatedTask::plan(pVision);
+}
+
+CPlayerCommand* SiuuuBack::execute(const CVisionModule *pVision)
+{
+    if(subTask()) return subTask()->execute(pVision);
+    return nullptr;
+}
