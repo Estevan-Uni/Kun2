@@ -65,6 +65,7 @@
 #include "ChaseBall.h"
 #include "DubinsGoto.h"
 #include "SelfPass.h"
+#include "SiuuuBack.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -296,6 +297,10 @@ CPlayerTask* CTaskFactoryV2::ZDrag(const TaskT &task){
 
 CPlayerTask* CTaskFactoryV2::ZBack(const TaskT &task){
     return MakeTask<CZBack>(task);
+}
+
+CPlayerTask* CTaskFactoryV2::SiuuBack(const TaskT &task){
+    return MakeTask<SiuuuBack>(task);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -884,5 +889,12 @@ namespace PlayerRole {
         playerTask.player.chipkickpower = power;
         playerTask.ball.Sender = defendNum;
         return TaskFactoryV2::Instance()->ZBack(playerTask);
+    }
+
+    CPlayerTask* makeItSiuuuBack(const int num, const int guardNum){
+        static TaskT playerTask;
+        playerTask.executor = num;
+        playerTask.player.kick_flag = guardNum;
+        return TaskFactoryV2::Instance()->SiuuBack(playerTask);
     }
 }

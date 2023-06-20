@@ -1,9 +1,18 @@
 $#include "VisionModule.h"
 $#include "singleton.h"
+$#include "geometry.h"
+$#include "GuardPosV2.h"
 
 class CGuardPos
 {
     CGuardPos();
     CGeoPoint backPos(int guardNum, int index, int realNum ,int defendNum);
     CGeoPoint backPos(int guardNum, int index);
+};
+
+class CGuardPosV2
+{
+    CGuardPosV2();
+    void updateVision(const CVisionModule* pVision, int totalGuardNum);
+    CGeoPoint backPos(int index);
 };

@@ -852,6 +852,7 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         if (!enemy.Valid()) {//车不存在
             predictTheirInterTime[enemyNum] = 99999;
             predictTheirInterPoint[enemyNum] = CGeoPoint(99999, 99999);
+            theirInterSequence[enemyNum] = std::pair<int, double>(enemyNum, predictTheirInterTime[enemyNum]);
             continue;
         }
         CGeoPoint enemyPoint = enemy.Pos();
@@ -861,7 +862,12 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         double enemy2point = 0.5 * carAcc * t * t;
         predictTheirInterTime[enemyNum] = t;
         predictTheirInterPoint[enemyNum] = enemyPoint + Utils::Polar2Vector(enemy2point, (ball - enemyPoint).dir());
+        theirInterSequence[enemyNum] = std::pair<int, double>(enemyNum, predictTheirInterTime[enemyNum]);
     }
+    std::sort(theirInterSequence, theirInterSequence+PARAM::Field::MAX_PLAYER,
+              [](std::pair<int, double>c1, std::pair<int, double>c2){
+                    return c1.second < c2.second;
+              });
     if(pVision->ball().Valid())
     {
         bool holdFlag = false;

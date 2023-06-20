@@ -39,6 +39,7 @@ public:
     void gui_debug_line(const CGeoPoint& p1, const CGeoPoint& p2, int debug_color = 1,int RGB_value=0);
     void gui_debug_lines(const std::vector<CGeoPoint>& p, int type, int debug_color = 1,int RGB_value=0);
     void gui_debug_arc(const CGeoPoint& p, double r, double start_angle, double span_angle, int debug_color = 1, int RGB_value=0);
+    void gui_debug_arc(const CGeoPoint& p1, const CGeoPoint& p2, double start_angle, double span_angle, int debug_color = 1, int RGB_value=0);
     void gui_debug_triangle(const CGeoPoint& p1, const CGeoPoint& p2, const CGeoPoint& p3, int debug_color = 1,int RGB_value=0);
     void gui_debug_robot(const CGeoPoint& p, double robot_dir, int debug_color = 1,int RGB_value=0);
     void gui_debug_msg(const CGeoPoint& p, const char* msgstr, int debug_color = 1,int RGB_value=0, const double size = 90, const int weight = 50);

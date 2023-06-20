@@ -112,6 +112,10 @@ class SkillUtils {
         return ZBallState::toStr[ballState];
     }
 
+    int getTheirInterSequence(int pri){
+        return theirInterSequence[pri].first;
+    }
+
     //计算immortalRush时间
     double getImmortalRushTime(const CVisionModule* pVision, int robotNum, CGeoPoint targetPos, double targetDir = 0);
 
@@ -154,6 +158,8 @@ class SkillUtils {
 
     //所有敌方截球时间
     double theirInterTime[PARAM::Field::MAX_PLAYER];
+
+    std::pair<int, double> theirInterSequence[PARAM::Field::MAX_PLAYER];
 
     //预测静止球以最大速度射出、敌方车最大速度加速的截球时间
     double predictTheirInterTime[PARAM::Field::MAX_PLAYER];

@@ -49,7 +49,8 @@ gSkill = {
     "ZDrag",
     "FetchBall",
     "ZBack",
-    "ZHelper"
+    "ZHelper",
+    "SiuuuBack"
 }
 
 gRefPlayTable = {
@@ -208,5 +209,6 @@ gTestPlayTable = {
     "Test/TestRegulationData",
     "Test/TestShootGoalie",
     "Test/TestAcc",
-    "Test/TestBallModel"
+    "Test/TestBallModel",
+    "Test/TestGoalie"
 }

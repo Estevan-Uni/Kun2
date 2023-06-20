@@ -775,6 +775,14 @@ function zgoalie(target,p,f)
     return {mexe, mpos}
 end
 
+function siuuuBack(guardNum)
+    if guardNum == nil then
+    	guardNum = 1
+    end
+    local mexe, mpos = SiuuuBack{guardNum = guardNum}
+    return {mexe, mpos}
+end
+
 function zhelper()
 	local mexe, mpos = ZHelper{}
 	return {mexe, mpos}

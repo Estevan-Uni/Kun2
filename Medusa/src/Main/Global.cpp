@@ -7,6 +7,7 @@ CGDebugEngine*  debugEngine;
 CWorldModel*	world;
 CKickDirection* kickDirection;
 CGuardPos* guardpos;
+CGuardPosV2* guardposV2;
 SkillUtils* skillUtils;
 //CBestPlayer* bestPlayer;
 CDefenceInfo* defenceInfo;
@@ -34,6 +35,7 @@ void initializeSingleton()
 //	getluadata = GetLuaData::Instance();
     messi = MessiDecision::Instance();
     guardpos = GuardPos::Instance();
+    guardposV2 = GuardPosV2::Instance();
     defenceSquence = DefenceSquence::Instance();
     zjumotion = CZJUMotion::Instance();
     xboxControl = XboxControl::Instance();
