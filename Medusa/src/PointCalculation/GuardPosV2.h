@@ -13,6 +13,7 @@ public:
     CGuardPosV2();
     void updateVision(const CVisionModule* pVision, int totalGuardNum);
     CGeoPoint backPos(int index);
+    CGeoPoint backPosVec(int index);
     bool isShooting(const CVisionModule* pVision);
     int isPassing(const CVisionModule* pVision);
 
@@ -23,6 +24,7 @@ private:
     void generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot, CGeoPoint& leftPos, CGeoPoint& rightPos);
     void checkValid(CGeoPoint& guardPos);
     int _cycle;
+    bool updated;
     int _totalGuardNum;
     CGeoPoint _backPos[PARAM::ROBOTNUM];
     std::vector<CGeoPoint> _backPosVector;

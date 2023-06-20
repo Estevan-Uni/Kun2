@@ -31,7 +31,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     bool in_penalty = PENALTY_LEFT_UP.x()<shootPos.x() && shootPos.x()<PENALTY_RIGHT_UP.x() && PENALTY_LEFT_UP.y()>shootPos.y() && shootPos.y()>PENALTY_LEFT_DOWN.y();
     TaskT GuardTask(task());
     GuardPosV2::Instance()->updateVision(pVision, guardNum);
-    CGeoPoint targetPos = GuardPosV2::Instance()->backPos(player);
+    CGeoPoint targetPos = GuardPosV2::Instance()->backPosVec(player);
 
 //    TaskMediator::Instance()->setRoleInLua(player, "back");
 

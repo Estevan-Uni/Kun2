@@ -89,6 +89,7 @@ CGuardPosV2::CGuardPosV2() : _cycle(-1) {
 
 void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) {
     if (pVision->getCycle() != _cycle || totalGuardNum != _totalGuardNum) {
+        updated = false;
         _totalGuardNum = totalGuardNum;
         _cycle = pVision->getCycle();
         _backPosVector.clear();
@@ -97,21 +98,7 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         _backPosVector.push_back(leftGuardPos);
         _backPosVector.push_back(rightGuardPos);
 
-        // get all backs
-        vector<pair<int, CGeoPoint>> backSequence;
-        for(int i=0; i<PARAM::ROBOTNUM; i++) {
-            if(TaskMediator::Instance()->isBack(i)) {
-                CGeoLine me2goal(pVision->ourPlayer(i).Pos(), GOAL_CENTER);
-                CGeoLineRectangleIntersection intersecMiddle(me2goal, guardMoveRec);
-                double dist1 = pVision->ourPlayer(i).Pos().dist(intersecMiddle.point1());
-                double dist2 = pVision->ourPlayer(i).Pos().dist(intersecMiddle.point2());
-                CGeoPoint intersecPos = dist1 < dist2 ? intersecMiddle.point1() : intersecMiddle.point2();
-                backSequence.push_back(pair<int, CGeoPoint>(i, intersecPos));
-            }
-        }
-
         int remainGuard = _totalGuardNum-2;
-
         for(int i=0; i<remainGuard; i++) {
             int OppoNum = ZSkillUtils::instance()->getTheirInterSequence(i+1);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
@@ -123,26 +110,6 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
             CGeoPoint finalPos = leftPos;
             checkValid(finalPos);
             _backPosVector.push_back(finalPos);
-        }
-        std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
-        std::sort(backSequence.begin(), backSequence.end(), compairBackPair);
-        for(int i=0; i<backSequence.size(); i++){
-            _backPos[backSequence[i].first] = _backPosVector[i];
-            if(_backPosVector[i] == leftGuardPos) leftGuardNum = backSequence[i].first;
-            if(_backPosVector[i] == rightGuardPos) rightGuardNum = backSequence[i].first;
-        }
-        if (DEBUG) {
-            for(int i=0; i<backSequence.size(); i++) {
-                GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
-                GDebugEngine::Instance()->gui_debug_msg(backSequence[i].second+CVector(-100, 0), QString("'%1").arg(i).toLatin1());
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, 0)+CVector(0, -100 * i), QString("'%1, %2, %3")
-                                                        .arg(backSequence[i].first)
-                                                        .arg(backSequence[i].second.x())
-                                                        .arg(backSequence[i].second.y()).toLatin1());
-            }
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("LG: %1, RG: %2")
-                                                    .arg(leftGuardNum)
-                                                    .arg(rightGuardNum).toLatin1());
         }
     }
 }
@@ -222,6 +189,45 @@ void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
 }
 
 CGeoPoint CGuardPosV2::backPos(int index) {
+    return _backPosVector[index];
+}
+
+CGeoPoint CGuardPosV2::backPosVec(int index) {
+    if (!updated) {
+        updated = true;
+        // get all backs
+        vector<pair<int, CGeoPoint>> backSequence;
+        for(int i=0; i<PARAM::ROBOTNUM; i++) {
+            if(TaskMediator::Instance()->isBack(i)) {
+                CGeoLine me2goal(vision->ourPlayer(i).Pos(), GOAL_CENTER);
+                CGeoLineRectangleIntersection intersecMiddle(me2goal, guardMoveRec);
+                double dist1 = vision->ourPlayer(i).Pos().dist(intersecMiddle.point1());
+                double dist2 = vision->ourPlayer(i).Pos().dist(intersecMiddle.point2());
+                CGeoPoint intersecPos = dist1 < dist2 ? intersecMiddle.point1() : intersecMiddle.point2();
+                backSequence.push_back(pair<int, CGeoPoint>(i, intersecPos));
+            }
+        }
+        std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
+        std::sort(backSequence.begin(), backSequence.end(), compairBackPair);
+        for(int i=0; i<backSequence.size(); i++){
+            _backPos[backSequence[i].first] = _backPosVector[i];
+            if(_backPosVector[i] == leftGuardPos) leftGuardNum = backSequence[i].first;
+            if(_backPosVector[i] == rightGuardPos) rightGuardNum = backSequence[i].first;
+        }
+        if (DEBUG) {
+            for(int i=0; i<backSequence.size(); i++) {
+                GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
+                GDebugEngine::Instance()->gui_debug_msg(backSequence[i].second+CVector(-100, 0), QString("'%1").arg(i).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, 0)+CVector(0, -100 * i), QString("'%1, %2, %3")
+                                                        .arg(backSequence[i].first)
+                                                        .arg(backSequence[i].second.x())
+                                                        .arg(backSequence[i].second.y()).toLatin1());
+            }
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("LG: %1, RG: %2")
+                                                    .arg(leftGuardNum)
+                                                    .arg(rightGuardNum).toLatin1());
+        }
+    }
     return _backPos[index];
 }
 
