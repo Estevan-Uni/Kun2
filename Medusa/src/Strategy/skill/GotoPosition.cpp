@@ -134,7 +134,7 @@ CGotoPositionV2::CGotoPositionV2()
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
     ZSS::ZParamManager::instance()->loadParam(DIR_DEBUG, "CGotoPositionV2/DirDebug", false);
-    ang_pid.set_param(ang_p, ang_i, ang_d, MAX_ROTATION_SPEED, -MAX_ROTATION_SPEED);
+    ang_pid.set_param(ang_p, ang_i, ang_d, -MAX_ROTATION_SPEED, MAX_ROTATION_SPEED);
 }
 
 /// 输出流 ： 参数显示
@@ -324,10 +324,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_line(self.Pos(), self.Pos()+RushPay, 5);
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0), QString("slowdown").toLatin1());
     }
-
-
     double rotVel;// 旋转速度
-
     if (use_ang_pid && abs(Utils::Normalize(self.Dir() - final.Dir())) > PARAM::Math::PI/180 *10) {
         rotVel = ang_pid.control(Utils::Normalize(final.Dir() - self.Dir()));
     }

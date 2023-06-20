@@ -185,6 +185,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         }
         // shoot goal
         if (shootGoal && needkick && frared){ //!!!
+            power = shoot_limit;
             // can shoot goal
             bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000);
             if (canShootGoal || !inTheirPenalty){
@@ -390,7 +391,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     /************ set sub-task *************/
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
-        if(shootGoal) power = shoot_limit;
+        // if(shootGoal) power = shoot_limit;
         // if(ZSelfPass_ZGet) //wzf
         // {
         //     // power = 630*10; // for test
