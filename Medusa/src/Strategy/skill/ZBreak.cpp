@@ -241,7 +241,7 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
     const auto to_projection_dist = (projection-ballPos).mod();
     const auto straight_dist = (enemy-ballPos).mod();
     if(isChip){
-        if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<RADIUS)&&to_projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE){
+        if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*RADIUS && projection_dist>0.8*RADIUS)&&to_projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE){
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_GREEN);
             return false;
         }
@@ -251,7 +251,7 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
             GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_GREEN);
         }
         if(test_seg.IsPointOnLineOnSegment(projection) &&
-            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS)
+            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && projection_dist > 0.8*RADIUS
             ){
             return false;
         }

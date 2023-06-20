@@ -237,16 +237,19 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(PlayerStatus::RUSH && self.Vel().mod() > 1000){
         debuffer += 50;
     }
-
+    double velRatio = USE_VEL_RATIO_OBS ? std::clamp(self.RawVel().mod(),0.0,MAX_VEL_FOR_OBS_RATIO)/MAX_VEL_FOR_OBS_RATIO : 1;
     if (isGoalie ||
             (isBack && Utils::InOurPenaltyArea(myPos, 400)) ||
             WorldModel::Instance()->CurrentRefereeMsg() == "OurTimeout") {
         buffer = 0;
     }
     if(playerFlag & PlayerStatus::BREAK_THROUGH) {
-        buffer = 55;
+        buffer = 60;
+        velRatio = 1;
     }
-    double velRatio = USE_VEL_RATIO_OBS ? std::clamp(self.RawVel().mod(),0.0,MAX_VEL_FOR_OBS_RATIO)/MAX_VEL_FOR_OBS_RATIO : 1;
+    if(WorldModel::Instance()->CurrentRefereeMsg() == "GameStop"){
+        velRatio = 1;
+    }
     double avoidLength = velRatio*(200 + buffer);
     if(playerFlag & PlayerStatus::SLOWLY){
         avoidLength = 100;
