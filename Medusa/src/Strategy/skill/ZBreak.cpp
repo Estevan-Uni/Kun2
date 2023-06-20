@@ -260,19 +260,6 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
     CVector me2target = target - dribblePoint;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         auto test_enemy = pVision->theirPlayer(i);
-        bool enemyInFace = false;
-        std::vector<CGeoPoint> enemy_points;
-        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-            auto test_enemy = pVision->theirPlayer(i);
-            if(test_enemy.Valid() && (test_enemy.Pos()-me.RawPos()).mod() < PARAM::Vehicle::V2::PLAYER_SIZE * 2.2 && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) enemy_points.push_back(test_enemy.Pos());
-        }
-        for(auto test_enemy : enemy_points){
-            auto me2enemy = test_enemy - me.RawPos();
-            if(std::abs(Utils::Normalize(me2enemy.dir() - me.ImuDir())) < 45 / 180 * PARAM::Math::PI){
-                enemyInFace = true;
-                break;
-            }
-        }
         if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) enemy_points.push_back(test_enemy.Pos());
     }
     if(VERBOSE){
