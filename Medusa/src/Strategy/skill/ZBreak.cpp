@@ -139,7 +139,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 target_dir = (move_point-me.Pos()).dir();
             }
         }
-        grabTask.player.pos = target_ball_pos+me2Ball.rotate(me.Dir()-target_dir);
+        grabTask.player.pos = target_ball_pos+me2Ball.rotate(me.RawDir()-target_dir);
         grabTask.player.angle = target_dir;
         if(staticMode){
             grabTask.player.pos = me.Pos();
@@ -214,6 +214,13 @@ void CZBreak::plan(const CVisionModule* pVision) {
         else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,70*10),QString("s! : %1").arg(power).toLatin1(),COLOR_WHITE);
     }
+
+    double predictDir;
+    KickRegulation::instance()->predict(vecNumber,6300,false,predictDir);
+    GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(-500,-500),me.RawPos()+CVector(-500,-500)+Utils::Polar2Vector(1000,predictDir),4);
+    GDebugEngine::Instance()->gui_debug_line(me.RawPos(),me.RawPos()+Utils::Polar2Vector(3000,predictDir),8);
+    GDebugEngine::Instance()->gui_debug_msg(me.RawPos()+CVector(-500,-500),fmt::format("pd:{:.2f}",predictDir*180/M_PI).c_str(),4);
+
     DribbleStatus::Instance()->setDribbleCommand(vecNumber,3);
     _lastCycle = pVision->getCycle();
     return CStatedTask::plan(pVision);

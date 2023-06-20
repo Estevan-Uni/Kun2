@@ -11,12 +11,12 @@
 #include "fmt/core.h"
 #include "kickregulation.h"
 CSmoothGoto::CSmoothGoto(){
-    ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"CSmoothGoto/MaxSpeed",4000);
-    ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"CSmoothGoto/MaxAcc",6000);
+    ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"CSmoothGoto/MaxSpeed",3200);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"CSmoothGoto/MaxAcc",4600);
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"CSmoothGoto/Debug",false);
     ZSS::ZParamManager::instance()->loadParam(DEBUG_VEL_RATIO,"CSmoothGoto/DebugVelRatio",0.1);
     ZSS::ZParamManager::instance()->loadParam(DEBUG_ACC_RATIO,"CSmoothGoto/DebugAccRatio",0.1);
-    ZSS::ZParamManager::instance()->loadParam(DELTA_T,"CSmoothGoto/DeltaT",1/71.0);
+    ZSS::ZParamManager::instance()->loadParam(DELTA_T,"CSmoothGoto/DeltaT",1/73.0);
     ZSS::ZParamManager::instance()->loadParam(CONVERT_RATIO,"CSmoothGoto/ConvertRatio",1000.0);
     bool isSimulation;
     ZSS::ZParamManager::instance()->loadParam(isSimulation, "Alert/IsSimulation", false);
@@ -27,14 +27,14 @@ CSmoothGoto::CSmoothGoto(){
     BALL_DEC = BALL_FRICTION / 2.0;
 
     double angle_p,angle_i,angle_d,MAX_ROT_SPEED;
-    ZSS::ZParamManager::instance()->loadParam(angle_p, "CSmoothGoto/ANGLE_PID_P", 4.5);//5
+    ZSS::ZParamManager::instance()->loadParam(angle_p, "CSmoothGoto/ANGLE_PID_P", 2);//5
     ZSS::ZParamManager::instance()->loadParam(angle_i, "CSmoothGoto/ANGLE_PID_I", 0.05);//0.05
-    ZSS::ZParamManager::instance()->loadParam(angle_d, "CSmoothGoto/ANGLE_PID_D", 9);//8
-    ZSS::ZParamManager::instance()->loadParam(MAX_ROT_SPEED, "CSmoothGoto/ANGLE_MAX_SPEED", 5);
+    ZSS::ZParamManager::instance()->loadParam(angle_d, "CSmoothGoto/ANGLE_PID_D", 11);//8
+    ZSS::ZParamManager::instance()->loadParam(MAX_ROT_SPEED, "CSmoothGoto/ANGLE_MAX_SPEED", 2);
 
     rotate_pid_controller.set_param(angle_p,angle_i,angle_d,-MAX_ROT_SPEED,MAX_ROT_SPEED);
 
-    ZSS::ZParamManager::instance()->loadParam(PRECISION, "CSmoothGoto/PRECISION", 10);
+    ZSS::ZParamManager::instance()->loadParam(PRECISION, "CSmoothGoto/PRECISION", 7);
 //    ZSS::ZParamManager::instance()->loadParam(USE_ZGET_DEGREE_MAX, "CSmoothGoto/USE_ZGET_DEGREE_BUFFER_MAX", 120);
 //    ZSS::ZParamManager::instance()->loadParam(USE_ZGET_DEGREE_MIN, "CSmoothGoto/USE_ZGET_DEGREE_BUFFER_MIN", 100);
 }
@@ -110,7 +110,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 
     const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
-    const double coef4vel = 0.026;
+    const double coef4vel = 0.02;
     const auto start_vel = (1-coef4vel)*pVision->ourPlayer(executor).Vel()+coef4vel*s_raw_vel;
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
@@ -126,14 +126,16 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
 
     const auto me2ball = (ball_pos - robot_mouse_center);
 
-    const auto ball_vel_dir = ball_vel.mod()>300?ball_vel.dir():me2ball.dir();
+    const auto ball_vel_dir = ball_vel.mod()>200?ball_vel.dir():me2ball.dir();
 
     // bufferdist
     const auto projection = CGeoSegment(ball_pos,ball_pos+Utils::Polar2Vector(1000,ball_vel_dir)).projection(robot_mouse_center);
     const auto proj2ball = (ball_pos - projection);
     const auto dirdiff = (std::abs(Utils::Normalize(proj2ball.dir() - ball_vel_dir)) < M_PI/2)  ? 1.0 : -1.0;
-    const double _ratio_ = 2.5;
-    const double bufferdist = _p_ + std::clamp((std::copysign(proj2ball.mod(),dirdiff))*_ratio_,-10.0,30.0);
+    const double _ratio_ = 2.0;
+    const double _negaive_ratio_ = 0.4;
+    const double _ratio_buffer = (dirdiff>0 ? _ratio_:_negaive_ratio_)*(std::copysign(proj2ball.mod(),dirdiff));
+    const double bufferdist = _p_ + std::clamp(_ratio_buffer,-15.0,40.0);
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
