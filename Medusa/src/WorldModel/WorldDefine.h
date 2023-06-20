@@ -7,7 +7,7 @@
 /************************************************************************/
 class ObjectPoseT {
 public:
-    ObjectPoseT() : _valid(false), _pos(CGeoPoint(-9999, -9999)) { }
+    ObjectPoseT() : _valid(false), _pos(CGeoPoint(-9999, -9999)),_rawPos(CGeoPoint(-9999, -9999)) { }
     const CGeoPoint& Pos() const {
         return _pos;
     }
@@ -68,22 +68,37 @@ public:
     bool Valid() const {
         return _valid;
     }
+    const CGeoPoint& RawPos() const {
+        return _rawPos;
+    }
+    double RawDir() const {
+        return _rawDir;
+    }
+    void SetRawPos(double x, double y) {
+        _rawPos = CGeoPoint(x, y);
+    }
+    void SetRawPos(const CGeoPoint& pos) {
+        _rawPos = pos;
+    }
+    void SetRawDir(double rawdir) {
+        _rawDir = rawdir;
+    }
 private:
     CGeoPoint _pos;
     CVector _vel;
     CVector _rawVel;
     CVector _acc;
     bool _valid;
+    CGeoPoint _rawPos; // 视觉的原始信息，没有经过预测
+    double _rawDir;
 };
 /************************************************************************/
 /*                      VisionObjectT                                   */
 /************************************************************************/
 class VisionObjectT {
 public:
-    VisionObjectT() : _rawPos(CGeoPoint(-9999, -9999)) { }
-    const CGeoPoint& RawPos() const {
-        return _rawPos;
-    }
+    VisionObjectT() { }
+
     const CVector3 RealPos() const{
         return _realPos;
     }
@@ -109,9 +124,6 @@ public:
     // get chip state, gh
     bool ChipBallState() const{
         return _chipBallState;
-    }
-    double RawDir() const {
-        return _rawDir;
     }
     void SetRealPos(const CVector3& realPos){
         _realPos = CVector3(realPos.x(), realPos.y(), realPos.z());
@@ -143,18 +155,8 @@ public:
     void SetChipBallState(int state){
         _chipBallState = (state == ballState::_chip_pass);
     }
-    void SetRawPos(double x, double y) {
-        _rawPos = CGeoPoint(x, y);
-    }
-    void SetRawPos(const CGeoPoint& pos) {
-        _rawPos = pos;
-    }
-    void SetRawDir(double rawdir) {
-        _rawDir = rawdir;
-    }
 
 private:
-    CGeoPoint _rawPos; // 视觉的原始信息，没有经过预测
     CGeoPoint _chipPredict; // 挑球预测 for every time
     CGeoPoint _bestChipPredictPos; // the best/stable chip predict pos, gh
     CGeoPoint _secondChipPos; // 第二落球點
@@ -163,7 +165,6 @@ private:
     double _chipFlyTime;
     double _chipRestFlyTime;
     bool _chipBallState; // is chip or not, gh
-    double _rawDir;
 };
 /************************************************************************/
 /*                       MobileVisionT                                  */

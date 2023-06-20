@@ -63,7 +63,9 @@ int CWorldModel::InfraredOnCount(int num){
 int CWorldModel::InfraredOffCount(int num){
     return RobotSensor::Instance()->fraredOff(num);
 }
-
+void CWorldModel::ResetDribblePoint(int num){
+    return RobotSensor::Instance()->reset(num);
+}
 double CWorldModel::timeToTarget(int player, const CGeoPoint target) {
     return predictedTimeWithRawVel(_pVision->ourPlayer(player), target);
 }

@@ -242,7 +242,7 @@ CPlayerCommand* CZBreak::execute(const CVisionModule* pVision) {
 }
 namespace{
 //calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
-bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip = false){
+bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip = false,const bool VERBOSE=false){
     const CGeoSegment test_seg(ballPos,target);
     const auto projection = test_seg.projection(enemy);
     const auto projection_dist = (projection-enemy).mod();
@@ -254,10 +254,13 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
             return false;
         }
     }else{
+        if (VERBOSE) {
+            GDebugEngine::Instance()->gui_debug_line(enemy,projection,COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_GREEN);
+        }
         if(test_seg.IsPointOnLineOnSegment(projection) &&
-            projection_dist<std::max(straight_dist*0.28,1.5*RADIUS)
+            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS)
             ){
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_GREEN);
             return false;
         }
     }
@@ -292,6 +295,7 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
         const auto test_point = test_g_point.point;
         test_g_point.toTargetDist = (test_point-target).mod();
         test_g_point.canKick = true;
+        test_g_point.enemyInterDist = 999999;
         auto test_seg = CGeoSegment(test_point, target);
         for(auto& test_enemy : enemy_points){
             auto projection = test_seg.projection(test_enemy);
@@ -314,7 +318,7 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
 
     canShoot = true;
     for(auto& test_enemy : enemy_points){
-        canShoot &= checkCanKick(move_point,target,test_enemy,isChip);
+        canShoot &= checkCanKick(move_point,target,test_enemy,isChip,true);
     }
     GDebugEngine::Instance()->gui_debug_msg(move_point,canShoot?"1":"0",6);
     return bestPoint.point;

@@ -203,15 +203,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 //    return std::sqrt(needBallVel * needBallVel - tanVel * tanVel) - paralVel;//needParalVel - paralVel;
 
     auto& me = vision->ourPlayer(player);
-    if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
+    if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 3) {
         return 0.0;
     }
     const auto ballVel = vision->ball().Vel();
     const double needVel = isChip ? std::sqrt(needBallVel*1000*PARAM::Physics::G/(2*std::tan(chipDegree/180.0*M_PI)))/coef4Chip : needBallVel;
     const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
     const auto meDir = me.Dir();
-    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel()) + Utils::Polar2Vector(((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,meDir+M_PI/2);
-//    auto supportVel
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
+    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
     auto temp_meSupportVel = meSupportVel.rotate(-meDir);
     auto temp_ballVel = ballVel.rotate(-meDir);
     const auto final_meSupportVel = CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);

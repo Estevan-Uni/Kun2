@@ -96,6 +96,7 @@ public:
     bool    IsInfraredOn(int);
     int     InfraredOnCount(int);
     int     InfraredOffCount(int);
+    void    ResetDribblePoint(int);
 
 	bool	IsBestPlayerChanged();
 	string	CurrentBayes();

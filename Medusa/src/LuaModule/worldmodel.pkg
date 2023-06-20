@@ -14,6 +14,7 @@ class CWorldModel{
 	bool KickDirArrived(int, double, double, int );
 	bool IsBallKicked(int);
 	bool IsInfraredOn(int);
+	void ResetDribblePoint(int);
 	int InfraredOnCount(int);
     int InfraredOffCount(int);
 	void SPlayFSMSwitchClearAll(bool clear_flag = false);

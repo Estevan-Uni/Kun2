@@ -19,7 +19,7 @@ public:
         bool canKick = false;
         double toTargetDist = 99999;
         double straightDist = 99999;
-        double enemyInterDist = 99999;
+        double enemyInterDist = 0;
         // compare function
         bool operator < (const GeneratedPoint& p) const{
             if(!canKick && p.canKick) return true;

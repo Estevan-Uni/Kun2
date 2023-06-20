@@ -34,6 +34,9 @@ struct RobotMsg{
     CGeoPoint dribblePoint;
     RobotMsg():infrared(false),fraredOn(0),fraredOff(0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
     }
+    void reset(){
+        dribblePoint = CGeoPoint(-99990,-99990);
+    }
 };
 
 /// 机器人本体感知信息
@@ -109,6 +112,9 @@ public:
         }
     }
 
+    void reset(int num){
+        robotMsg[num].reset();
+    }
 	// 小车是否产生红外信号，一般表示球在嘴前方
     bool IsInfraredOn(int num)              { return robotMsg[num].infrared; }
 

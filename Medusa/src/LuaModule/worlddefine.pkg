@@ -16,12 +16,13 @@ class ObjectPoseT{
 	double VelY() const;
 	void SetValid(bool v);
 	bool Valid() const;
+	const CGeoPoint& RawPos() const;
+	double RawDir() const;
+	void SetRawPos(double x, double y);
+	void SetRawPos(const CGeoPoint& pos);
 };
 
 class VisionObjectT{
-	const CGeoPoint& RawPos() const;
-	void SetRawPos(double x, double y);
-	void SetRawPos(const CGeoPoint& pos);
 	bool ChipBallState() const;
 	const CGeoPoint& BestChipPredictPos() const;
 	const CGeoPoint& SecondChipPos() const;
