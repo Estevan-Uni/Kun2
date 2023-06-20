@@ -41,6 +41,19 @@ struct RobotMsg{
 
 /// 机器人本体感知信息
 class CRobotSensor{
+private:
+    bool checkPossibleInfrared(const bool ballValid,const CGeoPoint& ballPos,const PlayerVisionT& player){
+        const auto playerPos = player.RawPos();
+        const auto playerDir = player.RawDir();
+        const auto player2Ball = ballPos - playerPos;
+        if(ballValid && Utils::IsInField(ballPos) && std::abs(Utils::Normalize(player2Ball.dir() - playerDir)) < M_PI/3 && player2Ball.mod() < 140){
+            return true;
+        }
+        if(!ballValid){
+            return true;
+        }
+        return false;
+    }
 public:
 	// 构造函数
     CRobotSensor() {
@@ -88,6 +101,8 @@ public:
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 3),fraredon.toLatin1(),COLOR_YELLOW,0,40);
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 4),fraredof.toLatin1(),COLOR_YELLOW,0,40);
         }
+        const bool ballValid = pVision->ball().Valid();
+        const auto ballPos = pVision->ball().Pos();
         for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
             robotMsg[i]._mutex.lock();
             if(robotMsg[i].chip_kick > 0)
@@ -95,20 +110,19 @@ public:
             if(robotMsg[i].flat_kick > 0)
                 robotMsg[i].flat_kick--;
             if(!Utils::IsInField(robotMsg[i].dribblePoint)) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
-             if(robotMsg[i].infrared){
-                 robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
-                 robotMsg[i].fraredOff = 0;
-             }
-             else{
-                 if(robotMsg[i].fraredOff > 10) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
-                 robotMsg[i].fraredOn = 0;
-                 robotMsg[i].fraredOff = robotMsg[i].fraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOff + 1;
-             }
-             if(robotMsg[i].fraredOn){
-                 GDebugEngine::Instance()->gui_debug_arc(robotMsg[i].dribblePoint,1000,0,360,COLOR_BLACK);
-                 GDebugEngine::Instance()->gui_debug_msg(robotMsg[i].dribblePoint,QString::number(i).toLatin1(),COLOR_BLACK);
-             }
-             robotMsg[i]._mutex.unlock();
+            if(robotMsg[i].infrared && checkPossibleInfrared(ballValid,ballPos,pVision->ourPlayer(i))){
+                robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
+                robotMsg[i].fraredOff = 0;
+            }else{
+                if(robotMsg[i].fraredOff > 10) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
+                robotMsg[i].fraredOn = 0;
+                robotMsg[i].fraredOff = robotMsg[i].fraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOff + 1;
+            }
+            if(robotMsg[i].fraredOn){
+                GDebugEngine::Instance()->gui_debug_arc(robotMsg[i].dribblePoint,1000,0,360,COLOR_BLACK);
+                GDebugEngine::Instance()->gui_debug_msg(robotMsg[i].dribblePoint,QString::number(i).toLatin1(),COLOR_BLACK);
+            }
+            robotMsg[i]._mutex.unlock();
         }
     }
 
