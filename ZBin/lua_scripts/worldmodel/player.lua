@@ -42,6 +42,14 @@ function posY(role)
 	return instance(role):Y()
 end
 
+function rawPos(role)
+	return instance(role):RawPos()
+end
+
+function rawDir(role)
+	return instance(role):RawDir()
+end
+
 function dir(role)
 	return instance(role):Dir()
 end
@@ -234,6 +242,10 @@ end
 
 function infraredOn( role )
 	return world:IsInfraredOn(num(role))
+end
+
+function resetDribblePoint(role)
+	return world:ResetDribblePoint(num(role))
 end
 
 function infraredCount( role )
