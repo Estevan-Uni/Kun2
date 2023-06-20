@@ -114,6 +114,7 @@ public:
                 robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
                 robotMsg[i].fraredOff = 0;
             }else{
+                robotMsg[i].infrared = false;
                 if(robotMsg[i].fraredOff > 10) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
                 robotMsg[i].fraredOn = 0;
                 robotMsg[i].fraredOff = robotMsg[i].fraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOff + 1;
