@@ -277,32 +277,25 @@ __device__ bool IsInOval(Point focusPos1, Point focusPos2, float b, Point p)
 
 __device__ bool IsCollisionCheck(Point leaderPos, Point enemyPos, Point catchPoint)
 {
-    bool isCollision;
     float minDangerDist = 3000;
     float collisionDist = 360;
-    Point enemyProjection = projectionPointToLine(leaderPos, catchPoint, enemyPos);
     //enemyClose check
     bool isEnemyClose = Dist(enemyPos, leaderPos) < minDangerDist;
     if (!isEnemyClose) return false;
-
 //    //enemyTowardsMe-->collisionDist enlarge
 //    Vector enemyToPro = {enemyProjection.y-enemyPos.y, enemyProjection.x-enemyPos.x};
 //    float pointMulti1 = (enemyVel.x-enemyToPro.x)*(enemyVel.y-enemyToPro.y);
 //    if (pointMulti1 > 0) collisionDist += 500;
 
-    //enemyInFrontOfMe & too close check
+    //enemyInFrontOfMe & too close check  
+    Vector ball2candi = setVector(leaderPos, catchPoint);
+    Vector ball2enemy = setVector(leaderPos, enemyPos);
+    float vector_multi = vectorMulti(ball2candi, ball2enemy);
+    if (vector_multi < 0) return false;
+    Point enemyProjection = projectionPointToLine(leaderPos, catchPoint, enemyPos);
     float proDist = Dist(enemyProjection, enemyPos);
-    float ball2candiX = catchPoint.x - leaderPos.x;
-    float ball2candiY = catchPoint.y - leaderPos.y;
-    float ball2enemyX = enemyPos.x - leaderPos.x;
-    float ball2enemyY = enemyPos.y - leaderPos.y;
-    float pointMulti = ball2candiX*ball2enemyX + ball2candiY*ball2enemyY;
-//    float cosTheta = pointMulti/(sqrt(pow(ball2candiX, 2)+pow(ball2candiY,2)) * sqrt(pow(ball2enemyX, 2)+pow(ball2enemyY,2)));
-//    if (cosTheta > sqrt(3.0)/2.0) isCollision = true;
-//    else isCollision = false;
-    if (proDist < collisionDist && pointMulti >0) isCollision = true;
-    else isCollision = false;
-    return isCollision;
+    if (proDist > collisionDist) return false;
+    return true;
 }
 
 //__device__ bool IsEnemyTowardsMeCheck(Point leaderPos, Point enemyPos, Vector enemyVel, Point catchPoint)
@@ -963,7 +956,7 @@ __global__ void calculateAllInterInfoforSelfPass(Player* players, Point* ballPos
         safe_score = angle_score*dist_score;
     }
     //ball_candidate_line_collision check
-    bool isCollision = players[blockerIndex + PLAYER_NUM].isValid && !STATIC_MODE ? IsCollisionCheck(players[leader].Pos, players[blockerIndex + PLAYER_NUM].Pos, catchPoint) : false;
+    bool isCollision = STATIC_MODE ? false : (players[blockerIndex + PLAYER_NUM].isValid && IsCollisionCheck(players[leader].Pos, players[blockerIndex + PLAYER_NUM].Pos, catchPoint));
     //IsInOval Check
     //Attention!!! players[blockerIndex + PLAYER_NUM].Vel-->global vel
     Vector enemyVel = players[blockerIndex + PLAYER_NUM].Vel;
