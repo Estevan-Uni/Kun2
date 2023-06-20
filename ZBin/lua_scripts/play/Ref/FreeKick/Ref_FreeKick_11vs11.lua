@@ -58,9 +58,9 @@ local lineUpPos = function (num)
 end
 local SUPPORT_POS = function (num, total)
     if num % 2 == 0 then
-        return CGeoPoint:new_local(-param.pitchLength / 6, - math.modf(num/2) * param.pitchWidth / 12)
+        return CGeoPoint:new_local(-param.pitchLength / 8, - math.modf(num/2) * param.pitchWidth / 12)
     else
-        return CGeoPoint:new_local(-param.pitchLength / 6, math.modf(num/2) * param.pitchWidth / 12)
+        return CGeoPoint:new_local(-param.pitchLength / 8, math.modf(num/2) * param.pitchWidth / 12)
     end
 end
 local ATTACK_POS = function (num)
@@ -112,7 +112,6 @@ local initVariable = function()
 	elseif ball_pos:x() < param.pitchLength / 3 then
 		MIDDLE_KICK = true
 	end
-    gOurIndirectTable.rotationNum = player.getNextOnCourt()
 end
 
 local computeTime = function()
@@ -290,6 +289,7 @@ firstState = "initState",
         if vision:getValidNum() < 6 then
             return "Prepare"
         end
+        gOurIndirectTable.rotationNum = player.getNextOnCourt()
 		return "Substitution"
 	end,
 	Leader   = task.stop(),

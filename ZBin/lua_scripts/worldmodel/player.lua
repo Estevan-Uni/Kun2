@@ -627,6 +627,7 @@ function getNextOnCourt()
 			return i
 		end
 	end
+	return num
 end
 
 function getOnCourtNum(num)

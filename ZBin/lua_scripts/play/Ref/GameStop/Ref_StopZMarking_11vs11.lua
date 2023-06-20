@@ -46,10 +46,10 @@ firstState = "beginning",
 
 ["beginning"] = {
 	switch = function()
-		gOurIndirectTable.rotationNum = player.getNextOnCourt()
 		if vision:getValidNum() < 6 then
 			return "attacker0"
 		end
+		gOurIndirectTable.rotationNum = player.getNextOnCourt()
 		return "Substitution"
 	end,
 	Leader   = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
@@ -79,12 +79,12 @@ firstState = "beginning",
     [availablePlayer(1,9)] = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
     [availablePlayer(2,9)] = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
     [availablePlayer(3,9)] = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
-    [availablePlayer(4,9)] = task.goCmuRush(SIDE2_POS, player.toBallDir, _, DSS_FLAG),
-    [availablePlayer(5,9)] = task.goCmuRush(INTER2_POS, player.toBallDir, _, DSS_FLAG),
-    [availablePlayer(6,9)] = task.goCmuRush(STOP_POS, player.toBallDir, _, DSS_FLAG),
-    [availablePlayer(7,9)] = task.zmarking("Zero",DSS_FLAG2,getAttackerNum(0)),
-    [availablePlayer(8,9)] = task.zback(2,1),
-    [availablePlayer(9,9)] = task.zback(2,2),
+    [availablePlayer(4,9)] = task.zmarking("First",DSS_FLAG2,getAttackerNum(1)),
+    [availablePlayer(5,9)] = task.zmarking("Zero",DSS_FLAG2,getAttackerNum(0)),
+    [availablePlayer(6,9)] = task.zback(4,1),
+    [availablePlayer(7,9)] = task.zback(4,2),
+    [availablePlayer(8,9)] = task.zback(4,3),
+    [availablePlayer(9,9)] = task.zback(4,4),
     Goalie   = task.zgoalie(),
     match    = ""
 },
