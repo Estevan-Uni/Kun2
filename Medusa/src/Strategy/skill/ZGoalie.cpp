@@ -303,6 +303,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
                     ((target_pos - self.Pos()).unit() + Utils::Polar2Vector(1.0, ball_vel_dir + PARAM::Math::PI)).dir():ball_vel_dir + PARAM::Math::PI;
         if(self.Pos().dist(ball)<PARAM::Vehicle::V2::PLAYER_SIZE)
             rushDir = ball_vel_dir + PARAM::Math::PI;
+        if(pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0)
+            KickStatus::Instance()->setChipKick(player, 2700);
         if(DEBUG) {
             GDebugEngine::Instance()->gui_debug_line(target_pos, target_pos+Utils::Polar2Vector(100, rushDir));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"NONE_ZERO_SAVE",0);
@@ -325,8 +327,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
     if((kick_flag & PlayerStatus::DRIBBLE) && _state==CZGoalie::CLEAR){
         DribbleStatus::Instance()->setDribbleCommand(player, 3);
     }
-    if(pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0)
-        KickStatus::Instance()->setChipKick(player, 2700);
+
     _lastCycle = pVision->getCycle();
     CStatedTask::plan(pVision);
 
