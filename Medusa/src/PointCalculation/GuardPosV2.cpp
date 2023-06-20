@@ -189,7 +189,15 @@ void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
 }
 
 CGeoPoint CGuardPosV2::backPos(int index) {
-    return _backPosVector[index];
+    CGeoPoint result = _backPosVector[0];
+    double dist = _backPosVector[0].dist(vision->ourPlayer(index).Pos());
+    for(auto p:_backPosVector){
+        if(p.dist(vision->ourPlayer(index).Pos()) < dist){
+            dist = p.dist(vision->ourPlayer(index).Pos());
+            result = p;
+        }
+    }
+    return result;
 }
 
 CGeoPoint CGuardPosV2::backPosVec(int index) {
