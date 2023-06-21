@@ -21,6 +21,7 @@ double coef4Chip = 0.8;
 double chipDegree = 45.0;
 double coef4RealVel = 0.3;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
+double CHIP_POWER_PRECISION = 100;
 }
 
 CKickRegulation::CKickRegulation()
@@ -40,6 +41,7 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(coef4Chip, "KickRegulation/coef4Chip", 0.65);
     ZSS::ZParamManager::instance()->loadParam(coef4RealVel, "KickRegulation/coef4RealVel", 0.5);
     ZSS::ZParamManager::instance()->loadParam(chipDegree, "KickRegulation/chipDegree", 45.0);
+    ZSS::ZParamManager::instance()->loadParam(CHIP_POWER_PRECISION, "KickRegulation/chipPowerPrecision", 100.0);//100mm
 
 }
 CVector CKickRegulation::getRobotSupportVel(int player){
@@ -154,7 +156,14 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
 CVector CKickRegulation::predictWithKickPower(const int player,const double kickPower, const bool isChip){
     auto& me = vision->ourPlayer(player);
     const auto meSupportVel = getRobotSupportVel(player);
-    return meSupportVel+Utils::Polar2Vector(kickPower,me.Dir());
+    if(!isChip){
+        return meSupportVel+Utils::Polar2Vector(kickPower,me.Dir());
+    }
+    const auto RkickVx = std::sqrt(kickPower*coef4Chip*PARAM::Physics::G*1000/(2*std::tan(chipDegree/180.0*M_PI)));
+    const auto RkickVz = RkickVx*std::tan(chipDegree/180.0*M_PI);
+    const auto floatTime = 2*RkickVz/(PARAM::Physics::G*1000);
+    const auto float2d = (meSupportVel+Utils::Polar2Vector(RkickVx,me.Dir()))*floatTime;
+    return float2d*(1/coef4Chip);
 }
 
 double CKickRegulation::predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir){
@@ -176,26 +185,43 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance) {
     auto& me = vision->ourPlayer(player);
-    if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 3) {
+    if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
         return 0.0;
     }
-    const auto ballVel = vision->ball().Vel();
-    const double needVel = isChip ? std::sqrt(needBallVel*1000*PARAM::Physics::G/(2*std::tan(chipDegree/180.0*M_PI)))/coef4Chip : needBallVel;
-    const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-    const auto meDir = me.RawDir();
+    if(!isChip){
+        const auto ballVel = vision->ball().Vel();
+        const double needVel = needBallVel;
+        const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
+        const auto meDir = me.RawDir();
 
-    const auto meSupportVel = getRobotSupportVel(player);
-    CVector kickVel = originBallVelNeed + (-meSupportVel);
-    const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
-    if(DEBUG_PRINT){
-        const auto drawStart = me.Pos()+CVector(300,300);
-        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
-        GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
+        const auto meSupportVel = getRobotSupportVel(player);
+        CVector kickVel = originBallVelNeed + (-meSupportVel);
+        const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
+        if(DEBUG_PRINT){
+            const auto drawStart = me.Pos()+CVector(300,300);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
+        }
+        if(dirError<tolerance){
+            return kickVel.mod();
+        }
+        return 0.0;
     }
-    if(dirError<tolerance){
-        return isChip ? coef4Chip*2*kickVel.mod2()/std::tan(chipDegree/180.0*M_PI)/(1000*PARAM::Physics::G) : kickVel.mod();
+    // dichotomy to find the best kick power
+    double power_min = needBallVel/2;
+    double power_max = std::min(1.3*4300.0,needBallVel*1.3);
+
+    double best_power = 0.0;
+    double best_dir_err = M_PI;
+    for(double power = power_min; power < power_max; power += CHIP_POWER_PRECISION) {
+        auto predictVel = predictWithKickPower(player,power,true);
+        double dirErr = std::abs(Utils::Normalize(needDir - predictVel.dir()));
+        if(dirErr < best_dir_err && dirErr < tolerance) {
+            best_power = power;
+            best_dir_err = dirErr;
+        }
     }
-    return 0.0;
+    return best_power;
 }
