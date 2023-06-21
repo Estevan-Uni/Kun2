@@ -68,6 +68,9 @@ class CMessiDecision {
     bool needChip() {
         return !_isFlat;
     }
+    bool kickNow() {
+        return _canKickNow;
+    }
     double passVel() {
         return _passVel;
     }
@@ -88,6 +91,7 @@ private:
     int _lastChangeLeaderCycle;
     int _lastUpdateRunPosCycle;
     int _lastBallInZbackCycle;  //zak add
+    int _lastCalculatePassCycle;
     int _timeToGetResult;
     int inValidPassCnt;
     int inValidShootCnt;
@@ -98,6 +102,7 @@ private:
     bool _canKick;
     bool _canKickReceiver;
     bool _canShoot;
+    bool _canKickNow;
     bool fixedReceiver_flag;
     bool _zbackJudgeFlag;
     string _state;

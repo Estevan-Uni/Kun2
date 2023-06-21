@@ -20,12 +20,12 @@ public:
     std::vector<float> evaluateFunc(CGeoPoint candidate,CGeoPoint leaderPos, EvaluateMode mode);
     std::vector<CGeoPoint> generateFreeKickPoints();
     std::vector<CGeoPoint> generateFreeKickPoints_static();
-    bool passBack(CGeoPoint candidate,CGeoPoint leaderPos);
+    bool passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool isFlat);
     bool pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos);
     bool passTooClose(CGeoPoint candidate,CGeoPoint leaderPos,bool selfPass);
-    bool chipTooClose(CGeoPoint candidate,CGeoPoint leaderPos);
+    bool chipInvalid(CGeoPoint candidate,CGeoPoint leaderPos);
     bool passAcrossPenalty(CGeoPoint candidate,CGeoPoint leaderPos);
-    bool validPass(CGeoPoint candidate,CGeoPoint leaderPos,bool chip);
+    bool validPass(CGeoPoint candidate,CGeoPoint leaderPos,bool flat);
     bool validSelfPass(CGeoPoint candidate,CGeoPoint leaderPos);
     float evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos);
 };

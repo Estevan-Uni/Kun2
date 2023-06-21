@@ -31,7 +31,6 @@ namespace {
 double waittime_coef;
 int SELFPASS_MODE;
 bool USE_CHIPSOLVER;
-//bool SELF_PASS;
 bool MESSI_DEBUG;
 bool INTER_DEBUG;
 bool USE_MULLER = true;     //zak add: new otherpos calculation
@@ -45,12 +44,7 @@ bool SIGNAL_TO_CUDA = false;
 bool IS_RIGHT = false;
 bool IS_SIMULATION = false;
 bool passTwo = false;
-bool is_yellow = false;
 bool USE_MUTI = false;
-// bool SIM_GAME = false;
-int messi_dt = -1;
-int _last_recalcu_cycle = -1;
-int force_recalcu_dt;
 // #ifdef USE_OPENACC_MODULE
 //     USE_MUTI = true;
 // #endif
@@ -105,9 +99,10 @@ double IGNORE_CLOSE_ENEMY_DIST = 1000;
 bool IGNORE_THEIR_GUARD = true;
 //无效传球点保持的最大帧数
 const int MAX_INVALID_CNT = 30;
+//保持传球点的最大帧数
+const int MAX_KEEP_PASS_CNT = 100;
 }
 bool CHIP_GETBALL_DEBUG;
-int _last_cycle = -1;
 }
 
 CMessiDecision::CMessiDecision()
@@ -142,7 +137,6 @@ CMessiDecision::CMessiDecision()
     , _pVision(nullptr) {
     ZSS::ZParamManager::instance()->loadParam(waittime_coef,"chipsolver/waittime_coef",0.2);
     ZSS::ZParamManager::instance()->loadParam(USE_CHIPSOLVER, "chipsolver/USE_CHIPSOLVER_IN_MEDUSA", false);
-//    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", false);
     ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/Debug", false);
     ZSS::ZParamManager::instance()->loadParam(INTER_DEBUG, "Messi/INTER_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "Messi/CHOOSE_FLAT_DIFF", 0);
@@ -168,15 +162,8 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", true);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
-    ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
-    // ZSS::ZParamManager::instance()->loadParam(SIM_GAME, "Alert/SIM_GAME", false);
-    ZSS::ZParamManager::instance()->loadParam(messi_dt, "Messi/messi_dt", 0);
-    ZSS::ZParamManager::instance()->loadParam(force_recalcu_dt, "Messi/force_recalcu_dt", 60);
     ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
     ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "Shoot/FlatKickMax", 6300);
-    #ifdef USE_OPENACC_MODULE
-        USE_MUTI = !is_yellow;//用于测试，蓝车多车传球，黄车单步
-    #endif
     _otherPos[0] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, PARAM::Field::PITCH_WIDTH / 4);
     _otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
     _otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
@@ -195,7 +182,6 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     //计算leader的截球点
     generateLeaderPos();
     ShootModule::Instance()->generateShootInfo(vision);
-//    _canShoot = ShootModule::Instance()->canShoot(_pVision, _leaderPos);
     _canShoot = ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot();
     //计算Receiver跑位点
     generateReceiverAndPos();
@@ -206,7 +192,7 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     judgeLeaderState();
     // DEBUG INFO
     if(MESSI_DEBUG) {
-        GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
+        // GDebugEngine::Instance()->gui_debug_msg(_passPos, QString("PPPPPP").toLatin1(), _isFlat ? COLOR_GREEN : COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), _state.c_str() + QString("    leader: %1  receiver: %2  Cycle: %3").arg(_leader).arg(_receiver).arg(_lastChangeLeaderCycle).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canshoot: %1  BallVel: %2 Calculated Vel: %3").arg(/*ShootModule::Instance()->canShoot(_pVision, _leaderPos)*/_canShoot).arg(_pVision->ball().Vel().mod()).arg(_passVel).toLatin1(), COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("passMode: %1 PassScore: %2 ShootScore: %3").arg(PASS::selfPass ? "SelfPass" : PASS::passMode ? "Pass" : "Shoot").arg(PASS::maxPassScore).arg(PASS::maxShootScore).toLatin1(), COLOR_ORANGE);
@@ -216,7 +202,10 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_msg(_leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(_leaderWaitPos, QString("WaitPos").toLatin1(), COLOR_CYAN);
         GDebugEngine::Instance()->gui_debug_msg(_receiverPos, QString("ReceiverPos").toLatin1(), COLOR_CYAN);
-        if(PASS::selfPass){
+        if(_leaderState == "SHOOT" || _leaderState == "SUDDEN_SHOOT"){
+            GDebugEngine::Instance()->gui_debug_line(_pVision->ourPlayer(_leader).Pos(), _passPos, COLOR_WHITE);
+            GDebugEngine::Instance()->gui_debug_x(_passPos, COLOR_WHITE);
+        }else if(PASS::selfPass){
             GDebugEngine::Instance()->gui_debug_line(_pVision->ourPlayer(_leader).Pos(), ZCUDAModule::instance()->getBestSelfPass(), COLOR_BLUE);
             GDebugEngine::Instance()->gui_debug_x(ZCUDAModule::instance()->getBestSelfPass(), COLOR_BLUE);
         } else{
@@ -364,14 +353,11 @@ void CMessiDecision::confirmLeader() {
     if (_cycle - _lastChangeLeaderCycle > MIN_CHANGE_LEADER_INTERVEL) {
         //选择最快拦截球的车作为leader,而不是单纯使用距离
         int bestInterPlayer = _leader;
-//        double bestInterTime = ZSkillUtils::instance()->getOurInterTime(bestInterPlayer) - 0.3; //避免leader狂跳
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(bestInterPlayer) - 0.1;
-//        double bestInterDist = _pVision->ourPlayer(bestInterPlayer).Pos().dist(_pVision->ball().Pos()) - 300;
-//        double bestInterDist = _pVision->ourPlayer(bestInterPlayer).Pos().dist(_pVision->ball().Pos()) - 150;
         double bestInterPointDist = _pVision->ourPlayer(bestInterPlayer).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(bestInterPlayer)) - 150;
-        //zak debug: switch leader when teammate near leader
-        bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass && /*zak debug*/!RobotSensor::Instance()->IsInfraredOn(_leader);
-        // zak debug: allow zback to get ball when ball is near penalty
+        // zak debug: if leader hold ball, don't change leader
+        bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass && !RobotSensor::Instance()->IsInfraredOn(_leader);
+        // zak add: counting for ball near penalty
         if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE) && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 0)){
             if(!_zbackJudgeFlag){
                 _zbackJudgeFlag = true;
@@ -382,12 +368,20 @@ void CMessiDecision::confirmLeader() {
         else
             _zbackJudgeFlag = false;
         bool ballInZback = _zbackJudgeFlag && _cycle - _lastBallInZbackCycle > ZBACK_GET_BALL_INTERTIME;
+        // zak add: judgements for zback to get ball
+        bool backGetBall = false;
+        if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() != -1){   // ball between zback, no attacker
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
+        }
+        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 || ZSkillUtils::instance()->getOurBestInterTime() < ZSkillUtils::instance()->getTheirBestInterTime() - 0.3)){
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
+        }
         // kickout时change leader
 //        if (BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0)) {
         //这里的修改是为了防止硬件层面有车空踢导致踢球判断错误
-        // zak debug: change judgement in sim games
-        if (/*SIM_GAME ? BallStatus::Instance()->IsBallKickedOut(_leader) && !Utils::InTheirPenaltyArea(_passPos, 0) :*/
-                RobotSensor::Instance()->IsKickerOn(_leader) > 0 && !Utils::InTheirPenaltyArea(_passPos, 0)) {
+        if (RobotSensor::Instance()->IsKickerOn(_leader) > 0 && !Utils::InTheirPenaltyArea(_passPos, 0)) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT: %1 ").arg(BallStatus::Instance()->IsBallKickedOut(_leader)).toLatin1(), COLOR_ORANGE);
             //zak modify: delete complex judgement for selfpass, don't switch leader can do the job
             if(!fixedReceiver_flag || !SELFPASS_MODE){
@@ -396,24 +390,17 @@ void CMessiDecision::confirmLeader() {
             }
         }
         // 状态跳转、Getball状态、Pass时球接近静止时，选择最快截球车
-        else if ((_state != _laststate || (_state == "GetBall" && !AGGRESSIVE_DEF) || passstop) && _state != "fix"){
+        else if ((_state != _laststate || _state == "GetBall" || passstop) && _state != "fix"){
+            //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-                //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
-                // 不选择我们的后卫
-                string ballStatus = ZSkillUtils::instance()->getBallStatus();
-                bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
-                // zak add: allow zback to get ball when there's few attacker
-                bool backGetBall = (defenceSquence->attackerAmount()<2 || (ballInZback)/*zak debug*/) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0);
-                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i) && TaskMediator::Instance()->goalie() != i)){ /*!Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))){*/
+                // player valid, not goalie, not back or back need get ball
+                if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i)) && !TaskMediator::Instance()->isGoalie(i)){
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
-//                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
                     if(interTime < bestInterTime && newInterPointDist < bestInterPointDist) {
                         bestInterPlayer = i;
                         bestInterTime = interTime;
                         bestInterPointDist = newInterPointDist;
-                        if(backGetBall)
-                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Zback Get Ball!!!", COLOR_WHITE);
                     }
                 }
             }
@@ -421,50 +408,8 @@ void CMessiDecision::confirmLeader() {
                 _leader = bestInterPlayer;
                 changeLeader = true;
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
-            }
-//            //zak debug: player on zback hold ball but not being leader
-//            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-//                if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0) &&
-//                        Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE) && RobotSensor::Instance()->IsInfraredOn(i)){
-//                    _leader = i;
-//                    changeLeader = true;
-//                    break;
-//                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,0),"Zback being Leader!!!", COLOR_CYAN);
-//                }
-//            }
-        }
-        else if (_state == "GetBall")
-        {
-            //激进的打法，选择最快截球车包括后卫，针对chasekick等从对方后场的反击，可以删去，把上面的if语句注释掉的加回来
-            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0)){
-                    double interTime = ZSkillUtils::instance()->getOurInterTime(i);
-//                    double newInterDist = _pVision->ourPlayer(i).Pos().dist(_pVision->ball().Pos());
-                    double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
-                    double theirTime = ZSkillUtils::instance()->getTheirBestInterTime();
-                    // if(Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE)){
-                    if(TaskMediator::Instance()->isBack(i)){
-                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && ((interTime > theirTime + 0.2 && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 1300) 
-                                && _pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos().dist(_pVision->ball().Pos()) < 150) || ballInZback)) {
-                            bestInterPlayer = i;
-                            bestInterTime = interTime;
-                            bestInterPointDist = newInterPointDist;
-                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Zback Get Ball!!!", COLOR_WHITE);
-                        }
-                    }
-                    else{
-                        if(interTime < bestInterTime && newInterPointDist < bestInterPointDist) {
-                            bestInterPlayer = i;
-                            bestInterTime = interTime;
-                            bestInterPointDist = newInterPointDist;
-                        }
-                    }
-                }
-            }
-            if(_leader != bestInterPlayer){
-                _leader = bestInterPlayer;
-                changeLeader = true;
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Intercept Leader!!!", COLOR_ORANGE);
+                if(backGetBall && TaskMediator::Instance()->isBack(_leader))
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Back Get Ball!!!", COLOR_WHITE);
             }
         }
 
@@ -474,8 +419,7 @@ void CMessiDecision::confirmLeader() {
                 double bestChipDist = 99999;
                 double bestChipTime = 99999;
                 for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                    // if(_pVision->ourPlayer(i).Valid() && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE)){
-                    if(_pVision->ourPlayer(i).Valid() && (AGGRESSIVE_DEF || !TaskMediator::Instance()->isBack(i)) && !Utils::InOurPenaltyArea(_pVision->ourPlayer(i).Pos(), 0)){
+                    if(_pVision->ourPlayer(i).Valid() && (AGGRESSIVE_DEF || !TaskMediator::Instance()->isBack(i)) && !TaskMediator::Instance()->isGoalie(i)){
                         CGeoPoint chipInterPoint = ZSkillUtils::instance()->getChipInterPoint(i);
                         double dist = _pVision->ourPlayer(i).Pos().dist(chipInterPoint);
 //                        CVector inter2player = _pVision->ourPlayer(i).Pos() - chipInterPoint;
@@ -518,8 +462,10 @@ bool CMessiDecision::needReceivePos() {
     CGeoPoint ballPosition = _pVision->ball().Pos();
     //增加条件时写出调用哪个函数时使用，方便分辨条件之间的与或关系
 
-    if (_cycle - _last_recalcu_cycle > force_recalcu_dt){
-        _last_recalcu_cycle = _cycle;
+    // 每隔一段时间更新更好的接球点
+    if (_cycle - _lastCalculatePassCycle > RECALCULATE::MAX_KEEP_PASS_CNT){
+        _lastCalculatePassCycle = _cycle;
+        RECALCULATE::recomputeCondition = "NORMAL UPDATE";
         return true;
     }
 /*  // change Leader To Receiver
@@ -563,10 +509,11 @@ bool CMessiDecision::needReceivePos() {
         return true;
     }
     // 极端条件:leader接球时传球点已经在后面
-    else if (leaderPosition.dist(ballPosition) < HOLDBALL_DIST && PassPosEvaluate::instance()->passBack(_receiverPos,_leaderPos)) {
+    else if (leaderPosition.dist(ballPosition) < HOLDBALL_DIST && PassPosEvaluate::instance()->passBack(_receiverPos,_leaderPos, _isFlat)) {
         RECALCULATE::recomputeCondition = "PASS TO BACK";
         return true;
     }
+    RECALCULATE::recomputeCondition = "NORMAL";
     return false;
 }
 
@@ -586,20 +533,16 @@ bool CMessiDecision::needRunPos() {
     }
     //射门时不需要算
     // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
-    if(_canShoot)
-        needRunPos = false;
+    // if(_canShoot)
+    //     needRunPos = false;
     return needRunPos;
 }
 
 // 计算Receiver跑位点
 void CMessiDecision::generateReceiverAndPos() {
 #ifdef USE_CUDA_MODULE
-    // int dt = 0;
-    // if (SIM_GAME) dt = -1;
-
-    if(needReceivePos()&&_cycle - _last_cycle > messi_dt){
+    if(needReceivePos()){
         if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI ON", COLOR_CYAN);
-        _last_cycle = _cycle;
         if (USE_MUTI){
             ZACCModule::instance()->setLeader(_leader);
             ZACCModule::instance()->setLeaderPos(_leaderPos);
@@ -615,15 +558,6 @@ void CMessiDecision::generateReceiverAndPos() {
         getPassPos();
     }
     else if (MESSI_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,2500), "MESSI OFF", COLOR_WHITE);
-    //wsadd
-    // if (SELFPASS_MODE)
-    // {
-    //     if (fixedReceiver_flag)
-    //     {
-    //         _receiver = _leader;
-    //         PASS::selfPass = true;
-    //     }
-    // }
     // chh added, if CHASEBALL task , fix the leader
 //    if (XboxControl::Instance()->XBox_GetFlag(0))
 //    {
@@ -665,13 +599,24 @@ void CMessiDecision::generateReceiverAndPos() {
     // if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
     if(_canShoot){
         // _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
-        _passPos = RobotSensor::Instance()->IsInfraredOn(_leader) ? ShootModule::Instance()->getBestTarget() : 
-                ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
-        _passVel = shootVelLimit;
+        _passPos = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
         _isFlat = true;
         //receiver应该跑的点，避免挡住射门路线
-//        _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
+       _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
+       _passVel = shootVelLimit;
     }
+    // 判断当前状态是否可以直接射门
+    double tempPower = shootVelLimit;
+    CGeoPoint tempTarget;
+    if(ShootModule::Instance()->canShootNow(vision, _leader, tempPower, tempTarget)){
+        _passPos = tempTarget;
+        _isFlat = true;
+        _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
+        _canKickNow = true;
+        _passVel = tempPower;
+    }
+    else
+        _canKickNow = false;
 }
 
 // 获取传球点模块的结果
@@ -758,22 +703,15 @@ void CMessiDecision::getPassPos() {
         inValidShootCnt = 0;
     }
     else{
-        _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2,0);
+        _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
     }
+    // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
+    double interTime = 0;
+    if(Utils::InTheirPenaltyArea(_leaderPos, 1500) && !ShootModule::Instance()->canShootFrom(vision, _receiverPos, interTime))
+        _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
+
     // 判断当前是否改变receiver
     if(_receiver != lastReceiver) _lastChangeReceiverCycle = _cycle;
-
-    // 判断是否自传
-    // if(_leader == _receiver && !Utils::InTheirPenaltyArea(_passPos, 0))
-    //     PASS::selfPass = true;
-    // else
-    //     PASS::selfPass = false;
-    if(PASS::selfPass == true)
-    {
-//        _receiverPos = _pVision->ourPlayer(_receiver).Pos().y() > 0 ? STATIC_POS[0] : STATIC_POS[1];
-        //zak debug: receiver should still prepare to receive pass
-        _receiverPos = _otherPos[0];
-    }
 #else
     ReceivePosModule::Instance()->generatePassPos(_pVision, _leader);
     _receiver = ReceivePosModule::Instance()->bestReceiver();
@@ -783,11 +721,10 @@ void CMessiDecision::getPassPos() {
 }
 
 void CMessiDecision::generateOtherRunPos() {
-
     if(passTwo){
         _otherPos[1] = ZACCModule::instance()->getBestOtherPos2();
     }
-    if(USE_MULLER /*&& needRunPos()*/){
+    if(USE_MULLER){
         MullerRunModule::Instance()->generateRunPos(_pVision, _receiverPos, _leaderPos);
         _otherPos[0] = MullerRunModule::Instance()->runPos(0);
         if (!passTwo) _otherPos[1] = MullerRunModule::Instance()->runPos(1);
@@ -797,10 +734,7 @@ void CMessiDecision::generateOtherRunPos() {
         _otherPos[5] = MullerRunModule::Instance()->runPos(5);        
         _lastUpdateRunPosCycle = _cycle;
     }
-    else if(/*needRunPos() &&*/ _saoActionSwitch){
-//    if(1){
-
-
+    else if(_saoActionSwitch){
         if(_leaderPos.dist(_receiverPos) > 800 && _state == "Pass" && _canKick == true && RECALCULATE::recomputeCondition != "LEADER = RECEIVER"){
             double disToPenaltyArea = PARAM::Vehicle::V2::PLAYER_SIZE/1.5;
             std::vector<int> defender_list;
@@ -842,12 +776,7 @@ void CMessiDecision::generateOtherRunPos() {
             _lastUpdateRunPosCycle = _cycle;
             return;
         }
-    }
-
-
-
-     else/* if (needRunPos()) */{
-//    if(1){
+    } else {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) , QString("Is New OtherPos Calculated: %1 ").arg(1).toLatin1(), COLOR_ORANGE);
         NewRunPosModule::Instance()->generateRunPos(_pVision, _receiverPos, _leaderPos);
         _otherPos[0] = NewRunPosModule::Instance()->runPos(0);
@@ -860,7 +789,6 @@ void CMessiDecision::generateOtherRunPos() {
         _lastUpdateRunPosCycle = _cycle;
 //        otherPosChangeCnt++;
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) , QString("Average otherPos change period: %1 ").arg(_cycle / otherPosChangeCnt).toLatin1(), COLOR_ORANGE);
-
     }
 }
 
@@ -914,27 +842,15 @@ CGeoPoint CMessiDecision::goaliePassPos() {
 void CMessiDecision::judgeLeaderState() {
     //计算传球力度
     if(PASS::selfPass)
-    {
-        // SIGNAL_TO_CUDA = true;
         _leaderState = "SELFPASS";
-    }
     else
-    {
-        // SIGNAL_TO_CUDA = false;
         _leaderState = "PASS";
-    }
+
     if(Utils::InTheirPenaltyArea(_passPos, 0))
-        _passVel = 6000;
-    else if(_isFlat){
-//        if(_leaderState == "SELFPASS")
-//            _passVel = 1000.0;
-//        else
-            _passVel = BallModel::instance()->flatPassVel(_pVision, _passPos, _receiver, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
-            if(PASS::selfPass){
-                if (_passVel < 1500.0) _passVel = 1500.0;
-                if (_passVel > 1900.0) _passVel = 1900.0;
-            }
-    }
+        // _passVel = shootVelLimit;
+        _passVel = _passVel > shootVelLimit ? shootVelLimit : _passVel;
+    else if(_isFlat)
+        _passVel = BallModel::instance()->flatPassVel(_pVision, _passPos, _receiver, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
     else
         _passVel = BallModel::instance()->chipPassVel(_pVision, _passPos);
     //判断leader应该调什么skill
@@ -951,8 +867,6 @@ void CMessiDecision::judgeLeaderState() {
     double interTime;
     _canKick = false;
     _canKickReceiver = false;
-
-
 
     const static double riskPosX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 4*PARAM::Vehicle::V2::PLAYER_SIZE;
     const static double riskPassX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 10*PARAM::Vehicle::V2::PLAYER_SIZE;
@@ -985,6 +899,11 @@ void CMessiDecision::judgeLeaderState() {
         {
             _canKick = true;
             _leaderState = "SHOOT";
+        }
+        else if(_canKickNow)
+        {
+            _canKick = true;
+            _leaderState = "SUDDEN_SHOOT";
         }
     }
     else _canKick = _canKickReceiver;
@@ -1026,7 +945,7 @@ void CMessiDecision::judgeLeaderState() {
 
 
     // 当receiver离挑球点比较近的时候踢出
-    if((!_isFlat && !PASS::selfPass && _pVision->ourPlayer(_receiver).Pos().dist(_passPos) > 1500) || (_isFlat && !PASS::selfPass && !Utils::InTheirPenaltyArea(_passPos, 0) && predictedTime(_pVision->ourPlayer(_receiver), _passPos) > 1))
+    if((!_isFlat && !PASS::selfPass && _pVision->ourPlayer(_receiver).Pos().dist(_passPos) > 2000) || (_isFlat && !PASS::selfPass && !Utils::InTheirPenaltyArea(_passPos, 0) && predictedTime(_pVision->ourPlayer(_receiver), _passPos) > 1))
         _canKick = false;
     // 后场没点时强行挑射
 //    if(!_isFlat && _pVision->ourPlayer(_leader).X() < /*-PARAM::Field::PITCH_LENGTH/8*/0 && Utils::InTheirPenaltyArea(_passPos, 50))
@@ -1035,11 +954,17 @@ void CMessiDecision::judgeLeaderState() {
     // NO KICK计数
     if ((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(_leader)) && !_canKick) PASS::NO_KICK_CNT = PASS::NO_KICK_CNT < static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) ? PASS::NO_KICK_CNT + 1 : static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK);
     else PASS::NO_KICK_CNT = 0;
+    // didn't kick for a long time or need clear
     if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) || leaderPosition.x() <= -PARAM::Field::PITCH_LENGTH/3){
 //        _passPos = _receiverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0)
         // zak change: more opportunities
         _passPos = _receiverPos = _leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
                                                        CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
+        if(_passPos.dist(_leaderPos) > 7000)
+        {
+            double dir = (_passPos - _leaderPos).dir();
+            _passPos = _receiverPos = _leaderPos + Utils::Polar2Vector(7000, dir);
+        }
         _passVel = BallModel::instance()->chipPassVel(_pVision, _passPos);
         _isFlat = false;
         _canKick = true;
@@ -1095,7 +1020,6 @@ bool CMessiDecision::theyCanDirectKick() {
     }
     return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.05);
 }
-
 
 // add chip predict api in messi, gh
 bool CMessiDecision::chipBallState(){

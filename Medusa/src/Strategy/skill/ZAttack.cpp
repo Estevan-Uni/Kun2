@@ -121,6 +121,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool canShootGoal = ShootModule::Instance()->canShoot();
     bool needkick = kick_flag & PlayerStatus::KICK;
     bool needchip = kick_flag & PlayerStatus::CHIP;
+    bool forcekick = kick_flag & PlayerStatus::FORCE_KICK;
     bool blocked = teammateBlock(pVision, me.Pos(), passTarget, 300);
     bool needClearance = Utils::InOurPenaltyArea(me.Pos(), 5 * PARAM::Vehicle::V2::PLAYER_SIZE) && fraredOn > 5 && blocked;
     bool ZSelfPass_ZBreak = false;
@@ -188,7 +189,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,700), QString("canShootGoal: %1").arg(canShootGoal).toLatin1());
         }
         // shoot goal
-        if (shootGoal && needkick && frared){ //!!!
+        if (shootGoal && (needkick || forcekick) && frared){ //!!!
             power = shoot_limit;
             // can shoot goal
             bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000);
@@ -221,7 +222,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
             //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
             // if (maxQ > Q_decide() || SelfPass_score_check)
             //zak add: wait for shoot
-            if(shootGoal && needkick){
+            if(shootGoal && (needkick || forcekick)){
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
                 const double chaseDir = me2ball.dir();
                 const double ballVelDir = ball.Vel().dir();
@@ -243,7 +244,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
                 // flag_shift = theirTime < 0.50 ? true : false;
                 ZSelfPass_ZBreak = false;
-                taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+                // taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
+                taskMode = TaskMode::ZBREAK;
             }
             else
             {              
@@ -363,7 +365,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 else if(needkick) KickStatus::Instance()->setKick(robotNum, power);
             }
             else{
-                taskMode = TaskMode::ZCLEAR;
+                taskMode = TaskMode::ZBREAK;
             }
         }
         if (lastTaskMode == TaskMode::ZBREAK && !ZSelfPass_ZBreak/*&& !shootGoal*/&& !needClearance) {
@@ -512,7 +514,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     }
     if (taskMode == TaskMode::ZCLEAR){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCLEAR", COLOR_RED);
-        CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(800,0) : me.Pos().y() > 0 ? CVector(0, 1000) : CVector(0, -800);
+        CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(800,0) : me.Pos().y() > 0 ? CVector(0, 800) : CVector(0, -800);
         if((me.Pos() - clearStartPos).mod() > 800) offset = CVector(0,0);
         setSubTask(PlayerRole::makeItGoto(robotNum, me.RawPos()+offset, (passTarget - me.Pos()).dir()));
     }
