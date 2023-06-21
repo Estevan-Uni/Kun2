@@ -12,6 +12,7 @@
 #include "WorldModel.h"
 #include "ShootModule.h"
 #include "CUDAModule/CUDAModule.h"
+#include "kickregulation.h"
 namespace {
     const int verbose = true;
     double deltaTime = -1.0;//0.0;
@@ -41,6 +42,7 @@ namespace {
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;
     double CHASE_DIR = 45;
+    bool MINI_SELFPASS = false;
     // bool selfPassTouch_debug = false;//wzf
     // bool ZSelfPass_ZGet = false;
     // const double SELFPASS_POS_LIMIT = 20000;
@@ -57,6 +59,7 @@ CZAttack::CZAttack() : fraredOn(0) {
 
     ZSS::ZParamManager::instance()->loadParam(IGNORE_CLOSE_ENEMY_DIST,"Messi/IGNORE_CLOSE_ENEMY_DIST",700);
     keep_theirBall = 0;
+    miniSelfPassPos.fill(9999, 9999);
     CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
     ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
@@ -122,6 +125,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool needClearance = Utils::InOurPenaltyArea(me.Pos(), 5 * PARAM::Vehicle::V2::PLAYER_SIZE) && fraredOn > 5 && blocked;
     bool ZSelfPass_ZBreak = false;
     bool ZSelfPass_ZGet = false;
+    MINI_SELFPASS = false;
     CGeoPoint selfPass_nextPos = ZCUDAModule::instance()->getBestSelfPass();
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
     static CGeoPoint clearStartPos = me.Pos();
@@ -287,6 +291,13 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 //    taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
                 }
             }
+            CGeoPoint mini_nextPos(9999,9999);
+            if (judgeMiniSelfPass(pVision, power))
+            {
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,3000), "miniSelfPass");
+                taskMode = TaskMode::ZSELFPASS;
+                MINI_SELFPASS = true;
+            }
         }
         if(taskMode == TaskMode::ZGET && !Utils::InTheirPenaltyArea(me.Pos(), 15*PARAM::Vehicle::V2::PLAYER_SIZE)){
             static const double minBreakDist = 1000;
@@ -433,8 +444,16 @@ void CZAttack::plan(const CVisionModule* pVision) {
     if (taskMode == TaskMode::ZSELFPASS) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSELFPASS", COLOR_RED);
         if (SelfPass_firstCycle == 0) SelfPass_firstCycle = pVision->getCycle();
-        double selfpass_angle = (GoalPos-CrossOverPos).dir();
-        setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, /*precision*/ 0));
+        if (MINI_SELFPASS)
+        {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,3200), "miniSelfPass_send");
+            setSubTask(PlayerRole::makeItChaseBall(robotNum, miniSelfPassPos, me.Dir()));
+        }
+        else
+        {
+            double selfpass_angle = (GoalPos-CrossOverPos).dir();
+            setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, /*precision*/ 0));
+        }
         MessiDecision::Instance()->fixedReceiver(true);
     }
     else SelfPass_firstCycle = 0;
@@ -622,15 +641,6 @@ bool CZAttack::canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass
         canSelfPass = false;
     }
 
-    //judge vx inverse and too close to field
-    CVector meInverseVec = Utils::Polar2Vector(1500, me.Dir()+PARAM::Math::PI);
-    CGeoPoint meInversePos = me.RawPos() + meInverseVec;
-    if (me.Vel().rotate(-me.Dir()).x() < 0 && !Utils::IsInFieldV2(meInversePos, 0))
-    {
-        if (ws_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2200),"vx<0 and beside field");
-        canSelfPass = false;
-    }
-
     if (WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), minBreakDist, enemyNumVec, 0))
     {
         for (auto enemyNum : enemyNumVec)
@@ -660,7 +670,7 @@ bool CZAttack::canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass
             bool enemyInFront = /*fabs(enemyTheta) < PARAM::Math::PI/4 || */fabs(enemyAlpha) < PARAM::Math::PI/3;
             enemyInFront = enemyTowardsBall_v>500 ? enemyInFront : me.RawPos().dist(enemy.Pos())<1000 && enemyInFront;
 
-            //judge enemyTowardsMe
+            //judge enemyTowardsMeenemy_infront_thread
             bool enemyTowardsMe = false;
             if (enemy.Vel().mod() < 100) enemyTowardsMe = false;
             else
@@ -708,19 +718,26 @@ bool CZAttack::canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass
 
 bool CZAttack::canSelfPassCheckV2(const CVisionModule *pVision)
 {
+    CGeoPoint nextPos = ZCUDAModule::instance()->getBestSelfPass();
+    double bestQ = ZCUDAModule::instance()->getBestSelfPassQ();
+    if (bestQ < -9000)
+    {
+        StopSelfPass = true;
+        return false;
+    }
     const auto& me = pVision->ourPlayer(task().executor);
-    CVector meDir = Utils::Polar2Vector(1, me.Dir());
-    const double enemy_close_thread = 500;
-    const double enemy_infront_thread = PARAM::Math::PI/2;
+    const double enemy_close_thread = fmin(2*me.Pos().dist(nextPos), 2000);
+    const double enemy_infront_thread = PARAM::Math::PI/6;
+    const auto& ball = pVision->ball();
+    CGeoPoint ballPos = ball.Valid()? ball.Pos() : me.RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
     std::vector<int> enemyNumVec;
-
     if (WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), enemy_close_thread, enemyNumVec, 0))
     {
         for (auto enemyNum : enemyNumVec)
         {
-            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 300)) continue;
             auto& enemy = pVision->theirPlayer(enemyNum);
-            double enemyInfront = (enemy.Pos() - me.RawPos()).theta(meDir);
+            double enemyInfront = (enemy.Pos() - me.RawPos()).theta(nextPos - me.RawPos());
             if (fabs(enemyInfront) < enemy_infront_thread) return false;
         }
     }
@@ -787,6 +804,38 @@ int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
     }
     return -1;
 }
+
+bool CZAttack::judgeMiniSelfPass(const CVisionModule* pVision, double& kickpower)
+{
+    double dribble_dist_thread = 600;
+    double mini_step = 700;
+    double enemy_close_thread = 2*mini_step, enemy_infront_thread = PARAM::Math::PI/3;
+    bool frared = RobotSensor::Instance()->IsInfraredOn(task().executor);
+    const auto& me = pVision->ourPlayer(task().executor);
+    if (taskMode == TaskMode::ZSELFPASS) return false;
+    if (!frared) return false;
+    if (me.Pos().dist(RobotSensor::Instance()->dribblePoint(task().executor)) < dribble_dist_thread) return false;
+    std::vector<int> enemyNumVec;
+    double angleOffset = 0;
+    if (fabs(me.RotVel()) > 3) angleOffset = me.RotVel() > 0 ? 0.2 : -0.2;
+    double targetDir = Utils::Normalize(me.Dir()+angleOffset);
+    miniSelfPassPos = me.Pos()+Utils::Polar2Vector(mini_step, targetDir);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3000), QString("targetDir: %1").arg(targetDir).toLatin1());
+    GDebugEngine::Instance()->gui_debug_x(miniSelfPassPos, 2);
+    if (!Utils::IsInFieldV2(miniSelfPassPos, 500)) return false;
+    if (WorldModel::Instance()->getEnemyAmountInArea(miniSelfPassPos, enemy_close_thread, enemyNumVec, 0))
+    {
+        for (auto enemyNum : enemyNumVec)
+        {
+            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+            auto& enemy = pVision->theirPlayer(enemyNum);
+            double enemyInfront = (enemy.Pos() - me.RawPos()).theta(Utils::Polar2Vector(1, me.Dir()));
+            if (fabs(enemyInfront) < enemy_infront_thread) return false;
+        }
+    }
+    return true;
+}
+
 
 CPlayerCommand* CZAttack::execute(const CVisionModule* pVision) {
     if (subTask()) {

@@ -9,6 +9,7 @@ public:
     void clearParams();
     double getChaseDist(const CVisionModule* pVision);
     void generateKickPower(double& KP_normal, double& KP_small);
+    bool canKick(const CVisionModule* pVision, const CGeoPoint targetPos, const double kickpower);
     virtual void plan(const CVisionModule* pVision);
     virtual CPlayerCommand * execute(const CVisionModule *pVision);
     virtual bool isEmpty() const {

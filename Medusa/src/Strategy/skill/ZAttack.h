@@ -15,6 +15,7 @@ public:
     bool canInterTouchCheck(const CVisionModule* pVision,CGeoPoint selfPassPos);
     bool canSelfPassCheck(const CVisionModule* pVision, CGeoPoint selfPass_nextPos, double selfPass_nextQ);
     bool canSelfPassCheckV2(const CVisionModule* pVision);
+    bool judgeMiniSelfPass(const CVisionModule* pVision, double& kickpower);
     double me2interTimeCal(const CVisionModule* pVision, CGeoPoint interPos);
     double enemy2interTimeCal(CGeoPoint enemyPos, CVector enemyVel, CGeoPoint interPos);
     double closeOffsetTime(const CVisionModule* pVision, int robotNum, int bestEnemyNum);
@@ -31,6 +32,7 @@ private:
     CGeoPoint CrossOverPos;
     CGeoPoint testPosLeftDown;
     CGeoPoint testPosRightUp;
+    CGeoPoint miniSelfPassPos;
     bool StopSelfPass;
     bool teammateBlock(const CVisionModule* pVision, const CGeoPoint &start, const CGeoPoint &target, const float &threshold) const;
     int needBlockEnemy(const CVisionModule* pVision, const int &num) const;

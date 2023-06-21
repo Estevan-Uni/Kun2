@@ -1122,11 +1122,11 @@ extern "C" int Skill_ChaseBall(lua_State* L){
     double y = LuaModule::Instance()->GetNumberArgument(3, NULL);
     CGeoPoint pos = CGeoPoint(x, y);
     double angle = LuaModule::Instance()->GetNumberArgument(4, NULL);
-    int preciseMode = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double kick_power = LuaModule::Instance()->GetNumberArgument(5, NULL);
     playerTask.executor = runner;
     playerTask.player.pos = CGeoPoint(x,y);
     playerTask.player.angle = angle;
-    playerTask.player.style = preciseMode;
+    playerTask.player.kickpower = kick_power;
     playerTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
     CPlayerTask* pTask = TaskFactoryV2::Instance()->ChaseBall(playerTask);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);

@@ -12,14 +12,14 @@
 #include "ChaseBall.h"
 #include "ballmodel.h"
 #include "parammanager.h"
+#include "kickregulation.h"
 #include <fstream>
 
 namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const double vball_thread = 50;
     const double close_thread = 200;
-    const double precise_angle = 0.1;
-    const double rough_angle = 0.2;
+    const double angle_thread = 0.2;
     const double MAX_ACC = 4000;
     const bool chaseball_verbose = false;
     bool isSim = false;
@@ -210,28 +210,6 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
-    int preciseMode = task().player.style;
-    double kick_angle_thread = preciseMode==1? precise_angle : rough_angle;
-    double kick_power;
-
-    if (isSim)
-    {
-        kick_power = me.Pos().dist(target_pos);
-        kick_power = fmin(kick_power, 4000);
-        kick_power = fmax(kick_power, 2000);
-    }
-    else
-    {
-        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
-        double max_power = 1800;
-        double min_power = me.RawVel().mod() > 1500 ? 200 : 600;
-        kick_power = min(kick_power, max_power);
-        kick_power = max(kick_power, min_power);
-//        double KP_normal = 0, KP_small = 0;
-//        generateKickPower(KP_normal, KP_small);
-//        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
-//        else kick_power = KP_normal;
-    }
 
     //can't see the ball
     CVector me2ball = Utils::Polar2Vector(radius, me.Dir());
@@ -241,30 +219,30 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     CGeoPoint me_cutline_pro = cutline.projection(me.RawPos());
     if (frared)
     {
-        CVector meVel_local = me.Vel().rotate(-me.Dir());
+        double kick_power = 0;
         if (me.RawPos().dist(me_cutline_pro)<close_thread) kick_power = 0;
         if (me.RawPos().dist(target_pos) < close_thread) kick_power = 0;
-
-        std::vector<int> enemyNumVec;
-        bool Free_Rotate = true;
-        if (WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), 2000, enemyNumVec, 0))
+        if (isSim)
         {
-            for (auto enemyNum : enemyNumVec)
-            {
-                if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
-                auto& enemy = pVision->theirPlayer(enemyNum);
-                double enemyTheta = (enemy.RawPos() - me.RawPos()).theta(Utils::Polar2Vector(1,me.Dir()));
-                if (fabs(enemyTheta)<3*PARAM::Math::PI/5)
-                {
-                    Free_Rotate = false;
-                    break;
-                }
-            }
+            kick_power = me.Pos().dist(target_pos);
+            kick_power = fmin(kick_power, 4000);
+            kick_power = fmax(kick_power, 2000);
         }
-        bool rotateSafety = Free_Rotate || (!Free_Rotate && fabs(me.RotVel()) < 1.0);
+        else
+        {
+            kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+            double max_power = 1800;
+            double min_power = me.RawVel().mod() > 1500 ? 400 : 600;
+            kick_power = min(kick_power, max_power);
+            kick_power = max(kick_power, min_power);
+    //        double KP_normal = 0, KP_small = 0;
+    //        generateKickPower(KP_normal, KP_small);
+    //        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
+    //        else kick_power = KP_normal;
+        }
+        if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
 
-        if (fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread /*&& state_adjust == 0*/ && rotateSafety
-                && me.Vel().rotate(-me.Dir()).x() > 0 && fabs(me.Vel().rotate(-me.Dir()).y()) < 1000)
+        if (canKick(pVision, target_pos, kick_power))
         {
             if (testPower_Mode) kick_power = task().player.kickpower;
             KickStatus::Instance()->setKick(robotNum, kick_power);
@@ -274,7 +252,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.dribble_power = 0;
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
-            myTask.player.vel = CVector(400,0).rotate(me.Dir()); //vx_offset
+            myTask.player.vel = CVector(100,0).rotate(me.Dir()); //vx_offset
             myTask.player.max_speed = 3000;
         }
         else
@@ -328,7 +306,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
             //decide when to stop adjusting
             if (me_temp_pos == CGeoPoint(0,0)){
-                if(fabs(me_dir.theta(target_pos-me.RawPos())) < kick_angle_thread) me_temp_pos = me.RawPos();
+                if(fabs(me_dir.theta(target_pos-me.RawPos())) < angle_thread) me_temp_pos = me.RawPos();
             }
             else {
                 CVector me2next = Utils::Polar2Vector(50, (task().player.pos-me_temp_pos).dir());
@@ -421,11 +399,20 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
     double radius_factor = max_radius/enemy_infront_thread;
     int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
     const auto& enemy = pVision->theirPlayer(bestEnemyNum);
+
     if (!enemy.Valid() || enemy.Pos().dist(me.RawPos()) > enemy_close_thread) return false;
     else
     {
         double enemyNext = (enemy.Pos() - me.RawPos()).theta(nextPos - me.RawPos());
         double enemyInfront = (enemy.Pos() - me.RawPos()).theta(meDir);
+
+        if (chaseball_verbose)
+        {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2600), QString("bestEnemyNum:%1").arg(bestEnemyNum).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2800), QString("enemyDist:%1").arg(enemy.Pos().dist(me.RawPos())).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3000), QString("enemyInfront:%1").arg(enemyInfront).toLatin1());
+        }
+
         if (fabs(enemyInfront) > PARAM::Math::PI/1.5) return false;
         else
         {
@@ -434,11 +421,29 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
             rot_dir = enemyInfront > 0 ? -1 : 1;
             return true;
         }
+    }
+}
 
-        if (chaseball_verbose)
+bool CChaseBall::canKick(const CVisionModule* pVision, const CGeoPoint targetPos, const double kickpower)
+{
+    int robotNum = task().executor;
+    const auto& me = pVision->ourPlayer(robotNum);
+    CVector ball_predicted_vel = KickRegulation::instance()->predictWithKickPower(robotNum, kickpower);
+    CVector targetVec = targetPos-me.RawPos();
+    if (kickpower < 1) return false;
+    if (fabs(ball_predicted_vel.theta(targetVec)) > angle_thread) return false;
+
+    std::vector<int> enemyNumVec;
+    if (fabs(me.RotVel()) > 1 && WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), 2000, enemyNumVec, 0))
+    {
+        for (auto enemyNum : enemyNumVec)
         {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2800), QString("enemyDist:%1").arg(enemy.Pos().dist(me.RawPos())).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3000), QString("enemyInfront:%1").arg(enemyInfront).toLatin1());
+            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+            auto& enemy = pVision->theirPlayer(enemyNum);
+            double enemyTheta = (enemy.RawPos() - me.RawPos()).theta(Utils::Polar2Vector(1,me.Dir()));
+            if (fabs(enemyTheta)<3*PARAM::Math::PI/5) return false;
         }
     }
+    if (me.Vel().rotate(-me.Dir()).x() < 0 || fabs(me.Vel().rotate(-me.Dir()).y()) > 1000) return false;
+    return true;
 }

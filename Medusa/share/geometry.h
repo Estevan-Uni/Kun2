@@ -32,7 +32,7 @@ class CVector {
         return std::atan2(y(), x());
     }
     double theta(const CVector& v) {
-        //计算自身到v的夹角
+        //计算v到自身的夹角
         double _theta;
         _theta = std::atan2(_y, _x) - std::atan2(v.y(), v.x());
         if (_theta > 3.14159265358979323846) return _theta - 2 * 3.14159265358979323846 ;

@@ -18,7 +18,7 @@
 namespace  {
     const double close_thread = 200;
     const bool selfpass_verbose = false;
-    const int upgrade_cycle = 30;  //!!!
+    const int upgrade_cycle = 20;  //!!!
     // bool sim_game;
     bool is_yellow;
     int selfpass_dt;
@@ -50,8 +50,6 @@ CGeoPoint CSelfPass::generateRandomPos(const CVisionModule* pVision)
 
 void::CSelfPass::plan(const CVisionModule* pVision)
 {
-    // int dt = 1;
-    // if (sim_game) dt = 1;
     if (pVision->getCycle() - last_cycle > selfpass_dt)
     {
         replan_flag = true;
