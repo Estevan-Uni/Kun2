@@ -21,7 +21,7 @@ double coef4Chip = 0.8;
 double chipDegree = 45.0;
 double coef4RealVel = 0.3;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
-double CHIP_POWER_PRECISION = 100;
+double CHIP_POWER_PRECISION = 50;
 }
 
 CKickRegulation::CKickRegulation()
@@ -41,7 +41,7 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(coef4Chip, "KickRegulation/coef4Chip", 0.65);
     ZSS::ZParamManager::instance()->loadParam(coef4RealVel, "KickRegulation/coef4RealVel", 0.5);
     ZSS::ZParamManager::instance()->loadParam(chipDegree, "KickRegulation/chipDegree", 45.0);
-    ZSS::ZParamManager::instance()->loadParam(CHIP_POWER_PRECISION, "KickRegulation/chipPowerPrecision", 100.0);//100mm
+    ZSS::ZParamManager::instance()->loadParam(CHIP_POWER_PRECISION, "KickRegulation/chipPowerPrecision", 50.0);//100mm
 
 }
 CVector CKickRegulation::getRobotSupportVel(int player){
