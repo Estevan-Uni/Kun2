@@ -42,6 +42,17 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(chipDegree, "KickRegulation/chipDegree", 45.0);
 
 }
+CVector CKickRegulation::getRobotSupportVel(int player){
+    auto& me = vision->ourPlayer(player);
+    const auto meDir = me.Dir();
+    const auto ballVel = vision->ball().Vel();
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
+    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
+    const auto temp_meSupportVel = meSupportVel.rotate(-meDir);
+    const auto temp_ballVel = ballVel.rotate(-meDir);
+    return CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+}
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
     auto& ball = vision->ball();
@@ -140,26 +151,25 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
     return true;
 }
 
+CVector CKickRegulation::predictWithKickPower(const int player,const double kickPower, const bool isChip){
+    auto& me = vision->ourPlayer(player);
+    const auto meSupportVel = getRobotSupportVel(player);
+    return meSupportVel+Utils::Polar2Vector(kickPower,me.Dir());
+}
+
 double CKickRegulation::predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir){
     auto& me = vision->ourPlayer(player);
     if(!RobotSensor::Instance()->IsInfraredOn(player)){
         return 0.0;
     }
     const auto ballVel = vision->ball().Vel();
-    const auto meDir = me.Dir();
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
-    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
-    auto temp_meSupportVel = meSupportVel.rotate(-meDir);
-    auto temp_ballVel = ballVel.rotate(-meDir);
-    const auto final_meSupportVel = CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
-
+    const auto meSupportVel = getRobotSupportVel(player);
     const auto belta = std::abs(Utils::Normalize(ballVel.dir()-me.Dir()));
-    const double a = final_meSupportVel.mod();
+    const double a = meSupportVel.mod();
     const double b = needBallVelMod;
     const auto cos_belta = std::cos(belta);
-    const auto realKickMod = 2*(a*cos_belta+std::sqrt(a*a*cos_belta*cos_belta+b*b-a*a));//c^2 = a^2 + b^2 - 2ab*cos_belta
-    const auto predictVel = final_meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
+    const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));//c^2 = a^2 + b^2 - 2ab*cos_belta
+    const auto predictVel = meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
     predictDir = predictVel.dir();
     return realKickMod;
 }
@@ -173,18 +183,14 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     const double needVel = isChip ? std::sqrt(needBallVel*1000*PARAM::Physics::G/(2*std::tan(chipDegree/180.0*M_PI)))/coef4Chip : needBallVel;
     const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
     const auto meDir = me.RawDir();
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
-    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
-    auto temp_meSupportVel = meSupportVel.rotate(-meDir);
-    auto temp_ballVel = ballVel.rotate(-meDir);
-    const auto final_meSupportVel = CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
-    CVector kickVel = originBallVelNeed + (-final_meSupportVel);
+
+    const auto meSupportVel = getRobotSupportVel(player);
+    CVector kickVel = originBallVelNeed + (-meSupportVel);
     const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
     if(DEBUG_PRINT){
         const auto drawStart = me.Pos()+CVector(300,300);
         GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*final_meSupportVel,COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
         GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
     }

@@ -10,6 +10,9 @@ public:
     bool regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip = false);
     double regulateCheck(int player, double needBallVel, double needDir, bool isChip = false, double tolerance = 0.08);
     double predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir);
+    CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false);
+private:
+    CVector getRobotSupportVel(int player);
 };
 typedef Singleton<CKickRegulation> KickRegulation;
 #endif // KICKREGULATION_H
