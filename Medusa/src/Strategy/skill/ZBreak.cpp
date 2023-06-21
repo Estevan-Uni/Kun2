@@ -71,6 +71,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     double power = task().player.kickpower;
     const bool isChip = (task().player.kick_flag & PlayerStatus::CHIP);
     const bool setKick = (task().player.kick_flag & PlayerStatus::KICK);
+    const bool forceKick = (task().player.kick_flag & PlayerStatus::FORCE_KICK);
 
     const CVector me2Ball = ball.Pos() - me.RawPos();
     const CVector me2enemy = enemy.RawPos() - me.RawPos();
@@ -206,13 +207,17 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //     }
     if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
 
-    power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0);
-    if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
-    
-    if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
-        if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
-        else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
-        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,70*10),QString("s! : %1").arg(power).toLatin1(),COLOR_WHITE);
+    if(forceKick)
+        KickStatus::Instance()->setKick(vecNumber, power);
+    else{
+        power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0);
+        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
+        
+        if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
+            if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
+            else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,70*10),QString("s! : %1").arg(power).toLatin1(),COLOR_WHITE);
+        }
     }
 
     double predictDir=0.0;

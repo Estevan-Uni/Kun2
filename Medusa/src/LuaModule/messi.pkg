@@ -27,6 +27,7 @@ class CMessiDecision {
     double passVel();
     bool needKick();
     bool needChip();
+    bool kickNow();
     bool canDirectKick();
     bool theyCanDirectKick();
     void reset();

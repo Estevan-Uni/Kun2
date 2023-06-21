@@ -35,6 +35,7 @@ keepedTimeDiff(-9999), _leaderTimeDiff(-9999)
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
     ZSS::ZParamManager::instance()->loadParam(responseTime, "Shoot/ResponseTime", 0);
     ZSS::ZParamManager::instance()->loadParam(agressiveresponseTime, "Shoot/AgressiveResponseTime", 0);
+    ZSS::ZParamManager::instance()->loadParam(suddenShootTime, "Shoot/SuddenShootTime", 0);
     ZSS::ZParamManager::instance()->loadParam(isDebug, "Shoot/isDebug", false);
     stepSize = stepSize / 180 * PARAM::Math::PI;    //转换为弧度制
     tolerance = tolerance / 180 * PARAM::Math::PI;
@@ -280,9 +281,9 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
     {
         if(fromPos)
             return -9999;
-        isLeader ? _leaderCanShoot : keepedCanShoot = false;
-        isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-        isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
+        (isLeader ? _leaderCanShoot : keepedCanShoot) = false;
+        (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+        (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
         return -9999;
     }
     if(leftPostAngle > rightPostAngle){
@@ -300,18 +301,18 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
         {
             if(fromPos)
                 return -9999;
-            isLeader ? _leaderCanShoot : keepedCanShoot = false;
-            isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-            isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
+            (isLeader ? _leaderCanShoot : keepedCanShoot) = false;
+            (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+            (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
             return -9999;
         }
         else
         {
             if(fromPos)
                 return bestInterTime;
-            isLeader ? _leaderCanShoot : keepedCanShoot = true;
-            isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-            isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
+            (isLeader ? _leaderCanShoot : keepedCanShoot) = true;
+            (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+            (isLeader ? _leaderTimeDiff : keepedTimeDiff) = bestInterTime;
             return bestInterTime;
         }
     }
@@ -337,34 +338,34 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
         return bestInterTime;
     if(bestInterTime < 0)
     {
-        isLeader ? _leaderCanShoot : keepedCanShoot = false;
-        isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-        isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
+        (isLeader ? _leaderCanShoot : keepedCanShoot) = false;
+        (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+        (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
     }
     else
     {
         double interTime = -9999;
         bool oldCanShoot = ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, isLeader ? _leaderBestTarget : keepedBestTarget, interTime, responsetime, AGGRESSIVE_SHOOT?200:-9999);
         if(!oldCanShoot)
-            isLeader ? _leaderTimeDiff : keepedTimeDiff = -9999;
-        isLeader ? _leaderCanShoot : keepedCanShoot = true;
-        if(keepedTimeDiff < 0) //newly available spot, update
+            (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
+        (isLeader ? _leaderCanShoot : keepedCanShoot) = true;
+        if(isLeader ? _leaderTimeDiff : keepedTimeDiff < 0) //newly available spot, update
         {
-            isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-            isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
+            (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+            (isLeader ? _leaderTimeDiff : keepedTimeDiff) = bestInterTime;
         }
         else
         {
-            if(bestInterTime - keepedTimeDiff > 0.1)    //new result significantly better than old one, update
+            if(bestInterTime - (isLeader ? _leaderTimeDiff : keepedTimeDiff) > 0.1)    //new result significantly better than old one, update
             {
-                isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-                isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
+                (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+                (isLeader ? _leaderTimeDiff : keepedTimeDiff) = bestInterTime;
             }
             //old spot not available, update
             else if(!oldCanShoot || interTime < 0.05)
             {
-                isLeader ? _leaderBestTarget : keepedBestTarget = bestTarget;
-                isLeader ? _leaderTimeDiff : keepedTimeDiff = bestInterTime;
+                (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
+                (isLeader ? _leaderTimeDiff : keepedTimeDiff) = bestInterTime;
             }
         }
     }
@@ -374,6 +375,113 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
         GDebugEngine::Instance()->gui_debug_msg(isLeader ? _leaderBestTarget : keepedBestTarget, QString("%1").arg(isLeader ? _leaderTimeDiff : keepedTimeDiff).toLatin1(), isLeader ? COLOR_CYAN : COLOR_RED);
     }
     return isLeader ? _leaderTimeDiff : keepedTimeDiff;
+}
+
+CGeoPoint CShootModule::getCurrentShootPos(const CVisionModule *pVision, const CGeoPoint &pos, const int playerNum)
+{
+    // check if the player can shoot at current angle
+    if(playerNum != -1)
+    {
+        CGeoSegment ballLine(pos, pos + Utils::Polar2Vector(5000, pVision->ourPlayer(playerNum).Dir()));
+        CGeoSegment goalLine(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2));
+        CGeoLineLineIntersection goalIntersect = CGeoLineLineIntersection(ballLine, goalLine);
+        if(goalIntersect.Intersectant() && goalLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()) && ballLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()))
+        {
+            double buffer = 0.0;
+            if(!isBlocked(pVision, pos, goalIntersect.IntersectPoint(), buffer))
+                return goalIntersect.IntersectPoint();
+        }
+    }
+    // check if any angle is available
+    double bestInterTime = -9999;
+    CGeoPoint bestTarget;
+    const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2); // 左门柱
+    const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2); // 右门柱
+    const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
+    const double leftPostAngle = (leftPost - pos).dir();   //vector.dir()都是弧度制
+    const double rightPostAngle = (rightPost - pos).dir();
+    double leftAngle, rightAngle;
+    if(leftPostAngle > rightPostAngle){
+        leftAngle = leftPostAngle - tolerance;
+        rightAngle = rightPostAngle + tolerance;
+    }
+    else{
+        leftAngle = leftPostAngle + tolerance;
+        rightAngle = rightPostAngle - tolerance;
+    }
+    const double AngleRange = abs(leftAngle - rightAngle);
+    if(AngleRange < minAngle)
+    {
+        return CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+    }
+    for(int i = 0;  i * stepSize <= AngleRange; i++) {
+        double tempDir = leftAngle + (leftAngle > rightAngle ? - i * stepSize : i * stepSize);
+        CGeoLine tempLine(pos, pos + Utils::Polar2Vector(10000, tempDir));
+        CGeoLineLineIntersection tempIntersect(tempLine, bottomLine);
+        CGeoSegment shootLine(pos, tempIntersect.IntersectPoint());
+        double interTime = -9999;
+        isBlocked(pVision, pos, tempIntersect.IntersectPoint(), interTime);
+        if(interTime > bestInterTime) {
+            bestInterTime = interTime;
+            bestTarget = tempIntersect.IntersectPoint();
+        }
+    }
+    return bestTarget;
+}
+
+bool CShootModule::canShootNow(const CVisionModule *pVision, const int &playerNum, double &power, CGeoPoint &target)
+{
+    double ballDir = 0.0;
+    power = KickRegulation::instance()->predict(playerNum, power, false, ballDir);
+    CGeoSegment ballLine(pVision->ball().Pos(), pVision->ball().Pos() + Utils::Polar2Vector(5000, ballDir));
+    CGeoSegment goalLine(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2));
+    CGeoLineLineIntersection goalIntersect(ballLine, goalLine);
+    if(goalIntersect.Intersectant() && goalLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()) && ballLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()))
+    {
+        double buffer = 0.0;
+        if(!isBlocked(pVision, pVision->ball().Pos(), goalIntersect.IntersectPoint(), buffer) && buffer > suddenShootTime)
+        {
+            target = goalIntersect.IntersectPoint();
+            if(isDebug)
+            {
+                GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_PURPLE);
+                GDebugEngine::Instance()->gui_debug_msg(target, QString("%1").arg(buffer).toLatin1(), COLOR_PURPLE);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CShootModule::isBlocked(const CVisionModule *pVision, const CGeoPoint &shootPos, const CGeoPoint &target, double &buffer)
+{
+    CGeoSegment shootLine(shootPos, target);
+    double bufferTime = 9999;
+    // check if any opponent can block the shoot
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
+    {
+        if(!pVision->theirPlayer(i).Valid())
+            continue;
+
+        CGeoPoint interPos = shootLine.projection(pVision->theirPlayer(i).Pos());
+        if(shootLine.IsPointOnLineOnSegment(interPos))
+        {   
+            // directly blocked, can't shoot
+            if((interPos - pVision->theirPlayer(i).Pos()).mod() < 1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)
+            {
+                buffer = -9999;
+                return true;
+            }
+            double interTime = predictedTheirTime(pVision->theirPlayer(i), interPos);
+            double ballTime = (interPos - shootPos).mod() / 6300;
+            if(interTime - ballTime < bufferTime)
+                bufferTime = interTime - ballTime;
+        } 
+    }
+    buffer = bufferTime;
+    if(buffer < 0)
+        return true;
+    return false;
 }
 
 // bool CShootModule::generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint& pos, const bool findBest)

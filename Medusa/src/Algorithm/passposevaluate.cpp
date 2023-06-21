@@ -14,6 +14,11 @@ namespace  {
 
     double BREAKTHROUGH_INCLINATION = 0.0;
 
+    const float minPassDist = 1500;
+    const float minchipPassDist = 2000;
+    const float maxchipPassDist = 7500;
+    const int minSelfPassDist = static_cast<int>(2*PARAM::Vehicle::V2::PLAYER_SIZE);
+
     // 传球点的参数
     namespace PASS_PARAM {
     const float wDist = 0.15f;             //0.15f;
@@ -22,9 +27,6 @@ namespace  {
     const float wTurnAngle = 0.1; //0.1;
     const float wClosestEnemyDist = 0.10f;
     const float wUnderPass = 0;  //0.15
-    const float minPassDist = 1500;
-    const float minchipPassDist = 3000;
-    const int minSelfPassDist = static_cast<int>(2*PARAM::Vehicle::V2::PLAYER_SIZE);
     }
     //zak add: fit tiki-taka 2023/4/6
     namespace SUPPORT_PARAM {
@@ -629,23 +631,27 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints(){
     return candidates;
 }
 
-bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos){
+bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool isFlat){
     // return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x())
     //         || (leaderPos.x() >= PARAM::Field::PITCH_LENGTH/6 && candidate.x() < PARAM::Field::PITCH_LENGTH/6));
     //zak change: allow pass back in the middle of the field 2023/4/6
-    return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
-            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0));
+    if(isFlat)
+        return (leaderPos.x() < PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0);
+    else
+        return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < leaderPos.x())
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < PARAM::Field::PITCH_LENGTH / 4));
 }
 
 bool CPassPosEvaluate::pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos){
     return (leaderPos.x() > PARAM::Field::PITCH_LENGTH/4 && fabs(candidate.y()) > PARAM::Field::PITCH_WIDTH/3);
 }
 
-bool CPassPosEvaluate::passTooClose(CGeoPoint candidate, CGeoPoint leaderPos,bool selfPass){
-    return((leaderPos.dist(candidate) <PASS_PARAM::minPassDist && !selfPass) || (leaderPos.dist(candidate) < PASS_PARAM::minSelfPassDist));
+bool CPassPosEvaluate::passTooClose(CGeoPoint candidate, CGeoPoint leaderPos, bool selfPass){
+    return (leaderPos.dist(candidate) < minPassDist && !selfPass) || leaderPos.dist(candidate) < minSelfPassDist;
 }
-bool CPassPosEvaluate::chipTooClose(CGeoPoint candidate, CGeoPoint leaderPos){
-     return((leaderPos.dist(candidate) <PASS_PARAM::minchipPassDist));
+bool CPassPosEvaluate::chipInvalid(CGeoPoint candidate, CGeoPoint leaderPos){
+     return leaderPos.dist(candidate) < minchipPassDist || leaderPos.dist(candidate) > maxchipPassDist;
 }
 bool CPassPosEvaluate::passAcrossPenalty(CGeoPoint candidate, CGeoPoint leaderPos){
     double threshold = 500;
@@ -672,10 +678,10 @@ bool CPassPosEvaluate::validPass(CGeoPoint candidate, CGeoPoint leaderPos,bool f
     //flat pass
     if(flat&&passTooClose(candidate,leaderPos,false)) return false;
     //chip pass
-    if(!flat&&chipTooClose(candidate,leaderPos)) return false;
-    if(!flat&&!Utils::IsInField(candidate, 200)) return false;
+    if(!flat&&chipInvalid(candidate,leaderPos)) return false;
+    if(!flat&&!Utils::IsInField(candidate, 400)) return false;
     //common
-    if(passBack(candidate,leaderPos)) return false;
+    if(passBack(candidate,leaderPos, flat)) return false;
     //if(pass2lowThreat(candidate,leaderPos)) return false;
     if(SkillChallenge2023 && passAcrossPenalty(candidate, leaderPos)) return false;
     return true;
