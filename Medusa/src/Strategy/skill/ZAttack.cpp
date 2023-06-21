@@ -226,8 +226,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
                 const double chaseDir = me2ball.dir();
                 const double ballVelDir = ball.Vel().dir();
-                const double targetDir = (ShootModule::Instance()->getBestTarget() - me.Pos()).dir();
-                const double chaseAngle = lastTaskMode == TaskMode::ZCHASE ? (chaseAngle + 5) * PARAM::Math::PI / 180 : chaseAngle * PARAM::Math::PI / 180; 
+                const double targetDir = (ShootModule::Instance()->getBestTarget() - ball.Pos()).dir();
+                const double chaseAngle = lastTaskMode == TaskMode::ZCHASE ? (CHASE_DIR + 5) * PARAM::Math::PI / 180 : CHASE_DIR * PARAM::Math::PI / 180; 
                 if(fabs(Utils::Normalize(ballVelDir - targetDir)) < chaseAngle && fabs(Utils::Normalize(chaseDir - ballVelDir) < chaseAngle)
                         && fabs(Utils::Normalize(chaseDir - targetDir) < chaseAngle))
                     taskMode = TaskMode::ZCHASE;
@@ -519,7 +519,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         setSubTask(PlayerRole::makeItGoto(robotNum, me.RawPos()+offset, (passTarget - me.Pos()).dir()));
     }
     if (taskMode == TaskMode::ZCHASE){
-        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_RED);
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_ORANGE);
         TaskT chaseTask;
         chaseTask.executor = robotNum;
         chaseTask.player.pos = passTarget;
