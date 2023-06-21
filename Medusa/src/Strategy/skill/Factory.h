@@ -170,7 +170,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItInterceptTouch(const int num, const CGeoPoint& waitPos, const double touchDir, const double power, const double buffer, const bool useChip,const bool, const CGeoPoint target);
     extern CPlayerTask* makeItCircleMove(const int num, CGeoPoint center, double radius, bool usedir);
     extern CPlayerTask* makeItCircleMoveV2(const int num, CGeoPoint center, double radius, double circle_out_angle, bool usedir, int style);
-    extern CPlayerTask* makeItChaseBall(const int num, CGeoPoint pos, double angle, int preciseMode);
+    extern CPlayerTask* makeItChaseBall(const int num, CGeoPoint pos, double angle, double power = 0);
     extern CPlayerTask* makeItDubinsGoto(const int num, CGeoPoint pos, double angle);
     extern CPlayerTask* makeItSelfPass(const int num, CGeoPoint pos, double angle, int preciseMode, double power = 0);
     extern CPlayerTask* makeItOpenSpeedCircle(const int num,

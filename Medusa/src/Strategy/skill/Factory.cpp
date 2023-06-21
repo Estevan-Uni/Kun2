@@ -825,12 +825,12 @@ namespace PlayerRole {
         return TaskFactoryV2::Instance()->CircleMoveV2(playerTask);
     }
 
-    CPlayerTask* makeItChaseBall(const int num, CGeoPoint pos, double angle, int preciseMode){
+    CPlayerTask* makeItChaseBall(const int num, CGeoPoint pos, double angle, double power){
         static TaskT playerTask;
         playerTask.executor = num;
         playerTask.player.pos = pos;
         playerTask.player.angle = angle;
-        playerTask.player.style = preciseMode;
+        playerTask.player.kickpower = power;
         return TaskFactoryV2::Instance()->ChaseBall(playerTask);
     }
 
