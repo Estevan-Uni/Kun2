@@ -176,13 +176,13 @@ void CZBreak::plan(const CVisionModule* pVision) {
         else target = enemy.Pos() + Utils::Polar2Vector(5*10, enemy.Dir());
         if(ball.Valid()) dir = me2Ball.dir();
         else dir = me2enemy.dir();
-        if(me2Ball.mod() > 50*10 || ball.Vel().mod() > 50*10){
+        // if(me2Ball.mod() > 50*10 || ball.Vel().mod() > 50*10){
             setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::RUSH|PlayerStatus::DRIBBLE|PlayerStatus::SAFE, target, CGeoPoint(999*10, 999*10), 0));
-        }else{
-            if(!Utils::IsInField(target,PARAM::Vehicle::V2::PLAYER_SIZE+PARAM::Field::BALL_SIZE*2))
-                target = Utils::MakeInField(target,PARAM::Vehicle::V2::PLAYER_SIZE+PARAM::Field::BALL_SIZE*2);
-            setSubTask(PlayerRole::makeItGoto(vecNumber, target, dir, ballInfront ? PlayerStatus::NOT_AVOID_THEIR_VEHICLE : 0));
-        }
+        // }else{
+        //     if(!Utils::IsInField(target,PARAM::Vehicle::V2::PLAYER_SIZE+PARAM::Field::BALL_SIZE*2))
+        //         target = Utils::MakeInField(target,PARAM::Vehicle::V2::PLAYER_SIZE+PARAM::Field::BALL_SIZE*2);
+        //     setSubTask(PlayerRole::makeItGoto(vecNumber, target, dir, ballInfront ? PlayerStatus::NOT_AVOID_THEIR_VEHICLE : 0));
+        // }
     }
 
     if (grabMode == MARSEILLETURN) {
