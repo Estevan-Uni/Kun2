@@ -295,7 +295,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             getballTask.player.flag |= PlayerStatus::DRIBBLING;
             getballTask.player.flag |= PlayerStatus::RUSH;
-            getballTask.player.flag |= PlayerStatus::MIN_DSS;
+//            getballTask.player.flag |= PlayerStatus::MIN_DSS;
+            getballTask.player.flag |= PlayerStatus::ALLOW_DSS;
             needdribble = true;
 
             if(fraredOn < 3){

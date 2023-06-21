@@ -40,7 +40,7 @@ CRefereeBoxInterface::CRefereeBoxInterface():_playMode(PMNone) {
     ZSS::ZParamManager::instance()->loadParam(isRight,"ZAlert/IsRight",false);
     VECTOR = isRight ? -1 : 1;
 
-    if(isSimulation && isYellow)
+    if(isYellow)
         REFEREE_PORT += 1; // use to fight against in simulation mode
 
     receiveSocket.bind(QHostAddress::AnyIPv4,REFEREE_PORT, QUdpSocket::ShareAddress);

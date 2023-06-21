@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <utility>
 #include <algorithm>
+#include <fmt/format.h>
 #include "parammanager.h"
 #define min(a,b)    (((a) < (b)) ? (a) : (b))
 #define max(a,b)    (((a) > (b)) ? (a) : (b))
@@ -37,7 +38,7 @@ namespace {
     double MAX_BALL_AVOID_DIST = 8*10;
     int MIN_PREDICT_FRAME_NUM = 15;
     double BALL_AVOID_DIST = PARAM::AvoidDist::BALL_AVOID_DIST / 2; // 厘米 1.5
-    double MAX_DEC_TO_STOP = 800*10;
+    double MAX_DEC_TO_STOP = 600*10;
 
     double MAX_TRANSLATION_SPEED; // 350
     double MAX_TRANSLATION_ACC;   // 650
@@ -54,13 +55,13 @@ CDynamicSafetySearch::CDynamicSafetySearch() {
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_ACC,"CGotoPositionV2/MNormalAcc",450*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_DEC,"CGotoPositionV2/MNormalDec",450*10);
     ZSS::ZParamManager::instance()->loadParam(MIN_SPEED_OPEN_DSS,"CGotoPositionV2/DSS_MinSpeedOpen",100*10);
-    ZSS::ZParamManager::instance()->loadParam(MIN_TEAMMATE_AVOID_DIST,"DSS/DSS_TeammateMinAvoidDist",1*10);
-    ZSS::ZParamManager::instance()->loadParam(MAX_TEAMMATE_AVOID_DIST,"DSS/DSS_TeammateMaxAvoidDist",15*10);
-    ZSS::ZParamManager::instance()->loadParam(MIN_OPP_AVOID_DIST,"DSS/DSS_OppMinAvoidDist",5*10);
-    ZSS::ZParamManager::instance()->loadParam(MAX_OPP_AVOID_DIST,"DSS/DSS_OppMaxAvoidDist",20*10);
+    ZSS::ZParamManager::instance()->loadParam(MIN_TEAMMATE_AVOID_DIST,"DSS/DSS_TeammateMinAvoidDist",100);
+    ZSS::ZParamManager::instance()->loadParam(MAX_TEAMMATE_AVOID_DIST,"DSS/DSS_TeammateMaxAvoidDist",150);
+    ZSS::ZParamManager::instance()->loadParam(MIN_OPP_AVOID_DIST,"DSS/DSS_OppMinAvoidDist",150);
+    ZSS::ZParamManager::instance()->loadParam(MAX_OPP_AVOID_DIST,"DSS/DSS_OppMaxAvoidDist",200);
 
-    ZSS::ZParamManager::instance()->loadParam(MIN_BALL_AVOID_DIST,"DSS/DSS_BallMinAvoidDist",3*10);
-    ZSS::ZParamManager::instance()->loadParam(MAX_BALL_AVOID_DIST,"DSS/DSS_BallMaxAvoidDist",5*10);
+    ZSS::ZParamManager::instance()->loadParam(MIN_BALL_AVOID_DIST,"DSS/DSS_BallMinAvoidDist",30);
+    ZSS::ZParamManager::instance()->loadParam(MAX_BALL_AVOID_DIST,"DSS/DSS_BallMaxAvoidDist",150);
     ZSS::ZParamManager::instance()->loadParam(DRAW_DEBUG_MSG,"DSS/DSS_DRAW_DEBUG_MSG",false);
     ZSS::ZParamManager::instance()->loadParam(MIN_PREDICT_FRAME_NUM,"DSS/DSS_PredictFrameNum",10);
 
@@ -193,27 +194,26 @@ CVector CDynamicSafetySearch::SafetySearch(const int player, CVector Vnext, cons
     _e = 1.0f;		 // 权值初始化
 
     int type = 1; // type:0表示我方车，1表示敌方车
-    if (priority[player] == -1 || CheckAccel(player, _acc, pVision, crashed_car_dir, crash_car_num, type, _C) == SAFE) {
+    if (auto res = CheckAccel(player, _acc, pVision, crashed_car_dir, crash_car_num, type, _C);res==SAFE || priority[player] == -1) {
         _t_acc = _acc;
         _e = 1.0f;
         find_flag[player] = true;
-        //GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos(), "Me", COLOR_YELLOW);
+//        GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(player).Pos(), fmt::format("Me,{},{}",priority[player],res).c_str(), COLOR_YELLOW);
     }
     else {
         float angle_start, angle_end, max_radius, t_mid_angle;
         float safe_angle_start, safe_angle_end;
         float avoid_dist, avoid_angle;
-        if (type == OURPLAYER) {
-            avoid_dist = max(TEAMMATE_AVOID_DIST, (crashed_car_dir.length() / 2));
-            avoid_angle = asin((TEAMMATE_AVOID_DIST) / (avoid_dist));
-        }
-        else if(type == THEIRPLAYER) {
+        if(type == THEIRPLAYER) {
             avoid_dist = max((TEAMMATE_AVOID_DIST + OPP_AVOID_DIST), (crashed_car_dir.length()));
             avoid_angle = asin((TEAMMATE_AVOID_DIST + OPP_AVOID_DIST) / (avoid_dist));
         }
         else if (type == BALL) {
             avoid_dist = max((TEAMMATE_AVOID_DIST + BALL_AVOID_DIST), (crashed_car_dir.length()));
             avoid_angle = asin((TEAMMATE_AVOID_DIST + BALL_AVOID_DIST) / (avoid_dist));
+        }else /*(type == OURPLAYER)*/ {
+            avoid_dist = max(TEAMMATE_AVOID_DIST, (crashed_car_dir.length() / 2));
+            avoid_angle = asin((TEAMMATE_AVOID_DIST) / (avoid_dist));
         }
 
         max_radius = _AECMAX;
@@ -521,6 +521,15 @@ void Trajectory::MakeTrajectory(const int player, const vector2f pos, const vect
             _qlength++;
             _tend = t2; //确定结束的时间
         }
+        if(DRAW_DEBUG_MSG){
+            std::vector<CGeoPoint> points;
+            for(const auto& pose:q){
+                points.push_back({pose.pX,pose.pY});
+                GDebugEngine::Instance()->gui_debug_x({pose.pX,pose.pY},0);
+            }
+            GDebugEngine::Instance()->gui_debug_points(points,0);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(pos.x,pos.y),fmt::format("TrajRedlength:{}",points.size()).c_str(),1);
+        }
     }
     else if (type == OURPLAYER) {
         _type = OURPLAYER;
@@ -581,6 +590,15 @@ void Trajectory::MakeTrajectory(const int player, const vector2f pos, const vect
                 _qlength++;
             }
         }
+        if(DRAW_DEBUG_MSG){
+            std::vector<CGeoPoint> points;
+            for(const auto& pose:q){
+                points.push_back({pose.pX,pose.pY});
+                GDebugEngine::Instance()->gui_debug_x({pose.pX,pose.pY},0);
+            }
+            GDebugEngine::Instance()->gui_debug_points(points,0);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(pos.x,pos.y),fmt::format("TrajGreenlength:{}",points.size()).c_str(),COLOR_GREEN);
+        }
     }
     else { // 对于敌方小车，只考虑他们匀速变化
         _type = type;
@@ -594,6 +612,19 @@ void Trajectory::MakeTrajectory(const int player, const vector2f pos, const vect
         double ay0 = 0.0f;
         q[_qlength].init(CCar(CPoint(x0, y0), vx0, vy0, ax0, ay0, Radius), t0, t1);
         _qlength++;
+        if(DRAW_DEBUG_MSG){
+            std::vector<CGeoPoint> points;
+            for(int i=0;i<_qlength;i++){
+                if(i!=0){
+                    GDebugEngine::Instance()->gui_debug_line({q[i].pX,q[i].pY},{q[i-1].pX,q[i-1].pY},0);
+                }
+                points.push_back({q[i].pX,q[i].pY});
+                GDebugEngine::Instance()->gui_debug_x({q[i].pX,q[i].pY},0);
+                GDebugEngine::Instance()->gui_debug_msg({q[i].pX,q[i].pY},fmt::format("T:{}",i).c_str(),1);
+            }
+            GDebugEngine::Instance()->gui_debug_points(points,0);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(pos.x,pos.y),fmt::format("TrajL:{}",_qlength).c_str(),0);
+        }
     }
 }
 /************************************************************************/

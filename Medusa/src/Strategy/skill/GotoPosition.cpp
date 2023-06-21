@@ -299,6 +299,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //            GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(task().player.max_acceleration).toLatin1(),COLOR_BLUE);
             if(DRAW_DEBUG_MSG) {
                 GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(1000, 800), QString("orgCalcuVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+                GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +globalVel,COLOR_RED);
+                GDebugEngine::Instance()->gui_debug_msg(self.Pos()+globalVel,"GlbVel",COLOR_RED);
+                GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +tempVel,COLOR_GREEN);
+                GDebugEngine::Instance()->gui_debug_msg(self.Pos()+tempVel,"DSSVel",COLOR_GREEN);
             }
             globalVel = tempVel;
         }
