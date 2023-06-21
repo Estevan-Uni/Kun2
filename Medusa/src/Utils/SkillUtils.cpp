@@ -862,7 +862,8 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         double enemy2point = 0.5 * carAcc * t * t;
         predictTheirInterTime[enemyNum] = t;
         predictTheirInterPoint[enemyNum] = enemyPoint + Utils::Polar2Vector(enemy2point, (ball - enemyPoint).dir());
-        theirInterSequence[enemyNum] = std::pair<int, double>(enemyNum, predictTheirInterTime[enemyNum]);
+//        theirInterSequence[enemyNum] = std::pair<int, double>(enemyNum, predictTheirInterTime[enemyNum]);
+        theirInterSequence[enemyNum] = std::pair<int, double>(enemyNum, pVision->theirPlayer(enemyNum).Pos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, 0)));
     }
     std::sort(theirInterSequence, theirInterSequence+PARAM::Field::MAX_PLAYER,
               [](std::pair<int, double>c1, std::pair<int, double>c2){

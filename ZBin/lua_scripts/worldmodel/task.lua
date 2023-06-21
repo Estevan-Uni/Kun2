@@ -775,11 +775,14 @@ function zgoalie(target,p,f)
     return {mexe, mpos}
 end
 
-function siuuuBack(guardNum)
+function siuuuBack(guardNum, index)
     if guardNum == nil then
     	guardNum = 1
     end
-    local mexe, mpos = SiuuuBack{guardNum = guardNum}
+	if index == nil then
+    	index = 1
+    end
+    local mexe, mpos = SiuuuBack{guardNum = guardNum, index = index}
     return {mexe, mpos}
 end
 

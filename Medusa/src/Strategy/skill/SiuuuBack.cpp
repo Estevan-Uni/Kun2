@@ -37,7 +37,8 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
 
     GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
-    if(-M_PI/2.0<GuardTask.player.angle<M_PI/2.0)
+    GuardTask.player.flag &= PlayerStatus::USE_DIR;
+    if(-M_PI/3.0<GuardTask.player.angle<M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
     CStatedTask::plan(pVision);

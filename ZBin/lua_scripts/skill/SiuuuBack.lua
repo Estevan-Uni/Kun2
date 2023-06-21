@@ -1,6 +1,6 @@
 function SiuuuBack(task)
     local mguardNum = task.guardNum or 1
-    
+    local index = task.index or 1
     execute = function(runner)
         CRegisterRole(runner, "back")
         return CSiuuuBack(runner, mguardNum)
@@ -8,7 +8,7 @@ function SiuuuBack(task)
 
     matchPos = function(runner)
         guardposV2:updateVision(vision, mguardNum)
-        return guardposV2:backPos(runner)
+        return guardposV2:backPos(index-1)
     end
     return execute, matchPos
 end
