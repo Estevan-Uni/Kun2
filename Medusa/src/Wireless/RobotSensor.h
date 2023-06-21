@@ -46,7 +46,7 @@ private:
         const auto playerPos = player.RawPos();
         const auto playerDir = player.RawDir();
         const auto player2Ball = ballPos - playerPos;
-        if(ballValid && Utils::IsInField(ballPos) && std::abs(Utils::Normalize(player2Ball.dir() - playerDir)) < M_PI/3 && player2Ball.mod() < 140){
+        if(ballValid && Utils::IsInField(ballPos,-PARAM::Field::PITCH_MARGIN) && std::abs(Utils::Normalize(player2Ball.dir() - playerDir)) < M_PI/3 && player2Ball.mod() < 140){
             return true;
         }
         if(!ballValid){
@@ -109,7 +109,7 @@ public:
                 robotMsg[i].chip_kick--;
             if(robotMsg[i].flat_kick > 0)
                 robotMsg[i].flat_kick--;
-            if(!Utils::IsInField(robotMsg[i].dribblePoint)) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
+            if(!Utils::IsInField(robotMsg[i].dribblePoint,-PARAM::Field::PITCH_MARGIN)) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
             if(robotMsg[i].infrared && checkPossibleInfrared(ballValid,ballPos,pVision->ourPlayer(i))){
                 robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
                 robotMsg[i].fraredOff = 0;

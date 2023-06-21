@@ -32,7 +32,7 @@ namespace PARAM {
         const double PITCH_LENGTH = 12000;                 // 场地长
         const double PITCH_WIDTH = 9000;                  // 场地宽
 
-        const double PITCH_MARGIN = 300;                   // 边界宽度
+        const double PITCH_MARGIN = 350;                   // 边界宽度
         const double CENTER_CIRCLE_R = 500;               // 中圈半径
         const double GOAL_POST_AVOID_LENGTH = 20;         //伸进场地内门柱的避障长度
         const double GOAL_POST_THICKNESS = 20;           //门柱宽度
