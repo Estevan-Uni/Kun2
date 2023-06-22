@@ -5,7 +5,7 @@
 **************************************/
 #ifndef _SKILL_UTILS_
 #define _SKILL_UTILS_
-
+#include <optional>
 #include "VisionModule.h"
 #include <CMmotion.h>
 #include <iostream>
@@ -123,7 +123,7 @@ class SkillUtils {
     CGeoPoint getMarkingPoint(CGeoPoint markingPos, CVector markingVel, double aMax, double dMax, double aRotateMax, double vMax, CGeoPoint protectPos);
 
     //计算多车包夹时转身角度
-    double holdBallDir(const CVisionModule* pVision, int robotNum);
+    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum);
 
     bool predictedInterTimeV2(const CVector ballVel, const CGeoPoint ballPos, const PlayerVisionT me, CGeoPoint& interceptPoint, double& interTime, double responseTime=0);
 

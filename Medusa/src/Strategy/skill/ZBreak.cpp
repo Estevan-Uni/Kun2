@@ -134,13 +134,14 @@ void CZBreak::plan(const CVisionModule* pVision) {
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_line(dribblePoint, move_point, COLOR_ORANGE);
 
         auto target_ball_pos = move_point;
-        auto target_dir = (final_target-me.Pos()).dir();
+        auto target_dir = (final_target-move_point).dir();
+        qDebug() << target_dir << final_target.x() << final_target.y();
         if(safeMode) {
             if((move_point - me.Pos()).mod() > NEED_PUSH_DIST){
                 target_dir = (move_point-me.Pos()).dir();
             }
         }
-        grabTask.player.pos = target_ball_pos+me2Ball.rotate(me.RawDir()-target_dir);
+        grabTask.player.pos = target_ball_pos+Utils::Polar2Vector(-MOVE_RADIUS,me.Dir());
         grabTask.player.angle = target_dir;
         if(staticMode){
             grabTask.player.pos = me.Pos();

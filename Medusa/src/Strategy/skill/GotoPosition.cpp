@@ -235,7 +235,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     final.SetPos(target);
     final.SetDir((playerFlag & (PlayerStatus::TURN_AROUND_FRONT)) ? self.Dir() : task().player.angle);
     if(needBreakRotate) {
-        double dir = ZSkillUtils::instance()->holdBallDir(pVision, vecNumber);
+        auto res = ZSkillUtils::instance()->holdBallDir(pVision, vecNumber);
+        double dir = res ? res.value() : task().player.angle;
         GDebugEngine::Instance()->gui_debug_line(vecPos,vecPos+Utils::Polar2Vector(300,dir),0);
         if(dir < 1e4){
             final.SetDir(dir);
