@@ -231,8 +231,8 @@ DubinsCurve::DubinsCurve(const CGeoPoint startPos, const double start_dir, const
     double alpha = mod2pi(-theta);
     double beta = mod2pi(endDir-theta);
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3500),QString("endPos.x: %1, endPos.y: %2").arg(endPos.x()).arg(endPos.y()).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3700),QString("theta: %1, alpha: %2, beta: %3, d: %4").arg(theta).arg(alpha).arg(beta).arg(d).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3500),QString("endPos.x: %1, endPos.y: %2").arg(endPos.x()).arg(endPos.y()).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-3700),QString("theta: %1, alpha: %2, beta: %3, d: %4").arg(theta).arg(alpha).arg(beta).arg(d).toLatin1());
 
     QString path_list[4] = {"LSL","RSR","LSR","RSL"};
     QString best_path;

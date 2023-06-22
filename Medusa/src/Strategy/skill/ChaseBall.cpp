@@ -13,20 +13,15 @@
 #include "ballmodel.h"
 #include "parammanager.h"
 #include "kickregulation.h"
-#include <fstream>
 
 namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const double vball_thread = 50;
-    const double close_thread = 200;
     const double angle_thread = 0.2;
     const double MAX_ACC = 4000;
     const bool chaseball_verbose = false;
     bool isSim = false;
-    bool testPower_Mode = false;
 }
-
-ofstream ofs;
 
 CChaseBall::CChaseBall()
 {
@@ -37,7 +32,6 @@ CChaseBall::CChaseBall()
     _ball_vel = CVector(0,0);
 
     clearParams();
-    if(testPower_Mode) ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::trunc);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
 }
 
@@ -211,7 +205,6 @@ void CChaseBall::plan(const CVisionModule* pVision)
         double kick_power = generateKickPower(pVision);
         if (canKick(pVision, target_pos, kick_power))
         {
-            if (testPower_Mode) kick_power = task().player.kickpower;
             KickStatus::Instance()->setKick(robotNum, kick_power);
             myTask.player.style = 1; //style
             myTask.player.pos = target_pos;
@@ -219,7 +212,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.dribble_power = 0;
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
-            myTask.player.vel = CVector(100,0).rotate(me.Dir()); //vx_offset
+            myTask.player.vel = CVector(200,0).rotate(me.Dir()); //vx_offset
             myTask.player.max_speed = 3000;
         }
         else
