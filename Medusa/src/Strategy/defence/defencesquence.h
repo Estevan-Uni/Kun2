@@ -40,17 +40,29 @@ public:
     int attackerAmount() {
         return _attackerAmount;
     }
+    int dangerAmount() {
+        return _dangerAmount;
+    }
+    int supportAmount() {
+        return supportPos.size();
+    }
+    CGeoPoint getSupportPos(int index) {
+        index = index >= supportAmount()? supportAmount()-1:index;
+        return supportPos[index];
+    }
     std::vector<robotThreat> enemyOrder;
 private:
     int _cycle;
     int _lastUpDateCycle;
     int _lastChangeLeaderCycle;
     int _attackerAmount;
+    int _dangerAmount;
     float evaluateThreatBasic(CGeoPoint p0, int num);
     float totalEvaluate(int num, bool useFuture);
     void confirmBestEnemy();
     robotThreat enemyThreat[PARAM::Field::MAX_PLAYER];
     int theirLeaderNum;
+    std::vector<CGeoPoint> supportPos;
     std::vector<int> ourPenaltyDefender;
     debugMessage debugTemp[PARAM::Field::MAX_PLAYER];
 };

@@ -6,4 +6,7 @@ class CDefenceSquence{
 	CDefenceSquence();
 	int getAttackNum(int order);
 	int attackerAmount();
+	int dangerAmount();
+	int supportAmount();
+	CGeoPoint getSupportPos(int index);
 };

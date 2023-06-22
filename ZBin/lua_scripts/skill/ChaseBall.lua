@@ -1,7 +1,7 @@
 function ChaseBall(task)
 	local mpos
 	local angle
-	local flag
+	local power
 	matchPos = function()
 		if type(task.pos) == "function" then
 			mpos = task.pos()
@@ -23,13 +23,13 @@ function ChaseBall(task)
 			angle = task.angle
 		end
 
-		if type(task.flag) == "function" then
-			flag = task.flag()
+		if type(task.power) == "function" then
+			power = task.power()
 		else
-			flag = task.flag
+			power = task.power
 		end
 		
-		return CChaseBall(runner, mpos:x(), mpos:y(), angle, flag)
+		return CChaseBall(runner, mpos:x(), mpos:y(), angle, power)
 	end
 
 	return execute, matchPos

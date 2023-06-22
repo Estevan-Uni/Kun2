@@ -1,6 +1,7 @@
 #ifndef __Z_GOALIE_H__
 #define __Z_GOALIE_H__
 #include <skill/PlayerTask.h>
+#include "pid_controller.h"
 
 class CZGoalie : public CStatedTask{
 public:
@@ -27,6 +28,7 @@ private:
     bool lastNeedDribbleBack;
     CVector rushSpeed;
     double rushDir;
+    pid_controller ang_pid;
 //    bool judgeInterPoint(const CVisionModule*);
 };
 

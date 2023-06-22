@@ -16,6 +16,10 @@ local function PriToNum(str)
 		num = 6
 	elseif str == "Seventh" then
 		num = 7
+	elseif str == "Eighth" then
+		num = 8
+	elseif str == "Nineth" then
+		num = 9
 	else
 		print("Error Priority in ZMarking Skill!!!!!")
 	end

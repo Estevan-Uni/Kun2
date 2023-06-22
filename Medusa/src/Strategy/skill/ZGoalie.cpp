@@ -69,7 +69,10 @@ namespace{
         if (ZSkillUtils::instance()->getTheirBestInterTime() < 1.0) return false;
         return true;
     }
-
+    double ang_p;
+    double ang_i;
+    double ang_d;
+    double MAX_ROTATION_SPEED_GOALIE;
 }
 CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
@@ -79,9 +82,14 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
+    ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/GoalieangP", 10);//5
+    ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/GoalieangI", 0.05);//0.05
+    ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
+    ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_GOALIE,"CGotoPositionV2/MGoalieRotateSpeed",15);
     // ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
 //    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
     SAFE_ARRIVED_TIME = 0.01;
+    ang_pid.set_param(ang_p, ang_i, ang_d, -MAX_ROTATION_SPEED_GOALIE, MAX_ROTATION_SPEED_GOALIE);
 }
 
 bool CZGoalie::checkDanger(const CVisionModule* pVision){
@@ -110,8 +118,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
         _state = CZGoalie::NOTHING;
     }
     int player = task().executor;
-//    double power = task().player.kickpower;
-    double power = 2000;
+    double power = task().player.kickpower;
+    // double power = 2000;
     int kick_flag = task().player.kick_flag;
     auto& pos = task().player.pos;
 
@@ -192,7 +200,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
 
     bool isShoot = isShooting(pVision);
     bool danger_to_our_goal = danger_intersection.Intersectant() && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
-    bool need_clear = in_our_penalty(ball,-16*10) && (ball_vel < 50*10 || _state == CLEAR);
+    bool need_clear = in_our_penalty(ball,-16*10) && (ball_vel < 50*10 || _state == CLEAR) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE;
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
@@ -280,7 +288,14 @@ void CZGoalie::plan(const CVisionModule* pVision){
                 setSubTask(PlayerRole::makeItGoto(player,dribble_pos,Utils::Normalize(ball2self.dir()+PARAM::Math::PI),CVector(0,0),0,300*10,50,200*10,30,flag));
             }
         }else{
-            setSubTask(PlayerRole::makeItGetBallV4(player,kick_flag,pos,CGeoPoint(-9999*10,-9999*10),int(power)));
+//            setSubTask(PlayerRole::makeItGetBallV4(player,kick_flag,pos,CGeoPoint(-9999*10,-9999*10),));
+            TaskT playerTask =  task();
+            playerTask.player.kickpower = -9999*10;
+            playerTask.player.chipkickpower = -9999*10;
+            playerTask.player.rotdir = int(power);
+            playerTask.player.kickprecision = -1;
+            playerTask.player.kick_flag |= PlayerStatus::NO_RUSH;
+            setSubTask(TaskFactoryV2::Instance()->GetBallV4(playerTask));
         }
     }
     // zero velocity to inter the ball
@@ -300,14 +315,14 @@ void CZGoalie::plan(const CVisionModule* pVision){
         rushSpeed = getNoneZeroSpeed(time_ball_point, target_pos, self, mode);
         rushSpeed = rushSpeed.rotate(-self.Dir());
         rushDir = target_pos.dist(self.Pos()) > 20?
-                    ((target_pos - self.Pos()).unit() + Utils::Polar2Vector(1.0, ball_vel_dir + PARAM::Math::PI)).dir():ball_vel_dir + PARAM::Math::PI;
+                    ((ball - self.Pos()).unit()+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
         if(self.Pos().dist(ball)<PARAM::Vehicle::V2::PLAYER_SIZE)
             rushDir = ball_vel_dir + PARAM::Math::PI;
         if(pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0)
             KickStatus::Instance()->setChipKick(player, 2700);
         if(DEBUG) {
             GDebugEngine::Instance()->gui_debug_line(target_pos, target_pos+Utils::Polar2Vector(100, rushDir));
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"NONE_ZERO_SAVE",0);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,160*10),"NONE_ZERO_SAVE",0);
         }
 //        setSubTask(PlayerRole::makeItSimpleGoto(player,target_pos,target_dir,target_vel,0,flag));
     }
@@ -337,14 +352,14 @@ CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
     const int vecNumber = task().executor;// 指向CommandFactoryV2的指针
     DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
-//
-
+    auto& self = pVision->ourPlayer(vecNumber);
+    double rotVel = ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                   rushSpeed.x(),
                                                   rushSpeed.y(),
-                                                  rushDir/*Utils::Normalize(2 - task().player.dirBias)*/,
-                                                  true,
-                                                  0));
+                                                  rotVel/*Utils::Normalize(2 - task().player.dirBias)*/,
+                                                  false,
+                                                  2));
 }
 namespace{
 

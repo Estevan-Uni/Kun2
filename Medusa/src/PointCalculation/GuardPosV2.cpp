@@ -16,7 +16,7 @@ const CGeoSegment GOAL(GOAL_LEFT, GOAL_RIGHT);
 
 const double BUFFER = PARAM::Field::BALL_SIZE+PARAM::Vehicle::V2::PLAYER_SIZE*0.5;
 const double BLOCK = PARAM::Vehicle::V2::PLAYER_SIZE*sqrt(2);
-const double GUARD_Y = PARAM::Vehicle::V2::PLAYER_SIZE / 2.0;
+const double GUARD_Y = PARAM::Vehicle::V2::PLAYER_SIZE;
 const CGeoPoint PENALTY_RIGHT_UP(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH+BUFFER, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
 const CGeoPoint PENALTY_RIGHT_DOWN(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH+BUFFER, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
 const CGeoPoint PENALTY_LEFT_UP(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
@@ -100,9 +100,9 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
 
         int remainGuard = _totalGuardNum-2;
         for(int i=0; i<remainGuard; i++) {
-            int OppoNum = ZSkillUtils::instance()->getTheirInterSequence(i+1);
+            int OppoNum = ZSkillUtils::instance()->getTheirInterSequence(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
-            if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*4)){
+            if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
                 shootPos = CGeoPoint(0, 0);
             }
             CGeoPoint leftPos, rightPos;
@@ -175,8 +175,9 @@ void CGuardPosV2::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
 
 void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
     CGeoSegment GuardLine(leftGuardPos, rightGuardPos);
-    int move2left = -1;
+    int move2left = 1;
     if((compairBackPos(guardPos, leftGuardPos)+compairBackPos(guardPos, rightGuardPos)) == 1){
+        move2left = guardPos.dist(leftGuardPos) < guardPos.dist(rightGuardPos)? 1:0;
         NextPos(leftGuardPos, guardPos, -1, move2left);
     }
     for(auto p:_backPosVector) {
@@ -185,18 +186,17 @@ void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
             NextPos(p, guardPos, -1, move2left);
         }
     }
-
 }
 
 CGeoPoint CGuardPosV2::backPos(int index) {
-    CGeoPoint result = _backPosVector[0];
-    double dist = _backPosVector[0].dist(vision->ourPlayer(index).Pos());
-    for(auto p:_backPosVector){
-        if(p.dist(vision->ourPlayer(index).Pos()) < dist){
-            dist = p.dist(vision->ourPlayer(index).Pos());
-            result = p;
-        }
-    }
+    CGeoPoint result = _backPosVector[index];
+//    double dist = _backPosVector[0].dist(vision->ourPlayer(index).Pos());
+//    for(auto p:_backPosVector){
+//        if(p.dist(vision->ourPlayer(index).Pos()) < dist){
+//            dist = p.dist(vision->ourPlayer(index).Pos());
+//            result = p;
+//        }
+//    }
     return result;
 }
 
@@ -222,6 +222,38 @@ CGeoPoint CGuardPosV2::backPosVec(int index) {
             if(_backPosVector[i] == leftGuardPos) leftGuardNum = backSequence[i].first;
             if(_backPosVector[i] == rightGuardPos) rightGuardNum = backSequence[i].first;
         }
+        // shiwei
+        CGeoLine guardLine(leftGuardPos, rightGuardPos);
+        double distLeft = guardLine.projection(vision->ourPlayer(leftGuardNum).Pos()).dist(vision->ourPlayer(leftGuardNum).Pos());
+        double distRight = guardLine.projection(vision->ourPlayer(rightGuardNum).Pos()).dist(vision->ourPlayer(rightGuardNum).Pos());
+        bool changeLeft = false;
+        bool changeRight = false;
+        if (distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*4){
+            distLeft = leftGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
+            for(auto p:backSequence){
+                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
+                if(leftGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
+                    _backPos[leftGuardNum] = _backPos[p.first];
+                    _backPos[p.first] = leftGuardPos;
+                    distLeft = leftGuardPos.dist(vision->ourPlayer(p.first).Pos());
+                    leftGuardNum = p.first;
+                    changeLeft = true;
+                }
+            }
+        }
+        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE*4){
+            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
+            for(auto p:backSequence){
+                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
+                if(rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
+                    _backPos[rightGuardNum] = _backPos[p.first];
+                    _backPos[p.first] = rightGuardPos;
+                    rightGuardNum = p.first;
+                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
+                    changeRight = true;
+                }
+            }
+        }
         if (DEBUG) {
             for(int i=0; i<backSequence.size(); i++) {
                 GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
@@ -231,9 +263,11 @@ CGeoPoint CGuardPosV2::backPosVec(int index) {
                                                         .arg(backSequence[i].second.x())
                                                         .arg(backSequence[i].second.y()).toLatin1());
             }
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("LG: %1, RG: %2")
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("LG: %1 CL: %2, RG: %3, CR: %4")
                                                     .arg(leftGuardNum)
-                                                    .arg(rightGuardNum).toLatin1());
+                                                    .arg(changeLeft)
+                                                    .arg(rightGuardNum)
+                                                    .arg(changeRight).toLatin1());
         }
     }
     return _backPos[index];

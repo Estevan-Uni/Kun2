@@ -7,8 +7,8 @@ class CChaseBall: public CStatedTask
 public:
     CChaseBall();
     void clearParams();
-    double getChaseDist(const CVisionModule* pVision);
     void generateKickPower(double& KP_normal, double& KP_small);
+    double generateKickPower(const CVisionModule* pVision);
     bool canKick(const CVisionModule* pVision, const CGeoPoint targetPos, const double kickpower);
     virtual void plan(const CVisionModule* pVision);
     virtual CPlayerCommand * execute(const CVisionModule *pVision);

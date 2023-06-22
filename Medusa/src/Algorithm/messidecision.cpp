@@ -353,10 +353,19 @@ void CMessiDecision::confirmLeader() {
     if (_cycle - _lastChangeLeaderCycle > MIN_CHANGE_LEADER_INTERVEL) {
         //选择最快拦截球的车作为leader,而不是单纯使用距离
         int bestInterPlayer = _leader;
+        CGeoPoint OurGoal(-PARAM::Field::PITCH_LENGTH/2.0, 0);
+        int theirBest = ZSkillUtils::instance()->getTheirBestPlayer();
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(bestInterPlayer) - 0.1;
         double bestInterPointDist = _pVision->ourPlayer(bestInterPlayer).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(bestInterPlayer)) - 150;
         // zak debug: if leader hold ball, don't change leader
         bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass && !RobotSensor::Instance()->IsInfraredOn(_leader);
+        CGeoSegment leader2ball(vision->ourPlayer(_leader).Pos(), vision->ball().Pos());
+        CGeoPoint enemyproj = leader2ball.projection(vision->theirPlayer(theirBest).Pos());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500), QString("leader block:%1, ball in p:%2")
+                                                 .arg(leader2ball.IsPointOnLineOnSegment(enemyproj))
+                                                 .arg(Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15)).toLatin1());
+        GDebugEngine::Instance()->gui_debug_line(vision->ourPlayer(_leader).Pos(), vision->ball().Pos(), 4);
+        GDebugEngine::Instance()->gui_debug_x(enemyproj, 3);
         // zak add: counting for ball near penalty
         if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE) && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 0)){
             if(!_zbackJudgeFlag){
@@ -374,7 +383,9 @@ void CMessiDecision::confirmLeader() {
             backGetBall = true;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
         }
-        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 || ZSkillUtils::instance()->getOurBestInterTime() < ZSkillUtils::instance()->getTheirBestInterTime() - 0.3)){
+//        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 || ZSkillUtils::instance()->getOurBestInterTime() < ZSkillUtils::instance()->getTheirBestInterTime() - 0.3)){
+        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 ||
+                  (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) ))){
             backGetBall = true;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
         }
@@ -395,8 +406,14 @@ void CMessiDecision::confirmLeader() {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
                 // player valid, not goalie, not back or back need get ball
                 if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i)) && !TaskMediator::Instance()->isGoalie(i)){
+                    CGeoSegment me2ball(_pVision->ourPlayer(i).Pos(), vision->ball().Pos());
+                    CGeoPoint enemyproj = me2ball.projection(vision->theirPlayer(theirBest).Pos());
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
+                    if(me2ball.IsPointOnLineOnSegment(enemyproj)){
+                        interTime += 2.0;
+                        newInterPointDist += 200;
+                    }
                     if(interTime < bestInterTime && newInterPointDist < bestInterPointDist) {
                         bestInterPlayer = i;
                         bestInterTime = interTime;

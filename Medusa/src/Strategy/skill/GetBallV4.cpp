@@ -172,7 +172,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     chip = kick_flag & PlayerStatus::CHIP;//是否挑射
     needdribble = kick_flag & PlayerStatus::DRIBBLE;
     safeMode = kick_flag & PlayerStatus::SAFE;
-    rushMode = true;//kick_flag & PlayerStatus::RUSH;
+    rushMode = !(kick_flag & PlayerStatus::NO_RUSH);
     ballplacement = kick_flag & PlayerStatus::NOT_AVOID_PENALTY;
     // qDebug()<<"czkdebug::getballv4 flag: "<<kick_flag;
     /*****************拿球Task初始化***************/
@@ -716,10 +716,10 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         return;
     }
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
-        getBallMode = rushMode ? RUSH : STATIC;
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
             getBallMode = RUSH;
         }
+        getBallMode = rushMode ? RUSH : STATIC;
         return;
     }
     getBallMode = INTER; //as default
