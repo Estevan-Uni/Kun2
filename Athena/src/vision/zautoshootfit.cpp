@@ -137,7 +137,7 @@ void CAutoShootFit::chipParamTest() {
     }
     if (isGettingDist) {
         double dist = recordChipData(i, power, send_power);
-//        if (dist > 0) { reset(); } // reset会导致输出数据减少
+        if (dist > 0) { reset(); } // reset会导致输出数据减少
     }
 }
 
@@ -177,15 +177,25 @@ double CAutoShootFit::recordChipData(int id, int now_power, double send_power) {
     double dist = -1.0;
     CGeoPoint ball_pos = GlobalData::instance()->maintain[0].ball[0].pos;
     CGeoPoint car_pos = GlobalData::instance()->maintain[0].robot[kicker_team][id].pos;
-    double my_dist = dist;
-    double ball_vel = GlobalData::instance()->maintain[0].ball[0].velocity.mod();
-    std::ofstream ratio_file("data/ChipData_one.txt", std::ios::app);
-    if(ratio_file.is_open()) {
-        ratio_file << " " << id << " " << ball_vel << " " << my_dist << " " << now_power << " " << send_power << " " << ball_pos.x() << " " << ball_pos.y() << " " << car_pos.x() << " " << car_pos.y() << std::endl;
-        ratio_file.close();
+    if(GlobalData::instance()->maintain[0].ball->ball_state_machine == 10 && -6000 < GlobalData::instance()->maintain[0].ball->best_predict_pos.x()
+                && GlobalData::instance()->maintain[0].ball->best_predict_pos.x() < 6000){
+        dist = (GlobalData::instance()->maintain[0].ball->best_predict_pos - chip_robot_pos).mod();
+        std::ofstream ratio_file("data/level_of_kick/data_chip.txt", std::ios::app);
+        if(ratio_file.is_open()) {
+            ratio_file << send_power <<" "<< dist << " " << id << " " << 1 << std::endl;
+            ratio_file.close();
+        }
     }
-    qDebug() << "Chip " << id << " " << ball_vel << " " << my_dist << " " << now_power << " " << send_power << " " << ball_pos.x() << " " << ball_pos.y() << " " << car_pos.x() << " " << car_pos.y();
-    return my_dist;
+    return dist;
+    // double my_dist = dist;
+    // double ball_vel = GlobalData::instance()->maintain[0].ball[0].velocity.mod();
+    // std::ofstream ratio_file("data/ChipData_one.txt", std::ios::app);
+    // if(ratio_file.is_open()) {
+    //     ratio_file << " " << id << " " << ball_vel << " " << my_dist << " " << now_power << " " << send_power << " " << ball_pos.x() << " " << ball_pos.y() << " " << car_pos.x() << " " << car_pos.y() << std::endl;
+    //     ratio_file.close();
+    // }
+    // qDebug() << "Chip " << id << " " << ball_vel << " " << my_dist << " " << now_power << " " << send_power << " " << ball_pos.x() << " " << ball_pos.y() << " " << car_pos.x() << " " << car_pos.y();
+    // return my_dist;
 }
 
 void CAutoShootFit::BayesShootFit(int id,double vel,int power, bool if_flat){//1 flat, 0 chip
