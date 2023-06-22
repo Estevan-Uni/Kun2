@@ -167,20 +167,23 @@ CVector CKickRegulation::predictWithKickPower(const int player,const double kick
 }
 
 double CKickRegulation::predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir){
-    auto& me = vision->ourPlayer(player);
     if(!RobotSensor::Instance()->IsInfraredOn(player)){
         return 0.0;
     }
-    const auto ballVel = vision->ball().Vel();
+    auto& me = vision->ourPlayer(player);
     const auto meSupportVel = getRobotSupportVel(player);
-    const auto belta = std::abs(Utils::Normalize(ballVel.dir()-me.Dir()));
-    const double a = meSupportVel.mod();
-    const double b = needBallVelMod;
-    const auto cos_belta = std::cos(belta);
-    const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));//c^2 = a^2 + b^2 - 2ab*cos_belta
-    const auto predictVel = meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
-    predictDir = predictVel.dir();
-    return realKickMod;
+    if(!isChip){
+        const auto ballVel = vision->ball().Vel();
+        const auto belta = std::abs(Utils::Normalize(ballVel.dir()-me.Dir()));
+        const double a = meSupportVel.mod();
+        const double b = needBallVelMod;
+        const auto cos_belta = std::cos(belta);
+        const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));//c^2 = a^2 + b^2 - 2ab*cos_belta
+        const auto predictVel = meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
+        predictDir = predictVel.dir();
+        return realKickMod;
+    }
+    return 0.0;
 }
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance) {
