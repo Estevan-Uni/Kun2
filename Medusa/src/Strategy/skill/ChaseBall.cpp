@@ -52,46 +52,6 @@ void CChaseBall::clearParams()
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,3000),"chaseball_clear");
 }
 
-double CChaseBall::getChaseDist(const CVisionModule* pVision)
-{
-    double chaseDist = 0;
-    double kick_power = task().player.kickpower;
-    const int robotNum = task().executor;
-    const PlayerVisionT& me = pVision->ourPlayer(robotNum);
-    const MobileVisionT& ball = pVision->ball();
-    CVector me_dir = Utils::Polar2Vector(1, me.Dir());
-    CGeoPoint initPos(9999,9999);
-    bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
-    if (_frared && !frared)
-    {
-        startPos = me.RawPos();
-        _ball_vel = ball.Vel();
-    }
-    if (!_frared && frared) endPos = me.RawPos();
-
-    if (startPos.dist(initPos) > 1e-4 && endPos.dist(initPos) > 1e-4 && (endPos-startPos)*me_dir > 0)
-    {
-        chaseDist = startPos.dist(endPos);
-        startPos = endPos = initPos;
-    }
-    else chaseDist = 0;
-
-    if (chaseDist > 1e-4 && _ball_vel.mod() > 1e-4)
-    {
-        ofs.open("/home/zjunlict/ws/FuckerMoving/chaseDist.txt", ios::app);
-        ofs << "kick_power: " << kick_power << endl;
-        ofs << "ball_vel: " << _ball_vel.mod() << endl;
-        ofs << "chaseDist: " << chaseDist << endl;
-        ofs.close();
-    }
-    if (chaseball_verbose)
-    {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2400), QString("chaseDist:%1").arg(chaseDist).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2600),QString("startPos(%1,%2)").arg(startPos.x()).arg(startPos.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2800),QString("endPos(%1,%2)").arg(endPos.x()).arg(endPos.y()).toLatin1());
-    }
-    return chaseDist;
-}
 
 void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
 {
@@ -185,7 +145,36 @@ void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
     }
 }
 
-void::CChaseBall::plan(const CVisionModule* pVision)
+double CChaseBall::generateKickPower(const CVisionModule* pVision)
+{
+//    if (me.RawPos().dist(me_cutline_pro)<close_thread) kick_power = 0;
+//    if (me.RawPos().dist(target_pos) < close_thread) kick_power = 0;
+    const MobileVisionT& ball = pVision->ball();
+    const PlayerVisionT& me = pVision->ourPlayer(task().executor);
+    double kick_power = 0;
+    if (isSim)
+    {
+        kick_power = me.Pos().dist(target_pos);
+        kick_power = fmin(kick_power, 4000);
+        kick_power = fmax(kick_power, 2000);
+    }
+    else
+    {
+        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+        double max_power = 1800;
+        double min_power = me.RawVel().mod() > 1500 ? 400 : 600;
+        kick_power = min(kick_power, max_power);
+        kick_power = max(kick_power, min_power);
+//        double KP_normal = 0, KP_small = 0;
+//        generateKickPower(KP_normal, KP_small);
+//        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
+//        else kick_power = KP_normal;
+    }
+    if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
+    return kick_power;
+}
+
+void CChaseBall::plan(const CVisionModule* pVision)
 {
     //clear
     if (pVision->getCycle()-last_cycle > 10*PARAM::Vision::FRAME_RATE * 0.1)
@@ -219,29 +208,7 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     CGeoPoint me_cutline_pro = cutline.projection(me.RawPos());
     if (frared)
     {
-        double kick_power = 0;
-        if (me.RawPos().dist(me_cutline_pro)<close_thread) kick_power = 0;
-        if (me.RawPos().dist(target_pos) < close_thread) kick_power = 0;
-        if (isSim)
-        {
-            kick_power = me.Pos().dist(target_pos);
-            kick_power = fmin(kick_power, 4000);
-            kick_power = fmax(kick_power, 2000);
-        }
-        else
-        {
-            kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
-            double max_power = 1800;
-            double min_power = me.RawVel().mod() > 1500 ? 400 : 600;
-            kick_power = min(kick_power, max_power);
-            kick_power = max(kick_power, min_power);
-    //        double KP_normal = 0, KP_small = 0;
-    //        generateKickPower(KP_normal, KP_small);
-    //        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
-    //        else kick_power = KP_normal;
-        }
-        if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
-
+        double kick_power = generateKickPower(pVision);
         if (canKick(pVision, target_pos, kick_power))
         {
             if (testPower_Mode) kick_power = task().player.kickpower;
@@ -353,12 +320,6 @@ void::CChaseBall::plan(const CVisionModule* pVision)
     else kick_flag = 0;
     //judge dribble
     if (kick_flag) myTask.player.dribble_power = 0; //dribble power
-
-    if (testPower_Mode)
-    {
-        getChaseDist(pVision);
-        _frared = frared;
-    }
 
     //debug
     if (chaseball_verbose)

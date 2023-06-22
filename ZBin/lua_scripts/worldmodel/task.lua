@@ -625,10 +625,17 @@ function goCircleV2(p, r, a, f, s)
 	return {mexe, mpos}
 end
 
-function goChaseBall(p, a, f)
-	local mexe, mpos = ChaseBall{pos = p, angle = a, flag = f}
+function goChaseBall(p, a, kp)
+	local i_kp
+	if kp ~= nil then
+		i_kp = kp
+	else
+		i_kp = 0
+	end
+	local mexe, mpos = ChaseBall{pos = p, angle = a, power = i_kp}
 	return {mexe, mpos}
 end
+
 function goDubinsGoto(p, a)
 	local mexe, mpos = DubinsGoto{pos = p, angle = a}
 	return {mexe, mpos}
