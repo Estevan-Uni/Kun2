@@ -118,8 +118,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
         _state = CZGoalie::NOTHING;
     }
     int player = task().executor;
-//    double power = task().player.kickpower;
-    double power = 2000;
+    double power = task().player.kickpower;
+    // double power = 2000;
     int kick_flag = task().player.kick_flag;
     auto& pos = task().player.pos;
 
@@ -294,7 +294,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
             playerTask.player.chipkickpower = -9999*10;
             playerTask.player.rotdir = int(power);
             playerTask.player.kickprecision = -1;
-            playerTask.player.kick_flag &= PlayerStatus::NO_RUSH;
+            playerTask.player.kick_flag |= PlayerStatus::NO_RUSH;
             setSubTask(TaskFactoryV2::Instance()->GetBallV4(playerTask));
         }
     }
