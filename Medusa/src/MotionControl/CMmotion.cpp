@@ -385,15 +385,15 @@ void goto_point_omni( const PlayerPoseT& start,
     double rotateFactor;
     double selfSpeed = start.Vel().mod();
 
-    if(upperBoundSpeedLimitRotate == lowerBoundSpeedLimitRotate)
-        cout << "Oh shit!!! Error speed limit params!!! ---CMmotion.cpp" << endl;
-    else if(selfSpeed < lowerBoundSpeedLimitRotate)
-        rotateFactor = 1.0;
-    else if(selfSpeed < upperBoundSpeedLimitRotate)
-        rotateFactor = 1 - (selfSpeed - lowerBoundSpeedLimitRotate) / (upperBoundSpeedLimitRotate - lowerBoundSpeedLimitRotate);
-    else
-        rotateFactor = 0.0;
-//    rotateFactor = 1.0;
+//    if(upperBoundSpeedLimitRotate == lowerBoundSpeedLimitRotate)
+//        cout << "Oh shit!!! Error speed limit params!!! ---CMmotion.cpp" << endl;
+//    else if(selfSpeed < lowerBoundSpeedLimitRotate)
+//        rotateFactor = 1.0;
+//    else if(selfSpeed < upperBoundSpeedLimitRotate)
+//        rotateFactor = 1 - (selfSpeed - lowerBoundSpeedLimitRotate) / (upperBoundSpeedLimitRotate - lowerBoundSpeedLimitRotate);
+//    else
+//        rotateFactor = 0.0;
+    rotateFactor = 1.0;
     if(capability.maxAngularAccel < min_max_angle_acc)
         max_angle_accel= max_angle_decel = capability.maxAngularAccel;
     else

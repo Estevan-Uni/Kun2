@@ -36,8 +36,8 @@ double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
 double RUSH_ACC = 400.0*10;
 double RUSH_SPEED = 1200;
-double RUSH_ROTATE_ACC = 10;
-double STATIC_ROTATE_ACC = 10;
+double RUSH_ROTATE_ACC = 100;
+double STATIC_ROTATE_ACC = 100;
 bool FORCE_AVOID = true;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
