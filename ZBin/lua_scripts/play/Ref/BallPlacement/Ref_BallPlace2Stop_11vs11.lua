@@ -25,11 +25,22 @@ function getAttackerNum(i)
     end
 end
 
-gPlayTable.CreatePlay{
+local substitutionPlayer = function()
+    return gOurIndirectTable.rotationNum
+end
 
-firstState = "beginning",
+local availablePlayer = function(num, total)
+    return function()
+        local onCourtPlayer = player.getOnCourtNum(num)
+        if onCourtPlayer == gOurIndirectTable.rotationNum then
+            return player.getOnCourtNum(total + 1)
+        else
+            return onCourtPlayer
+        end
+    end
+end
 
-switch = function()	
+local normalSwitch = function()	
 	local attackerAmount = defenceSquence:attackerAmount()
 	if attackerAmount < 0 then
 		attackerAmount = 0
@@ -37,9 +48,20 @@ switch = function()
 		attackerAmount = 5
 	end
 	return "attacker"..attackerAmount
-end,
+end
+
+gPlayTable.CreatePlay{
+
+firstState = "beginning",
 
 ["beginning"] = {
+	switch = function()
+		if vision:getValidNum() < 6 then
+			return "attacker0"
+		end
+		gOurIndirectTable.rotationNum = player.getNextOnCourt()
+		return "Substitution"
+	end,
 	Leader   = LEADER_TASK,
 	Special  = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(WAIT_POS1, player.toBallDir, _, DSS_FLAG),
@@ -52,6 +74,29 @@ end,
 	Fronter  = task.zback(4,4),
 	Goalie   = task.zgoalie(),
 	match    = "[L](DACF)[SMBRT]"
+},
+
+["Substitution"] = {
+	switch = function()
+		if cond.isGameOn() then
+			return "finish"
+		end
+        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 then
+            return "attacker0"
+        end
+    end,
+    [substitutionPlayer] = task.substitution(),
+    [availablePlayer(1,9)] = LEADER_TASK,
+    [availablePlayer(2,9)] = task.goCmuRush(SIDE_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(3,9)] = task.goCmuRush(INTER_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(4,9)] = task.goCmuRush(MIDDLE_POS, player.toBallDir, _, DSS_FLAG),
+    [availablePlayer(5,9)] = task.zmarking("Zero",DSS_FLAG2,getAttackerNum(0)),
+    [availablePlayer(6,9)] = task.zback(4,1),
+    [availablePlayer(7,9)] = task.zback(4,2),
+    [availablePlayer(8,9)] = task.zback(4,3),
+    [availablePlayer(9,9)] = task.zback(4,4),
+    Goalie   = task.zgoalie(),
+    match    = ""
 },
 
 ["attacker0"] = {

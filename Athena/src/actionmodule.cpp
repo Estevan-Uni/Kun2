@@ -594,27 +594,29 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
     QString key = "";
     QSettings *read_ini;
     // kick   1 : chip   0 : flat
-    if(power > 2000 or 1 == mode){
-        read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-        std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-        if(ratio_file.is_open() && !mode) {
-            ratio_file << "success" << std::endl;
-            ratio_file.close();
-        }
-    } else{
-        read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
-    }
+    // if(power > 2000 or 1 == mode){
+    read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
+    // std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
+    // if(ratio_file.is_open() && !mode) {
+    //     ratio_file << "success" << std::endl;
+    //     ratio_file.close();
+    // }
+    // } else{
+    //     read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
+    // }
     key = QString("Robot%1/%2_A").arg(id).arg(mode ? "CHIP" : "FLAT");
     a = read_ini->value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg(mode ? "CHIP" : "FLAT");
     b = read_ini->value(key).toDouble();
     key = QString("Robot%1/%2_C").arg(id).arg(mode ? "CHIP" : "FLAT");
-    c = read_ini->value(key).toDouble();
-    key = QString("Robot%1/%2_MIN").arg(id).arg(mode ? "CHIP" : "FLAT");
+    if(!mode){
+        c = read_ini->value(key).toDouble();
+        key = QString("Robot%1/%2_MIN").arg(id).arg("FLAT");
+    }
     min_power = read_ini->value(key).toDouble();
     key = QString("Robot%1/%2_MAX").arg(id).arg(mode ? "CHIP" : "FLAT");
     max_power = read_ini->value(key).toDouble();
-    new_power = (a * power * power + b * power + c);
+    new_power = mode ? (a * power + b) : (a * power * power + b * power + c);
     new_power = (quint8)(std::max(min_power, std::min(new_power, max_power)));
     if (mode) { // 用于画debug
         ZActionModule::instance()->kick_param[id].cb = b;

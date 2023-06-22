@@ -12,9 +12,9 @@ def add_iniMsg(ini,id,A_c,A_k,A_s=[0,1]):
     ini.write(str(A_c[1]))
     ini.write("\n")
     
-    ini.write("CHIP_C = ")
-    ini.write(str(A_c[2]))
-    ini.write("\n")
+    # ini.write("CHIP_C = ")
+    # ini.write(str(A_c[2]))
+    # ini.write("\n")
     
     ini.write("CHIP_MAX = 127 \nCHIP_MIN = 0 \n")
     

@@ -16,9 +16,9 @@ def read_data_flat(filename):
     return data[:,0], data[:,1], data[:,2]
 
 def read_data_chip(filename):
-    """Read data from file: id, send_power, ball_pos -> y, x, id"""
+    """Read data from file: y, x, id: send_power, dist, id"""
     data = np.loadtxt(filename)
-    return data[:,1], data[:,2], data[:,0]
+    return data[:,0], data[:,1], data[:,2]
 
 def read_data_speed(filename):
     """Read data from file: id, send_speed, car_speed"""
@@ -30,6 +30,14 @@ def fit(y, x):
     """Fit a quadratic function to the data"""
     A = np.vstack([x**2, x, np.ones(len(x))]).T
     return np.linalg.lstsq(A, y, rcond=None)[0]
+
+def fit_chip(y, x):
+    """Fit a crossing origin function to the data"""
+    A = np.vstack([x, np.ones(len(x))]).T
+    residuals = y - np.dot(A, [1, 0])
+    weights = np.exp(-residuals**2 / (2 * 3000**2))
+    coeffs = np.linalg.lstsq(A * weights[:, np.newaxis], y * weights)[0]
+    return coeffs
 
 def fit_speed(y, x):
     """Fit a crossing origin function to the data"""
@@ -45,7 +53,7 @@ if __name__ == "__main__":
     PATH = 'ZBin/data/level_of_kick/' # ZBin/data/level_of_kick/
     flat_rst_low = np.zeros((CAR_NUM, 3)) # low speed
     flat_rst_high = np.zeros((CAR_NUM, 3)) # high speed
-    chip_rst = np.zeros((CAR_NUM, 3))
+    chip_rst = np.zeros((CAR_NUM, 2))
     speed_rst = np.zeros((CAR_NUM, 2))
     ini = open(PATH + "test.ini",mode="w",encoding = "utf-8")
     ini_low = open(PATH + "test_low.ini",mode="w",encoding = "utf-8")
@@ -66,8 +74,6 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data_low[i])
         a, b, c = fit(np.array(y), np.array(x))
-        # if i==5 or i==10 or i==14:
-            # c = c - 8
         print(f'[flat_low] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_low[i] = [a, b, c]
 
@@ -76,24 +82,6 @@ if __name__ == "__main__":
             continue
         x, y = zip(*data_high[i])
         a, b, c = fit(np.array(y), np.array(x))
-        if i==5 or i==9:
-            c = c - 10
-        if i == 10:
-            b = b - 0.001
-            c = c - 5
-        if i == 14:
-            c = c - 12
-        if i == 0:
-            b = b - 0.001
-            c = c - 5
-        if i == 1:
-            b = b - 0.0015
-            c = c - 15
-        if i == 3:
-            c = c - 10
-        if i == 2:
-            b = b - 0.0012
-            c = c - 15
         
         print(f'[flat_high] id: {i}, a: {a}, b: {b}, c: {c}')
         flat_rst_high[i] = [a, b, c]
@@ -124,9 +112,11 @@ if __name__ == "__main__":
     plt.suptitle('flat')
 
     ## chip
-    ys, xs, ids = read_data_chip(PATH + "data_chip.txt") # not online in fact
+    ys, xs, ids = read_data_chip(PATH + "data_chip.txt")
     data = [[] for i in range(CAR_NUM)]
     for x, y, id in zip(xs, ys, ids):
+        if x > 10000:
+            continue
         data[int(id)].append([x, y])
     
     #fit  
@@ -134,18 +124,9 @@ if __name__ == "__main__":
         if len(data[i])<3:
             continue
         x, y = zip(*data[i])
-        a, b, c = fit(np.array(y), np.array(x))
-        if i == 1:
-            b = b - 0.001
-            c = c - 9
-        # if i == 0:
-            # c = c - 7
-        if i == 9:
-            c = c - 5
-        if i == 14:
-            c = c - 20
-        print(f'[chip] id: {i}, a: {a}, b: {b}, c: {c}')
-        chip_rst[i] = [a, b, c]
+        k, b = fit_chip(np.array(y), np.array(x))
+        print(f'[chip] id: {i}, k: {k}, b: {b}')
+        chip_rst[i] = [k, b]
 
     # sort and plot
     plt.figure()
@@ -156,7 +137,7 @@ if __name__ == "__main__":
         data[i] = sorted(data[i], key=lambda x: x[0])
         x, y = zip(*data[i])
         plt.plot(x, y, 'o', label=f'id: {i}')
-        plt.plot(x, chip_rst[i][0]*np.array(x)**2 + chip_rst[i][1]*np.array(x) + chip_rst[i][2], label=f'id: {i}')
+        plt.plot(x, chip_rst[i][0]*np.array(x) + chip_rst[i][1], label=f'id: {i}')
     plt.suptitle('chip')
 
     ## speed

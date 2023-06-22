@@ -60,11 +60,14 @@ end
 
 local function getPassVel()
     local vel = function ()
+        if messi:kickNow() then
+            return messi:passVel()
+        end
         if messi:needChip() then 
-            return messi:passVel() * 0.8
+            return messi:passVel()
         end
 
-        return messi:passVel() * 0.9
+        return messi:passVel() * 0.95
     end
     return vel
 end
@@ -88,88 +91,91 @@ local function getFlag()
         if messi:needKick() then
             f = f + flag.kick
         end
+        if messi:kickNow() then
+            f = f + flag.force_kick
+        end
         return f
     end
     return flag
 end
 
 local function ourBallJumpCond()
-    local leader = leaderNum()
-    if lastLeader ~= leader then
-        lastLeader = leader
-        needchangestate = true
-    end
-    gRoleNum["Leader"] = leader
-    if needchangestate then
-        return "GetBall"
-    end
+    -- local leader = leaderNum()
+    -- if lastLeader ~= leader then
+    --     lastLeader = leader
+    --     needchangestate = true
+    -- end
+    -- gRoleNum["Leader"] = leader
+    -- if needchangestate then
+    --     return "GetBall"
+    -- end
     -- return ""
-    -- if ATTACK_TEST then
-    --     local leader = leaderNum()
-    --     local receiver = receiverNum()
-    --     if leader ~= receiver and player.valid(receiver) then
-    --         gRoleNum["Leader"] = leader
-    --         gRoleNum["Receiver"] = receiver
+    if ATTACK_TEST then
+        local leader = leaderNum()
+        local receiver = receiverNum()
+        if leader ~= receiver and player.valid(receiver) then
+            gRoleNum["Leader"] = leader
+            gRoleNum["Receiver"] = receiver
             
-    --     else
-    --         gRoleNum["Leader"] = leader
-    --     end
-    --     return "AttackTest"
-    -- end
-    -- if DEFEND_TEST then
-    --     gRoleNum["Leader"] = leaderNum()
-    --     return "DefendTest"
-    -- end
-    -- local state = messi:nextState()
-    -- local attackerAmount = defenceSquence:attackerAmount()
-    -- if attackerAmount < 0 then 
-    --     attackerAmount = 0
-    -- end
+        else
+            gRoleNum["Leader"] = leader
+        end
+        return "AttackTest"
+    end
+    if DEFEND_TEST then
+        gRoleNum["Leader"] = leaderNum()
+        return "DefendTest"
+    end
+    local state = messi:nextState()
+    local attackerAmount = defenceSquence:attackerAmount()
+    if attackerAmount < 0 then 
+        attackerAmount = 0
+    end
 
-    -- if BUSDEFENSE then
-    --     gRoleNum["Leader"] = leaderNum() 
-    --     return "BusDefense"
-    -- end
+    if BUSDEFENSE then
+        gRoleNum["Leader"] = leaderNum() 
+        return "BusDefense"
+    end
 
-    -- if getOurNum() <= 7 then    --少车时的特殊脚本
-    --     local leader = leaderNum()
-    --     local receiver = receiverNum()
-    --     if leader ~= receiver and player.valid(receiver) and state == "Pass" then
-    --         gRoleNum["Leader"] = leaderNum()
-    --         gRoleNum["Receiver"] = receiverNum()
+    if getOurNum() <= 7 then    --少车时的特殊脚本
+        local leader = leaderNum()
+        local receiver = receiverNum()
+        if leader ~= receiver and player.valid(receiver) and state == "Pass" then
+            gRoleNum["Leader"] = leaderNum()
+            gRoleNum["Receiver"] = receiverNum()
             
-    --     else
-    --         gRoleNum["Leader"] = leaderNum()
-    --     end
-    --     return (getOurNum()+1).."car"
-    -- end
+        else
+            gRoleNum["Leader"] = leaderNum()
+        end
+        return (getOurNum()+1).."car"
+    end
 
-    -- if state == "Pass" then 
-    --     if attackerAmount > 4 then
-    --         attackerAmount = 4
-    --     end
-    --     --绕过match直接赋值
-    --     local leader = leaderNum()
-    --     local receiver = receiverNum()
-    --     if leader ~= receiver and player.valid(receiver) then
-    --         gRoleNum["Leader"] = leader
-    --         gRoleNum["Receiver"] = receiver
+    if state == "Pass" then 
+        if attackerAmount > 4 then
+            attackerAmount = 4
+        end
+        --绕过match直接赋值
+        local leader = leaderNum()
+        local receiver = receiverNum()
+        if leader ~= receiver and player.valid(receiver) then
+            gRoleNum["Leader"] = leader
+            gRoleNum["Receiver"] = receiver
             
-    --     else
-    --         gRoleNum["Leader"] = leader
-    --     end
-    --     return "Pass"..attackerAmount
+        else
+            gRoleNum["Leader"] = leader
+        end
+        return "Pass"..attackerAmount
 
-    -- elseif state == "GetBall" then
-    --     if attackerAmount > 5 then 
-    --         attackerAmount = 5
-    --     end
-    --     gRoleNum["Leader"] = leaderNum()
-    --     return state
-    -- elseif state == "fix" then
-    --     gRoleNum["Leader"] = leaderNum()
-    --     return "fix"
-    -- end
+    elseif state == "GetBall" then
+        if attackerAmount > 5 then 
+            attackerAmount = 5
+        end
+        gRoleNum["Leader"] = leaderNum()
+        return state
+    elseif state == "fix" then
+        gRoleNum["Leader"] = leaderNum()
+        return "fix"
+    end
 end
 
 local function leaderTask (t, w, p, f)

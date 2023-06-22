@@ -1,4 +1,4 @@
--- local KICK_SETTING = CGetSettings("ZAutoFit/chipparamtest","Bool")
+local IS_CHIP = CGetSettings("ZAutoFit/chipparamtest","Bool")
 -- local IS_SIMULATION = CGetIsSimulation()
 local kick_power = 0
 local kicker_number = 0
@@ -16,11 +16,11 @@ local is_FlatChip = 0
 	-- step_power = 10
 -- else
 --chip:30-120 flat: 27-60,60-120
-	KICK_FLAG = flag.kick + flag.chip
+local KICK_FLAG = IS_CHIP and flag.kick + flag.chip or flag.kick
 	---- high speed
-	max_power = 120
-	min_power = 30
-	step_power = 5
+local max_power = 120
+local min_power = 50
+local step_power = 10
 	---- low speed
 	-- max_power = 60
 	-- min_power = 27
@@ -57,9 +57,9 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = CGeoPoint:new_local(0,0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(0,-1500) or CGeoPoint:new_local(0,0)
 
-local OFFSET = CVector:new_local(3500,2000)
+local OFFSET = IS_CHIP and CVector:new_local(4000,0) or CVector:new_local(3500,2000)
 
 local ROBOT_OFFSET = CVector:new_local(0,400)
 
