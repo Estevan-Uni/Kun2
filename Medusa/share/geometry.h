@@ -371,6 +371,7 @@ class CGeoRectangle : public CGeoShape {
         _point[1] = CGeoPoint(x1, y2);
         _point[2] = CGeoPoint(x2, y2);
         _point[3] = CGeoPoint(x2, y1);
+        _center = CGeoPoint((x1+x2)/2.0, (y1+y2)/2.0);
     }
     double dist2Point(const CGeoPoint& p) {
 //        std::cout << "GEO COMPUTE IS " <<fabs(p.x() - _point[0].x()) << " " << fabs(p.x() - _point[2].x()) << " " << fabs(_point[0].x() - _point[2].x()) << " " <<
@@ -389,6 +390,7 @@ class CGeoRectangle : public CGeoShape {
     }
     virtual bool HasPoint(const CGeoPoint& p) const;
     CGeoPoint _point[4];
+    CGeoPoint _center;
 };
 
 /************************************************************************/
