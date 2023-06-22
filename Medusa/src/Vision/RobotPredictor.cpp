@@ -61,8 +61,8 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
     dir = invert ? Utils::Normalize(player.dir + PARAM::Math::PI) : Utils::Normalize(player.dir);
     rawdir = invert ? Utils::Normalize(player.rawdir + PARAM::Math::PI) : Utils::Normalize(player.rawdir);
 
-    dirVel = invert ? -player.dirvel : player.dirvel;
-    rawDirVel = invert ? -player.raw_dirVel : player.raw_dirVel;
+    dirVel = player.dirvel;//invert ? -player.dirvel : player.dirvel;
+    rawDirVel = player.raw_dirVel;//invert ? -player.raw_dirVel : player.raw_dirVel;
     _collisionSimulator.reset(ball.RawPos(), ball.Vel()); // 初始化球的信息(对手没有朝向信息)
 
     predictedVision.cycle = cycle;
