@@ -2,7 +2,6 @@ local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 local lastmatchStr = ""
 local needchangestate = false
-local lastLeader = 0
 local number2str = {
     "First",
     "Second",
@@ -137,14 +136,13 @@ local function ourBallJumpCond()
             end
             state = "Pass"..attackerAmount
         elseif state == "GetBall" then
-            if laststate ~= state then
+            if gRoleNum["Leader"] ~= leader then
+                gRoleNum["Leader"] = leader
                 needchangestate = true
             end
-            if lastLeader ~= leader then
-                lastLeader = leader
-                needchangestate = true
+            if needchangestate then
+                return state
             end
-            gRoleNum["Leader"] = leader
         elseif state == "fix" then
             gRoleNum["Leader"] = leader
         end
@@ -154,9 +152,7 @@ local function ourBallJumpCond()
         laststate = state
         return state
     end
-    if needchangestate then
-        return state
-    end
+    
 end
 
 local function leaderTask (t, w, p, f)
@@ -232,12 +228,6 @@ local defendMatch = function()
     end
     matchStr = matchStr.."]"
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
-    if lastmatchStr == matchStr then
-        needchangestate = false
-    else
-        needchangestate = true
-    end 
-    lastmatchStr = matchStr
     return matchStr
 end
 
