@@ -325,7 +325,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
                 // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
                 double temp_RUSH_SPEED = RUSH_SPEED;
-                temp_RUSH_SPEED *= std::clamp((balltoMe.mod())/700,0.05,1.0);
+                temp_RUSH_SPEED *= std::clamp((balltoMe.mod())/700,0.13,1.0);
                 if(ballVel.mod()>100) vel = Utils::Polar2Vector(temp_RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
                 else vel = Utils::Polar2Vector(temp_RUSH_SPEED, angle);
 
