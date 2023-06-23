@@ -118,9 +118,9 @@ local function ourBallJumpCond()
             attackerAmount = 0
         end
 
-        if getOurNum() <= 7 then    --少车时的特殊脚本
-            state = "GetBall"
-        end
+        -- if getOurNum() <= 7 then    --少车时的特殊脚本
+        --     state = "GetBall"
+        -- end
         
         if state == "Pass" then 
             if attackerAmount > 4 then
@@ -130,11 +130,10 @@ local function ourBallJumpCond()
             if leader ~= receiver and player.valid(receiver) then
                 gRoleNum["Leader"] = leader
                 gRoleNum["Receiver"] = receiver
-                
             else
                 gRoleNum["Leader"] = leader
             end
-            state = "Pass"..attackerAmount
+            return "Pass"..attackerAmount
         elseif state == "GetBall" then
             if gRoleNum["Leader"] ~= leader then
                 gRoleNum["Leader"] = leader
@@ -144,7 +143,16 @@ local function ourBallJumpCond()
                 return state
             end
         elseif state == "fix" then
-            gRoleNum["Leader"] = leader
+            if attackerAmount > 4 then
+                attackerAmount = 4
+            end
+            if leader ~= receiver and player.valid(receiver) then
+                gRoleNum["Leader"] = leader
+                gRoleNum["Receiver"] = receiver
+            else
+                gRoleNum["Leader"] = leader
+            end
+            return "Pass"..attackerAmount
         end
     end
 
@@ -157,6 +165,9 @@ end
 
 local function leaderTask (t, w, p, f)
     return function()
+        if messi:nextState() == "fix" then
+            return task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,DSS)
+        end
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
         elseif ball.inOurPenaltyCheck(0) and ball.velMod() < 100 then
@@ -169,6 +180,9 @@ end
 
 local function receiverTask (p,F)
     return function ()
+        if messi:nextState() == "fix" then
+            return task.goCmuRush(pos.getOtherPos(6),player.toBallDir,_,DSS)
+        end
         if messi:nextState() == "GetBall" and USE_HELPER then
             return task.zhelper()
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and messi:nextState() == "GetBall" then 
@@ -228,6 +242,10 @@ local defendMatch = function()
     end
     matchStr = matchStr.."]"
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    if matchStr ~= lastMatchStr then
+        lastMatchStr = matchStr
+        needchangestate = true
+    end
     return matchStr
 end
 
@@ -480,26 +498,26 @@ firstState = "GetBall",
     match    = defendMatch,
 },
 
-["fix"] = {
-    switch = function ()
-        local nextState = ourBallJumpCond()
-        if nextState ~= "fix" then
-            return nextState
-        end
-    end,
-    Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
-    Receiver = receiverTask(),  
-    Assister = task.continue(),
-    Special  = task.continue(),
-    Breaker  = task.continue(),
-    Fronter  = task.continue(),
-    Center   = task.continue(),
-    Tier     = task.continue(),
-    Middle   = task.continue(),
-    Defender = task.continue(),
-    Goalie   = task.continue(),
-    match    = "{L}[R][ASBFCTMD]"
-},
+-- ["fix"] = {
+--     switch = function ()
+--         local nextState = ourBallJumpCond()
+--         if nextState ~= "fix" then
+--             return nextState
+--         end
+--     end,
+--     Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
+--     Receiver = receiverTask(),  
+--     Assister = task.continue(),
+--     Special  = task.continue(),
+--     Breaker  = task.continue(),
+--     Fronter  = task.continue(),
+--     Center   = task.continue(),
+--     Tier     = task.continue(),
+--     Middle   = task.continue(),
+--     Defender = task.continue(),
+--     Goalie   = task.continue(),
+--     match    = "{L}[R][ASBFCTMD]"
+-- },
 
 ["BusDefense"] = {
     switch = function ()

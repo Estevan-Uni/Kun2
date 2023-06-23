@@ -463,8 +463,6 @@ void CVisionModule::updateRefereeMsg() {
     } else if (_gameState.ourBallPlacement()) { //2018 Canada Ball Placement mession
         if(_nextRefereeMsg == ""){
             _refereeMsg = "OurBallPlacement";
-        }else if(_nextRefereeMsg == "TheirIndirectKick" || _nextRefereeMsg == "TheirDirectKick"){ //zak 2023/5/18 fit auto referee when opponent give up ballplacement
-            _refereeMsg = "OurBallPlacement";
         }else{
             _refereeMsg = _nextRefereeMsg;
         }
@@ -472,7 +470,8 @@ void CVisionModule::updateRefereeMsg() {
         _refereeMsg = "";
     }
     _realRefereeMsg = _refereeMsg;
-    if(_refereeMsg == "GameStop" && (_nextRefereeMsg == "OurIndirectKick" || _nextRefereeMsg == "OurDirectKick"))
+    if(_refereeMsg == "GameStop" && (_nextRefereeMsg == "OurIndirectKick" || _nextRefereeMsg == "OurDirectKick" || 
+                            _nextRefereeMsg == "TheirIndirectKick" || _nextRefereeMsg == "TheirDirectKick" ))
         _refereeMsg = _nextRefereeMsg;
     if(_gameState.ourBallPlacement()){
         _realRefereeMsg = "OurBallPlacement";
@@ -480,6 +479,7 @@ void CVisionModule::updateRefereeMsg() {
         _realRefereeMsg = "TheirBallPlacement";
     }
 }
+
 void CVisionModule::updateNextRefereeMsg(const unsigned int command){
     const static string Command2Message[] = {
         "",//"GameHalt",
