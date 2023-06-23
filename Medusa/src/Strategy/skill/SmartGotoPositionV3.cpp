@@ -12,6 +12,7 @@
 #include "parammanager.h"
 #include <iostream>
 #include <fmt/core.h>
+#include <array>
 #include <RRTPathPlannerNew.h>
 #include <PRMPathPlanner.h>
 
@@ -247,7 +248,9 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         buffer = 60;
         velRatio = 1;
     }
-    if(WorldModel::Instance()->CurrentRefereeMsg() == "GameStop"){
+    const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
+    const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
+    if(needAvoidRefCmd.find(refMsg) != needAvoidRefCmd.end()){
         velRatio = 1;
     }
     double avoidLength = velRatio*(200 + buffer);
