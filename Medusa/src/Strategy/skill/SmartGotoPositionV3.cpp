@@ -256,7 +256,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     }
     double avoidLength = 200 + velRatio*(buffer);
 //    if(playerFlag & PlayerStatus::SLOWLY || isBack){
-    avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE;
+    avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE+buffer;
 //    }
     ObstaclesNew obsNew(avoidLength);
     //如果是zbreak，就让躲避距离小一点
@@ -298,10 +298,10 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         // if car is pushed into the circle, force to smaller the ball circle
         double avoidBallDistance = stopBallAvoidDist;
 //        if(self.Pos().dist(ballPos) < stopBallAvoidDist) avoidBallDistance = PARAM::Vehicle::V2::PLAYER_SIZE;
-        finalTargetPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, finalTargetPos, 50);
+        finalTargetPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, finalTargetPos, avoidLength);
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos,"After out of circle");
         if(!isGoalie)  {
-            finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, 30 + PARAM::Vehicle::V2::PLAYER_SIZE);
+            finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, avoidLength);
         }//        Utils::MakeOutOfCircleAndInField(ballPos, stopBallAvoidDist, finalTargetPos, avoidLength);
     }
 

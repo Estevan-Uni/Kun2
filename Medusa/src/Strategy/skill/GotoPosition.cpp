@@ -188,7 +188,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if ((playerFlag & PlayerStatus::FREE_KICK)
         || WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick"
         || WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
-        avoidTheirLength += 25.0*10;
+        avoidTheirLength += 30.0*10;
     }
 
     bool ignoreNotStop = false;
