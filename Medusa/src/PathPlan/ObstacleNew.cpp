@@ -482,7 +482,7 @@ void ObstaclesNew::addObs(const CVisionModule * pVision, const TaskT & task, boo
         addCircle(ball.Pos(), ball.Vel(), ballAvoidDist, OBS_CIRCLE_NEW);
     }
 
-    if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" ||
+    if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" || WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick" ||
             (flags & PlayerStatus::AVOID_STOP_BALL_CIRCLE)) {
         const MobileVisionT& ball = pVision->ball();
         addCircle(ball.Pos(), CVector(0.0f, 0.0f), stopBallAvoidDist, OBS_CIRCLE_NEW);

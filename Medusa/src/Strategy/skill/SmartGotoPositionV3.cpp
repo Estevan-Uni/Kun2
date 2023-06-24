@@ -251,14 +251,13 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
     const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
     if(needAvoidRefCmd.find(refMsg) != needAvoidRefCmd.end()){
-//        buffer = 0;
-//        velRatio = 1;
+        buffer = 40;
+        velRatio = 1;
     }
-    double avoidLength = velRatio*(200 + buffer);
-    if(playerFlag & PlayerStatus::SLOWLY){
-        avoidLength = 100;
-    }
-    if(isBack) avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE;
+    double avoidLength = 200 + velRatio*(buffer);
+//    if(playerFlag & PlayerStatus::SLOWLY || isBack){
+    avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE;
+//    }
     ObstaclesNew obsNew(avoidLength);
     //如果是zbreak，就让躲避距离小一点
     if(!(playerFlag & PlayerStatus::BREAK_THROUGH)) {
