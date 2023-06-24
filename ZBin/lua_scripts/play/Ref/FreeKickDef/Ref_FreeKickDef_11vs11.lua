@@ -78,6 +78,20 @@ local defendMatch = function()
     return matchStr
 end
 
+local LEADER_TASK = function()
+	if cond.ballPlaceFinish() then
+		BP_FINISH = true
+    else
+        BP_FINISH = false
+	end
+	if cond.ourBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then
+		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Fetch " .. (BP_FINISH and "T" or "F"),3)
+		return task.fetchBall(ball.placementPos,_,true)
+	end
+	return defendTask(10)
+end
+
+
 gPlayTable.CreatePlay{
 
 firstState = "beginning",
@@ -95,7 +109,7 @@ switch = function()
 end,
 
 ["beginning"] = {
-	Leader   = defendTask(10),
+	Leader   = LEADER_TASK,
 	Receiver = defendTask(9),
 	Assister = defendTask(4),
     Special  = defendTask(5),
