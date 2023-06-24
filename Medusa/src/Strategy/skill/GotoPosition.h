@@ -19,7 +19,8 @@ public:
 protected:
 	virtual void toStream(std::ostream& os) const;
     PlayerCapabilityT setCapability(const CVisionModule* pVision);
-    CGeoPoint avoidPenaltyArea(const CVisionModule* pVision, const CGeoPoint& startPos, const CGeoPoint& targetPos, const double avoidLength, const int vecNumber);
+    CGeoPoint avoidOurPenaltyArea(const CVisionModule* pVision, const CGeoPoint& startPos, const CGeoPoint& targetPos, const double avoidLength, const int vecNumber);
+    CGeoPoint avoidTheirPenaltyArea(const CVisionModule* pVision, const CGeoPoint& startPos, const CGeoPoint& targetPos, const double avoidLength, const int vecNumber);
 
 private:
 	CGeoPoint _target;

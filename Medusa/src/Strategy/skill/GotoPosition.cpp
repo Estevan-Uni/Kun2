@@ -184,13 +184,16 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     }
 
     double avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE;
-    if ((playerFlag & PlayerStatus::FREE_KICK)) {
-        avoidLength += 20.0*10;
+    double avoidTheirLength = avoidLength;
+    if ((playerFlag & PlayerStatus::FREE_KICK)
+        || WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick"
+        || WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
+        avoidTheirLength += 25.0*10;
     }
 
     bool ignoreNotStop = false;
-    target = avoidPenaltyArea(pVision, vecPos, target, avoidLength, vecNumber);
-
+    target = avoidOurPenaltyArea(pVision, vecPos, target, avoidLength, vecNumber);
+    target = avoidTheirPenaltyArea(pVision, vecPos, target, avoidTheirLength, vecNumber);
     // 记录当前的规划执行目标点
     if(task().player.vel.mod() > 1e-8) {
         GDebugEngine::Instance()->gui_debug_line(target, target + task().player.vel / 10, COLOR_WHITE);
@@ -215,8 +218,6 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     const double dist = player2target.mod();
     const bool dribble = playerFlag & PlayerStatus::DRIBBLING;
     unsigned char dribblePower = 0;
-
-
 
     /************************************************************************/
     /* 确定初末状态 结合 选取的控制方式生成运动指令                  */
@@ -464,12 +465,12 @@ PlayerCapabilityT CGotoPositionV2::setCapability(const CVisionModule *pVision) {
     }
 
     if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
-        capability.maxSpeed = 140*10;
+        capability.maxSpeed = 100*10;
     }
     return capability;
 }
 
-CGeoPoint CGotoPositionV2::avoidPenaltyArea(const CVisionModule* pVision, const CGeoPoint &startPos, const CGeoPoint &targetPos, const double avoidLength, const int vecNumber) {
+CGeoPoint CGotoPositionV2::avoidOurPenaltyArea(const CVisionModule* pVision, const CGeoPoint &startPos, const CGeoPoint &targetPos, const double avoidLength, const int vecNumber) {
     CGeoPoint target = targetPos;
     const int goalieNum = TaskMediator::Instance()->goalie();
     const bool isGoalie = (vecNumber == goalieNum);
@@ -501,16 +502,25 @@ CGeoPoint CGotoPositionV2::avoidPenaltyArea(const CVisionModule* pVision, const 
                 }
         }
     }
-     // 所有车都不能进对方禁区
+    return target;
+}
+CGeoPoint CGotoPositionV2::avoidTheirPenaltyArea(const CVisionModule* pVision, const CGeoPoint &startPos, const CGeoPoint &targetPos, const double avoidLength, const int vecNumber) {
+    CGeoPoint target = targetPos;
+    const int goalieNum = TaskMediator::Instance()->goalie();
+    const bool isGoalie = (vecNumber == goalieNum);
+
+    if (!(playerFlag & PlayerStatus::NOT_AVOID_PENALTY) && !isGoalie) target = Utils::MakeInField(target, -2*avoidLength);
+
+    // 所有车都不能进对方禁区
     bool isMeInTheirPenaltyArea = Utils::InTheirPenaltyArea(startPos, avoidLength);
     bool isTargetInTheirPenaltyArea = Utils::InTheirPenaltyArea(target, avoidLength);
     if (!(playerFlag & PlayerStatus::NOT_AVOID_PENALTY)){      //非放球状态下
         if (isMeInTheirPenaltyArea == true) {
-            target = Utils::MakeOutOfTheirPenaltyArea(startPos, avoidLength * 1.5);
+            target = Utils::MakeOutOfTheirPenaltyArea(startPos, avoidLength);
         }
         //modified by Wang in 2018/4/3
         else if (isTargetInTheirPenaltyArea) {
-            double extraOutDist = avoidLength * 1.5;
+            double extraOutDist = avoidLength;
             while (extraOutDist < 100*10) {
                 target = Utils::MakeOutOfTheirPenaltyArea(target, extraOutDist);
                 bool checkOk = true;

@@ -159,7 +159,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 
     const bool isBack = TaskMediator::Instance()->isBack(vecNumber);
     //需要躲避球周围半径为50cm的圆
-    bool avoidBallCircle = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick" && isBack);
+    bool avoidBallCircle = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick" && isBack) || WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick";
     //需要躲避对方放球的椭圆区域
     bool avoidTheirBallPlacementArea = (WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement") || (WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement" && !(task().player.flag&PlayerStatus::NOT_AVOID_PENALTY));
     CGeoPoint finalTargetPos = task().player.pos;
@@ -251,7 +251,8 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
     const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
     if(needAvoidRefCmd.find(refMsg) != needAvoidRefCmd.end()){
-        velRatio = 1;
+//        buffer = 0;
+//        velRatio = 1;
     }
     double avoidLength = velRatio*(200 + buffer);
     if(playerFlag & PlayerStatus::SLOWLY){
@@ -297,11 +298,11 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos, "stop avoid");
         // if car is pushed into the circle, force to smaller the ball circle
         double avoidBallDistance = stopBallAvoidDist;
-        if(self.Pos().dist(ballPos) < stopBallAvoidDist) avoidBallDistance = PARAM::Vehicle::V2::PLAYER_SIZE;
+//        if(self.Pos().dist(ballPos) < stopBallAvoidDist) avoidBallDistance = PARAM::Vehicle::V2::PLAYER_SIZE;
         finalTargetPos = Utils::MakeOutOfCircleAndInField(ballPos, avoidBallDistance, finalTargetPos, 50);
 //        GDebugEngine::Instance()->gui_debug_msg(finalTargetPos,"After out of circle");
         if(!isGoalie)  {
-            finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, avoidLength + PARAM::Vehicle::V2::PLAYER_SIZE);
+            finalTargetPos = Utils::MakeOutOfCircleAndOutOfPenalty(ballPos, avoidBallDistance, finalTargetPos, 30 + PARAM::Vehicle::V2::PLAYER_SIZE);
         }//        Utils::MakeOutOfCircleAndInField(ballPos, stopBallAvoidDist, finalTargetPos, avoidLength);
     }
 
@@ -720,7 +721,7 @@ PlayerCapabilityT CSmartGotoPositionV3::setCapability(const CVisionModule* pVisi
     }
     //GameStop状态不能超速
     if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
-        capability.maxSpeed = 140*10;
+        capability.maxSpeed = 100*10;
     }
 
     return capability;
