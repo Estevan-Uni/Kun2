@@ -41,7 +41,7 @@ end
 function refStopAroundBall()
 	local BLOCK_DIST = param.freeKickAvoidBallDist + param.playerRadius
 	local AWAY_DIST = 2.5 + param.playerRadius
-	local BLOCK_ANGLE = math.asin(AWAY_DIST / BLOCK_DIST)*2
+	local BLOCK_ANGLE = math.asin(AWAY_DIST / BLOCK_DIST)*2.5
 	local factor = ball.antiY
 
 	local SIDE_POS = function()

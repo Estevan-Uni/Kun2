@@ -1,32 +1,34 @@
 --zak temp write for tech challenge
-local DSS_FLAG = flag.allow_dss + flag.avoid_stop_ball_circle + flag.avoid_their_ballplacement_area
+local DSS_FLAG = flag.min_dss + flag.avoid_stop_ball_circle + flag.avoid_their_ballplacement_area
 local attackerAmount = 0
+local blockAmount = 0
+local USE_SIUUU_BACK = true
 
---zak mark: fit 12*9 court. Better use field param
-local COR_DEF_POS1 = {
-	CGeoPoint:new_local(-5400,-1700),
-	CGeoPoint:new_local(-4200,-500),
-	CGeoPoint:new_local(-4200,500),
-	CGeoPoint:new_local(-4400,-1600),
-	CGeoPoint:new_local(-4400,1600),
-}
-local COR_DEF_POS2 = {
-	CGeoPoint:new_local(-5400,1700),
-	CGeoPoint:new_local(-4200,500),
-	CGeoPoint:new_local(-4200,-500),
-	CGeoPoint:new_local(-4400,1600),
-	CGeoPoint:new_local(-4400,-1600),
+local dangerDist = param.penaltyDepth * 1.414 + param.freeKickAvoidBallDist + param.playerRadius * 2
+local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
+local blockPoint = {
+	INTER_POS, SIDE_POS, MIDDLE_POS
 }
 
-local Pri = {
-	"Zero",
-	"First",
-	"Second",
-	"Third",
-	"Fourth",
-	"Fifth",
-	"Sixth"
+local number2str = {
+    "First",
+    "Second",
+    "Third",
+    "Fourth",
+    "Fifth",
+    "Sixth",
+    "Seventh",
+    "Eighth",
+    "Nineth"
 }
+
+local function backTask(total, num)
+    if USE_SIUUU_BACK then
+        return task.siuuuBack(total, num)
+    else
+        return task.zback(total, num)
+    end
+end
 
 function getAttackerNum(i)
     return function ()
@@ -34,40 +36,46 @@ function getAttackerNum(i)
     end
 end
 
-local DEFEND_POS = function(n)
-	return function ()
-		if ball.posY() >= 0 then
-			return COR_DEF_POS1[n]
-		else
-			return COR_DEF_POS2[n]
-		end
-	end
-end
-
 local BP_FINISH = false
-local KICKER_TASK = function()
-	return function()
-		if cond.ballPlaceFinish() then
-			BP_FINISH = true
-		end
-		if cond.ballPlaceUnfinish() then
-			BP_FINISH = false
-		end
-		if cond.ourBallPlace() and not (BP_FINISH) then
-			return task.fetchBall(ball.placementPos,_,true)
-		end
-		return task.defendKick(_,_,_,_,DSS_FLAG)
-	end
+local defendTask = function(index)
+    return function()
+        local dangerAmount = 2+defenceSquence:dangerAmount()
+        local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
+        local supportNum = defenceSquence:supportAmount()
+        if index <= dangerAmount then
+            return backTask(dangerAmount, index)
+        elseif index <= attackerAmount then
+			local enemyNum = getAttackerNum(index-dangerAmount-1)()
+			if ball.toEnemyDist(enemyNum)<param.freeKickAvoidBallDist + param.playerRadius*4 and blockAmount>0 then
+				blockAmount = blockAmount - 1
+				return task.goCmuRush(blockPoint[blockAmount+1], player.toBallDir, _, DSS_FLAG)
+			end
+            return task.zmarking(number2str[index-dangerAmount], _,  getAttackerNum(index-dangerAmount-1))
+        elseif index <= attackerAmount + blockAmount then
+            return task.goCmuRush(blockPoint[4-(index-attackerAmount)], player.toBallDir, _, DSS_FLAG)
+        else 
+           return task.goCmuRush(defenceSquence:getSupportPos(index-attackerAmount-blockAmount-1),player.toBallDir,_,DSS)
+        end
+    end
 end
 
-local DEFEND_TASK = function(num)
-	return function()
-		if num <= attackerAmount then
-			return task.zmarking(Pri[num], DSS_FLAG, getAttackerNum(num - 1))
-		else
-			return task.goSpeciPos(DEFEND_POS(num - attackerAmount), player.toBallDir, DSS_FLAG)
-		end
-	end
+local defendMatch = function()
+	matchStr = ""
+    subStr = {"T","M","D","A","S","B","F","C","R"}
+    local dangerAmount = 2+defenceSquence:dangerAmount()
+    local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
+    local supportNum = defenceSquence:supportAmount()
+    matchStr = matchStr.."("
+    for i=1, math.min(dangerAmount,9) do
+        matchStr = matchStr..subStr[i]
+    end
+    matchStr = matchStr..')('
+    for i= dangerAmount+1, 9 do
+        matchStr = matchStr..subStr[i]
+    end    
+	matchStr = matchStr.."L)"
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    return matchStr
 end
 
 gPlayTable.CreatePlay{
@@ -78,167 +86,27 @@ switch = function()
 	if cond.ballMoved() and not cond.ourBallPlace() then
 		return "exit"
 	end
-
-	attackerAmount = defenceSquence:attackerAmount()
-	if attackerAmount < 0 then
-		attackerAmount = 0
-	elseif attackerAmount > 7 then
-		attackerAmount = 7
+	local ball2goal = ball.toOurGoalDist()
+	if ball2goal > dangerDist then
+		blockAmount = 3
+	else
+		blockAmount = 0
 	end
-	if gCurrentState == "DefendShoot" or messi:theyCanDirectKick() then
-		return "DefendShoot"
-	end
-	return "attacker"..attackerAmount
 end,
 
 ["beginning"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
-	Defender = task.goSpeciPos(DEFEND_POS(3), player.toBallDir, DSS_FLAG),
-	Tier     = task.goSpeciPos(DEFEND_POS(4), player.toBallDir, DSS_FLAG),
-	Receiver = task.goSpeciPos(DEFEND_POS(5), player.toBallDir, DSS_FLAG),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
+	Leader   = defendTask(10),
+	Receiver = defendTask(9),
+	Assister = defendTask(4),
+    Special  = defendTask(5),
+    Breaker  = defendTask(6),
+    Fronter  = defendTask(7),
+    Center   = defendTask(8),
+    Tier     = defendTask(1),
+    Middle   = defendTask(2),
+    Defender = defendTask(3),
 	Goalie   = task.zgoalie(),
-	match    = "[L][SMDTR][AFCB]"
-},
-
-["DefendShoot"] = {
-	Leader   = KICKER_TASK(),
-	Special  = DEFEND_TASK(1),
-	Middle   = DEFEND_TASK(2),
-	Defender = DEFEND_TASK(3),
-	Tier     = DEFEND_TASK(4),
-	Receiver = DEFEND_TASK(5),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][AFCB][S][M][D][T][R]"
-},
-
-["attacker0"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
-	Defender = task.goSpeciPos(DEFEND_POS(3), player.toBallDir, DSS_FLAG),
-	Tier     = task.goSpeciPos(DEFEND_POS(4), player.toBallDir, DSS_FLAG),
-	Receiver = task.goSpeciPos(DEFEND_POS(5), player.toBallDir, DSS_FLAG),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][SMDTR][AFCB]"
-},
-
-["attacker1"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
-	Defender = task.goSpeciPos(DEFEND_POS(3), player.toBallDir, DSS_FLAG),
-	Tier     = task.goSpeciPos(DEFEND_POS(4), player.toBallDir, DSS_FLAG),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][R][SMDT][AFCB]"
-},
-
-["attacker2"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
-	Defender = task.goSpeciPos(DEFEND_POS(3), player.toBallDir, DSS_FLAG),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RT][SMD][AFCB]"
-},
-
-["attacker3"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.goSpeciPos(DEFEND_POS(2), player.toBallDir, DSS_FLAG),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RTD][SM][AFCB]"
-},
-
-["attacker4"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.goSpeciPos(DEFEND_POS(1), player.toBallDir, DSS_FLAG),
-	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RTDM][S][AFCB]"
-},
-
-["attacker5"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
-	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zback(4,1),
-	Fronter  = task.zback(4,2),
-	Center   = task.zback(4,3),
-	Breaker  = task.zback(4,4),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RTDMS][AFCB]"
-},
-
-["attacker6"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
-	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
-	Fronter  = task.zback(3,1),
-	Center   = task.zback(3,2),
-	Breaker  = task.zback(3,3),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RTDMSA][FCB]"
-},
-
-["attacker7"] = {
-	Leader   = KICKER_TASK(),
-	Special  = task.zmarking("Fourth", DSS_FLAG, getAttackerNum(4)),
-	Middle   = task.zmarking("Third", DSS_FLAG, getAttackerNum(3)),
-	Defender = task.zmarking("Second", DSS_FLAG, getAttackerNum(2)),
-	Tier     = task.zmarking("First", DSS_FLAG, getAttackerNum(1)),
-	Receiver = task.zmarking("Zero", DSS_FLAG, getAttackerNum(0)),
-	Assister = task.zmarking("Fifth", DSS_FLAG, getAttackerNum(5)),
-	Fronter  = task.zmarking("Sixth", DSS_FLAG, getAttackerNum(6)),
-	Center   = task.zback(2,1),
-	Breaker  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "[L][RTDMSAF][CB]"
+	match    = defendMatch
 },
 
 name = "Ref_FreeKickDef_11vs11",
