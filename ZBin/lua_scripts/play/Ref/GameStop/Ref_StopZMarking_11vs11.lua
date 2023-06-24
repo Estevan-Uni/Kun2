@@ -67,7 +67,7 @@ end
 
 local stopTask = function(index)
     return function()
-        local dangerAmount = 2+defenceSquence:dangerAmount()
+        local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
         local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
         local supportNum = defenceSquence:supportAmount()
         if index <= dangerAmount then
@@ -94,7 +94,7 @@ local defendMatch = function()
 		matchStr = "{L}"
 	end
     subStr = {"T","M","D","A","S","B","F","C","R"}
-    local dangerAmount = 2+defenceSquence:dangerAmount()
+    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
     local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
     local supportNum = defenceSquence:supportAmount()
     matchStr = matchStr.."("
@@ -117,7 +117,7 @@ end
 local subMatch = function()
     matchStr = "{L}"
     subStr = {"T","M","D","A","S","B","F","C","R"}
-    local dangerAmount = 2+defenceSquence:dangerAmount()
+    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
     local attackerAmount = math.min(defenceSquence:attackerAmount() + dangerAmount, 8)
     local supportNum = math.min(defenceSquence:supportAmount(), 8-attackerAmount)
     matchStr = matchStr.."("
@@ -160,16 +160,16 @@ firstState = "beginning",
 		gRoleNum["Leader"] = gOurIndirectTable.rotationNum
 		return "Substitution"
 	end,
-	Leader   = stopTask(10),
-	Receiver = stopTask(9),
-	Assister = stopTask(4),
+    Tier     = stopTask(1),
+    Middle   = stopTask(2),
+    Defender = stopTask(3),
+    Assister = stopTask(4),
     Special  = stopTask(5),
     Breaker  = stopTask(6),
     Fronter  = stopTask(7),
     Center   = stopTask(8),
-    Tier     = stopTask(1),
-    Middle   = stopTask(2),
-    Defender = stopTask(3),
+    Receiver = stopTask(9),
+	Leader   = stopTask(10),
 	Goalie   = task.zgoalie(),
 	match    = defendMatch
 },
@@ -192,31 +192,31 @@ firstState = "beginning",
         end
     end,
     Leader   = task.substitution(),
-	Receiver = stopTask(9),
+    Tier     = stopTask(1),
+    Middle   = stopTask(2),
+    Defender = stopTask(3),
 	Assister = stopTask(4),
     Special  = stopTask(5),
     Breaker  = stopTask(6),
     Fronter  = stopTask(7),
     Center   = stopTask(8),
-    Tier     = stopTask(1),
-    Middle   = stopTask(2),
-    Defender = stopTask(3),
+    Receiver = stopTask(9),
     Goalie   = task.zgoalie(),
     match    = subMatch
 },
 
 ["attacker"] = {
 	switch   = normalSwitch,
-	Leader   = stopTask(10),
-	Receiver = stopTask(9),
-	Assister = stopTask(4),
+    Tier     = stopTask(1),
+    Middle   = stopTask(2),
+    Defender = stopTask(3),
+    Assister = stopTask(4),
     Special  = stopTask(5),
     Breaker  = stopTask(6),
     Fronter  = stopTask(7),
     Center   = stopTask(8),
-    Tier     = stopTask(1),
-    Middle   = stopTask(2),
-    Defender = stopTask(3),
+    Receiver = stopTask(9),
+	Leader   = stopTask(10),
 	Goalie   = task.zgoalie(),
 	match    = defendMatch
 },

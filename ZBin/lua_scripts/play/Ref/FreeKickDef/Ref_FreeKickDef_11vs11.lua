@@ -39,7 +39,7 @@ end
 local BP_FINISH = false
 local defendTask = function(index)
     return function()
-        local dangerAmount = 2+defenceSquence:dangerAmount()
+        local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
         local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
         local supportNum = defenceSquence:supportAmount()
         if index <= dangerAmount then
@@ -62,7 +62,7 @@ end
 local defendMatch = function()
 	matchStr = ""
     subStr = {"T","M","D","A","S","B","F","C","R"}
-    local dangerAmount = 2+defenceSquence:dangerAmount()
+    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
     local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
     local supportNum = defenceSquence:supportAmount()
     matchStr = matchStr.."("
@@ -110,15 +110,15 @@ end,
 
 ["beginning"] = {
 	Leader   = LEADER_TASK,
-	Receiver = defendTask(9),
+	Tier     = defendTask(1),
+    Middle   = defendTask(2),
+    Defender = defendTask(3),
 	Assister = defendTask(4),
     Special  = defendTask(5),
     Breaker  = defendTask(6),
     Fronter  = defendTask(7),
     Center   = defendTask(8),
-    Tier     = defendTask(1),
-    Middle   = defendTask(2),
-    Defender = defendTask(3),
+    Receiver = defendTask(9),
 	Goalie   = task.zgoalie(),
 	match    = defendMatch
 },
