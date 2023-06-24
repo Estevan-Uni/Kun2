@@ -186,7 +186,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
     double time_player_point = predictedTime(self, target_pos);
     CGeoLineLineIntersection danger_intersection(ball_line,GOAL_LINE);
 
-    bool can_inter = danger_intersection.Intersectant() && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME || self.Pos().dist(target_pos)<PARAM::Vehicle::V2::PLAYER_SIZE);
+    bool can_inter = danger_intersection.Intersectant() && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || time_player_point < ARRIVED_TIME || self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-300*10,-200*10),QString("can_inter : %1, %2, %3, %4, %5")
                                             .arg(danger_intersection.Intersectant())
                                             .arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()))
@@ -200,7 +200,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
 
     bool isShoot = isShooting(pVision);
     bool danger_to_our_goal = danger_intersection.Intersectant() && ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) && (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
-    bool need_clear = in_our_penalty(ball,-16*10) && (ball_vel < 50*10 || _state == CLEAR) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE;
+    bool need_clear = (in_our_penalty(ball,-16*10) && ball_vel < 50*10 && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
@@ -271,6 +272,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
         getNoneZeroSpeed(time_ball, saveLeft, self, mode);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-240*10),
             QString("mode: %1").arg(mode).toLatin1(),0);
+        GDebugEngine::Instance()->gui_debug_arc(OUR_GOAL+CVector(-PARAM::Vehicle::V2::PLAYER_SIZE*2, PARAM::Field::GOAL_WIDTH/2), OUR_GOAL+CVector(PARAM::Vehicle::V2::PLAYER_SIZE*2, -PARAM::Field::GOAL_WIDTH/2), 0, 360);
     }
     // clear ball
     if(need_clear){
@@ -304,7 +306,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
         if(DEBUG) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"ZERO_INTER",0);
         }
-        target_dir = ball_vel_dir + PARAM::Math::PI;
+        target_dir = Utils::Normalize((ball-self.Pos()).dir());
+        DribbleStatus::Instance()->setDribbleCommand(player, 3);
         setSubTask(PlayerRole::makeItGoto(player,target_pos,target_dir,flag));
     }
     // none zero velocity to save
@@ -315,7 +318,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
         rushSpeed = getNoneZeroSpeed(time_ball_point, target_pos, self, mode);
         rushSpeed = rushSpeed.rotate(-self.Dir());
         rushDir = target_pos.dist(self.Pos()) > 20?
-                    ((ball - self.Pos()).unit()+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
+                    ((ball - self.Pos()).unit()*2+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
         if(self.Pos().dist(ball)<PARAM::Vehicle::V2::PLAYER_SIZE)
             rushDir = ball_vel_dir + PARAM::Math::PI;
         if(pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0)
