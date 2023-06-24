@@ -594,16 +594,16 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
     QString key = "";
     QSettings *read_ini;
     // kick   1 : chip   0 : flat
-    // if(power > 2000 or 1 == mode){
-    read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-    // std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-    // if(ratio_file.is_open() && !mode) {
-    //     ratio_file << "success" << std::endl;
-    //     ratio_file.close();
-    // }
-    // } else{
-    //     read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
-    // }
+    if(power > 2000 or 1 == mode){
+        read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
+        std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
+        if(ratio_file.is_open() && !mode) {
+            ratio_file << "success" << std::endl;
+            ratio_file.close();
+        }
+    } else {
+        read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
+    }
     key = QString("Robot%1/%2_A").arg(id).arg(mode ? "CHIP" : "FLAT");
     a = read_ini->value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg(mode ? "CHIP" : "FLAT");
