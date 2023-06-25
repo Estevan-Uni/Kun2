@@ -32,7 +32,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     TaskT GuardTask(task());
     GuardPosV2::Instance()->updateVision(pVision, guardNum);
     CGeoPoint targetPos = GuardPosV2::Instance()->backPosVec(player);
-
+    if(!Utils::InOurPenaltyArea(me.Pos(), 500)) GuardTask.player.flag &= PlayerStatus::ALLOW_DSS;
 //    TaskMediator::Instance()->setRoleInLua(player, "back");
 
     GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;

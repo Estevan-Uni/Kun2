@@ -8,5 +8,6 @@ class CDefenceSquence{
 	int attackerAmount();
 	int dangerAmount();
 	int supportAmount();
+	bool enemyOrderChanged();
 	CGeoPoint getSupportPos(int index);
 };

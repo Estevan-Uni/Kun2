@@ -22,16 +22,16 @@ namespace FUTURE_CONSIDER {//采用类似zblock的预测方式，考虑对方sto
     const float WfutureTotal = 0.5;
 }
 bool debug = false;
-const CGeoRectangle defenceRect[8] = {
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, 0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, 0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, -PARAM::Field::PITCH_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/5.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
-
+const double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
+const int defenceAreaNum = 7;
+const CGeoRectangle defenceRect[defenceAreaNum] = {
+    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
@@ -59,31 +59,28 @@ CDefenceSquence::CDefenceSquence()
 void CDefenceSquence::update() {
     _cycle = vision->getCycle();
     std::vector<std::pair<int, int>> defendRectNum;
-    for (int i=0; i<8; i++)
+    for (int i=0; i<defenceAreaNum; i++)
         defendRectNum.push_back(std::pair<int, int>(i, 0));
+    for (int i=0; i<defenceAreaNum-1; i++)
+        defendRectNum[i].second --;
     for (int i=0; i<PARAM::Field::MAX_PLAYER; i++) {
-        if (vision->ourPlayer(i).Valid()) {
-            for (int j=0; j<8; j++) {
-                if(defenceRect[j].HasPoint(vision->ourPlayer(i).Pos()))
-                    defendRectNum[j].second ++;
-            }
-        }
         if (vision->theirPlayer(i).Valid()) {
-            for (int j=0; j<8; j++) {
+            for (int j=0; j<defenceAreaNum-1; j++) {
                 if(defenceRect[j].HasPoint(vision->theirPlayer(i).Pos()))
                     defendRectNum[j].second --;
             }
         }
     }
-//    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
-//        return p1.second <= p2.second;
-//    });
+    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
+        return p1.second <= p2.second;
+    });
     if(_cycle - _lastUpDateCycle > 10) {
         vector<int>::iterator  defender;//门将及两个贴禁区的后卫
         confirmBestEnemy();//确认对方leader
 //    theirLeaderNum = ZSkillUtils::instance()->getTheirBestPlayer();
         //清空上一次序列
         supportPos.clear();
+        lastEnemyOrder = enemyOrder;
         enemyOrder.clear();
         //更新不mark的防守队员
         if(ourPenaltyDefender.size() > 0) {
@@ -114,17 +111,25 @@ void CDefenceSquence::update() {
         }
         std::vector<int> enemyNumVec;
         _dangerAmount = 0;
+
         _attackerAmount = WorldModel::Instance()->getEnemyAmountInArea(-PARAM::Field::PITCH_LENGTH / 2, 0, -PARAM::Field::PITCH_WIDTH / 2, PARAM::Field::PITCH_WIDTH / 2, enemyNumVec);
         for(auto enemy:enemyNumVec) {
             auto temp_attacker = vision->theirPlayer(enemy);
             if(temp_attacker.Valid()) {
                 enemyThreat[enemy].preValue = enemyThreat[enemy].value ;
-                if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
-                else if (Utils::InOurPenaltyArea(vision->theirPlayer(enemy).Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15)) {
+                if ((WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" || WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick")
+                        && (temp_attacker.Pos().dist(vision->ball().Pos()) < 1000)) {
+                    enemyThreat[enemy].value = -1;
+                    _attackerAmount = std::max(_attackerAmount-1, 0);
+                }
+                else if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
+                else if (vision->theirPlayer(enemy).Pos().x() < MarkingLine) {
                     enemyThreat[enemy].value = -1;
                     _dangerAmount += 1;
                 }
-                else if(theirLeaderNum == enemy)enemyThreat[enemy].value = 0;
+                else if(theirLeaderNum == enemy){
+                    enemyThreat[enemy].value = 999999;
+                }
                 else enemyThreat[enemy].value = totalEvaluate(enemy, true);
                 enemyThreat[enemy].num = enemy;
                 enemyOrder.push_back(enemyThreat[enemy]);
@@ -132,7 +137,7 @@ void CDefenceSquence::update() {
         }
         std::sort(enemyOrder.begin(), enemyOrder.end(), GreaterSort);
 
-        for (int i=0; i<8; i++) {
+        for (int i=0; i<defenceAreaNum; i++) {
     //        if(defendRectNum[i].second <= 1){
             if (defenceRect[defendRectNum[i].first].HasPoint(vision->ball().Pos()))
                 continue;
@@ -174,7 +179,7 @@ void CDefenceSquence::update() {
         for(int i = 0 ;i<ourPenaltyDefender.size();i++){
             GDebugEngine::Instance()->gui_debug_msg(vision->ourPlayer(ourPenaltyDefender[i]).Pos() + CVector(0, 200),QString("defencePena").toLatin1(),COLOR_RED);
         }
-        for(int i=0;i<8;i++){
+        for(int i=0;i<defenceAreaNum;i++){
             GDebugEngine::Instance()->gui_debug_line(defenceRect[i]._point[0], defenceRect[i]._point[1], 5);
             GDebugEngine::Instance()->gui_debug_line(defenceRect[i]._point[1], defenceRect[i]._point[2], 5);
             GDebugEngine::Instance()->gui_debug_line(defenceRect[i]._point[2], defenceRect[i]._point[3], 5);

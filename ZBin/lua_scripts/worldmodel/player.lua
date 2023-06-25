@@ -633,7 +633,7 @@ end
 function getOnCourtNum(num)
 	local idx = num
 	for i = 0, param.maxPlayer - 1 do
-		if valid(i) and (gRoleFixNum["Goalie"] == nil or gRoleFixNum["Goalie"][1] ~= i)then
+		if valid(i) and (gRoleFixNum["Goalie"] == nil or gRoleFixNum["Goalie"][1] ~= i) and i ~= gOurIndirectTable.rotationNum then
 			idx = idx - 1
 			if idx == 0 then
 				return i
