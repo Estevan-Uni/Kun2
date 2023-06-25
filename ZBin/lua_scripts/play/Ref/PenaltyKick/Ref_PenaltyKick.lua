@@ -83,6 +83,9 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
+        if ball.posX() > 2800  then
+            return "Judge"
+        end
         if bufcnt(true,50) then
             return "Judge"
         end
@@ -112,7 +115,7 @@ firstState = "Prepare",
         if ball.posX() > 2800  then
             return "PrepareShoot"
         end
-        if bufcnt(true,50) then
+        if bufcnt(true,100) then
             return "Selfpass"
         end
 	end,
