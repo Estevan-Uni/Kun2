@@ -46,11 +46,19 @@ public:
     int supportAmount() {
         return supportPos.size();
     }
+    bool enemyOrderChanged(){
+        int totalsize = std::min(lastEnemyOrder.size(), enemyOrder.size());
+        for(int i=0; i<totalsize; i++){
+            if(lastEnemyOrder.at(i).num != enemyOrder.at(i).num) return true;
+        }
+        return false;
+    }
     CGeoPoint getSupportPos(int index) {
         index = index >= supportAmount()? supportAmount()-1:index;
         return supportPos[index];
     }
     std::vector<robotThreat> enemyOrder;
+    std::vector<robotThreat> lastEnemyOrder;
 private:
     int _cycle;
     int _lastUpDateCycle;

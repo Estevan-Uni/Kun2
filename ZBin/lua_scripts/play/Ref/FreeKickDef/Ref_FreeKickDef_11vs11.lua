@@ -25,6 +25,8 @@ end
 
 local BP_FINISH = false
 local defendTaskTable = {}
+local matchStr = ""
+local lastMatchStr = ""
 
 local generateDefendTask = function()
     defendTaskTable = {}
@@ -71,9 +73,10 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex +1
     end
+    matchStr = matchStr..")("
     -- Marking
     for i=dangerAmount+1, attackerAmount do
-        table.insert(defendTaskTable, task.zmarking(i-dangerAmount))
+        table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
         if curindex > 9 then
         	break
         end
@@ -105,60 +108,6 @@ local defendTask = function(index)
     end
 end
 
--- local defendTask = function(index)
---     return function()
---         local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
---         local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
---         local supportNum = defenceSquence:supportAmount()
---         if index <= dangerAmount then
---             return backTask(dangerAmount, index)
---         elseif index <= attackerAmount then
--- 			local enemyNum = getAttackerNum(index-dangerAmount-1)()
--- 			if ball.toEnemyDist(enemyNum)<param.freeKickAvoidBallDist + param.playerRadius*4 and blockAmount>0 then
--- 				blockAmount = blockAmount - 1
--- 				return task.goCmuRush(blockPoint[blockAmount+1], player.toBallDir, _, DSS_FLAG)
--- 			end
---             return task.zmarking(number2str[index-dangerAmount], _,  getAttackerNum(index-dangerAmount-1))
---         elseif index <= attackerAmount + blockAmount then
---             return task.goCmuRush(blockPoint[4-(index-attackerAmount)], player.toBallDir, _, DSS_FLAG)
---         else 
---            return task.goCmuRush(defenceSquence:getSupportPos(index-attackerAmount-blockAmount-1),player.toBallDir,_,DSS)
---         end
---     end
--- end
-
--- local defendMatch = function()
--- 	matchStr = ""
---     subStr = {"T","M","D","A","S","B","F","C","R"}
---     local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
---     local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
---     local supportNum = defenceSquence:supportAmount()
---     matchStr = matchStr.."("
---     for i=1, math.min(dangerAmount,9) do
---         matchStr = matchStr..subStr[i]
---     end
---     matchStr = matchStr..')('
---     for i= dangerAmount+1, 9 do
---         matchStr = matchStr..subStr[i]
---     end    
--- 	matchStr = matchStr.."L)"
---     debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
---     return matchStr
--- end
-
-local LEADER_TASK = function()
-	if cond.ballPlaceFinish() then
-		BP_FINISH = true
-    else
-        BP_FINISH = false
-	end
-	if cond.ourBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then
-		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Fetch " .. (BP_FINISH and "T" or "F"),3)
-		return task.fetchBall(ball.placementPos,_,true)
-	end
-	return defendTask(10)
-end
-
 gPlayTable.CreatePlay{
 
 firstState = "beginning",
@@ -168,6 +117,14 @@ switch = function()
 		return "exit"
 	end
 	generateDefendTask()
+	if lastMatchStr ~= matchStr then
+    	lastMatchStr = matchStr
+    	return "beginning"
+    end
+    if defenceSquence:enemyOrderChanged() then
+    	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
+    	return "beginning"
+    end
 end,
 
 ["beginning"] = {

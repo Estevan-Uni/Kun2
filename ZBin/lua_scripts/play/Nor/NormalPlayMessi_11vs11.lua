@@ -186,6 +186,9 @@ local function ourBallJumpCond()
                 gRoleNum["Leader"] = leader
                 needchangestate = true
             end
+            if defenceSquence:enemyOrderChanged() then
+                needchangestate = true
+            end
             
         elseif state == "fix" then
             if attackerAmount > 4 then

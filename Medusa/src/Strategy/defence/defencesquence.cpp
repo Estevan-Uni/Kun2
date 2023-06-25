@@ -61,23 +61,26 @@ void CDefenceSquence::update() {
     std::vector<std::pair<int, int>> defendRectNum;
     for (int i=0; i<defenceAreaNum; i++)
         defendRectNum.push_back(std::pair<int, int>(i, 0));
+    for (int i=0; i<defenceAreaNum-1; i++)
+        defendRectNum[i].second --;
     for (int i=0; i<PARAM::Field::MAX_PLAYER; i++) {
         if (vision->theirPlayer(i).Valid()) {
-            for (int j=0; j<defenceAreaNum; j++) {
+            for (int j=0; j<defenceAreaNum-1; j++) {
                 if(defenceRect[j].HasPoint(vision->theirPlayer(i).Pos()))
                     defendRectNum[j].second --;
             }
         }
     }
-//    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
-//        return p1.second <= p2.second;
-//    });
+    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
+        return p1.second <= p2.second;
+    });
     if(_cycle - _lastUpDateCycle > 10) {
         vector<int>::iterator  defender;//门将及两个贴禁区的后卫
         confirmBestEnemy();//确认对方leader
 //    theirLeaderNum = ZSkillUtils::instance()->getTheirBestPlayer();
         //清空上一次序列
         supportPos.clear();
+        lastEnemyOrder = enemyOrder;
         enemyOrder.clear();
         //更新不mark的防守队员
         if(ourPenaltyDefender.size() > 0) {
@@ -108,17 +111,25 @@ void CDefenceSquence::update() {
         }
         std::vector<int> enemyNumVec;
         _dangerAmount = 0;
+
         _attackerAmount = WorldModel::Instance()->getEnemyAmountInArea(-PARAM::Field::PITCH_LENGTH / 2, 0, -PARAM::Field::PITCH_WIDTH / 2, PARAM::Field::PITCH_WIDTH / 2, enemyNumVec);
         for(auto enemy:enemyNumVec) {
             auto temp_attacker = vision->theirPlayer(enemy);
             if(temp_attacker.Valid()) {
                 enemyThreat[enemy].preValue = enemyThreat[enemy].value ;
-                if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
+                if ((WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" || WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick")
+                        && (temp_attacker.Pos().dist(vision->ball().Pos()) < 1000)) {
+                    enemyThreat[enemy].value = -1;
+                    _attackerAmount = std::max(_attackerAmount-1, 0);
+                }
+                else if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
                 else if (vision->theirPlayer(enemy).Pos().x() < MarkingLine) {
                     enemyThreat[enemy].value = -1;
                     _dangerAmount += 1;
                 }
-                else if(theirLeaderNum == enemy)enemyThreat[enemy].value = 999999;
+                else if(theirLeaderNum == enemy){
+                    enemyThreat[enemy].value = 999999;
+                }
                 else enemyThreat[enemy].value = totalEvaluate(enemy, true);
                 enemyThreat[enemy].num = enemy;
                 enemyOrder.push_back(enemyThreat[enemy]);

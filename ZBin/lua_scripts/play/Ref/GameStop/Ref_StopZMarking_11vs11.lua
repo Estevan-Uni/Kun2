@@ -9,20 +9,7 @@ local dangerDist = param.penaltyDepth * 1.414 + param.freeKickAvoidBallDist + pa
 local blockPoint = {
 	INTER_POS, SIDE_POS, MIDDLE_POS
 }
-local blockAmount = 0
 local USE_SIUUU_BACK = true
-
-local number2str = {
-    "First",
-    "Second",
-    "Third",
-    "Fourth",
-    "Fifth",
-    "Sixth",
-    "Seventh",
-    "Eighth",
-    "Nineth"
-}
 
 function getAttackerNum(i)
     return function ()
@@ -46,15 +33,7 @@ local availablePlayer = function(num, total)
 end
 
 local normalSwitch = function()
-	if cond.isGameOn() then
-		return "finish"
-	end
-	local ball2goal = ball.toOurGoalDist()
-	if ball2goal > dangerDist then
-		blockAmount = 3
-	else
-		blockAmount = 0
-	end
+	
 end
 
 local function backTask(total, num)
@@ -65,80 +44,80 @@ local function backTask(total, num)
     end
 end
 
-local stopTask = function(index)
-    return function()
-        local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
-        local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
-        local supportNum = defenceSquence:supportAmount()
-        if index <= dangerAmount then
-            return backTask(dangerAmount, index)
-        elseif index <= attackerAmount then
-			local enemyNum = getAttackerNum(index-dangerAmount-1)()
-			if ball.toEnemyDist(enemyNum)<param.freeKickAvoidBallDist + param.playerRadius*4 and blockAmount>0 then
-				blockAmount = blockAmount - 1
-				return task.goCmuRush(blockPoint[blockAmount+1], player.toBallDir, _, DSS_FLAG)
-			end
-            return task.zmarking(number2str[index-dangerAmount], _,  getAttackerNum(index-dangerAmount-1))
-        elseif index <= attackerAmount + blockAmount then
-            return task.goCmuRush(blockPoint[4-(index-attackerAmount)], player.toBallDir, _, DSS_FLAG)
-        else 
-           return task.goCmuRush(defenceSquence:getSupportPos(index-attackerAmount-blockAmount-1),player.toBallDir,_,DSS)
-        end
+local defendTaskTable = {}
+local matchStr = ""
+local lastMatchStr = ""
+local generateDefendTask = function()
+    defendTaskTable = {}
+    matchStr = ""
+    subStr = {"T","M","D","A","S","B","F","C","R"}
+    -- validNum - goalie - leader
+    local curindex = 1
+    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2)
+    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local blockAmount = 0
+    local ball2goal = ball.toOurGoalDist()
+    if ball2goal > dangerDist then
+        blockAmount = 3
+    else
+        blockAmount = 0
     end
-end
+    -- back
+    matchStr = matchStr.."("
+    for i=1, dangerAmount do
+        table.insert(defendTaskTable, backTask(dangerAmount, i))
+        if curindex > 9 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Blocker
+    for i=1, blockAmount do
+        table.insert(defendTaskTable, task.goCmuRush(blockPoint[4-i], player.toBallDir, _, DSS_FLAG))
+        if curindex > 9 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Marking
+    for i=dangerAmount+1, attackerAmount do
+        table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+        if curindex > 9 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Area
+    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
+    for i=attackerAmount+1, supportNum do
+        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS))
+        if curindex > 9 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr.."){L}"
+    if gCurrentState == "Substitution" then
+        table.insert(defendTaskTable, 10, task.substitution())
+    end
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+end 
 
 local defendMatch = function()
-	if gCurrentState == "attacker" then
-		matchStr = ""
-	else
-		matchStr = "{L}"
-	end
-    subStr = {"T","M","D","A","S","B","F","C","R"}
-    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
-    local attackerAmount = defenceSquence:attackerAmount() + dangerAmount
-    local supportNum = defenceSquence:supportAmount()
-    matchStr = matchStr.."("
-    for i=1, math.min(dangerAmount,9) do
-        matchStr = matchStr..subStr[i]
-    end
-    matchStr = matchStr..')('
-    for i= dangerAmount+1, 9 do
-        matchStr = matchStr..subStr[i]
-    end 
-    if gCurrentState == "attacker" then
-		matchStr = matchStr.."L)"
-	else
-		matchStr = matchStr..")"
-	end
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
     return matchStr
 end
 
-local subMatch = function()
-    matchStr = "{L}"
-    subStr = {"T","M","D","A","S","B","F","C","R"}
-    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1)
-    local attackerAmount = math.min(defenceSquence:attackerAmount() + dangerAmount, 8)
-    local supportNum = math.min(defenceSquence:supportAmount(), 8-attackerAmount)
-    matchStr = matchStr.."("
-    for i=1, math.min(dangerAmount,9) do
-        matchStr = matchStr..subStr[i]
+local stopTask = function(index)
+    return function()
+        return defendTaskTable[index]
     end
-    matchStr = matchStr..')('
-    for i= dangerAmount+1, math.min(attackerAmount,9) do
-        matchStr = matchStr..subStr[i]
-    end    
-    matchStr = matchStr..')('
-    for i=attackerAmount+1, math.min(attackerAmount+blockAmount, 9) do
-        matchStr = matchStr..subStr[i]
-    end
-    matchStr = matchStr..")["
-    for i=attackerAmount+blockAmount+1, 9 do
-        matchStr = matchStr..subStr[i]
-    end
-    matchStr = matchStr.."]"
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
-    return matchStr
 end
 
 gPlayTable.CreatePlay{
@@ -150,12 +129,7 @@ firstState = "beginning",
 		if vision:getValidNum() < 6 then
 			return "attacker"
 		end
-		local ball2goal = ball.toOurGoalDist()
-		if ball2goal > dangerDist then
-			blockAmount = 3
-		else
-			blockAmount = 0
-		end
+		generateDefendTask()
 		gOurIndirectTable.rotationNum = player.getNextOnCourt()
 		gRoleNum["Leader"] = gOurIndirectTable.rotationNum
 		return "Substitution"
@@ -179,19 +153,13 @@ firstState = "beginning",
 		if cond.isGameOn() then
 			return "finish"
 		end
-		local ball2goal = ball.toOurGoalDist()
-		if ball2goal > dangerDist then
-			blockAmount = 3
-		else
-			blockAmount = 0
-		end
+		generateDefendTask()
 		gRoleNum["Leader"] = gOurIndirectTable.rotationNum
 		debugEngine:gui_debug_msg(CGeoPoint:new_local(-500, -4000), string.format("%d, %d",gRoleNum["Leader"], gOurIndirectTable.rotationNum))
         if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 then
             return "attacker"
         end
     end,
-    Leader   = task.substitution(),
     Tier     = stopTask(1),
     Middle   = stopTask(2),
     Defender = stopTask(3),
@@ -201,12 +169,26 @@ firstState = "beginning",
     Fronter  = stopTask(7),
     Center   = stopTask(8),
     Receiver = stopTask(9),
+    Leader   = stopTask(10),
     Goalie   = task.zgoalie(),
-    match    = subMatch
+    match    = defendMatch
 },
 
 ["attacker"] = {
-	switch   = normalSwitch,
+	switch   = function()
+        if cond.isGameOn() then
+            return "finish"
+        end
+        generateDefendTask()
+        if lastMatchStr ~= matchStr then
+        	lastMatchStr = matchStr
+        	return "attacker"
+        end
+        if defenceSquence:enemyOrderChanged() then
+        	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
+        	return "attacker"
+        end
+    end,
     Tier     = stopTask(1),
     Middle   = stopTask(2),
     Defender = stopTask(3),

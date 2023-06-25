@@ -60,6 +60,27 @@ function ZMarking(task)
 	end
 
 	matchPos = function(runner)
+		if task.pri == nil then
+			print("No Priority in ZMarking Skill!!!!!")
+		elseif type(task.pri) == "string" then
+			mpri = PriToNum(task.pri)
+		elseif type(task.pri) == "number" then
+			mpri = task.pri
+		end
+
+		if runner >= 0 and runner < param.maxPlayer then
+			if mrole ~= "" then
+				CRegisterRole(runner, mrole)
+			end
+		end
+
+		if task.num == nil then
+			num = -1
+		elseif type(task.num) == "function" then
+			num = task.num(runner)
+		else
+			num = task.num
+		end
 		local x, y = CGetZMarkingPos(runner, mpri, mflag, num)
 		return CGeoPoint:new_local(x,y)
 	end

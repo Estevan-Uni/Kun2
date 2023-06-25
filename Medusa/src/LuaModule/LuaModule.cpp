@@ -690,24 +690,6 @@ extern "C" int Skill_OpenSpeed(lua_State *L)
     return 0;
 }
 
-extern "C" int Skill_ZMarking(lua_State *L)
-{
-    int runner = LuaModule::Instance()->GetNumberArgument(1,NULL);
-    int pri    = LuaModule::Instance()->GetNumberArgument(2,NULL);
-    int flag   = LuaModule::Instance()->GetNumberArgument(3,NULL);
-    int num    = LuaModule::Instance()->GetNumberArgument(4,NULL);
-    int bestEnemy = DefenceInfo::Instance()->getAttackOppNumByPri(0);
-    if (DefenceInfo::Instance()->getOppPlayerByNum(bestEnemy)->isTheRole("RReceiver")) {
-        if (pri > 0) {
-            pri -= 1;
-        }
-    }
-    int oppNum = num >= 0 ? num : DefenceInfo::Instance()->getSteadyAttackOppNumByPri(pri);
-    CPlayerTask* pTask = PlayerRole::makeItZMarkEnemy(runner, oppNum, pri, flag);
-    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
-    return 0;
-}
-
 extern "C" int Skill_HoldBall(lua_State *L){
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
     double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
@@ -737,21 +719,38 @@ extern "C" int Skill_ZBlocking(lua_State *L)
     return 0;
 }
 
+extern "C" int Skill_ZMarking(lua_State *L)
+{
+    int runner = LuaModule::Instance()->GetNumberArgument(1,NULL);
+    int pri    = LuaModule::Instance()->GetNumberArgument(2,NULL);
+    int flag   = LuaModule::Instance()->GetNumberArgument(3,NULL);
+    int num    = LuaModule::Instance()->GetNumberArgument(4,NULL);
+    int bestEnemy = DefenceSquence::Instance()->getAttackNum(0);
+    if (DefenceInfo::Instance()->getOppPlayerByNum(bestEnemy)->isTheRole("RReceiver")) {
+        if (pri > 0) {
+            pri -= 1;
+        }
+    }
+    int oppNum = num >= 0 ? num : DefenceSquence::Instance()->getAttackNum(pri);
+    CPlayerTask* pTask = PlayerRole::makeItZMarkEnemy(runner, oppNum, pri, flag);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 extern "C" int FUNC_GetZMarkingPos(lua_State *L){
     int robotNum = LuaModule::Instance()->GetNumberArgument(1,NULL);
     int pri = LuaModule::Instance()->GetNumberArgument(2,NULL);
     int flag = LuaModule::Instance()->GetNumberArgument(3,NULL);
     int num = LuaModule::Instance()->GetNumberArgument(4, NULL);
     CGeoPoint markPos;
-    int bestEnemy = DefenceInfo::Instance()->getAttackOppNumByPri(0);
+    int bestEnemy = DefenceSquence::Instance()->getAttackNum(0);
     //当receiver为最高优先级的时候，这句话可以理解为场上对方是否有receiver
     if (DefenceInfo::Instance()->getOppPlayerByNum(bestEnemy)->isTheRole("RReceiver")){
         if (pri > 0) {
             pri -= 1;
         }
     }
-    int oppNum = num >= 0 ? num : DefenceInfo::Instance()->getSteadyAttackOppNumByPri(pri);
-    //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400*pri,200*robotNum),QString("%1 %2 %3").arg(robotNum).arg(pri).arg(oppNum).toLatin1());
+    int oppNum = num >= 0 ? num : DefenceSquence::Instance()->getAttackNum(pri);
     markPos = ZSkillUtils::instance()->getZMarkingPos(vision, robotNum, oppNum, pri, flag);
     LuaModule::Instance()->PushNumber(markPos.x());
     LuaModule::Instance()->PushNumber(markPos.y());
