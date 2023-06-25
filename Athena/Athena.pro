@@ -248,7 +248,8 @@ defineTest(copyToDestdir) {
     export(QMAKE_POST_LINK)
 }
 LIBS += $$PROTOBUF_LIB \
-        $$ZLIB_LIB
+        $$ZLIB_LIB \
+        -lfmt
 
 INCLUDEPATH += $$PROTOBUF_INCLUDE_DIR \
                $$ZLIB_INCLUDE_DIR \

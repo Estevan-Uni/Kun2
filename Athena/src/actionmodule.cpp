@@ -575,47 +575,36 @@ double Normalize(double angle)
     }
     return angle;
 }
-void speedRegulation(double& vx, double& vy, quint8 id) {
-    QString key = "";
-    double constant;
-    QSettings *read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-    key = QString("Robot%1/OPEN_SPEED").arg(id);
-    constant = read_ini->value(key).toDouble();
-    if (constant < 0.0001 || constant>100000){
-        constant = 1;
-    }
-    vx = vx * constant;
-    vy = vy * constant;
-}
+//void speedRegulation(double& vx, double& vy, quint8 id) {
+//    QString key = "";
+//    double constant;
+//    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
+//    key = QString("Robot%1/OPEN_SPEED").arg(id);
+//    constant = read_ini.value(key).toDouble();
+//    if (constant < 0.0001 || constant>100000){
+//        constant = 1;
+//    }
+//    vx = vx * constant;
+//    vy = vy * constant;
+//}
 quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double input_vel) {
     double new_power = 0;
     double a, b, c;
     double min_power, max_power;
     QString key = "";
-    QSettings *read_ini;
-    // kick   1 : chip   0 : flat
-    if(power > 2000 or 1 == mode){
-        read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-        std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-        if(ratio_file.is_open() && !mode) {
-            ratio_file << "success" << std::endl;
-            ratio_file.close();
-        }
-    } else {
-        read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
-    }
+    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
     key = QString("Robot%1/%2_A").arg(id).arg(mode ? "CHIP" : "FLAT");
-    a = read_ini->value(key).toDouble();
+    a = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg(mode ? "CHIP" : "FLAT");
-    b = read_ini->value(key).toDouble();
+    b = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_C").arg(id).arg(mode ? "CHIP" : "FLAT");
     if(!mode){
-        c = read_ini->value(key).toDouble();
+        c = read_ini.value(key).toDouble();
         key = QString("Robot%1/%2_MIN").arg(id).arg("FLAT");
     }
-    min_power = read_ini->value(key).toDouble();
+    min_power = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_MAX").arg(id).arg(mode ? "CHIP" : "FLAT");
-    max_power = read_ini->value(key).toDouble();
+    max_power = read_ini.value(key).toDouble();
     new_power = mode ? (a * power + b) : (a * power * power + b * power + c);
     new_power = (quint8)(std::max(min_power, std::min(new_power, max_power)));
     if (mode) { // 用于画debug
@@ -626,28 +615,7 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
         ZActionModule::instance()->kick_param[id].fb = b;
         ZActionModule::instance()->kick_param[id].fc = c;
     }
-//    qDebug() << "a:" << a << " b:" << b << " c:" << c;
-//    qDebug() << "id : " << id << " power : " << power << "new_power : " << new_power;
-//    期望的绝对速度hope
-    double vel_hope = input_vel;
-//    实际的绝对速度real
-    double vel_real = GlobalData::instance()->maintain[0].ball->velocity.mod();
-    double kick_kp = power;
-    double kick_hope = new_power;
 
-    //fendang debug
-//    if(power>0){
-//        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(1000,2000),QString("kickpower:%1,%2,%3").arg(power).arg(new_power).arg(max_power).toLatin1());
-//        qDebug()<<"kickpower:"<<power<<","<<new_power<<","<<max_power;
-//    }
-
-//    记录数据flatshoot
-    std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-    if(ratio_file.is_open() && !mode) {
-        ratio_file << " " << id << " " << mode << " " << vel_hope << " " << vel_real << " " << kick_kp << " " << kick_hope << std::endl;
-        ratio_file.close();
-    }
-//    qDebug() << "kickStandardization " << id << " " << mode << " " << vel_hope << " " << vel_real << " " << kick_kp << " " << kick_hope;
     return new_power;
 }
 
@@ -655,14 +623,12 @@ void speedStandardization(quint8 id, double & speed_x, double & speed_y) {
     double a, b, c;
     double min_speed, max_speed;
     QString key = "";
-    QSettings *read_ini;
-    
-    read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-    
+    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
+
     key = QString("Robot%1/%2_A").arg(id).arg("SPEED");
-    a = read_ini->value(key).toDouble();
+    a = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg("SPEED");
-    b = read_ini->value(key).toDouble();
+    b = read_ini.value(key).toDouble();
 
     if (b<0.5 || b>1.5) {
         return;
