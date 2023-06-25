@@ -79,7 +79,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //    double finalDir;
     CGeoPoint final_target = passTarget;
     bool canShoot = true;
-    bool needBreakThrough = false;
+    bool needBreakThrough = task().player.ispass;
+    if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("needBreakThrough: %1").arg(needBreakThrough).toLatin1());
     bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
     bool canShootGoal = false;
     if(shootGoal) {
@@ -101,7 +102,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     TaskT grabTask(task());
     /*********************** judge mode ********************/
-    if(fraredOn > 30) {
+    if(fraredOn > 30 || needBreakThrough) {
         grabMode = SIDEMOVE;
     } else if(fraredOff > 7) {
         grabMode = DRIBBLE;
@@ -285,6 +286,7 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
             auto test_point = dribblePoint+Utils::Polar2Vector(double(j*DRIBBLE_DIST/MOD_NUM), Utils::Normalize(me2target.dir() + i*PARAM::Math::PI/ANGEL_MOD[j]));
             if(!Utils::IsInField(test_point, 30*10)) test_point = Utils::MakeInField(test_point,30*10);
             if(Utils::InTheirPenaltyArea(test_point, 50*10)) test_point = Utils::MakeOutOfTheirPenaltyArea(test_point,50*10);
+            if(needBreakThrough && test_point.x()<pVision->ball().X()) continue;
             newPos.point = test_point;
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_x(test_point, COLOR_PURPLE);
             test_points.push_back(std::move(newPos));

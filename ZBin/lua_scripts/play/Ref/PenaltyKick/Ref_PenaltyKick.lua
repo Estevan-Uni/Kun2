@@ -1,37 +1,52 @@
 local defender = 0
-local targetPos = CGeoPoint:new_local(4500,0)
+local targetPos = CGeoPoint:new_local(param.pitchLength/2,0)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local function chipPos()
     return function()
-        return CGeoPoint:new_local(3500, ball.posY() * 1000 / (4500 - ball.posX()))
+        return CGeoPoint:new_local(param.pitchLength/2, 0)
     end
+end
+
+local shootTarget = function()
+	if enemy.posY(defender) > 0 then
+		return CGeoPoint:new_local(param.pitchLength/2, -800)
+	end
+	return CGeoPoint:new_local(param.pitchLength/2, 800)
 end
 
 local function chipPow()
     return cp.toTarget(chipPos())
 end
 
-local function passPos()
-    if enemy.posX(defender) > ball.posX() and enemy.pos(defender):dist(ball.pos()) < 2000 and
-    math.abs(enemy.posY(defender) - ball.posY()) < 500 and enemy.isGoalie(defender) == false then
-        if enemy.posY(defender) <= ball.posY() then
-            return CGeoPoint:new_local(ball.posX() + 120, ball.posY() + 150)
-        else
-            return CGeoPoint:new_local(ball.posX() + 120, ball.posY() - 150)
-        end
-    else
-        return CGeoPoint:new_local(ball.posX() + 150, ball.posY())
-    end
+local function passPos(dx)
+	return function()
+		-- return CGeoPoint:new_local(ball.posX() + dx, ball.posY())
+		if enemy.posY(defender) <= ball.posY() then
+			return CGeoPoint:new_local(ball.posX() + dx, math.min(ball.posY() + 10, param.penaltyWidth/4.0))
+		else
+			return CGeoPoint:new_local(ball.posX() + dx, math.max(ball.posY() - 10, -param.penaltyWidth/4.0))
+		end
+	end
+end
+
+local function backPos(dx)
+	return function()
+		return CGeoPoint:new_local(ball.posX() + dx, ball.posY())
+	end
+end
+
+local movedir = function()
+	return player.toBallDir("Leader")
 end
 
 local linePos = function(num)
-    return CGeoPoint:new_local(-param.pitchLength/2 - 100, -param.pitchWidth / 2 + (num - 1) * 325)
+    return CGeoPoint:new_local(-param.pitchLength/2 - 100, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
 end
 
 local function keeperComeOut()
     if enemy.posX(defender) + enemy.velMod(defender) * math.cos(enemy.velDir(defender)) < param.pitchLength / 2 - param.penaltyDepth - 2000 
-        and enemy.pos(defender):dist(ball.pos()) > 1000 then  
+        and enemy.pos(defender):dist(ball.pos()) < 1500 then  
         return true
     else
         return false
@@ -46,7 +61,7 @@ firstState = "Prepare",
     switch = function ()
         if cond.isNormalStart() then
             defender = skillUtils:getTheirGoalie()
-            return "Selfpass"
+            return "Judge"
         end
     end,
     Leader   = task.staticGetBall(targetPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -68,11 +83,14 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 1000 then
+        if bufcnt(true,50) then
             return "Judge"
         end
 	end,
-	Leader   = task.goChaseBall(passPos),
+	-- Leader   = task.goChaseBall(passPos(200)),
+	-- Leader   = task.zget(passPos(200), _, kp.toTarget(passPos(100)), flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
+	Leader   = task.goCmuRush(backPos(-150), movedir),
+	-- Leader   = task.zget(ball.pos, _, _, flag.safe+flag.norush),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -91,35 +109,14 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if bufcnt(player.infraredOn("Leader"), 50) then
-            return "SecondStage"
-        end
-	end,
-	Leader   = task.zget(_, _, _, flag.dribble + flag.safe + flag.rush),
-	Receiver = task.stop(),
-	Assister = task.stop(),
-	Fronter  = task.stop(),
-	Middle   = task.stop(),
-	Center   = task.stop(),
-	Tier     = task.stop(),
-	Breaker  = task.stop(),
-	Special  = task.stop(),
-	Defender = task.stop(),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
-    match    = "{LRAFMCTBSD}"
-},
-
-["SecondStage"] = {
-    switch = function()
-        if keeperComeOut() then
-            return "Chip"
-        end
-        if ball.posX() > param.pitchLength / 2 - param.penaltyDepth - 1500 or enemy.pos(defender):dist(ball.pos()) - enemy.velMod(defender) < 1500 
-                or passPos():x() > param.pitchLength / 2 - param.penaltyDepth - 1000 then
+        if ball.posX() > 2800  then
             return "PrepareShoot"
         end
-    end,
-    Leader   = task.goChaseBall(passPos),
+        if bufcnt(true,50) then
+            return "Selfpass"
+        end
+	end,
+	Leader   = task.fetchBall(passPos(500),_,true),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -136,7 +133,7 @@ firstState = "Prepare",
 ["Chip"] = {
 	switch = function ()
         if bufcnt(player.kickBall("Leader"), 1 ,9999) then
-            return "Selfpass"
+            return "Judge"
         end
 	end,
 	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
@@ -153,33 +150,31 @@ firstState = "Prepare",
     match    = "{LRAFMCTBSD}"
 },
 
-["PrepareShoot"] = {
-    switch = function ()
-        if bufcnt(player.infraredOn("Leader"), 3, 9999) then
-            return "Shoot"
-        end
-    end,
-    Leader   = task.zget(targetPos, _, _, flag.safe + flag.rush + flag.min_dss),
-    Receiver = task.stop(),
-	Assister = task.stop(),
-	Fronter  = task.stop(),
-	Middle   = task.stop(),
-	Center   = task.stop(),
-	Tier     = task.stop(),
-	Breaker  = task.stop(),
-	Special  = task.stop(),
-	Defender = task.stop(),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
-    match    = "{LRAFMCTBSD}"
-},
+-- ["PrepareShoot"] = {
+--     switch = function ()
+        
+--     end,
+--     Leader   = task.zget(CGeoPoint:new_local(param.pitchLength/2, -800), _, kp.full(), flag.safe+flag.norush+flag.kick),
+--     Receiver = task.stop(),
+-- 	Assister = task.stop(),
+-- 	Fronter  = task.stop(),
+-- 	Middle   = task.stop(),
+-- 	Center   = task.stop(),
+-- 	Tier     = task.stop(),
+-- 	Breaker  = task.stop(),
+-- 	Special  = task.stop(),
+-- 	Defender = task.stop(),
+-- 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
+--     match    = "{LRAFMCTBSD}"
+-- },
 
-["Shoot"] = {
+["PrepareShoot"] = {
 	switch = function ()
-        if bufcnt(not player.infraredOn("Leader"), 3, 9999) then
-            return "PrepareShoot"
-        end
+        -- if bufcnt(not player.infraredOn("Leader"), 3, 9999) then
+        --     return "PrepareShoot"
+        -- end
 	end,
-    Leader   = task.zbreak(targetPos, _, _, _, 1),
+    Leader   = task.zbreak(shootTarget, kp.full(), _, _, 1),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
