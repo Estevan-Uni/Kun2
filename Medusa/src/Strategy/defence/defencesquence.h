@@ -31,7 +31,7 @@ public:
     CDefenceSquence();
     void update();
     int getAttackNum(int order){
-        if(enemyOrder.size()==0) return -1;
+        if(enemyOrder.size()==0) return 0;
         if (order < 0) return enemyOrder.front().num;
         else if (order >= enemyOrder.size()) return enemyOrder.back().num;
         else return enemyOrder.at(order).num;

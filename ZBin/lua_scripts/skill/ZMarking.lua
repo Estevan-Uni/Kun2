@@ -38,6 +38,8 @@ function ZMarking(task)
 			print("No Priority in ZMarking Skill!!!!!")
 		elseif type(task.pri) == "string" then
 			mpri = PriToNum(task.pri)
+		elseif type(task.pri) == "number" then
+			mpri = task.pri
 		end
 
 		if runner >= 0 and runner < param.maxPlayer then
