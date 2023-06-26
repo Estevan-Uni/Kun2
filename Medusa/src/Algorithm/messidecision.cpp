@@ -124,6 +124,8 @@ CMessiDecision::CMessiDecision()
     , _canKick(false)
     , _canKickReceiver(false)
     , _canShoot(false)
+    , _canKickNow(false)
+    , _needSubstitute(false)
     , fixedReceiver_flag(false)
     , _state("GetBall")
     , _laststate("GetBall")
@@ -316,7 +318,13 @@ void CMessiDecision::judgeState() {
         }
         lastTemp = temp;
     }
-
+    // zak add: substitution judgement
+    if(_state == "GetBall") // trick: if defending, wait for autoref to stop the game
+        _needSubstitute = false;
+    else if(_pVision->getValidNum() + 1 > RefereeBoxInterface::Instance()->getMaxPlayer())
+        _needSubstitute = true;
+    else
+        _needSubstitute = false;
 }
 
 // leader的截球点
@@ -912,15 +920,15 @@ void CMessiDecision::judgeLeaderState() {
     //射门
     if(Utils::InTheirPenaltyArea(_passPos, 0)){
         // if(ShootModule::Instance()->canShoot(_pVision, _leaderPos))
-        if(_canShoot)
-        {
-            _canKick = true;
-            _leaderState = "SHOOT";
-        }
-        else if(_canKickNow)
+        if(_canKickNow)
         {
             _canKick = true;
             _leaderState = "SUDDEN_SHOOT";
+        }
+        else if(_canShoot)
+        {
+            _canKick = true;
+            _leaderState = "SHOOT";
         }
     }
     else _canKick = _canKickReceiver;

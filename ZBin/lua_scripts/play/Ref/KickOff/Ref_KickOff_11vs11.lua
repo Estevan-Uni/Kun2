@@ -64,7 +64,7 @@ firstState = "initial",
 		if cond.isNormalStart() then
 			return "Getdir"
 		end
-		if cond.ballMoved() then
+		if cond.ballMoved() and not cond.isGameStop() then
 			return "exit"
 		end
 	end,
@@ -104,7 +104,7 @@ firstState = "initial",
 
 ["Pass"] = {
 	switch = function ()
-		if player.kickBall("Leader") then
+		if player.kickBall("Leader") or (cond.ballMoved() and not cond.isGameStop()) then
 			return "SecondPass"
 		end
 	end,

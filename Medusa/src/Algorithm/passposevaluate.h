@@ -27,7 +27,9 @@ public:
     bool passAcrossPenalty(CGeoPoint candidate,CGeoPoint leaderPos);
     bool validPass(CGeoPoint candidate,CGeoPoint leaderPos,bool flat);
     bool validSelfPass(CGeoPoint candidate,CGeoPoint leaderPos);
-    float evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos);
+    bool canTouch(const CGeoPoint &candidate,const CGeoPoint &leaderPos, const CGeoPoint &ballPos);
+    bool passBlocked(const CGeoPoint &candidate,const CGeoPoint &leaderPos);
+    // float evaluateSelfPass(CGeoPoint candidate, CGeoPoint neymarPos, float neymarDir, float rotVel, CGeoPoint finalPos);
 };
 typedef Singleton<CPassPosEvaluate> PassPosEvaluate;
 #endif // PASSPOSEVALUATE_H

@@ -24,6 +24,7 @@ public:
     inline int getYellowGoalie(){refereeMutex.lock(); int result = _yellowGoalie;refereeMutex.unlock();return result;}
     inline double getBallPlacementPosX(){ refereeMutex.lock();double result = _ballPlacementX;refereeMutex.unlock();return result;}
     inline double getBallPlacementPosY(){ refereeMutex.lock();double result = _ballPlacementY;refereeMutex.unlock();return result;}
+	inline int getMaxPlayer(){refereeMutex.lock(); int result = _maxPlayer;refereeMutex.unlock();return result;}
 protected:
 	void receivingLoop();
 private:
@@ -43,6 +44,8 @@ private:
 	int _blueGoalie;
 	// 黄方守门员车号
 	int _yellowGoalie;
+	// 我方允许最大车数
+	int _maxPlayer;
     // Ball Placement Position
     double _ballPlacementX, _ballPlacementY;
     QMutex refereeMutex;

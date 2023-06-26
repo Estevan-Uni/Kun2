@@ -45,7 +45,6 @@ extern "C" {
 }
 
 namespace {
-//bool SELF_PASS;
 bool STATIC_MODE = false;
 bool show_heatmap = false;
 bool show_shoot_pos = true;
@@ -65,6 +64,7 @@ bool IS_SIMULATION = true;
 bool FREE_KICK_DEBUG = false;
 bool IGNORE_THEIR_GUARD = true;
 bool TIKI_TAKA = false;//zak add
+bool TOUCH_MODE = false;
 bool PASS_EVALUATE_DEBUG = false;
 double SELFPASS_OFFSET = 0;
 // 摩擦系数
@@ -80,7 +80,6 @@ double THEIR_RESPONSE_TIME = 0.0;
 bool saveData = false;
 double close_thread = 500;
 double far_thread = 3000;
-
 }
 CUDAModule::CUDAModule()
     : bestFlatPassPos(CGeoPoint(9999, 9999))
@@ -103,8 +102,6 @@ CUDAModule::CUDAModule()
     , neymar(-1)
     , passParameters({0})
     , pVision(nullptr){
-
-//    ZSS::ZParamManager::instance()->loadParam(SELF_PASS, "Messi/SelfPass", true);
     ZSS::ZParamManager::instance()->loadParam(show_pass_points, "Alert/ShowPassPoints", false);
     ZSS::ZParamManager::instance()->loadParam(show_pass_lines, "Alert/ShowPassLines", false);
     ZSS::ZParamManager::instance()->loadParam(show_run_pos, "Alert/ShowRunPos", false);
@@ -123,7 +120,8 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(THEIR_CHIP_RESPONSE_TIME, "Messi/THEIR_CHIP_RESPONSE_TIME", 0.0);
     ZSS::ZParamManager::instance()->loadParam(THEIR_RESPONSE_TIME, "Messi/THEIR_RESPONSE_TIME", 0.0);
     ZSS::ZParamManager::instance()->loadParam(saveData, "Messi/needUpdateParameters", false);
-    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",false);
+    ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
+    ZSS::ZParamManager::instance()->loadParam(TOUCH_MODE,"Messi/TOUCH_MODE",false);
     ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 10.0);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
@@ -298,14 +296,14 @@ void CUDAModule::calculateBestPass() {
 //            }
             double interTime = result[i * PLAYER_NUM].interTime;
             if(passValid[i][0] && (/*(SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
-                               || */PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)))   {
+                               || */PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
             passPoints.push_back(result[i * PLAYER_NUM]);
 //            if(result[i * PLAYER_NUM].playerIndex == 6) printf("catcher:%d\n",result[i * PLAYER_NUM].playerIndex);
 //            }
             // 更新最佳平射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 6){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK);
                     float passScore = passScores.front();
                     if (passScore > bestFlatPassQ) {
@@ -315,7 +313,7 @@ void CUDAModule::calculateBestPass() {
                         bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                         flatPassInfo = passScores;
                     }
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
+                    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
                 else{
                     // zak change 2023/4/6: idealy, a shooter could get better score using SHOOT mode
@@ -369,12 +367,13 @@ void CUDAModule::calculateBestPass() {
 //            if(result[i * PLAYER_NUM].playerIndex != leader && !PassPosEvaluate::instance()->validPass(candidate,leaderPos,false)) continue;
 //            if(result[i * PLAYER_NUM].playerIndex == leader) continue;
 //            if(p0.dist(leaderPos) > 600) continue;
-            if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
+            // if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
+            if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && PassPosEvaluate::instance()->validPass(candidate, leaderPos, false) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
             chipPoints.push_back(result[i * PLAYER_NUM]);
             // 更新最佳挑射传球点
             // zak add: fit mullerrun
             if(TIKI_TAKA){
-                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 4){
+                if(pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 6){
                     std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,BACK_CHIP);
                     float passScore = passScores.front();
                     if (passScore > bestChipPassQ) {
@@ -384,7 +383,7 @@ void CUDAModule::calculateBestPass() {
                         bestChipPassVel = result[i * PLAYER_NUM].Vel;
                         chipPassInfo = passScores;
                     }
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
+                    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
                 else{
                     // zak change 2023/4/6: idealy, a shooter could get better score using SHOOT mode

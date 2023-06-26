@@ -38,11 +38,14 @@ function theirGoal()
 	return CGeoPoint:new_local(param.pitchLength / 2.0, 0)
 end
 
-function refStopAroundBall()
+function refStopAroundBall(isplace)
 	local BLOCK_DIST = param.freeKickAvoidBallDist + param.playerRadius
 	local AWAY_DIST = 2.5 + param.playerRadius
 	local BLOCK_ANGLE = math.asin(AWAY_DIST / BLOCK_DIST)*2.5
 	local factor = ball.antiY
+	if isplace then
+		BLOCK_DIST = BLOCK_DIST + 200
+	end
 
 	local SIDE_POS = function()
 		return ball.pos() + Utils.Polar2Vector(BLOCK_DIST, dir.ballToOurGoal() + factor()*BLOCK_ANGLE)
