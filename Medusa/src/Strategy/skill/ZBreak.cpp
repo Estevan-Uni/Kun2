@@ -222,12 +222,12 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }
     }
 
-    double predictDir=0.0;
-    auto predictBallVel = KickRegulation::instance()->predictWithKickPower(vecNumber,1000);
-    predictDir = predictBallVel.dir();
-    GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(-500,-500),me.RawPos()+CVector(-500,-500)+Utils::Polar2Vector(1000,predictDir),4);
-    GDebugEngine::Instance()->gui_debug_line(me.RawPos(),me.RawPos()+Utils::Polar2Vector(3000,predictDir),8);
-    GDebugEngine::Instance()->gui_debug_msg(me.RawPos()+CVector(-500,-500),fmt::format("pd:{:.0f}",predictDir*180/M_PI).c_str(),4);
+//    double predictDir=0.0;
+//    auto predictBallVel = KickRegulation::instance()->predictWithKickPower(vecNumber,1000);
+//    predictDir = predictBallVel.dir();
+//    GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(-500,-500),me.RawPos()+CVector(-500,-500)+Utils::Polar2Vector(1000,predictDir),4);
+//    GDebugEngine::Instance()->gui_debug_line(me.RawPos(),me.RawPos()+Utils::Polar2Vector(3000,predictDir),8);
+//    GDebugEngine::Instance()->gui_debug_msg(me.RawPos()+CVector(-500,-500),fmt::format("pd:{:.0f}",predictDir*180/M_PI).c_str(),4);
 
     DribbleStatus::Instance()->setDribbleCommand(vecNumber,3);
     _lastCycle = pVision->getCycle();
