@@ -60,6 +60,7 @@ gRefPlayTable = {
     "Ref/GameStop/Ref_StopZMarking_6vs6",
     "Ref/GameStop/Ref_StopZMarking_8vs8",
     "Ref/GameStop/Ref_StopZMarking_11vs11",
+    "Ref/GameOver/Ref_GameOver2023",
 -- BallPlacement
     "Ref/BallPlacement/Ref_BallPlace2Stop",
     "Ref/BallPlacement/Ref_BallPlace2Stop_6vs6",

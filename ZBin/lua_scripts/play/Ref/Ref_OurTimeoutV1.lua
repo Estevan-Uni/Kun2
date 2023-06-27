@@ -52,20 +52,6 @@ firstState = "imuset",
 	match = "[abcdefghij]"
 },
 
--- ["halt"] = {
--- 	switch = function()
--- 	end,
--- 	["Leader"]   = task.stop(),
--- 	["Special"]  = task.stop(),
--- 	["Assister"] = task.stop(),
--- 	["Defender"] = task.stop(),
--- 	["Middle"]   = task.stop(),
--- 	["Center"]   = task.stop(),
--- 	["Breaker"]  = task.stop(),
--- 	["Goalie"]   = task.stop(),
--- 	match = "[LSADMCB]"
--- },
-
 name = "Ref_OurTimeoutV1",
 applicable ={
 	exp = "a",

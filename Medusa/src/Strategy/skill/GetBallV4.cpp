@@ -212,6 +212,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
     /********* 判断方式 **********/
     judgeMode(pVision);
+//    getBallMode = ball.Vel().mod()<500?RUSH:INTER;
     /*****************决策执行********************/
     /*************** Touch **************/
     if (getBallMode == WAIT_TOUCH) {
@@ -461,7 +462,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
             CVector interPoint2Ball = ball.RawPos() - interPoint;
-            if(me2Ball.mod() > 80*10) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
+            if(me2Ball.mod() > 50*10) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
             else getballTask.player.angle = me2Ball.dir();//面向球截球
             if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                     (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10))//追在球屁股后面，且可能撞上球

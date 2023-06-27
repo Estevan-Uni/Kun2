@@ -52,25 +52,25 @@ double chase_1d(double v_robot,double v_ball,double dist,double max_acc,double m
     double tb = v_ball/BALL_DEC;
     double t0 = (v_robot-v_ball)/(dec_ratio*max_acc - BALL_DEC);
     // special case for robot can not chase to dist before ball stop;
-    if(t0 > tb){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,130),fmt::format("SG000,{:.2f},{:.2f}",tb,t0).c_str());
-        v_ball = 0;
-        BALL_DEC = 0;
-        tb = 0;
-        t0 = v_robot/(dec_ratio*max_acc);
-    }
+//    if(t0 > tb){
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,130),fmt::format("SG000,{:.2f},{:.2f}",tb,t0).c_str());
+//        v_ball = 0;
+//        BALL_DEC = 0;
+//        tb = 0;
+//        t0 = v_robot/(dec_ratio*max_acc);
+//    }
 
     over_dec = max_acc;
     if(t0 > 0){
         double s0 = (v_robot - v_ball)*t0/2.0;
         double v0 = v_robot-v_ball;
-        if(dist <= s0){
-            over_dec = v0*v0/(2*dist)+std::clamp((v_ball-100.0)/300.0,0.0,1.0)*BALL_DEC;
+        if(dist <= s0 || dist == 0){
+            over_dec = v0*v0/(2*dist+1e-4)+std::clamp((v_ball-100.0)/300.0,0.0,1.0)*BALL_DEC;
             acc_time = 0;
             dec_time = 2*dist/v0;
             const_time = 0;
             double final_vel = v_robot-dec_time*over_dec;
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("111111,{}",dec_time*(v_robot+final_vel)/2).c_str());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("c11,{:.2f},{:.2f},{:.2f},{:.2f}",dec_time*(v_robot+final_vel)/2,final_vel,dist,over_dec).c_str());
             return dec_time*(v_robot+final_vel)/2;
         }
     }
@@ -94,13 +94,13 @@ double chase_1d(double v_robot,double v_ball,double dist,double max_acc,double m
             v_real_end = 0;
         }
         double total_time = dec_time + acc_time;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("222222,{}",dist + v_ball*total_time - BALL_DEC*total_time*total_time/2.0).c_str());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("c22,{:.2f}",dist + v_ball*total_time - BALL_DEC*total_time*total_time/2.0).c_str());
         return dist + v_ball*total_time - BALL_DEC*total_time*total_time/2.0;
     }else{
         acc_time = t1_1;
         dec_time = t1_2;
         const_time = (dist - s1)/max_vel;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("333333,{}",max_vel*const_time+acc_time*(v_robot+max_vel)/2+dec_time*max_vel-max_acc*dec_time*dec_time/2).c_str());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,0),fmt::format("c22,{:.2f}",max_vel*const_time+acc_time*(v_robot+max_vel)/2+dec_time*max_vel-max_acc*dec_time*dec_time/2).c_str());
         return max_vel*const_time+acc_time*(v_robot+max_vel)/2+dec_time*max_vel-max_acc*dec_time*dec_time/2;
     }
     return 0;
@@ -117,26 +117,27 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const int executor = task().executor;
     const auto target_pos = task().player.pos;
 
+    const auto ball = pVision->ball();
+    const auto ball_pos = ball.Pos();
+    const auto ball_vel = ball.Vel();
+    const double origin_target_dir = (target_pos-ball.Pos()).dir();
+
     const auto start_pos = pVision->ourPlayer(executor).Pos();
     const auto s_raw_vel = pVision->ourPlayer(executor).RawVel();
 //    const double coef4vel = 0.024;
-    const double coef4vel = 0.024;
+    const double coef4vel = 0.025;
     const auto start_vel = (1-coef4vel)*pVision->ourPlayer(executor).Vel()+coef4vel*s_raw_vel;
     const auto start_dir = pVision->ourPlayer(executor).Dir();
 
     const double debuff = 0;
-    const double _dp_ratio = 1.8;
+    const double _dp_ratio = 1;
     const double _p_ = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER+debuff;
-    const double _dp_ = 1.2*PARAM::Vehicle::V2::PLAYER_SIZE;
+    const double _dp_ = 2.0*PARAM::Vehicle::V2::PLAYER_SIZE;
     const auto robot_mouse_center = start_pos + Utils::Polar2Vector(_p_,start_dir);
-
-    const auto ball = pVision->ball();
-    const auto ball_pos = ball.Pos();
-    const auto ball_vel = ball.Vel();
 
     const auto me2ball = (ball_pos - robot_mouse_center);
 
-    const auto ball_vel_dir = ball_vel.mod()>200?ball_vel.dir():me2ball.dir();
+    const auto ball_vel_dir = ball_vel.mod()>200?ball_vel.dir():(origin_target_dir+M_PI);
     const auto ball_vel_buffer_ratio = std::clamp(ball_vel.mod()/400.0,0.0,1.0);
 
     // bufferdist
@@ -146,7 +147,7 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     const double _ratio_ = 10.0;
     const double _negaive_ratio_ = 1;
     const double _ratio_buffer = (dirdiff>0 ? _ratio_:_negaive_ratio_)*(std::copysign(proj2ball.mod(),dirdiff));
-    const double bufferdist = _p_+ ball_vel_buffer_ratio*std::clamp(_ratio_buffer,-10.0,10.0);
+    const double bufferdist = _p_+ ball_vel_buffer_ratio*std::clamp(_ratio_buffer,-10.0,30.0);
     GDebugEngine::Instance()->gui_debug_line(projection,ball_pos,COLOR_RED);
     GDebugEngine::Instance()->gui_debug_x(projection,COLOR_RED);
 
@@ -154,10 +155,10 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     double acc_time = 0,dec_time = 0,const_time = 0,overdec = 0;
     double run_dist = chase_1d(rotateVel.x(),ball_vel.mod(),dirdiff > 0 ? proj2ball.mod() : 0,MAX_ACC,MAX_VEL,BALL_DEC,acc_time,dec_time,const_time,overdec);
 //    if(dirdiff<0){
-//        acc_time = const_time = 0;
+//        acc_time=0;// = const_time = 0;
 //    }
-    const CGeoPoint chase_ball_pos = ball_pos + Utils::Polar2Vector(std::max(0.0,run_dist-std::copysign(proj2ball.mod(),dirdiff)),ball_vel_dir);
-    const double origin_target_dir = (target_pos-ball.Pos()).dir();
+    const double chase_dist = std::max(0.0,run_dist-proj2ball.mod());
+    const CGeoPoint chase_ball_pos = ball_pos + Utils::Polar2Vector(chase_dist,ball_vel_dir);
     const CVector ball_need_vel = Utils::Polar2Vector(task().player.kickpower,origin_target_dir);
     auto temp_vel = ball_vel.rotate(-ball_need_vel.dir());
     auto temp_robot_vel = s_raw_vel.rotate(-ball_need_vel.dir());
@@ -167,15 +168,26 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     auto chase_target_pos = chase_ball_pos + me_center_increment;
 //    +Utils::Polar2Vector(-std::copysign(bufferdist,(ball_pos-start_pos)*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
     const auto me2target_pos = chase_target_pos - start_pos;
-    const auto check_need_avoid_ball = (std::abs(Utils::Normalize(ball_kick_vel.dir() - me2target_pos.dir()))-M_PI/3);
-    const auto avoid_dist = check_need_avoid_ball > 0&&dirdiff<0 ? _dp_ratio*std::max(0.0,_dp_ - std::abs(me2target_pos.rotate(M_PI/2)*me_center_increment/me2target_pos.mod())): 0.0;
-    GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()));
-    GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()),"kick_dir");
-    GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()));
-    GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()),fmt::format("me2t_dir,{:.0f},{:.0f}",check_need_avoid_ball*180/M_PI,avoid_dist).c_str());
-    GDebugEngine::Instance()->gui_debug_x(chase_target_pos);
-    GDebugEngine::Instance()->gui_debug_msg(chase_target_pos,"chaseTarget111");
-    chase_target_pos = chase_target_pos + Utils::Polar2Vector(-std::copysign(avoid_dist,me2target_pos*ball_vel.rotate(M_PI/2)),ball_vel.rotate(M_PI/2).dir());
+
+//    const auto avoid_dist = check_need_avoid_ball > 0 && dirdiff>0? _dp_ratio*std::max(0.0,_dp_ - std::abs(me2target_pos.rotate(M_PI/2)*me_center_increment/me2target_pos.mod())): 0.0;
+
+    const CGeoSegment me2targetSeg(start_pos,chase_target_pos);
+    const auto ball_proj = me2targetSeg.projection(ball_pos);
+    const auto check_avoid_ball_angle = (std::abs(Utils::Normalize(ball_kick_vel.dir() - me2target_pos.dir()))-90*M_PI/180);
+    const bool need_avoid_ball = check_avoid_ball_angle>0&& dirdiff>0&&me2targetSeg.IsPointOnLineOnSegment(ball_proj);
+    const double straight_goto_proj_dist = (ball_proj-ball_pos).mod();
+    const auto avoid_dist = _dp_ratio*_dp_;//*std::max(0.0,_dp_-straight_goto_proj_dist);
+    if(DEBUG){
+        GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-0,300),fmt::format("m:{:.0f},{:.0f},{:.0f}",dirdiff,straight_goto_proj_dist,_dp_-straight_goto_proj_dist).c_str());
+        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()));
+        GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,ball_kick_vel.dir()),"kick_dir");
+        GDebugEngine::Instance()->gui_debug_line(start_pos+CVector(-300,-300),start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()));
+        GDebugEngine::Instance()->gui_debug_msg(start_pos+CVector(-300,-300)+Utils::Polar2Vector(300,me2target_pos.dir()),fmt::format("me2t_dir,{:.0f},{:.0f}",check_avoid_ball_angle*180/M_PI,avoid_dist).c_str());
+        GDebugEngine::Instance()->gui_debug_x(chase_target_pos);
+        GDebugEngine::Instance()->gui_debug_msg(chase_target_pos,"chaseTarget111");
+    }
+    if(need_avoid_ball) chase_target_pos = chase_target_pos + Utils::Polar2Vector(avoid_dist,(ball_proj-ball_pos).dir());
+//    chase_target_pos = chase_target_pos + Utils::Polar2Vector(-std::copysign(avoid_dist,me2target_pos*ball_vel.rotate(M_PI/2)),me2target_pos.rotate(M_PI/2).dir());
     // store for parent planner task to check
     _predictedTargetPos = chase_target_pos;
     _predictedTargetVel = ball.Vel();
@@ -185,23 +197,23 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     }else if(const_time >= DELTA_T){
         control_vel_mod = start_vel.mod() + MAX_ACC*acc_time;
     }else if(dec_time >= DELTA_T){
-        control_vel_mod = start_vel.mod() - overdec*(DELTA_T-const_time-acc_time)+MAX_ACC*acc_time;
+        control_vel_mod = start_vel.mod() - MAX_ACC*(DELTA_T-const_time-acc_time)+MAX_ACC*acc_time;
     }else{
-        control_vel_mod = start_vel.mod() - overdec*dec_time + MAX_ACC*acc_time;
+        control_vel_mod = start_vel.mod() + MAX_ACC*(acc_time-dec_time);
     }
     CVector contr_vel = (chase_target_pos - start_pos).unit() * std::max(0.0,control_vel_mod);
-    const CVector d_vel = contr_vel - start_vel;
-    const double d_vel_mod2 = d_vel.mod2();
-    const double d_vel_mod_max = 2*DELTA_T*MAX_ACC;
-    if(d_vel.mod() > d_vel_mod_max){
-        const double belta = std::abs(Utils::Normalize(me2target_pos.dir()-start_vel.dir()));
-        const double condition = d_vel_mod2 - start_vel.mod2()*std::sin(belta)*std::sin(belta); // b^2-4ac
-        if(condition <= 0){ // no solution, give min acc vel for same dir
-            control_vel_mod = start_vel.mod()*std::cos(belta);
-        }else{
-            control_vel_mod = start_vel.mod()*std::cos(belta) + std::copysign(std::sqrt(condition),contr_vel*d_vel);
-        }
-    }
+//    const CVector d_vel = contr_vel - start_vel;
+//    const double d_vel_mod2 = d_vel.mod2();
+//    const double d_vel_mod_max = 2*DELTA_T*MAX_ACC;
+//    if(d_vel.mod() > d_vel_mod_max){
+//        const double belta = std::abs(Utils::Normalize(me2target_pos.dir()-start_vel.dir()));
+//        const double condition = d_vel_mod2 - start_vel.mod2()*std::sin(belta)*std::sin(belta); // b^2-4ac
+//        if(condition <= 0){ // no solution, give min acc vel for same dir
+//            control_vel_mod = start_vel.mod()*std::cos(belta);
+//        }else{
+//            control_vel_mod = start_vel.mod()*std::cos(belta) + std::copysign(std::sqrt(condition),contr_vel*d_vel);
+//        }
+//    }
     contr_vel = (chase_target_pos - start_pos).unit() * std::max(0.0,control_vel_mod);
     contr_vel = contr_vel.rotate(-start_dir);
     const int kick_flag = task().player.kick_flag;
@@ -237,6 +249,6 @@ void CSmoothGoto::plan(const CVisionModule* pVision){
     _vr = rotate_speed;
 }
 CPlayerCommand* CSmoothGoto::execute(const CVisionModule* pVision){
-    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,0));
+    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(task().executor,_vx,_vy,_vr,false,3));
 }
 void CSmoothGoto::toStream(std::ostream& os) const{}

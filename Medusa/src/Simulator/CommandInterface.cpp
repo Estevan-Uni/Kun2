@@ -89,7 +89,7 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
     commands[number].velocity_y = vy/1000.0;
     commands[number].velocity_r = vr;
     commands[number].use_dir = use_dir;
-//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 800), QString("CommandInterface.cpp : CMDvx: %1, CMDvy: %2, CMDvr: %3").arg(vx).arg(vy).arg(vr).toLatin1(), COLOR_GREEN);
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, (num-8)*150), fmt::format("CommandInterface.cpp {}: CMDvx: {:4.2f}, CMDvy: {:4.2f}, CMDvr: {:4.2f}",num,vx,vy,vr).c_str(), COLOR_GREEN);
 
 }
 void CCommandInterface::setKick(int num, double kp, double cp) {
