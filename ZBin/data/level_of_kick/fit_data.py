@@ -13,23 +13,36 @@ import matplotlib.pyplot as plt
 def read_data_flat(filename):
     """Read data from file: y, x, id: send_power, ball_speed, id"""
     data = np.loadtxt(filename)
-    return data[:,0], data[:,1], data[:,2]
+    # if data[3] == 1, is new car, add 16 to data[0] to distinguish
+    data[data[:,3] == 1, 2] += 16
+    return data[:,0], data[:,1] * 1.2, data[:,2]
 
 def read_data_chip(filename):
     """Read data from file: y, x, id: send_power, dist, id"""
     data = np.loadtxt(filename)
+    # discard data with nearly zero ball speed
+    data = data[data[:,1] > 1000]
+    # if data[3] == 1, is new car, add 16 to data[0] to distinguish
+    # data[data[:,3] == 1, 2] += 16
     return data[:,0], data[:,1], data[:,2]
 
 def read_data_speed(filename):
     """Read data from file: id, send_speed, car_speed"""
     data = np.loadtxt(filename)
+    # if data[3] == 1, is new car, add 16 to data[0] to distinguish
+    # data[data[:,3] == 1, 2] += 16
     return data[:,1], data[:,2], data[:,0]
 
 # fit a Quadratic function to the data
 def fit(y, x):
     """Fit a quadratic function to the data"""
     A = np.vstack([x**2, x, np.ones(len(x))]).T
-    return np.linalg.lstsq(A, y, rcond=None)[0]
+    raw_result = np.linalg.lstsq(A, y, rcond=None)[0]
+    # discard outliers and fit again
+    residuals = y - np.dot(A, raw_result)
+    weights = np.exp(-residuals**2 / (2 * 10**2))
+    coeffs = np.linalg.lstsq(A * weights[:, np.newaxis], y * weights)[0]
+    return coeffs
 
 def fit_chip(y, x):
     """Fit a crossing origin function to the data"""
@@ -46,69 +59,56 @@ def fit_speed(y, x):
     return np.linalg.lstsq(A, y, rcond=None)[0]
 
 if __name__ == "__main__":
-
     ## init
-    CAR_NUM = 16
+    CAR_NUM = 32
     MIN_DATA_NUM = 5
     PATH = 'ZBin/data/level_of_kick/' # ZBin/data/level_of_kick/
-    flat_rst_low = np.zeros((CAR_NUM, 3)) # low speed
-    flat_rst_high = np.zeros((CAR_NUM, 3)) # high speed
+    flat_rst = np.zeros((CAR_NUM, 3))
     chip_rst = np.zeros((CAR_NUM, 2))
     speed_rst = np.zeros((CAR_NUM, 2))
+    flat_limits = np.zeros((CAR_NUM, 2))
+    chip_limits = np.zeros((CAR_NUM, 2))
     ini = open(PATH + "test.ini",mode="w",encoding = "utf-8")
-    ini_low = open(PATH + "test_low.ini",mode="w",encoding = "utf-8")
 
     ## flat
     ys, xs, ids = read_data_flat(PATH + "data_online.txt") # not online in fact
-    data_low = [[] for i in range(CAR_NUM)] # low speed
-    data_high = [[] for i in range(CAR_NUM)] # high speed
+    flat_data = [[] for i in range(CAR_NUM)] # all data
     for x, y, id in zip(xs, ys, ids):
-        if x <= 2000:# low speed
-            data_low[int(id)].append([x, y])
-        else:
-            data_high[int(id)].append([x, y])
+        if x >= 500:
+            flat_data[int(id)].append([x, y])
     
+    # record lowwer limits
+    for i in range(CAR_NUM):
+        if len(flat_data[i])<MIN_DATA_NUM:
+            continue
+        flat_data[i] = sorted(flat_data[i], key=lambda x: x[0])
+        x, y = zip(*flat_data[i])
+        flat_limits[i][0] = y[0]
+         
     # fit
     for i in range(CAR_NUM):
-        if len(data_low[i])<MIN_DATA_NUM:
+        if len(flat_data[i])<MIN_DATA_NUM:
             continue
-        x, y = zip(*data_low[i])
+        x, y = zip(*flat_data[i])
         a, b, c = fit(np.array(y), np.array(x))
-        print(f'[flat_low] id: {i}, a: {a}, b: {b}, c: {c}')
-        flat_rst_low[i] = [a, b, c]
-
-    for i in range(CAR_NUM):
-        if len(data_high[i])<MIN_DATA_NUM:
-            continue
-        x, y = zip(*data_high[i])
-        a, b, c = fit(np.array(y), np.array(x))
-        
-        print(f'[flat_high] id: {i}, a: {a}, b: {b}, c: {c}')
-        flat_rst_high[i] = [a, b, c]
-    
-    # fix if no data
-    for i in range(CAR_NUM):
-        if len(data_low[i])<MIN_DATA_NUM and len(data_high[i])<MIN_DATA_NUM:
-            continue
-        if len(data_low[i])<MIN_DATA_NUM and len(data_high[i])>=MIN_DATA_NUM:
-            flat_rst_low[i] = flat_rst_high[i]
-        if len(data_low[i])>=MIN_DATA_NUM and len(data_high[i])<MIN_DATA_NUM:
-            flat_rst_high[i] = flat_rst_low[i]
+        print(f'[flat] id: {i}, a: {a}, b: {b}, c: {c}')
+        flat_rst[i] = [a, b, c]
+        # calculate upper limits
+        maxspeed = a * 6500**2 + b * 6500 + c
+        if maxspeed > 127:
+            flat_limits[i][1] = 127
+        else:
+            flat_limits[i][1] = maxspeed
     
     # plot
     plt.figure()
     for i in range(CAR_NUM):
-        plt.subplot(4, 4, i+1)
-        if len(data_low[i])>=MIN_DATA_NUM:
-            data_low[i] = sorted(data_low[i], key=lambda x: x[0])
-            x, y = zip(*data_low[i])
+        plt.subplot(4, 8, i+1)
+        if len(flat_data[i])>=MIN_DATA_NUM:
+            flat_data[i] = sorted(flat_data[i], key=lambda x: x[0])
+            x, y = zip(*flat_data[i])
             plt.plot(x, y, 'o', label=f'id: {i}')
-            plt.plot(x, flat_rst_low[i][0]*np.array(x)**2 + flat_rst_low[i][1]*np.array(x) + flat_rst_low[i][2], label=f'id: {i}')
-        if len(data_high[i])>=MIN_DATA_NUM:
-            data_high[i] = sorted(data_high[i], key=lambda x: x[0])
-            x, y = zip(*data_high[i])
-            plt.plot(x, y, 'o', label=f'id: {i}')
-            plt.plot(x, flat_rst_high[i][0]*np.array(x)**2 + flat_rst_high[i][1]*np.array(x) + flat_rst_high[i][2], label=f'id: {i}')
+            plt.plot(x, flat_rst[i][0]*np.array(x)**2 + flat_rst[i][1]*np.array(x) + flat_rst[i][2], label=f'id: {i}')
     plt.suptitle('flat')
 
     ## chip
@@ -127,11 +127,18 @@ if __name__ == "__main__":
         k, b = fit_chip(np.array(y), np.array(x))
         print(f'[chip] id: {i}, k: {k}, b: {b}')
         chip_rst[i] = [k, b]
+        # calculate limits
+        chip_limits[i][0] = k * 1000 + b
+        chip_limits[i][1] = k * 4300 + b
+        if chip_limits[i][0] < 0:
+            chip_limits[i][0] = 0
+        if chip_limits[i][1] > 127:
+            chip_limits[i][1] = 127
 
     # sort and plot
     plt.figure()
     for i in range(CAR_NUM):
-        plt.subplot(4, 4, i+1)
+        plt.subplot(4, 8, i+1)
         if len(data[i])<3:
             continue
         data[i] = sorted(data[i], key=lambda x: x[0])
@@ -170,7 +177,7 @@ if __name__ == "__main__":
     # sort and plot
     plt.figure()
     for i in range(CAR_NUM):
-        plt.subplot(4, 4, i+1)
+        plt.subplot(4, 8, i+1)
         if len(data[i])<3:
             continue
         data[i] = sorted(data[i], key=lambda x: x[0])
@@ -181,11 +188,8 @@ if __name__ == "__main__":
 
     # save
     for i in range(CAR_NUM):
-        add_iniMsg(ini,i,chip_rst[i],flat_rst_high[i],speed_rst[i])
-    for i in range(CAR_NUM):
-        add_iniMsg(ini_low,i,chip_rst[i],flat_rst_low[i],speed_rst[i])
+        add_iniMsg(ini,i,chip_rst[i],chip_limits[i],flat_rst[i],flat_limits[i],speed_rst[i])
 
     ini.close()
-    ini_low.close()
 
     plt.show()

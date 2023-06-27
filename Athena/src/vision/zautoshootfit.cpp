@@ -17,7 +17,7 @@
 #include "maintain.h"
 #include "debugengine.h"
 #include <fstream>
-
+#include <fmt/format.h>
 namespace  {
     auto zpm = ZSS::ZParamManager::instance();
     //udpsend param
@@ -107,22 +107,33 @@ void CAutoShootFit::flatParamTest() {
         time_after_kick = 0;
     }
     if (isGettingVel) {
-        if(time_after_kick>6.1 and time_after_kick<11.9){
-            vel += GlobalData::instance()->maintain[0].ball->velocity.mod();
-            time_after_kick++;
-        }
-        else if(time_after_kick>11.1){
-            vel = vel/5;
-            recordFlatData(i, power, send_power);//send power:0-7000,power 0-127
-            if(true == online_fit){
-                BayesShootFit(i, vel, power,1);
+        if(time_after_kick > 4){
+            if(GlobalData::instance()->maintain[0].ball->velocity.mod() > vel)
+                vel = GlobalData::instance()->maintain[0].ball->velocity.mod();
+            else{
+                recordFlatData(i, power, send_power);
+                reset();
             }
-            reset();
         }
         else{
             time_after_kick++;
         }
-        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("time_after_kick:%1").arg(time_after_kick).toLatin1(),COLOR_RED);
+        // if(time_after_kick>6.1 and time_after_kick<11.9){
+        //     vel += GlobalData::instance()->maintain[0].ball->velocity.mod();
+        //     time_after_kick++;
+        // }
+        // else if(time_after_kick>11.1){
+        //     vel = vel/5;
+        //     recordFlatData(i, power, send_power);//send power:0-7000,power 0-127
+        //     if(true == online_fit){
+        //         BayesShootFit(i, vel, power,1);
+        //     }
+        //     reset();
+        // }
+        // else{
+        //     time_after_kick++;
+        // }
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("time_after_kick:%1").arg(time_after_kick).toLatin1(),COLOR_RED);
         // double vel = recordFlatData(i, power, send_power);
         // if (vel > 0) { reset(); }
     }
@@ -165,8 +176,10 @@ double CAutoShootFit::recordFlatData(int id, int now_power, double send_power) {
         my_maxvel = -1.0;
     }
     if(ratio_file.is_open()) {
+        bool isNew;
+        ZSS::ZParamManager::instance()->loadParam(isNew,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",id)));
         // file:write(string.format("%d",(power())())," ",average_ballvel," ",real_kicker, " " , 1, "\n")
-        ratio_file << send_power <<" "<< my_vel << " " << id << " " << 1 << std::endl;
+        ratio_file << send_power <<" "<< my_vel << " " << id << " " << (isNew ? 1 : 0) << std::endl;
         ratio_file.close();
     }
     // qDebug() << "Flat " << id << " " << my_vel << " " << my_maxvel  << " " << send_power;
@@ -182,7 +195,10 @@ double CAutoShootFit::recordChipData(int id, int now_power, double send_power) {
         dist = (GlobalData::instance()->maintain[0].ball->best_predict_pos - chip_robot_pos).mod();
         std::ofstream ratio_file("data/level_of_kick/data_chip.txt", std::ios::app);
         if(ratio_file.is_open()) {
-            ratio_file << send_power <<" "<< dist << " " << id << " " << 1 << std::endl;
+            bool isNew;
+            ZSS::ZParamManager::instance()->loadParam(isNew,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",id)));
+            // file:write(string.format("%d",(power())())," ",average_ballvel," ",real_kicker, " " , 1, "\n")
+            ratio_file << send_power <<" "<< dist << " " << id << " " << (isNew ? 1 : 0) << std::endl;
             ratio_file.close();
         }
     }
