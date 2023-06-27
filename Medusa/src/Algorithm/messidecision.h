@@ -74,6 +74,9 @@ class CMessiDecision {
     double passVel() {
         return _passVel;
     }
+    bool needSubstitute() {
+        return _needSubstitute;
+    }
     CGeoPoint freeKickWaitPos();
     bool canDirectKick();
     bool theyCanDirectKick();
@@ -105,6 +108,7 @@ private:
     bool _canKickNow;
     bool fixedReceiver_flag;
     bool _zbackJudgeFlag;
+    bool _needSubstitute;
     string _state;
     string _laststate;
     string _leaderState;

@@ -12,6 +12,7 @@
 #include "networkinterfaces.h"
 #include "actionmodule.h"
 #include <QProcess>
+#include <fmt/format.h>
 namespace {
 QProcess *medusaProcess = nullptr;
 QProcess *medusaProcess2 = nullptr;
@@ -335,3 +336,11 @@ QString Interaction::getRealAddress(int index){
     return ZSS::ZActionModule::instance()->getRealAddress(index);
 };
 
+void Interaction::setRobotVersion(int index,bool checked){
+    ZSS::ZParamManager::instance()->changeParam(QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",index)),checked);
+}
+bool Interaction::getRobotVersion(int index){
+    bool res;
+    ZSS::ZParamManager::instance()->loadParam(res,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",index)));
+    return res;
+}

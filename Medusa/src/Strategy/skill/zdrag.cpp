@@ -303,6 +303,8 @@ void CZDrag::plan(const CVisionModule* pVision) {
 
     TaskT dragTask(task());
     dragTask.player.flag |= PlayerStatus::ALLOW_DSS | PlayerStatus::DODGE_BALL;
+    if(vision->getCurrentRefereeMsg() == "OurBallPlacement" || vision->getCurrentRefereeMsg() == "TheirBallPlacement" || vision->getCurrentRefereeMsg() == "GameStop")
+        dragTask.player.flag |= PlayerStatus::AVOID_STOP_BALL_CIRCLE;
 
     switch (_state) {
     case GOTO:

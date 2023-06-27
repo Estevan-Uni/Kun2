@@ -30,6 +30,7 @@ class CMessiDecision {
     bool kickNow();
     bool canDirectKick();
     bool theyCanDirectKick();
+    bool needSubstitute();
     void reset();
 
     CGeoPoint chipPredictPos();

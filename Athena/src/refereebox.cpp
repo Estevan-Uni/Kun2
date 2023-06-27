@@ -84,7 +84,7 @@ void RefereeBox::receiveCommands() {
             if(!res){
                 qDebug() << "Athena:refereebox.cpp - referee box parse error";
             }else{
-                qDebug() << "referee got command : " << QString::fromStdString(_ssl_referee.DebugString()) << _test_mode;
+//                qDebug() << "referee got command : " << QString::fromStdString(_ssl_referee.DebugString()) << _test_mode;
                 sendCommands();
             }
         }

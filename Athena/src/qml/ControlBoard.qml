@@ -214,6 +214,52 @@ Page{
                             interaction.controlMonitor(control.monitorConnect)
                         }
                     }
+//                    Rectangle{
+//                        width:parent.width;
+//                        height:30;
+//                    }
+                    Grid{
+                        id:robotVersionControl;
+                        width:parent.width;
+                        height:16+26;
+                        columns:16;
+                        columnSpacing: 0;
+                        rowSpacing: 0;
+                        horizontalItemAlignment: Grid.AlignHCenter;
+                        verticalItemAlignment: Grid.AlignVCenter;
+//                        anchors.horizontalCenter: parent.horizontalCenter;
+                        property int itemWidth : (width - (columns-1) * columnSpacing)/columns;
+                        Repeater{
+                            model:16;
+                            Text {
+                                property int itemIndex : index;
+                                width:robotVersionControl.itemWidth;
+                                height:16;
+                                horizontalAlignment:Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: itemIndex.toString(16).toUpperCase()
+                                font.family: "Helvetica"
+                                font.pointSize: height
+                                color: "#3CC77F"
+                            }
+                        }
+                        Repeater{
+                            model:16;
+                            CheckBox{
+                                property int itemIndex : index;
+                                checked: interaction.getRobotVersion(itemIndex);
+                                width:robotVersionControl.itemWidth;
+                                height:26;
+                                //anchors.fill: parent;
+                                onCheckStateChanged: {
+                                    interaction.setRobotVersion(itemIndex,checked);
+                                }
+                                Component.onCompleted: {
+                                    interaction.setRobotVersion(itemIndex,checked);
+                                }
+                            }
+                        }
+                    }
                     Grid{
                         width:parent.width;
                         verticalItemAlignment: Grid.AlignVCenter;

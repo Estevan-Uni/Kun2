@@ -52,37 +52,49 @@ void CFreeKickoff::plan(const CVisionModule* pVision)
 //    power = KickRegulation::instance()->regulateCheck(robotNum, power, (passPos-me.Pos()).dir(), needchip, precision*1.5*PARAM::Math::PI/180.0, 0);
 //    if (power == 0) power = 3300;
 
-    if (!frared) // slowly get close
-    {
-        myTask.player.dribble_power = 1; //dribble_power
-        CVector ball2stop = Utils::Polar2Vector(0.8*radius, (me.RawPos()-ballPos_valid).dir());
-        stopPos = CGeoPoint(ballPos_valid + ball2stop);
-        myTask.player.pos = stopPos; //stop_point
-        GDebugEngine::Instance()->gui_debug_msg(stopPos,QString("StopPos").toLatin1());
-        myTask.player.angle = (ball.Pos()-me.RawPos()).dir();  //dir
-        myTask.player.use_dir = 0; //usedir
-        myTask.player.style = 1; //style
-        myTask.player.vel = CVector(0,0); //vclose
-        myTask.player.max_speed = 2000;
-    }
-    else //turn and kick
-    {
-        myTask.player.pos = ballPos_valid; //center
-//        myTask.player.angle = 1.25*radius; //radius
-        myTask.player.rotate_radius = ballPos_valid.dist(me.RawPos());
-        myTask.player.use_dir = 0; //usedir
-        myTask.player.style = 2; //style
-        myTask.player.dribble_power = 1; //dribble_power
-        myTask.player.speed_x = 0; //vx_offset
-        myTask.player.angle = (passPos-me.RawPos()).dir(); //circle_out_angle
-        myTask.player.max_rot_speed = 2;
-        if (fabs(me_dir.theta(passPos-me.RawPos())) < kick_angle_thread && fabs(me.RotVel())<0.3 && me.RotVel()*me_dir.theta(passPos-me.RawPos())<0)
-        {
-            if (needkick) KickStatus::Instance()->setKick(robotNum, power);
-            if (needchip) KickStatus::Instance()->setChipKick(robotNum, power);
-        }
-    }
+//     if (!frared) // slowly get close
+//     {
+//         myTask.player.dribble_power = 1; //dribble_power
+//         CVector ball2stop = Utils::Polar2Vector(0.8*radius, (me.RawPos()-ballPos_valid).dir());
+//         stopPos = CGeoPoint(ballPos_valid + ball2stop);
+//         myTask.player.pos = stopPos; //stop_point
+//         GDebugEngine::Instance()->gui_debug_msg(stopPos,QString("StopPos").toLatin1());
+//         myTask.player.angle = (ball.Pos()-me.RawPos()).dir();  //dir
+//         myTask.player.use_dir = 0; //usedir
+//         myTask.player.style = 1; //style
+//         myTask.player.vel = CVector(0,0); //vclose
+//         myTask.player.max_speed = 2000;
+//     }
+//     else //turn and kick
+//     {
+//         myTask.player.pos = ballPos_valid; //center
+// //        myTask.player.angle = 1.25*radius; //radius
+//         myTask.player.rotate_radius = ballPos_valid.dist(me.RawPos());
+//         myTask.player.use_dir = 0; //usedir
+//         myTask.player.style = 2; //style
+//         myTask.player.dribble_power = 1; //dribble_power
+//         myTask.player.speed_x = 0; //vx_offset
+//         myTask.player.angle = (passPos-me.RawPos()).dir(); //circle_out_angle
+//         myTask.player.max_rot_speed = 2;
+//         if (fabs(me_dir.theta(passPos-me.RawPos())) < kick_angle_thread && fabs(me.RotVel())<0.3 && me.RotVel()*me_dir.theta(passPos-me.RawPos())<0)
+//         {
+//             if (needkick) KickStatus::Instance()->setKick(robotNum, power);
+//             if (needchip) KickStatus::Instance()->setChipKick(robotNum, power);
+//         }
+//     }
+    myTask.player.dribble_power = 1; //dribble_power
+    CVector ball2stop = Utils::Polar2Vector(0.8*radius, (me.RawPos()-ballPos_valid).dir());
+    stopPos = CGeoPoint(ballPos_valid + ball2stop);
+    myTask.player.pos = stopPos; //stop_point
+    GDebugEngine::Instance()->gui_debug_msg(stopPos,QString("StopPos").toLatin1());
+    myTask.player.angle = (ball.Pos()-me.RawPos()).dir();  //dir
+    myTask.player.use_dir = 0; //usedir
+    myTask.player.style = 1; //style
+    myTask.player.vel = CVector(0,0); //vclose
+    myTask.player.max_speed = 2000;
     myTask.player.specify_path_plan_area = true; //don't avoid penalty and outfield
+    if (needkick) KickStatus::Instance()->setKick(robotNum, power);
+    if (needchip) KickStatus::Instance()->setChipKick(robotNum, power);
 
     if (show_freekickoff_msg)
     {

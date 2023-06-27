@@ -230,8 +230,11 @@ bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &s
 
 void CShootModule::generateShootInfo(const CVisionModule *pVision)
 {
-    if(TEST_PASS)
+    if(TEST_PASS){
+        keepedCanShoot = false;
+        _leaderCanShoot = false;
         return;
+    }
     if(pVision->ball().Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > 4500){
         keepedCanShoot = false;
         keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
@@ -439,7 +442,13 @@ bool CShootModule::canShootNow(const CVisionModule *pVision, const int &playerNu
     if(goalIntersect.Intersectant() && goalLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()) && ballLine.IsPointOnLineOnSegment(goalIntersect.IntersectPoint()))
     {
         double buffer = 0.0;
-        if(!isBlocked(pVision, pVision->ball().Pos(), goalIntersect.IntersectPoint(), buffer) && buffer > suddenShootTime)
+        const double targetDir = (goalIntersect.IntersectPoint() - pVision->ball().Pos()).dir();
+        const double toLeftPostDir = (CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2) - pVision->ball().Pos()).dir();
+        const double toRightPostDir = (CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2) - pVision->ball().Pos()).dir();
+        const double leftPostAngle = fabs(Utils::Normalize(targetDir - toLeftPostDir));
+        const double rightPostAngle = fabs(Utils::Normalize(targetDir - toRightPostDir));
+        if(!isBlocked(pVision, pVision->ball().Pos(), goalIntersect.IntersectPoint(), buffer) && buffer > suddenShootTime && 
+                leftPostAngle > tolerance && rightPostAngle > tolerance)
         {
             target = goalIntersect.IntersectPoint();
             if(isDebug)

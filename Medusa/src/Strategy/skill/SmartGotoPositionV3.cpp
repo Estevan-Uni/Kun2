@@ -325,7 +325,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     newTask.player.flag = playerFlag;
 
     //如果是zbreak规划状态，且距离最终目标点很近，就将该状态取消，朝目标点转
-    if(!task().player.need_rot_to_angle && needBreakRotate)
+    if(task().player.need_rot_to_angle && needBreakRotate)
         newTask.player.flag &= (~PlayerStatus::BREAK_THROUGH);
 
     double arrivedDist = 2 * self.Vel().mod() / PARAM::Vision::FRAME_RATE + 5*10; //判断是否到达中间点，让整条路径更加连贯

@@ -17,25 +17,6 @@ function getAttackerNum(i)
     end
 end
 
-local substitutionPlayer = function()
-    return gOurIndirectTable.rotationNum
-end
-
-local availablePlayer = function(num, total)
-    return function()
-        local onCourtPlayer = player.getOnCourtNum(num)
-        if onCourtPlayer == gOurIndirectTable.rotationNum then
-            return player.getOnCourtNum(total + 1)
-        else
-            return onCourtPlayer
-        end
-    end
-end
-
-local normalSwitch = function()
-	
-end
-
 local function backTask(total, num)
     if USE_SIUUU_BACK then
         return task.siuuuBack(total, num)
@@ -53,7 +34,7 @@ local generateDefendTask = function()
     subStr = {"T","M","D","A","S","B","F","C","R"}
     -- validNum - goalie - leader
     local curindex = 1
-    local dangerAmount = math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2)
+    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
     local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
     local blockAmount = 0
     local ball2goal = ball.toOurGoalDist()

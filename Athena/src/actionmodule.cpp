@@ -1,4 +1,4 @@
-#include "actionmodule.h"
+﻿#include "actionmodule.h"
 #include "parammanager.h"
 #include "globaldata.h"
 #include "dealrobot.h"
@@ -17,6 +17,7 @@
 #include <QSettings>
 namespace ZSS {
 void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team);
+void encodeWifiCmd(ZSS::New::Robot_Command&, int);
 namespace {
 const int TRANSMIT_PACKET_SIZE = 25;const int TRANS_FEEDBACK_SIZE = 26;
 const int TRANSMIT_START_PACKET_SIZE = 6;
@@ -28,7 +29,7 @@ const double FULL_CAPACITANCE = 254.0;
 const double LOW_CAPACITANCE = 29.0;
 auto zpm = ZSS::ZParamManager::instance();
 bool usedir;
-quint8 kickStandardization(int, quint8, bool, quint16, double);
+double kickStandardization(int, quint8, bool, quint16, double); // return 0-127;
 void speedStandardization(quint8 id, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
 const QStringList radioSendAddress2choose=  {"10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
@@ -159,6 +160,7 @@ void ActionModule::n_mcRecvData(){
         GlobalData::instance()->robotInformation[team][id].battery = mc_status.battery();
         GlobalData::instance()->robotInformation[team][id].capacitance = mc_status.capacitance();
         GlobalData::instance()->robotInfoMutex.unlock();
+        emit receiveRobotInfo(team, id);
     }
 }
 void ActionModule::n_recvData(){
@@ -298,10 +300,15 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
                 encodeVelLegacy(command, this->tx, count++, id);
                 break;
             }
-        case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
+            case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
                 auto robot_id = commands.command(i).robot_id();
                 if(_n_address[id][robot_id] != ""){
-                    std::string data = commands.command(i).SerializeAsString();
+                    ZSS::New::Robot_Command cmd;
+                    cmd.CopyFrom(commands.command(i));
+                    encodeWifiCmd(cmd,id/*(team)*/);
+                    std::string data = cmd.SerializeAsString();
+//                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
+
                     _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
                 }else{
                     qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
@@ -459,7 +466,6 @@ void ActionModule::saveCommand(int id, qint64 time, double vx, double vy, double
         qDebug() << "file write error";
     }
 }
-
 void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team) {
 //    qDebug() << QString::fromStdString(command.DebugString());
 //    const static qint16 V_MAX = (1 << 9) - 1;
@@ -526,7 +532,7 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
             power = (quint8)speed;
         } else {
             if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
-                power = kickStandardization(team, id, kick, speed, vel_hope);
+                power = quint8(kickStandardization(team, id, kick, speed, vel_hope));
             }
 //            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
         }
@@ -560,6 +566,25 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     }
 }
 
+void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
+    const auto power = cmd.desire_power()*1000; // m -> mm
+    const auto kickmode = cmd.kick_mode();
+    double discharge_time = 0;
+    switch (kickmode){
+    case ZSS::New::Robot_Command_KickMode_CHIP:
+        discharge_time = kickStandardization(team,cmd.robot_id(),true,power,power)*50;// [0-127]*50us;
+        break;
+    case ZSS::New::Robot_Command_KickMode_KICK:
+        discharge_time = kickStandardization(team,cmd.robot_id(),false,power,power)*50;// [0-127]*50us;
+        break;
+    default:
+        break;
+    }
+    cmd.set_kick_discharge_time(discharge_time);
+    if(discharge_time>0) qDebug() << power << discharge_time;
+}
+
+
 namespace {
 double Normalize(double angle)
 {
@@ -575,49 +600,38 @@ double Normalize(double angle)
     }
     return angle;
 }
-void speedRegulation(double& vx, double& vy, quint8 id) {
-    QString key = "";
-    double constant;
-    QSettings *read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-    key = QString("Robot%1/OPEN_SPEED").arg(id);
-    constant = read_ini->value(key).toDouble();
-    if (constant < 0.0001 || constant>100000){
-        constant = 1;
-    }
-    vx = vx * constant;
-    vy = vy * constant;
-}
-quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double input_vel) {
+//void speedRegulation(double& vx, double& vy, quint8 id) {
+//    QString key = "";
+//    double constant;
+//    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
+//    key = QString("Robot%1/OPEN_SPEED").arg(id);
+//    constant = read_ini.value(key).toDouble();
+//    if (constant < 0.0001 || constant>100000){
+//        constant = 1;
+//    }
+//    vx = vx * constant;
+//    vy = vy * constant;
+//}
+double kickStandardization(int team, quint8 id, bool mode, quint16 power, double input_vel) {
     double new_power = 0;
     double a, b, c;
     double min_power, max_power;
     QString key = "";
-    QSettings *read_ini;
-    // kick   1 : chip   0 : flat
-    if(power > 2000 or 1 == mode){
-        read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-        std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-        if(ratio_file.is_open() && !mode) {
-            ratio_file << "success" << std::endl;
-            ratio_file.close();
-        }
-    } else {
-        read_ini = new QSettings("kickparam_low.ini", QSettings::IniFormat);
-    }
+    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
     key = QString("Robot%1/%2_A").arg(id).arg(mode ? "CHIP" : "FLAT");
-    a = read_ini->value(key).toDouble();
+    a = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg(mode ? "CHIP" : "FLAT");
-    b = read_ini->value(key).toDouble();
+    b = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_C").arg(id).arg(mode ? "CHIP" : "FLAT");
     if(!mode){
-        c = read_ini->value(key).toDouble();
+        c = read_ini.value(key).toDouble();
         key = QString("Robot%1/%2_MIN").arg(id).arg("FLAT");
     }
-    min_power = read_ini->value(key).toDouble();
+    min_power = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_MAX").arg(id).arg(mode ? "CHIP" : "FLAT");
-    max_power = read_ini->value(key).toDouble();
+    max_power = read_ini.value(key).toDouble();
     new_power = mode ? (a * power + b) : (a * power * power + b * power + c);
-    new_power = (quint8)(std::max(min_power, std::min(new_power, max_power)));
+    new_power = (std::max(min_power, std::min(new_power, max_power)));
     if (mode) { // 用于画debug
         ZActionModule::instance()->kick_param[id].cb = b;
         ZActionModule::instance()->kick_param[id].cc = c;
@@ -626,28 +640,7 @@ quint8 kickStandardization(int team, quint8 id, bool mode, quint16 power, double
         ZActionModule::instance()->kick_param[id].fb = b;
         ZActionModule::instance()->kick_param[id].fc = c;
     }
-//    qDebug() << "a:" << a << " b:" << b << " c:" << c;
-//    qDebug() << "id : " << id << " power : " << power << "new_power : " << new_power;
-//    期望的绝对速度hope
-    double vel_hope = input_vel;
-//    实际的绝对速度real
-    double vel_real = GlobalData::instance()->maintain[0].ball->velocity.mod();
-    double kick_kp = power;
-    double kick_hope = new_power;
 
-    //fendang debug
-//    if(power>0){
-//        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(1000,2000),QString("kickpower:%1,%2,%3").arg(power).arg(new_power).arg(max_power).toLatin1());
-//        qDebug()<<"kickpower:"<<power<<","<<new_power<<","<<max_power;
-//    }
-
-//    记录数据flatshoot
-    std::ofstream ratio_file("data/feedbackData.txt", std::ios::app);
-    if(ratio_file.is_open() && !mode) {
-        ratio_file << " " << id << " " << mode << " " << vel_hope << " " << vel_real << " " << kick_kp << " " << kick_hope << std::endl;
-        ratio_file.close();
-    }
-//    qDebug() << "kickStandardization " << id << " " << mode << " " << vel_hope << " " << vel_real << " " << kick_kp << " " << kick_hope;
     return new_power;
 }
 
@@ -655,14 +648,12 @@ void speedStandardization(quint8 id, double & speed_x, double & speed_y) {
     double a, b, c;
     double min_speed, max_speed;
     QString key = "";
-    QSettings *read_ini;
-    
-    read_ini = new QSettings("kickparam.ini", QSettings::IniFormat);
-    
+    QSettings read_ini("kickparam.ini", QSettings::IniFormat);
+
     key = QString("Robot%1/%2_A").arg(id).arg("SPEED");
-    a = read_ini->value(key).toDouble();
+    a = read_ini.value(key).toDouble();
     key = QString("Robot%1/%2_B").arg(id).arg("SPEED");
-    b = read_ini->value(key).toDouble();
+    b = read_ini.value(key).toDouble();
 
     if (b<0.5 || b>1.5) {
         return;

@@ -8,7 +8,7 @@
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
-    bool SkillChallenge2023 = false;
+    // bool SkillChallenge2023 = false;
 
     int FREEKICK_RANGE = 4000;
 
@@ -44,7 +44,7 @@ namespace  {
     const float wRefracAngle = 0.15f;
     const float wAngle2Goal = 0.1f;
     // const float wPassLineDist = 0.05
-    const float wAvailableAngle = 0.05;
+    const float wAvailableAngle = 0.1f;
     const float wGuardTime = 0.07f;
     const float wClosestEnemyDist = 0.05f;
     const float wFrontPass = 0.05f;
@@ -80,7 +80,7 @@ CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(BREAKTHROUGH_INCLINATION, "Messi/BREAKTHROUGH_INCLINATION", 0.0);
 //    ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::wAngle2Goal, "FreeKick/Angle2Goal", 0.0);
     ZSS::ZParamManager::instance()->loadParam(FREE_KICK_PARAM::min2PenaltyDist, "FreeKick/ToPenaltyDist", 500);
-    ZSS::ZParamManager::instance()->loadParam(SkillChallenge2023, "Messi/SkillChallenge2023", false);
+    // ZSS::ZParamManager::instance()->loadParam(SkillChallenge2023, "Messi/SkillChallenge2023", false);
 }
 
 // zak modify to evaluateFunc with mode SELF_PASS
@@ -334,8 +334,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
                         + SHOOT_PARAM::wAvailableAngle * availableAngle
                         + SHOOT_PARAM::wGuardTime * guardMinTime
                         + SHOOT_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + SHOOT_PARAM::wFrontPass * frontPassScore
-                        + SHOOT_PARAM::wPassDist * passDist));
+                        + SHOOT_PARAM::wFrontPass * frontPassScore));
+                        // + SHOOT_PARAM::wPassDist * passDist));
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wShootAngle * shootAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wRefracAngle * refracAngle);
         scores.push_back(1/totalWeight * 100 * SHOOT_PARAM::wDist * defDist);
@@ -674,16 +674,33 @@ bool CPassPosEvaluate::passAcrossPenalty(CGeoPoint candidate, CGeoPoint leaderPo
     if (melineTheirPenaltyIntersection.intersectant() && (InTheirPenalty || AcrossTheirPenalty)) return true;
     return false;
 }
+bool CPassPosEvaluate::canTouch(const CGeoPoint &candidate, const CGeoPoint &leaderPos, const CGeoPoint &ballPos){
+    CVector leader2Ball = ballPos - leaderPos;
+    CVector leader2Candidate = candidate - leaderPos;
+    return fabs(Utils::Normalize(leader2Ball.dir() - leader2Candidate.dir())) < PARAM::Math::PI / 4;
+}
+bool CPassPosEvaluate::passBlocked(const CGeoPoint &candidate, const CGeoPoint &leaderPos){
+    CGeoSegment leader2Candidate(leaderPos, candidate);
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+        if(vision->theirPlayer(i).Valid()){
+            if(leader2Candidate.dist2Point(vision->theirPlayer(i).Pos()) < 1.5 * PARAM::Vehicle::V2::PLAYER_SIZE){
+                return true;
+            }
+        }
+    }
+    return false;
+}
 bool CPassPosEvaluate::validPass(CGeoPoint candidate, CGeoPoint leaderPos,bool flat){
     //flat pass
     if(flat&&passTooClose(candidate,leaderPos,false)) return false;
+    // if(flat&&passBlocked(candidate,leaderPos)) return false;
     //chip pass
     if(!flat&&chipInvalid(candidate,leaderPos)) return false;
-    if(!flat&&!Utils::IsInField(candidate, 400)) return false;
+    if(!flat&&!Utils::IsInField(candidate, 200)) return false;
     //common
     if(passBack(candidate,leaderPos, flat)) return false;
     //if(pass2lowThreat(candidate,leaderPos)) return false;
-    if(SkillChallenge2023 && passAcrossPenalty(candidate, leaderPos)) return false;
+    // if(SkillChallenge2023 && passAcrossPenalty(candidate, leaderPos)) return false;
     return true;
 }
 bool CPassPosEvaluate::validSelfPass(CGeoPoint candidate, CGeoPoint leaderPos){

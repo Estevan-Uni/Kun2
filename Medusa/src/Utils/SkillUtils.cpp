@@ -1266,9 +1266,12 @@ std::optional<double> SkillUtils::holdBallDir(const CVisionModule *pVision, int 
     for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
         if(!pVision->theirPlayer(i).Valid()) continue;
         if(pVision->theirPlayer(i).Pos().dist(me.Pos()) > DIS_THRESHOLD) continue;
-        needDir = true;
         const PlayerVisionT& enemy = pVision->theirPlayer(i);
         CVector enemy2me = me.Pos() - enemy.Pos();
+        CVector me2enemy = enemy.Pos() - me.Pos();
+        if(std::abs(Utils::Normalize(me2enemy.dir()-me.Dir()))>M_PI/6) continue;
+        needDir = true;
+
         single_coeff = (FOCUS_DIST-CLOSE_DIST)*(FOCUS_DIST-CLOSE_DIST)/std::max(10.0,(enemy2me.mod()-CLOSE_DIST));
         sum_x += single_coeff*enemy2me.x();
         sum_y += single_coeff*enemy2me.y();

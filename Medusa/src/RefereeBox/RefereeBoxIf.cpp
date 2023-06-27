@@ -1,4 +1,4 @@
-#include <QUdpSocket>
+﻿#include <QUdpSocket>
 #include "staticparams.h"
 #include "RefereeBoxIf.h"
 #include <iostream>
@@ -48,6 +48,7 @@ CRefereeBoxInterface::CRefereeBoxInterface():_playMode(PMNone) {
         REFEREE_PORT += 1; // use to fight against in simulation mode
 
     receiveSocket.bind(QHostAddress::AnyIPv4,REFEREE_PORT, QUdpSocket::ShareAddress);
+    _maxPlayer = 11;
 //    receiveSocket.joinMulticastGroup(QHostAddress(ZSS::REF_ADDRESS)); // receive Athena ref, need to change ZSS_ADDRESS
 }
 
@@ -179,21 +180,17 @@ void CRefereeBoxInterface::receivingLoop() {
                 std::cout << "refereebox is fucked !!!!! command : " << command << std::endl;
                 nextCmd = PMHalt;break;
             }
+            // std::cout << ssl_referee.DebugString() << std::endl;
             static GameEvent gameEvent;
             static Game_Event_Originator originator;
+            static GameEvent::EventCase eventcase;
             static int team = 0;
             static int id = -1;
             static int eventNumber = 0;
-            if(ssl_referee.game_events_size() > 0){
-                gameEvent = ssl_referee.game_events(ssl_referee.game_events_size() - 1);
-                eventNumber = gameEvent.type();
-                if(ssl_referee.game_event().has_originator()){
-                    team = ssl_referee.game_event().originator().team();
-                    if(ssl_referee.game_event().originator().has_botid())
-                        id = ssl_referee.game_event().originator().botid();
-                    else
-                        id = -1;
-                }
+            static int eventName = 0;
+            for(int i = 0; i < ssl_referee.game_events_size(); i++){
+                eventNumber = ssl_referee.game_events(ssl_referee.game_events_size()).type();
+                eventcase = ssl_referee.game_events(ssl_referee.game_events_size()).event_case();
             }
             static int score = 0;
             static int red_cards = 0;
@@ -223,11 +220,12 @@ void CRefereeBoxInterface::receivingLoop() {
                     yellow_card_times.push_back(ssl_referee.blue().yellow_card_times(i)/1000000);
                 }
             }
+            _maxPlayer = max_allowed_bots;
             std::string event = eventType[eventNumber];
             if(showRefMsg){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 800)*VECTOR), QString("Command: %1").arg(playModePair[cmd].what).toLatin1(), COLOR_ORANGE);
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 600)*VECTOR), QString("Next_Command: %1").arg(playModePair[nextCmd].what).toLatin1(), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), ("Event: " + event).c_str(), team ? team == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), ("Event: " + event + " " + std::to_string(eventcase)).c_str(), team ? team == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
                 // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 1500)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("by bots: %1").arg(id).toLatin1(), team ? team == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Score: %1").arg(score).toLatin1(), COLOR_CYAN);
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 800)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Red_Cards: %1").arg(red_cards).toLatin1(), COLOR_RED);
