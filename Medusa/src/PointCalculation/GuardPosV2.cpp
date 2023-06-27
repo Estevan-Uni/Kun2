@@ -223,9 +223,8 @@ CGeoPoint CGuardPosV2::backPosVec(int index) {
             if(_backPosVector[i] == rightGuardPos) rightGuardNum = backSequence[i].first;
         }
         // shiwei
-        CGeoLine guardLine(leftGuardPos, rightGuardPos);
-        double distLeft = guardLine.projection(vision->ourPlayer(leftGuardNum).Pos()).dist(vision->ourPlayer(leftGuardNum).Pos());
-        double distRight = guardLine.projection(vision->ourPlayer(rightGuardNum).Pos()).dist(vision->ourPlayer(rightGuardNum).Pos());
+        double distLeft = vision->ourPlayer(leftGuardNum).Pos().dist(vision->ourPlayer(leftGuardNum).Pos());
+        double distRight = vision->ourPlayer(rightGuardNum).Pos().dist(vision->ourPlayer(rightGuardNum).Pos());
         bool changeLeft = false;
         bool changeRight = false;
         if (distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*4){
