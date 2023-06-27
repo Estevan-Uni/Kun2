@@ -159,8 +159,10 @@ void ActionModule::n_mcRecvData(){
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
         GlobalData::instance()->robotInformation[team][id].battery = mc_status.battery();
         GlobalData::instance()->robotInformation[team][id].capacitance = mc_status.capacitance();
+        // TODO
+        GlobalData::instance()->robotInformation[team][id].imucleaned = true;
+
         GlobalData::instance()->robotInfoMutex.unlock();
-        emit receiveRobotInfo(team, id);
     }
 }
 void ActionModule::n_recvData(){
@@ -188,15 +190,13 @@ void ActionModule::n_recvData(){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
         }
+//        qDebug() << QString::fromStdString(pb_status.DebugString());
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].infrared = pb_status.infrared()>=0;
-        GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60; // 13ms*5
-        GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60;
-//        for(auto& wheel_vel:*pb_status.mutable_wheel_encoder()){
-//            qDebug() << "got wheel vel : " << wheel_vel;
-//        }
+        GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
+        GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         GlobalData::instance()->robotInfoMutex.unlock();
-        // TODO: parse datagram
+        emit receiveRobotInfo(team, id);
     }
 }
 bool ActionModule::connectRadio(int id, int frq) {
