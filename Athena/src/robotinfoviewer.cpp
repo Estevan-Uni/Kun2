@@ -217,7 +217,7 @@ void RobotInfoViewer::drawValue(double x,double y,double v){
     static QColor color;
 
     double cc = limitRange(1.6*v-0.6,0.0,1.0);
-    color.setHsl(cc*140,255,v*100+50);
+    color.setHsl(cc*140,255,std::clamp(v*100+50,0.0,255.0));
 
     // rectangle border
     p.setPen(QPen(COLOR_WHITE_GREY,2,Qt::SolidLine));

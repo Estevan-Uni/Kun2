@@ -567,10 +567,21 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
 }
 
 void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
-    const auto power = cmd.desire_power();
+    const auto power = cmd.desire_power()*1000; // m -> mm
     const auto kickmode = cmd.kick_mode();
-    const double discharge_time = kickStandardization(team,cmd.robot_id(),kickmode==ZSS::New::Robot_Command_KickMode_CHIP?true:false,power,power)*50;// [0-127]*50us;
+    double discharge_time = 0;
+    switch (kickmode){
+    case ZSS::New::Robot_Command_KickMode_CHIP:
+        discharge_time = kickStandardization(team,cmd.robot_id(),true,power,power)*50;// [0-127]*50us;
+        break;
+    case ZSS::New::Robot_Command_KickMode_KICK:
+        discharge_time = kickStandardization(team,cmd.robot_id(),false,power,power)*50;// [0-127]*50us;
+        break;
+    default:
+        break;
+    }
     cmd.set_kick_discharge_time(discharge_time);
+    if(discharge_time>0) qDebug() << power << discharge_time;
 }
 
 
