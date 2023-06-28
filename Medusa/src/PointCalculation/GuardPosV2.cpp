@@ -100,7 +100,7 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
 
         int remainGuard = _totalGuardNum-2;
         for(int i=0; i<remainGuard; i++) {
-            int OppoNum = ZSkillUtils::instance()->getTheirInterSequence(i);
+            int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
             if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
                 shootPos = CGeoPoint(0, 0);
@@ -222,37 +222,32 @@ CGeoPoint CGuardPosV2::backPosVec(int index) {
             if(_backPosVector[i] == leftGuardPos) leftGuardNum = backSequence[i].first;
             if(_backPosVector[i] == rightGuardPos) rightGuardNum = backSequence[i].first;
         }
-        // shiwei
-        double distLeft = vision->ourPlayer(leftGuardNum).Pos().dist(vision->ourPlayer(leftGuardNum).Pos());
-        double distRight = vision->ourPlayer(rightGuardNum).Pos().dist(vision->ourPlayer(rightGuardNum).Pos());
-        bool changeLeft = false;
-        bool changeRight = false;
-        if (distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*4){
-            distLeft = leftGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
-            for(auto p:backSequence){
-                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
-                if(leftGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
-                    _backPos[leftGuardNum] = _backPos[p.first];
-                    _backPos[p.first] = leftGuardPos;
-                    distLeft = leftGuardPos.dist(vision->ourPlayer(p.first).Pos());
-                    leftGuardNum = p.first;
-                    changeLeft = true;
-                }
-            }
-        }
-        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE*4){
-            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
-            for(auto p:backSequence){
-                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
-                if(rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
-                    _backPos[rightGuardNum] = _backPos[p.first];
-                    _backPos[p.first] = rightGuardPos;
-                    rightGuardNum = p.first;
-                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
-                    changeRight = true;
-                }
-            }
-        }
+        // missing back
+        double distLeft = vision->ourPlayer(leftGuardNum).Pos().dist(leftGuardPos);
+        double distRight = vision->ourPlayer(rightGuardNum).Pos().dist(rightGuardPos);
+        bool changeLeft = distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*2;
+        bool changeRight = distRight > PARAM::Vehicle::V2::PLAYER_SIZE*2;
+//        if (changeLeft || changeRight){
+//            for(auto p:backSequence){
+//                if((p.first == leftGuardNum && changeLeft) || (p.first == rightGuardNum && changeRight)) continue;
+//                if(changeLeft && ){
+
+//                }
+//            }
+//        }
+//        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE*4){
+//            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
+//            for(auto p:backSequence){
+//                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
+//                if(rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
+//                    _backPos[rightGuardNum] = _backPos[p.first];
+//                    _backPos[p.first] = rightGuardPos;
+//                    rightGuardNum = p.first;
+//                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
+//                    changeRight = true;
+//                }
+//            }
+//        }
         if (DEBUG) {
             for(int i=0; i<backSequence.size(); i++) {
                 GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
@@ -365,9 +360,16 @@ void CGuardPosV2::generateGuardPos(CGeoPoint shootPos, CGeoPoint& leftPos, CGeoP
 
 void CGuardPosV2::generateGatePos(const CVisionModule* pVision) {
     const MobileVisionT& ball = pVision->ball();
+
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+
     int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
     int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
-    CGeoPoint shootPos = ball.Valid() ? ball.Pos() : pVision->theirPlayer(bestenemy).Valid()? pVision->theirPlayer(bestenemy).Pos(): CGeoPoint(0, 0);
+    CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy>=0? pVision->theirPlayer(holdenemy).Pos(): pVision->theirPlayer(bestenemy).Pos();
+    if (_ourBall) {
+        shootPos = ball.Pos();
+    }
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 
     bool isShoot = isShooting(pVision);
