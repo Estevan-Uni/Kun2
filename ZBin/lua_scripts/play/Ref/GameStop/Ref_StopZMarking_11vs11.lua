@@ -5,7 +5,6 @@ local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroun
 local DSS_FLAG = flag.dodge_ball+flag.min_dss+flag.free_kick
 local DSS_FLAG2 = flag.avoid_stop_ball_circle+flag.free_kick
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
-local dangerDist = param.penaltyDepth * 1.414 + param.freeKickAvoidBallDist + param.playerRadius * 2
 local blockPoint = {
 	INTER_POS, SIDE_POS, MIDDLE_POS
 }
@@ -32,13 +31,13 @@ local generateDefendTask = function()
     defendTaskTable = {}
     matchStr = ""
     subStr = {"T","M","D","A","S","B","F","C","R"}
-    -- validNum - goalie - leader
+    -- validNum - leader
     local curindex = 1
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
+    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
     local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
     local blockAmount = 0
-    local ball2goal = ball.toOurGoalDist()
-    if ball2goal > dangerDist then
+    local ball2goal = ball.inOurPenaltyCheck(param.freeKickAvoidBallDist + param.playerRadius * 4)
+    if ball2goal == false then
         blockAmount = 3
     else
         blockAmount = 0
@@ -54,12 +53,8 @@ local generateDefendTask = function()
         curindex = curindex +1
     end
     matchStr = matchStr..")("
-    -- Blocker
-    for i=1, blockAmount do
-        table.insert(defendTaskTable, task.goCmuRush(blockPoint[4-i], player.toBallDir, _, DSS_FLAG))
-        if curindex > 9 then
-            break
-        end
+    table.insert(defendTaskTable, task.goCmuRush(blockPoint[3], player.toBallDir, _, DSS_FLAG))
+    if curindex <= 9 then
         matchStr = matchStr..subStr[curindex]
         curindex = curindex +1
     end
@@ -67,6 +62,16 @@ local generateDefendTask = function()
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+        if curindex > 9 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Blocker
+    for i=2, blockAmount do
+        table.insert(defendTaskTable, task.goCmuRush(blockPoint[4-i], player.toBallDir, _, DSS_FLAG))
         if curindex > 9 then
             break
         end
