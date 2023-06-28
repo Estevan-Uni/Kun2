@@ -317,8 +317,8 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
                     cmd.CopyFrom(commands.command(i));
                     encodeWifiCmd(cmd,id/*(team)*/);
                     std::string data = cmd.SerializeAsString();
-                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
-                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
+//                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
+//                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
                     _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
                 }else{
                     qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
