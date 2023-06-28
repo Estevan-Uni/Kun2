@@ -167,6 +167,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.use_dir = false;
         grabTask.player.need_rot_to_angle = canShoot && setKick;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
+//        setSubTask(TaskFactoryV2::Instance()->StopRobot(grabTask));
         GDebugEngine::Instance()->gui_debug_arc(dribblePoint,100*10,0,360,COLOR_BLACK);
     }
 
@@ -249,20 +250,22 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
     const auto projection_dist = (projection-enemy).mod();
     const auto to_projection_dist = (projection-ballPos).mod();
     const auto straight_dist = (enemy-ballPos).mod();
+    const auto dirdiff = std::abs(Utils::Normalize((enemy-ballPos).dir()-(target-ballPos).dir()));
+    const auto proj_on_seg = test_seg.IsPointOnLineOnSegment(projection);
     if(isChip){
-        if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*RADIUS && projection_dist>0.8*RADIUS)&&to_projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE){
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_GREEN);
+        if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<3*PARAM::Vehicle::V2::PLAYER_SIZE){
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
             return false;
         }
     }else{
+        if(test_seg.IsPointOnLineOnSegment(projection) &&
+            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && projection_dist > 0.7*PARAM::Vehicle::V2::PLAYER_SIZE
+            ){
+            return false;
+        }
         if (VERBOSE) {
             GDebugEngine::Instance()->gui_debug_line(enemy,projection,COLOR_GREEN);
             GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_GREEN);
-        }
-        if(test_seg.IsPointOnLineOnSegment(projection) &&
-            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && projection_dist > 0.8*RADIUS
-            ){
-            return false;
         }
     }
     return true;

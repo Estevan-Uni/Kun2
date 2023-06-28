@@ -245,7 +245,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         buffer = 0;
     }
     if(playerFlag & PlayerStatus::BREAK_THROUGH) {
-        buffer = 60;
+        buffer = 70;
         velRatio = 1;
     }
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
