@@ -152,17 +152,24 @@ void ActionModule::n_mcRecvData(){
             continue;
         }
         if(team >= 0){
-            _n_address[team][id] = QString::fromStdString(mc_status.ip());
+            const auto ip = QString::fromStdString(mc_status.ip());
+            if(id <0 || id >= PARAM::ROBOTNUM){
+                qDebug() << "wifi multicast msg [id]("<< id <<") not correct" << team << ip;
+                continue;
+            }
+            _n_address[team][id] = ip;
         }
 //        qDebug() << "got mc " << team << id;
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
-        GlobalData::instance()->robotInformation[team][id].battery = mc_status.battery();
-        GlobalData::instance()->robotInformation[team][id].capacitance = mc_status.capacitance();
+        GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-15.2)/(16.8-15.2),0.0,1.0);
+        GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
+        GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
         // TODO
         GlobalData::instance()->robotInformation[team][id].imucleaned = true;
 
         GlobalData::instance()->robotInfoMutex.unlock();
+//        qDebug() << QString::fromStdString(mc_status.DebugString());
     }
 }
 void ActionModule::n_recvData(){
@@ -191,10 +198,12 @@ void ActionModule::n_recvData(){
             continue;
         }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].infrared = pb_status.infrared()>=0;
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
+        last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
         GlobalData::instance()->robotInfoMutex.unlock();
         emit receiveRobotInfo(team, id);
     }
@@ -307,8 +316,8 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
                     cmd.CopyFrom(commands.command(i));
                     encodeWifiCmd(cmd,id/*(team)*/);
                     std::string data = cmd.SerializeAsString();
-//                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
-
+                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
+                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
                     _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
                 }else{
                     qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
@@ -346,6 +355,7 @@ void ActionModule::readData() {
                         GlobalData::instance()->robotInformation[color][j].infrared = false;
                         GlobalData::instance()->robotInformation[color][j].flat = false;
                         GlobalData::instance()->robotInformation[color][j].chip = false;
+                        GlobalData::instance()->robotInformation[color][j].wifiMulticast = false;
                         //GlobalData::instance()->robotInformation[color][j].battery = 0;
                         GlobalData::instance()->robotInfoMutex.unlock();
                         emit receiveRobotInfo(color, j);

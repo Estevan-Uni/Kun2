@@ -149,11 +149,16 @@ void RobotInfoViewer::drawRobotInfo(int n){
     double imuradian;
     double dx;
 
+    p.setFont(font);
     bool visiable = GlobalData::instance()->processRobot[0].robot[_type-2][n].valid;
     if(GlobalData::instance()->robotInformation[_type-2][n].wifiMulticast){
         p.setPen(QPen(QColor("#26E050"),3,Qt::DashDotLine));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(x(n,0.05),y(n,0.05),w(0.9),h(0.9),5,5);
+        p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
+        p.setPen(QColor(255,255,255));
+        p.setFont(QFont("Helvetica [Cronyx]", 7));
+        p.drawText(QPointF(x(n,0.1),y(n,0.25)),QString::fromStdString(GlobalData::instance()->robotInformation[_type-2][n].ip));
         if(!visiable) return;
     }
     if(!visiable){
