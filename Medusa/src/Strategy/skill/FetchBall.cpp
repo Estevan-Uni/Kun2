@@ -18,10 +18,13 @@ bool lastInfered = false;
 constexpr double DEBUG_TEXT_HIGH = 50;
 int BPFraredOn = 60;
 CGeoPoint ballLast = CGeoPoint(0,0);
+const double pushSpeed = 1000;
+bool isSim;
 }
 
 CFetchBall::CFetchBall(){
     ZSS::ZParamManager::instance()->loadParam(BPFraredOn, "GetBall/FraredBuffer", 30);
+    ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
 }
 
 void CFetchBall::plan(const CVisionModule* pVision) {
@@ -165,23 +168,27 @@ void CFetchBall::plan(const CVisionModule* pVision) {
 //                    setSubTask(PlayerRole::makeItOpenRun(vecNumber, ))
                 }
                 else{
-                    // qDebug() << "Dubins\n";
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal Dubins", COLOR_WHITE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal CirCle Motion", COLOR_WHITE);
 
                     if(verbose){
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "PushBall", COLOR_WHITE);
-                       GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*3, PARAM::Math::PI/1.5), QString("me2targetdir: %1").arg(me2target_finaldir).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*6, PARAM::Math::PI/1.5), QString("medir: %1").arg(me.Dir()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*8, PARAM::Math::PI/1.5), QString("dist: %1").arg((ballPos - target).mod()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*10, PARAM::Math::PI/1.5), QString("dirflag: %1").arg(dirflag).toLatin1(), COLOR_WHITE);
-                       me2target_finaldir = target2me.dir();
                     }
                     notDribble = true;
-                    me2target_finaldir = target2me.dir();
                     myFinalTarget = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
                     carPos = myFinalTarget;
                     medirstatic = me.Dir();
-                    setSubTask(PlayerRole::makeItDubinsGoto(vecNumber, target, (target - me.Pos()).dir()));
+                    TaskT myTask(task());
+                    myTask.player.pos = ballPos;
+                    myTask.player.rotate_radius = 200;
+                    myTask.player.style = 2; //style
+                    myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
+                    myTask.player.vel = CVector(pushSpeed, 0).rotate(me.Dir());
+                    myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
+                    myTask.player.max_rot_speed = 10; //wmax
+                    setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
                 }
             }
         }

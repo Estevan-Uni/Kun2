@@ -15,6 +15,7 @@
 #include "zautoshootfit.h"
 #include "debugengine.h"
 #include <QSettings>
+#include <fmt/format.h>
 namespace ZSS {
 void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team);
 void encodeWifiCmd(ZSS::New::Robot_Command&, int);
@@ -29,8 +30,8 @@ const double FULL_CAPACITANCE = 254.0;
 const double LOW_CAPACITANCE = 29.0;
 auto zpm = ZSS::ZParamManager::instance();
 bool usedir;
-double kickStandardization(int, quint8, bool, quint16, double); // return 0-127;
-void speedStandardization(quint8 id, double & speed_x, double & speed_y) ;
+double kickStandardization(int, quint8, bool, bool, quint16, double); // return 0-127;
+void speedStandardization(quint8 id, bool, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
 const QStringList radioSendAddress2choose=  {"10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
 const QStringList radioReceiveAddress2choose =  {"10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
@@ -484,10 +485,12 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     // num 0 ~ 3
     // id  0 ~ 15
     quint8 id = (quint8)command.robot_id();
+    bool isNew;
+    ZSS::ZParamManager::instance()->loadParam(isNew,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",id)));
     double origin_vx = command.cmd_vel().velocity_x();
     double origin_vy = command.cmd_vel().velocity_y();
     // speedRegulation(origin_vx, origin_vy, id);
-    speedStandardization(id, origin_vx, origin_vy);
+    speedStandardization(id, isNew, origin_vx, origin_vy);
     origin_vx = origin_vx * 100.0; //m -> cm
     origin_vy = origin_vy * 100.0; //m -> cm
     bool use_dir = command.cmd_vel().use_imu();
@@ -542,7 +545,7 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
             power = (quint8)speed;
         } else {
             if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
-                power = quint8(kickStandardization(team, id, kick, speed, vel_hope));
+                power = quint8(kickStandardization(team, id, isNew, kick, speed, vel_hope));
             }
 //            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
         }
@@ -580,15 +583,19 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
     const auto power = cmd.desire_power()*1000; // m -> mm
     const auto kickmode = cmd.kick_mode();
     double discharge_time = 0;
-    switch (kickmode){
-    case ZSS::New::Robot_Command_KickMode_CHIP:
-        discharge_time = kickStandardization(team,cmd.robot_id(),true,power,power)*50;// [0-127]*50us;
-        break;
-    case ZSS::New::Robot_Command_KickMode_KICK:
-        discharge_time = kickStandardization(team,cmd.robot_id(),false,power,power)*50;// [0-127]*50us;
-        break;
-    default:
-        break;
+    if (!USE_LEVEL_OF_KICK) {
+        discharge_time = power*50;
+    } else {
+        switch (kickmode){
+        case ZSS::New::Robot_Command_KickMode_CHIP:
+            discharge_time = kickStandardization(team,cmd.robot_id(),true,true,power,power)*50;// [0-127]*50us;
+            break;
+        case ZSS::New::Robot_Command_KickMode_KICK:
+            discharge_time = kickStandardization(team,cmd.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+            break;
+        default:
+            break;
+        }
     }
     cmd.set_kick_discharge_time(discharge_time);
     if(discharge_time>0) qDebug() << power << discharge_time;
@@ -622,26 +629,28 @@ double Normalize(double angle)
 //    vx = vx * constant;
 //    vy = vy * constant;
 //}
-double kickStandardization(int team, quint8 id, bool mode, quint16 power, double input_vel) {
+double kickStandardization(int team, quint8 id, bool isNew, bool mode, quint16 power, double input_vel) {
     double new_power = 0;
     double a, b, c;
     double min_power, max_power;
     QString key = "";
     QSettings read_ini("kickparam.ini", QSettings::IniFormat);
-    key = QString("Robot%1/%2_A").arg(id).arg(mode ? "CHIP" : "FLAT");
+    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     a = read_ini.value(key).toDouble();
-    key = QString("Robot%1/%2_B").arg(id).arg(mode ? "CHIP" : "FLAT");
+    key = QString("Robot%1%2/%3_B").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     b = read_ini.value(key).toDouble();
-    key = QString("Robot%1/%2_C").arg(id).arg(mode ? "CHIP" : "FLAT");
     if(!mode){
+        key = QString("Robot%1%2/%3_C").arg(id).arg(isNew ? "_New" : "").arg("FLAT");
         c = read_ini.value(key).toDouble();
-        key = QString("Robot%1/%2_MIN").arg(id).arg("FLAT");
     }
+    key = QString("Robot%1%2/%3_MIN").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     min_power = read_ini.value(key).toDouble();
-    key = QString("Robot%1/%2_MAX").arg(id).arg(mode ? "CHIP" : "FLAT");
+    key = QString("Robot%1%2/%3_MAX").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     max_power = read_ini.value(key).toDouble();
+    std::cout << "a, b, c: " << a << " " << b << " " << c << std::endl;
     new_power = mode ? (a * power + b) : (a * power * power + b * power + c);
     new_power = (std::max(min_power, std::min(new_power, max_power)));
+    std::cout << "new_power: " << new_power << std::endl;
     if (mode) { // 用于画debug
         ZActionModule::instance()->kick_param[id].cb = b;
         ZActionModule::instance()->kick_param[id].cc = c;
@@ -654,15 +663,14 @@ double kickStandardization(int team, quint8 id, bool mode, quint16 power, double
     return new_power;
 }
 
-void speedStandardization(quint8 id, double & speed_x, double & speed_y) {
+void speedStandardization(quint8 id, bool isNew, double & speed_x, double & speed_y) {
     double a, b, c;
     double min_speed, max_speed;
     QString key = "";
     QSettings read_ini("kickparam.ini", QSettings::IniFormat);
-
-    key = QString("Robot%1/%2_A").arg(id).arg("SPEED");
+    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg("SPEED");
     a = read_ini.value(key).toDouble();
-    key = QString("Robot%1/%2_B").arg(id).arg("SPEED");
+    key = QString("Robot%1%2/%3_B").arg(id).arg(isNew ? "_New" : "").arg("SPEED");
     b = read_ini.value(key).toDouble();
 
     if (b<0.5 || b>1.5) {
