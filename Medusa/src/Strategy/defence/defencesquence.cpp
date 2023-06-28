@@ -82,6 +82,7 @@ void CDefenceSquence::update() {
         supportPos.clear();
         lastEnemyOrder = enemyOrder;
         enemyOrder.clear();
+        dangerOrder.clear();
         //更新不mark的防守队员
         if(ourPenaltyDefender.size() > 0) {
             for(defender = ourPenaltyDefender.begin(); defender != ourPenaltyDefender.end(); defender++) {
@@ -110,7 +111,6 @@ void CDefenceSquence::update() {
             }
         }
         std::vector<int> enemyNumVec;
-        _dangerAmount = 0;
 
         _attackerAmount = WorldModel::Instance()->getEnemyAmountInArea(-PARAM::Field::PITCH_LENGTH / 2, 0, -PARAM::Field::PITCH_WIDTH / 2, PARAM::Field::PITCH_WIDTH / 2, enemyNumVec);
         for(auto enemy:enemyNumVec) {
@@ -123,9 +123,16 @@ void CDefenceSquence::update() {
                     _attackerAmount = std::max(_attackerAmount-1, 0);
                 }
                 else if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
-                else if (vision->theirPlayer(enemy).Pos().x() < MarkingLine) {
+//                else if (vision->theirPlayer(enemy).Pos().x() < MarkingLine) {
+                else if(Utils::InOurPenaltyArea(ZSkillUtils::instance()->getZMarkingPos(vision, 0, enemy, enemy, 0), PARAM::Vehicle::V2::PLAYER_SIZE*8)){
+                    if (debug){
+                        GDebugEngine::Instance()->gui_debug_robot(ZSkillUtils::instance()->getZMarkingPos(vision, 0, enemy, enemy, 0), 0);
+                    }
                     enemyThreat[enemy].value = -1;
-                    _dangerAmount += 1;
+                    robotThreat dangerThreat;
+                    dangerThreat.num = enemy;
+                    dangerThreat.value = totalEvaluate(enemy, true);
+                    dangerOrder.push_back(dangerThreat);
                 }
                 else if(theirLeaderNum == enemy){
                     enemyThreat[enemy].value = 999999;
@@ -136,6 +143,7 @@ void CDefenceSquence::update() {
             }
         }
         std::sort(enemyOrder.begin(), enemyOrder.end(), GreaterSort);
+        std::sort(dangerOrder.begin(), dangerOrder.end(), GreaterSort);
 
         for (int i=0; i<defenceAreaNum; i++) {
     //        if(defendRectNum[i].second <= 1){
@@ -186,7 +194,7 @@ void CDefenceSquence::update() {
             GDebugEngine::Instance()->gui_debug_line(defenceRect[i]._point[3], defenceRect[i]._point[0], 5);
             GDebugEngine::Instance()->gui_debug_msg(defenceRect[defendRectNum[i].first]._center, QString("supportNum:%1").arg(defendRectNum[i].second).toLatin1());
         }
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4500), QString("dangerNum:%1").arg(_dangerAmount).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4500), QString("dangerNum:%1").arg(dangerOrder.size()).toLatin1());
     }
 }
 float CDefenceSquence::evaluateThreatBasic(CGeoPoint p0, int num = -1) { //num Debug用，后续再优化一下结构

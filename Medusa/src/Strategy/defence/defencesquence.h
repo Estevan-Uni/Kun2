@@ -37,11 +37,18 @@ public:
         else return enemyOrder.at(order).num;
     }
 
+    int getDangerNum(int order){
+        if(dangerOrder.size()==0) return 0;
+        if (order < 0) return dangerOrder.front().num;
+        else if (order >= dangerOrder.size()) return dangerOrder.back().num;
+        else return dangerOrder.at(order).num;
+    }
+
     int attackerAmount() {
         return _attackerAmount;
     }
     int dangerAmount() {
-        return _dangerAmount;
+        return dangerOrder.size();
     }
     int supportAmount() {
         return supportPos.size();
@@ -58,13 +65,13 @@ public:
         return supportPos[index];
     }
     std::vector<robotThreat> enemyOrder;
+    std::vector<robotThreat> dangerOrder;
     std::vector<robotThreat> lastEnemyOrder;
 private:
     int _cycle;
     int _lastUpDateCycle;
     int _lastChangeLeaderCycle;
     int _attackerAmount;
-    int _dangerAmount;
     float evaluateThreatBasic(CGeoPoint p0, int num);
     float totalEvaluate(int num, bool useFuture);
     void confirmBestEnemy();
