@@ -120,6 +120,27 @@ namespace Utils{
         return (IsInField(p, buffer) && !Utils::InOurPenaltyArea(p, buffer) && !Utils::InTheirPenaltyArea(p, buffer));
     }
 
+    bool IsCirCleInField(const CGeoCirlce c, const double buffer){
+        // obstacle segment
+        CGeoSegment bottom(CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, buffer-PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, buffer-PARAM::Field::PITCH_WIDTH/2.0));
+        CGeoSegment up(CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0-buffer), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, PARAM::Field::PITCH_WIDTH/2.0-buffer));
+        CGeoSegment left(CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, buffer-PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0-buffer));
+        CGeoSegment right(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, buffer-PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, PARAM::Field::PITCH_WIDTH/2.0-buffer));
+        CGeoSegment ourPenaltyBottom(CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH+buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));
+        CGeoSegment ourPenaltyUp(CGeoPoint(buffer-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH+buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer));
+        CGeoSegment ourPenaltyVertical(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH+buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH+buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer));
+        CGeoSegment theirPenaltyBottom(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));
+        CGeoSegment theirPenaltyUp(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer));
+        CGeoSegment theirPenaltyVertical(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer));
+        std::vector<CGeoSegment> obstacleVec = {bottom,up,left,right,ourPenaltyBottom,ourPenaltyUp,ourPenaltyVertical,theirPenaltyBottom,theirPenaltyUp,theirPenaltyVertical};
+        for (auto obVec : obstacleVec)
+        {
+            CGeoSegmentCircleIntersection seg_cir(obVec, c);
+            if (seg_cir.intersectant()) return false;
+        }
+        return true;
+    }
+
     //modified by Wang in 2018/3/21
     CGeoPoint MakeOutOfOurPenaltyArea(const CGeoPoint& p, const double buffer) {
 //        if(WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement")

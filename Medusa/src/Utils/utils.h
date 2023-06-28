@@ -62,6 +62,7 @@ inline double Rad2Deg(double angle) {
 extern CGeoPoint MakeInField(const CGeoPoint& p, const double buffer = 0); // 让点在场内
 extern bool IsInField(const CGeoPoint p, double buffer = 0);    //判断点是否在场地内, 第二个参数为边界缓冲
 extern bool IsInFieldV2(const CGeoPoint p, double buffer = 0);  //判断点是否在场地内, 且不在禁区内， 第二个参数为边界缓冲
+extern bool IsCirCleInField(const CGeoCirlce c, const double buffer = 0); //judge circle in field and not in penalty
 inline double FieldLeft() {
     return -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PITCH_MARGIN;
 }

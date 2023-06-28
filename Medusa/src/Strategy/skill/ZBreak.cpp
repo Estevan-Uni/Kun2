@@ -118,15 +118,15 @@ void CZBreak::plan(const CVisionModule* pVision) {
         frared = false;
         grabMode = DRIBBLE;
     }
-    last_mode = grabMode;
-
-    if(Utils::InOurPenaltyArea(passTarget,0))
-        canShoot = false;
 
     int selfpass_rotdir = 0;
     double selfpass_radius = 100;
     if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
 
+    last_mode = grabMode;
+
+    if(Utils::InOurPenaltyArea(passTarget,0))
+        canShoot = false;
     /*********************** set subTask ********************/
     if(grabMode == SIDEMOVE) {
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Side Move", COLOR_CYAN);
@@ -189,11 +189,12 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if (grabMode == MARSEILLETURN) {
+        grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = selfpass_radius;
         grabTask.player.style = 0; //Xavi turn
         grabTask.player.dribble_power = 3;
         grabTask.player.rotdir = selfpass_rotdir;
-        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2400), "marseilleTurnCheck!");
+        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Marseilleturn", COLOR_CYAN);
         grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
     }
@@ -398,51 +399,24 @@ bool CZBreak::marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, 
     const auto& me = pVision->ourPlayer(task().executor);
     CVector meDir = Utils::Polar2Vector(1, me.Dir());
     const double enemy_close_thread = 500;
-    const double enemy_infront_thread = PARAM::Math::PI/1.5;
-    const double max_radius = 300;
-    double radius_factor = max_radius/enemy_infront_thread;
+//    const double enemy_infront_thread = PARAM::Math::PI/1.5;
+//    const double max_radius = 300;
+//    double radius_factor = max_radius/enemy_infront_thread;
     std::vector<int> enemyNumVec;
 
     if (WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), enemy_close_thread, enemyNumVec, 0) > 1) return false;
-    else
-    {
+    else {
         int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
         const auto& enemy = pVision->theirPlayer(bestEnemyNum);
-        if (!enemy.Valid() || enemy.Pos().dist(me.RawPos()) > enemy_close_thread) return false;
-        else
-        {
-            double enemyInfront = (enemy.Pos() - me.RawPos()).theta(meDir);
-            if (fabs(enemyInfront) > enemy_infront_thread) return false;
-            else
-            {
-                radius = (enemy_infront_thread - fabs(enemyInfront))*radius_factor;
-                rotate_dir = enemyInfront > 0 ? -1 : 1;
-                CVector me2center = meDir.rotate(-rotate_dir*PARAM::Math::PI/2);
-                CGeoPoint center = me.RawPos()+me2center;
-                CGeoCirlce circle(center, radius);
-
-                // obstacle segment
-                CGeoSegment bottom(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PITCH_WIDTH/2.0));
-                CGeoSegment up(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0));
-                CGeoSegment left(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0));
-                CGeoSegment right(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0));
-                CGeoSegment ourPenaltyBottom(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                CGeoSegment ourPenaltyUp(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                CGeoSegment ourPenaltyVertical(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0+PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                CGeoSegment theirPenaltyBottom(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                CGeoSegment theirPenaltyUp(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                CGeoSegment theirPenaltyVertical(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH, PARAM::Field::PENALTY_AREA_WIDTH/2.0));
-                std::vector<CGeoSegment> obstacleVec = {bottom,up,left,right,ourPenaltyBottom,ourPenaltyUp,ourPenaltyVertical,theirPenaltyBottom,theirPenaltyUp,theirPenaltyVertical};
-                for (auto obVec : obstacleVec)
-                {
-//                    //plot
-//                    GDebugEngine::Instance()->gui_debug_line(obVec.start(), obVec.end(), COLOR_GREEN);
-                    CGeoSegmentCircleIntersection seg_cir(obVec, circle);
-                    if (seg_cir.intersectant()) return false;
-                }
-                return true;
-            }
-        }
+        double enemyInfront = (enemy.Pos() - me.RawPos()).theta(meDir);
+//        radius = (enemy_infront_thread - fabs(enemyInfront))*radius_factor;
+        rotate_dir = enemyInfront > 0 ? -1 : 1;
+        CVector me2center = meDir.rotate(-rotate_dir*PARAM::Math::PI/2);
+        CGeoPoint center = me.RawPos()+me2center;
+        CGeoCirlce circle(center, radius);
+        if (!Utils::IsCirCleInField(circle, 100)) return false;
+        CGeoPoint dribblePoint = RobotSensor::Instance()->dribblePoint(task().executor);
+        if (me.Pos().dist(dribblePoint) > DRIBBLE_DIST+radius) return false;
     }
-
+    return true;
 }
