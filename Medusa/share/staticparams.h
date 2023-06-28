@@ -67,7 +67,7 @@ namespace PARAM {
         const double MaxDribbleDist = 500; // 最大带球距离, 0代表没有限制
     }
     namespace Vision{
-        const double FRAME_RATE = 70;
+        const double FRAME_RATE = 73;
     }
     namespace Latency{
         // 下面分开的部分是给server作仿真用的

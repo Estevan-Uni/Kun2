@@ -66,7 +66,7 @@ void RobotInfoViewer::paint(QPainter* painter) {
 }
 void RobotInfoViewer::draw() {
     repaint();
-    if(_draw)
+    if(_draw && _type != 1)
         sema.Signal();
 }
 void RobotInfoViewer::repaint(){
@@ -121,6 +121,7 @@ void RobotInfoViewer::run(){
         image->fill(COLOR_BACKGROUND);
         for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
             drawRobotInfo(i);
+//            std::this_thread::sleep_for(std::chrono::microseconds(int(1000000.0/PARAM::Vision::FRAME_RATE/2.0)));
         }
         imageMutex.unlock();
     }
@@ -150,15 +151,22 @@ void RobotInfoViewer::drawRobotInfo(int n){
     double dx;
 
     p.setFont(font);
+
+    bool tryRes = GlobalData::instance()->robotInfoMutex.tryLock();
+    if(!tryRes) return;
     bool visiable = GlobalData::instance()->processRobot[0].robot[_type-2][n].valid;
-    if(GlobalData::instance()->robotInformation[_type-2][n].wifiMulticast){
+    auto info = GlobalData::instance()->robotInformation[_type-2][n];
+    std::string ip = info.ip;
+    GlobalData::instance()->robotInfoMutex.unlock();
+
+    if(info.wifiMulticast){
         p.setPen(QPen(QColor("#26E050"),3,Qt::DashDotLine));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(x(n,0.05),y(n,0.05),w(0.9),h(0.9),5,5);
         p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
         p.setPen(QColor(255,255,255));
         p.setFont(QFont("Helvetica [Cronyx]", 7));
-        p.drawText(QPointF(x(n,0.1),y(n,0.25)),QString::fromStdString(GlobalData::instance()->robotInformation[_type-2][n].ip));
+        p.drawText(QPointF(x(n,0.1),y(n,0.25)),QString::fromStdString(ip));
         if(!visiable) return;
     }
     if(!visiable){
@@ -170,7 +178,7 @@ void RobotInfoViewer::drawRobotInfo(int n){
 
     if(_type == 1) return;
     // infrared
-    bool infrared = GlobalData::instance()->robotInformation[_type-2][n].infrared;
+    bool infrared = info.infrared;
     color = infrared ? COLOR_RED : COLOR_ROBOT[_type-1];
     if (n == ZSS::ZActionModule::instance()->reportVec[_type-2]) color = COLOR_GREEN;
 
