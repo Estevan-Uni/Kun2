@@ -326,11 +326,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // double NormalizeDistance = min(ball.Pos().dist(me.Pos()), 300.0);
                 // double NormalizeVelocity = 2000*abs(me.Vel()*ball.Vel()/(ball.Vel().mod()*me.Vel().mod()+0.01));
                 double temp_RUSH_SPEED = RUSH_SPEED;
-                temp_RUSH_SPEED *= std::clamp((balltoMe.mod())/700,0.13,1.0);
+                temp_RUSH_SPEED *= std::clamp((balltoMe.mod())/700,0.5,1.0);
                 if(ballVel.mod()>100) vel = Utils::Polar2Vector(temp_RUSH_SPEED + ballVel.mod(), ballVel.dir()); // used to be NormalizeDistance / 300.0 * NormalizeVelocity+ballVel.mod()
                 else vel = Utils::Polar2Vector(temp_RUSH_SPEED, angle);
 
-                if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE) || !Utils::IsInField(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                     Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                     vel = CVector(0,0);
                 }
@@ -339,7 +339,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     vel = CVector(0,0);
                 }
                 if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                    getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+                    getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE);
                     vel = CVector(0,0);
                 }
                 if(IF_DEBUG) {
@@ -454,24 +454,26 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
-        if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
-            if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
-            getballTask.player.pos = ballLine.projection(me.RawPos());
-        }
-        //普通情况，计算接球点
-        else {
+//        if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
+//            if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
+//            getballTask.player.pos = ballLine.projection(me.RawPos());
+//        }
+//        //普通情况，计算接球点
+//        else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
             CVector interPoint2Ball = ball.RawPos() - interPoint;
-            if(me2Ball.mod() > 50*10) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
+            double dirDiff = Utils::Normalize(abs(me2Ball.dir() - interPoint2Ball.dir()));
+            if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
             else getballTask.player.angle = me2Ball.dir();//面向球截球
             if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                     (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10))//追在球屁股后面，且可能撞上球
                 getballTask.player.pos = interPoint + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
             else
                 getballTask.player.pos = interPoint;
-        }
+//        }
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-            getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
+            CVector preDir = ball.Vel().mod() > 200? ball.Vel().unit():CVector(-1, 0);
+            getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,preDir.dir());
         }
         if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE))
             getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),PARAM::Vehicle::V2::PLAYER_SIZE);
