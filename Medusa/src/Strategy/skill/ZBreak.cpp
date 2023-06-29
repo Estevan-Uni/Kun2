@@ -172,14 +172,14 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if(grabMode == DRIBBLE) {
-        move_point = CGeoPoint(-9999*10, -9999*10);
+        move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Dribble", COLOR_CYAN);
-        CGeoPoint target;
-        double dir;
-        if(ball.Valid()) target = ball.Pos() + Utils::Polar2Vector(5*10, enemy.Dir());
-        else target = enemy.Pos() + Utils::Polar2Vector(5*10, enemy.Dir());
-        if(ball.Valid()) dir = me2Ball.dir();
-        else dir = me2enemy.dir();
+        CGeoPoint target = final_target;
+//        double dir;
+//        if(ball.Valid()) target = ball.Pos() + Utils::Polar2Vector(5*10, enemy.Dir());
+//        else target = enemy.Pos() + Utils::Polar2Vector(5*10, enemy.Dir());
+//        if(ball.Valid()) dir = me2Ball.dir();
+//        else dir = me2enemy.dir();
         // if(me2Ball.mod() > 50*10 || ball.Vel().mod() > 50*10){
             setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::RUSH|PlayerStatus::DRIBBLE|PlayerStatus::SAFE, target, CGeoPoint(999*10, 999*10), 0));
         // }else{
@@ -250,8 +250,6 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
     const auto projection_dist = (projection-enemy).mod();
     const auto to_projection_dist = (projection-ballPos).mod();
     const auto straight_dist = (enemy-ballPos).mod();
-    const auto dirdiff = std::abs(Utils::Normalize((enemy-ballPos).dir()-(target-ballPos).dir()));
-    const auto proj_on_seg = test_seg.IsPointOnLineOnSegment(projection);
     if(isChip){
         if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<3*PARAM::Vehicle::V2::PLAYER_SIZE){
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
@@ -259,18 +257,19 @@ bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoi
         }
     }else{
         if(test_seg.IsPointOnLineOnSegment(projection) &&
-            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && projection_dist > 0.7*PARAM::Vehicle::V2::PLAYER_SIZE
+            projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
             ){
             return false;
         }
         if (VERBOSE) {
             GDebugEngine::Instance()->gui_debug_line(enemy,projection,COLOR_GREEN);
-            GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_PURPLE);
         }
     }
     return true;
 }
 CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint ,const bool isChip,bool& canShoot,bool& needBreakThrough){
+    static double PREDICT_ENEMY_FRAME = ZSS::ZParamManager::instance()->value("ZBreak/predictEnemyFrame",1.5).toDouble();
     canShoot = false;
     std::vector<CZBreak::GeneratedPoint> test_points;
     const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
@@ -279,7 +278,10 @@ CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGe
     CVector me2target = target - dribblePoint;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         auto test_enemy = pVision->theirPlayer(i);
-        if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) enemy_points.push_back(test_enemy.Pos());
+        if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) {
+            const CGeoPoint predictEnemyPos = test_enemy.Pos() + PREDICT_ENEMY_FRAME*test_enemy.Vel()*1.0/PARAM::Vision::FRAME_RATE;
+            enemy_points.push_back(predictEnemyPos);
+        }
     }
     if(VERBOSE){
         for(auto test_enemy : enemy_points) GDebugEngine::Instance()->gui_debug_arc(test_enemy,RADIUS,0.0f,360.0f,COLOR_BLACK);
