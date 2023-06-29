@@ -40,7 +40,7 @@ namespace  {
     // 射门点的参数
     namespace SHOOT_PARAM {
     const float wShootAngle = 0.25f;
-    const float wDist = 0.25f;
+    const float wDist = 0.15f;
     const float wRefracAngle = 0.15f;
     const float wAngle2Goal = 0.1f;
     // const float wPassLineDist = 0.05

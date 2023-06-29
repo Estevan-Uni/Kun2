@@ -213,13 +213,18 @@ void CZAttack::plan(const CVisionModule* pVision) {
         }
         // pass ball
         else{        
-            // bool SelfPass_score_check = selfPass_nextQ < SELFPASS_Q_THREAD && pVision->getValidNum() > 1;
-            bool ForceSelfPass = pVision->getValidNum() <= 1;
+            bool ForceSelfPass = pVision->getValidNum() <= 1 || SELFPASS_MODE == 1;
             StopSelfPass = false;
-            // if (SelfPass_score_check) StopSelfPass = true;
-            // if (ws_debug)
-            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),QString("check:%1").arg(SelfPass_score_check).toLatin1());
-            // if (maxQ > Q_decide() || SelfPass_score_check)
+            static bool chooseSelfPass = false;
+            if(selfPass_nextQ > maxQ + 5)
+                chooseSelfPass = true;
+            else if(selfPass_nextQ < maxQ - 5)
+                chooseSelfPass = false;
+            if(ForceSelfPass)
+                chooseSelfPass = true;
+            if(!SELFPASS_MODE)
+                chooseSelfPass = false;
+                
             //zak add: wait for shoot
             if(shootGoal && (needkick || forcekick)){
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
@@ -227,8 +232,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 const double ballVelDir = ball.Vel().dir();
                 const double targetDir = (ShootModule::Instance()->getBestTarget() - ball.Pos()).dir();
                 const double chaseAngle = lastTaskMode == TaskMode::ZCHASE ? (CHASE_DIR + 5) * PARAM::Math::PI / 180 : CHASE_DIR * PARAM::Math::PI / 180; 
-                if(fabs(Utils::Normalize(ballVelDir - targetDir)) < chaseAngle && fabs(Utils::Normalize(chaseDir - ballVelDir) < chaseAngle)
-                        && fabs(Utils::Normalize(chaseDir - targetDir) < chaseAngle))
+                if(fabs(Utils::Normalize(ballVelDir - targetDir)) < chaseAngle && fabs(Utils::Normalize(chaseDir - ballVelDir)) < chaseAngle
+                        && fabs(Utils::Normalize(chaseDir - targetDir)) < chaseAngle && (lastTaskMode == TaskMode::ZCHASE || ball.Pos().dist(me.Pos()) > 1000))
                     taskMode = TaskMode::ZCHASE;
                 else
                     taskMode = theirTime < 0.50 ? TaskMode::ZBREAK : TaskMode::ZGET;
@@ -238,7 +243,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Clearance", COLOR_GRAY);
                 taskMode = TaskMode::ZCLEAR;
             }
-            else if (SELFPASS_MODE == 0 || (selfPass_nextQ < maxQ && SELFPASS_MODE != 1 && !ForceSelfPass) || MessiDecision::Instance()->leaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
+            else if (!chooseSelfPass || MessiDecision::Instance()->leaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
             {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
                 // flag_shift = theirTime < 0.50 ? true : false;

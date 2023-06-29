@@ -40,6 +40,7 @@ bool ONLY_PASSPOS = false;
 bool ONLY_SHOOTPOS = false;
 bool ONLY_FLATPOS = false;
 bool ONLY_CHIPPOS = false;
+bool NO_SHOOT = false;
 bool SIGNAL_TO_CUDA = false;
 bool IS_RIGHT = false;
 bool IS_SIMULATION = false;
@@ -146,6 +147,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(ONLY_SHOOTPOS, "Messi/ONLY_SHOOTPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_FLATPOS, "Messi/ONLY_FLATPOS", false);
     ZSS::ZParamManager::instance()->loadParam(ONLY_CHIPPOS, "Messi/ONLY_CHIPPOS", false);
+    ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "Messi/NoShoot", false);
     ZSS::ZParamManager::instance()->loadParam(SIGNAL_TO_CUDA, "Messi/SIGNAL_TO_CUDA", false);
     ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_THRESHOLD, "Messi/CHOOSE_SHOOT_THRESHOLD", 70);
     ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SHOOT_DIFF, "Messi/CHOOSE_SHOOT_DIFF", 10);
@@ -622,7 +624,7 @@ void CMessiDecision::generateReceiverAndPos() {
     }
     // 判断能不能射门
     // if (ShootModule::Instance()->canShoot(_pVision, _leaderPos)) {
-    if(_canShoot){
+    if(_canShoot && !NO_SHOOT){
         // _passPos = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, 0);
         _passPos = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
         _isFlat = true;
@@ -633,7 +635,7 @@ void CMessiDecision::generateReceiverAndPos() {
     // 判断当前状态是否可以直接射门
     double tempPower = shootVelLimit;
     CGeoPoint tempTarget;
-    if(ShootModule::Instance()->canShootNow(vision, _leader, tempPower, tempTarget)){
+    if(!NO_SHOOT && ShootModule::Instance()->canShootNow(vision, _leader, tempPower, tempTarget)){
         _passPos = tempTarget;
         _isFlat = true;
         _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
@@ -732,7 +734,7 @@ void CMessiDecision::getPassPos() {
     }
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
     double interTime = 0;
-    if(Utils::InTheirPenaltyArea(_leaderPos, 1500) && !ShootModule::Instance()->canShootFrom(vision, _receiverPos, interTime))
+    if(!NO_SHOOT && Utils::InTheirPenaltyArea(_leaderPos, 1500) && !ShootModule::Instance()->canShootFrom(vision, _receiverPos, interTime))
         _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
 
     // 判断当前是否改变receiver
@@ -1033,7 +1035,8 @@ bool CMessiDecision::canDirectKick() {
     //     && std::fabs(ballPos.y()) < PARAM::Field::PITCH_WIDTH / 4
     //     && std::fabs(ballPos.x()) > PARAM::Field::PITCH_LENGTH / 4;
 //    return ShootModule::Instance()->canShoot(vision, ballPos);
-    return ShootModule::Instance()->canShoot();
+    double interTime = 0.0;
+    return ShootModule::Instance()->canShootFrom(vision, ballPos, interTime);
 }
 
 bool CMessiDecision::theyCanDirectKick() {
