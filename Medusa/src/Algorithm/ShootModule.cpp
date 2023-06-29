@@ -13,7 +13,6 @@
 #include "staticparams.h"
 #include "TaskMediator.h"
 namespace {
-    bool TEST_PASS;
     bool FORCE_SHOOT;
     bool AGGRESSIVE_SHOOT;   //zak add: ignore backs and goalkeeper
 //    bool VERBOSE_MODE = false;
@@ -26,7 +25,6 @@ CShootModule::CShootModule():keepedCanShoot(false),_leaderCanShoot(false),keeped
 keepedTimeDiff(-9999), _leaderTimeDiff(-9999)
 {
 //    reset();
-    ZSS::ZParamManager::instance()->loadParam(TEST_PASS, "Messi/NoShoot", false);
     ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_SHOOT, "Messi/AGGRESSIVE_SHOOT", false);
     // ZSS::ZParamManager::instance()->loadParam(_needBallVel, "Shoot/FlatKickMax", 6300.0);
@@ -230,11 +228,6 @@ bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &s
 
 void CShootModule::generateShootInfo(const CVisionModule *pVision)
 {
-    if(TEST_PASS){
-        keepedCanShoot = false;
-        _leaderCanShoot = false;
-        return;
-    }
     if(pVision->ball().Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > 4500){
         keepedCanShoot = false;
         keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
