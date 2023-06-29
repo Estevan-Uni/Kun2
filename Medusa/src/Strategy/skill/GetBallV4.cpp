@@ -673,8 +673,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
     }
     else if (needkick && (getBallMode == WAIT_TOUCH || getBallMode == INTER_TOUCH || lastGetBallMode == INTER_TOUCH) && fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0) {
-        if(!chip) KickStatus::Instance()->setKick(robotNum, power);
-        else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);
+        if(power > 0.1){
+            if(!chip) KickStatus::Instance()->setKick(robotNum, power);
+            else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);
+        }
     }
 
     //    }
