@@ -18,9 +18,11 @@ namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const double vball_thread = 50;
     const double angle_thread = 0.2;
-    const double MAX_ACC = 4000;
     const bool chaseball_verbose = false;
+    double CHASE_ACC = 4000;
+    double CHASE_SPEED = 4000;
     bool isSim = false;
+    double FRICTION;
 }
 
 CChaseBall::CChaseBall()
@@ -33,15 +35,19 @@ CChaseBall::CChaseBall()
 
     clearParams();
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(CHASE_ACC,"CGotoPositionV2/MNormalAcc",4000);
+    ZSS::ZParamManager::instance()->loadParam(CHASE_SPEED,"CGotoPositionV2/MNormalSpeed",4000);
+    if (isSim)
+        ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
+    else
+        ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Real",1520);
 }
 
 void CChaseBall::clearParams()
 {
-    state_adjust = 0;
-    ball_fixed_vel = CVector(0,0);
     kick_flag = 0;
     kick_cycle = 0;
-    me_temp_pos = target_pos = CGeoPoint(0,0);
+    target_pos = CGeoPoint(0,0);
     if (chaseball_verbose)
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,3000),"chaseball_clear");
 }
@@ -148,7 +154,7 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     double kick_power = 0;
     if (isSim)
     {
-        kick_power = me.Pos().dist(target_pos);
+        kick_power = me.Pos().dist(target_pos) - me.Vel().rotate(-me.Dir()).x();
         kick_power = fmin(kick_power, 4000);
         kick_power = fmax(kick_power, 2000);
     }
@@ -156,7 +162,7 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     {
         kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
         double max_power = 1800;
-        double min_power = me.RawVel().mod() > 1500 ? 400 : 600;
+        double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
         kick_power = min(kick_power, max_power);
         kick_power = max(kick_power, min_power);
 //        double KP_normal = 0, KP_small = 0;
@@ -195,8 +201,8 @@ void CChaseBall::plan(const CVisionModule* pVision)
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
 
     //can't see the ball
-    CVector me2ball = Utils::Polar2Vector(radius, me.Dir());
-    CGeoPoint ballPos = (!ball.Valid() && Utils::IsInFieldV2(ball.Pos())) ? CGeoPoint(me.RawPos().x()+me2ball.x(), me.RawPos().y()+me2ball.y()) : ball.Pos();
+    CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
+    CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
 
     CGeoLine cutline(task().player.pos, (task().player.pos-me.RawPos()).dir()+PARAM::Math::PI/2);
     CGeoPoint me_cutline_pro = cutline.projection(me.RawPos());
@@ -207,17 +213,18 @@ void CChaseBall::plan(const CVisionModule* pVision)
         {
             KickStatus::Instance()->setKick(robotNum, kick_power);
             myTask.player.style = 1; //style
-            myTask.player.pos = target_pos;
+            myTask.player.pos = ballPos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
             myTask.player.dribble_power = 0;
             kick_cycle = pVision->getCycle();
             locked_angle = (target_pos-me.RawPos()).dir();
-            myTask.player.vel = CVector(200,0).rotate(me.Dir()); //vx_offset
+            double vclose = ball.Vel().mod() > CHASE_ACC/PARAM::Vision::FRAME_RATE ? ball.Vel().mod()-CHASE_ACC/PARAM::Vision::FRAME_RATE : me.Vel().rotate(-me.Dir()).x()-CHASE_ACC/PARAM::Vision::FRAME_RATE;
+            vclose = fmax(vclose, 0);
+            myTask.player.vel = CVector(vclose,0).rotate(me.Dir());
             myTask.player.max_speed = 3000;
         }
         else
         {
-            state_adjust = 1;
             //turn
             CVector target_vec = (target_pos-me.RawPos()).unit();
             double angle_dist = target_vec.theta(me_dir);
@@ -231,10 +238,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 myTask.player.dribble_power = 3;
                 myTask.player.rotdir = rot_dir;
                 if (chaseball_verbose)
-                {
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2200), QString("rotdir: %1").arg(rot_dir).toLatin1());
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2400), "marseilleTurnCheck!");
-                }
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2400), "marseilleTurn!!!");
             }
             else
             {
@@ -250,7 +254,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 myTask.player.dribble_power = isSim ? 2 : 1; //dribble_power
                 double angle_dist_offset = 31.4 - fabs(angle_dist)*10;
                 CVector ori_vx = (!ball.Valid() && Utils::IsInFieldV2(ball.Pos())) ? me.Vel() : ball.Vel();
-                double ori_vx_offset = ori_vx.rotate(-me.Dir()).x() - MAX_ACC/PARAM::Vision::FRAME_RATE;
+                double ori_vx_offset = ori_vx.rotate(-me.Dir()).x() - CHASE_ACC/PARAM::Vision::FRAME_RATE;
                 ori_vx_offset = fmax(ori_vx_offset, 300);
                 double vx_offset = angle_dist_offset + ori_vx_offset;
                 vx_offset = fmin(vx_offset, 1500);
@@ -259,60 +263,44 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
                 myTask.player.max_rot_speed = wmax; //wmax
             }
-
-
-
             if (chaseball_verbose)
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");
-            //decide when to stop adjusting
-            if (me_temp_pos == CGeoPoint(0,0)){
-                if(fabs(me_dir.theta(target_pos-me.RawPos())) < angle_thread) me_temp_pos = me.RawPos();
-            }
-            else {
-                CVector me2next = Utils::Polar2Vector(50, (task().player.pos-me_temp_pos).dir());
-                CGeoPoint me_next_pos(me_temp_pos.x()+me2next.x(), me_temp_pos.y()+me2next.y());
-                CGeoLine cutline_str(me_next_pos, (task().player.pos-me_temp_pos).dir()+PARAM::Math::PI/2);
-                if ( ((target_pos.x()*cutline_str.a()+target_pos.y()*cutline_str.b()+cutline_str.c()) * (me.RawPos().x()*cutline_str.a()+me.RawPos().y()*cutline_str.b()+cutline_str.c()) >=0 )
-                     && pVision->ourPlayer(pVision->getCycle()-3,robotNum).Valid())
-                {
-                    state_adjust = 0;
-                }
-                if (chaseball_verbose)
-                {
-                    GDebugEngine::Instance()->gui_debug_x(me_next_pos);
-                    CGeoPoint plot_p(me_next_pos.x()+1000*cos((task().player.pos-me_temp_pos).dir()+PARAM::Math::PI/2), me_next_pos.y()+1000*sin((task().player.pos-me_temp_pos).dir()+PARAM::Math::PI/2));
-                    GDebugEngine::Instance()->gui_debug_line(me_next_pos, plot_p);
-                }
-            }
-
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");          
         }
     }
 
     else //!frared
     {
         //chaseball
-        me_temp_pos = CGeoPoint(0,0);
-        myTask.player.dribble_power = isSim ? 2 : 0;
-        myTask.player.pos = ballPos;
-        if (ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ) ball_fixed_vel = ball.Vel();
-        else ball_fixed_vel = ballPos-me.RawPos();
+        double vclose = 0;
+        CVector ballVel = ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
-        double target_angle = (me2ball_vel + ball_fixed_vel.unit()).dir();
-        myTask.player.angle = (pVision->getCycle() - kick_cycle<10)? locked_angle : target_angle;
+        double target_angle = (me2ball_vel + ballVel.unit()).dir();
+        target_angle = (pVision->getCycle() - kick_cycle < 10) ? locked_angle : target_angle;
+        CGeoLine target_line(ballPos, target_angle);
+        CGeoPoint meProPoint = target_line.projection(me.Pos());
+        double relative_vel0 = ball.Vel().mod() > 10 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+
+        double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
+        compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, vclose,
+                          CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                          traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
+                          MOVE_X, ACCURATE);
+        double run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), traj_time);
+        myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+        myTask.player.angle = target_angle;
         myTask.player.style = 3; //onlytrackline
-        myTask.player.vel = isSim ? CVector(ball.Vel().mod(),200).rotate(me.Dir()):CVector(ball.Vel().mod()+400,0).rotate(me.Dir()); //vclose
-        myTask.player.max_speed = 4000;
+        myTask.player.vel = CVector(ball.Vel().mod()+vclose, 0).rotate(me.Dir());
+        myTask.player.max_speed = CHASE_SPEED;
+        myTask.player.dribble_power = isSim ? 2 : 0;
 
         if (chaseball_verbose)
-        {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
-        }
     }
 
     if (kick_cycle+15 > pVision->getCycle()) kick_flag = 1;
     else kick_flag = 0;
     //judge dribble
-    if (kick_flag) myTask.player.dribble_power = 0; //dribble power
+    if (kick_flag) myTask.player.dribble_power = 0;
 
     //debug
     if (chaseball_verbose)
@@ -320,17 +308,8 @@ void CChaseBall::plan(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_x(task().player.pos, 2);
         CGeoPoint target_plot_next(task().player.pos.x()+300*cos(task().player.angle), task().player.pos.y()+300*sin(task().player.angle));
         GDebugEngine::Instance()->gui_debug_line(task().player.pos, target_plot_next, 2);
-        GDebugEngine::Instance()->gui_debug_line(CGeoPoint(-3000,500),CGeoPoint(-3000+ball.VelX(), 500+ball.VelY()));
-    }
-    if (chaseball_verbose)
-    {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2600),QString("state_adjust: %1").arg(state_adjust).toLatin1());
-    }
-    if (chaseball_verbose)
-    {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1400),QString("Chaseball_target.x: %1").arg(task().player.pos.x()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1600),QString("Chaseball_target.y: %1").arg(task().player.pos.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1800),QString("totarget_dist: %1").arg(me.RawPos().dist(task().player.pos)).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1400),QString("Chaseball_target(%1,%2)").arg(task().player.pos.x()).arg(task().player.pos.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1600),QString("totarget_dist: %1").arg(me.RawPos().dist(task().player.pos)).toLatin1());
     }
     myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(myTask));
