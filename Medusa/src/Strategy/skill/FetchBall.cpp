@@ -133,19 +133,6 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     CVector pos2Ball = ballPos - go_out_pos;
                     setSubTask(PlayerRole::makeItGoto(vecNumber, go_out_pos, pos2Ball.dir(), CVector(0, 0), 0, 300, 0, 100, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY));
                 }
-                else if (me_to_target_anglediff > M_PI / 5 || (inDubins && me_to_target_anglediff > M_PI / 2) ){
-                    if (inDubins){
-                        inDubins = false;
-                    }
-                    // qDebug() << "Adjust angle\n";
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
-
-                    notDribble = false;
-                    carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
-                    medirstatic = (target - me.Pos()).dir();
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 0, 600, 0, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-                }
-
 ////                else if((ballPos - target).mod() < MIN_DIST /*|| (abs(me.Dir() - me2target.dir())>M_PI/10 && me.RawRotVel()>2 && (ballPos - target).mod() > 1000)*/){
 ////                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 0), QString("%1").arg("Close to target").toLatin1());
 ////                    if(verbose){
@@ -167,6 +154,18 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
 //                    setSubTask(PlayerRole::makeItOpenRun(vecNumber, ))
                 }
+                else if ((me_to_target_anglediff > M_PI / 5 && !inDubins) || (inDubins && me_to_target_anglediff > M_PI / 2) ){
+                    if (inDubins){
+                        inDubins = false;
+                    }
+                    // qDebug() << "Adjust angle\n";
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
+
+                    notDribble = false;
+                    carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
+                    medirstatic = (target - me.Pos()).dir();
+                    setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 0, 600, 0, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                }
                 else{
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal CirCle Motion", COLOR_WHITE);
 
@@ -176,6 +175,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*8, PARAM::Math::PI/1.5), QString("dist: %1").arg((ballPos - target).mod()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*10, PARAM::Math::PI/1.5), QString("dirflag: %1").arg(dirflag).toLatin1(), COLOR_WHITE);
                     }
+                    inDubins = true;
                     notDribble = true;
                     myFinalTarget = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
                     carPos = myFinalTarget;
