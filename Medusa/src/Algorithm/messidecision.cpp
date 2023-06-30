@@ -927,7 +927,7 @@ void CMessiDecision::judgeLeaderState() {
             _canKick = true;
             _leaderState = "SUDDEN_SHOOT";
         }
-        else if(_canShoot)
+        else
         {
             _canKick = true;
             _leaderState = "SHOOT";
