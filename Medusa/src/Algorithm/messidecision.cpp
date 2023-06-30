@@ -18,6 +18,7 @@
 #include "passposevaluate.h"
 #include "defencesquence.h"
 #include "BallPredictor.h"
+#include "GuardPosV2.h"
 #include "CMmotion.h"
 #include "TaskMediator.h"
 #ifdef USE_CUDA_MODULE
@@ -394,8 +395,9 @@ void CMessiDecision::confirmLeader() {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
         }
 //        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 || ZSkillUtils::instance()->getOurBestInterTime() < ZSkillUtils::instance()->getTheirBestInterTime() - 0.3)){
-        else if(AGGRESSIVE_DEF && (DefenceSquence::Instance()->attackerAmount() < 2 ||
-                  (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) ))){
+        else if(AGGRESSIVE_DEF &&
+                (DefenceSquence::Instance()->attackerAmount() < 2 || (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) )) &&
+                (GuardPosV2::Instance()->missingBack()==0)){
             backGetBall = true;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
         }

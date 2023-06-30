@@ -61,12 +61,15 @@ local generateDefendTask = function()
     matchStr = matchStr..")("
     -- Marking
     for i=dangerAmount+1, attackerAmount do
-        table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
-        if curindex > 9 then
-            break
+        local markingNum = defenceSquence:getAttackNum(i-dangerAmount-1)
+        if ball.toEnemyDist(markingNum) > param.freeKickAvoidBallDist + param.playerRadius * 4 then
+            table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+            if curindex > 9 then
+                break
+            end
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex +1
         end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex +1
     end
     matchStr = matchStr..")("
     -- Blocker

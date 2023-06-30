@@ -1,21 +1,29 @@
 --暂停脚本，我方暂停与敌方暂停都会调用，左右需要side调整
 
-local ZHeight = 1000*1.414
-local ZWidth = 1000
+local StaticZHeight = 1000*1.414
+local StaticZWidth = 1000
+
+local ZHeight = StaticZHeight
+local ZWidth = StaticZWidth
 
 local cParams = {
-    xMin = -2000,
-    xMax = 2000,
+    xMin = -3000,
+    xMax = 3000,
     xSpeed = 300,
     xRatio = 1,
-    yMin = -1000,
-    yMax = 1000,
+    yMin = -2000,
+    yMax = 2000,
     ySpeed = 300,
     yRatio = -1,
     rotSpeed = 0.3,
     currentX = -1500,
     currentY = 0,
     currentDir = 0,
+    shrinkMin = 0.9,
+    shrinkMax = 2,
+    shrink = 1,
+    shrinkRatio = 1,
+    shrinkSpeed = 0.005
 }
 
 local posList = {}
@@ -47,6 +55,17 @@ local stepUpdate = function()
         cParams.currentY = cParams.yMin
         cParams.yRatio = 1
     end
+    cParams.shrink = cParams.shrink+cParams.shrinkRatio*cParams.shrinkSpeed
+    if cParams.shrink > cParams.shrinkMax then
+        cParams.shrinkRatio = -1
+        cParams.shrink = cParams.shrinkMax
+    elseif cParams.shrink < cParams.shrinkMin then
+        cParams.shrinkRatio = 1
+        cParams.shrink = cParams.shrinkMin
+    end
+    ZHeight = cParams.shrink*StaticZHeight
+    ZWidth = cParams.shrink*StaticZWidth
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(1000,1000),'' .. cParams.shrink)
 
     -- 11 robot ,with position to format a uppercase 'Z' character
     local centerPoint = CGeoPoint:new_local(cParams.currentX,cParams.currentY)
@@ -94,7 +113,7 @@ firstState = "init",
 	i = task.goCmuRush(TargetPos(8),0,1500,runFlag),
 	j = task.goCmuRush(TargetPos(9),0,1500,runFlag),
 	Goalie   = task.goCmuRush(TargetPos(5),0,1500,runFlag),
-	match = "[abcdefghij]"
+	match = "(abcdefghij)"
 },
 
 name = "Ref_GameOver2023",

@@ -34,7 +34,8 @@ local generateDefendTask = function()
     -- validNum  - leader
     local curindex = 1
     local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
-    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 9)
+    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 9)
     local blockAmount = 0
     local ball2goal = ball.inOurPenaltyCheck(param.freeKickAvoidBallDist + param.playerRadius * 4)
 	if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
@@ -65,14 +66,20 @@ local generateDefendTask = function()
         curindex = curindex +1
     end
     matchStr = matchStr..")("
+    local attackerAmount_new = attackerAmount
     -- Marking
     for i=dangerAmount+1, attackerAmount do
-        table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
-        if curindex > 9 then
-        	break
+        local markingNum = defenceSquence:getAttackNum(i-dangerAmount-1)
+        if ball.toEnemyDist(markingNum) > param.freeKickAvoidBallDist + param.playerRadius * 4 then
+            table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+            if curindex > 9 then
+                break
+            end
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex +1
+        else
+            attackerAmount_new = attackerAmount_new - 1
         end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex +1
     end
     matchStr = matchStr..")"
     -- Blocker
@@ -86,8 +93,7 @@ local generateDefendTask = function()
     end
     matchStr = matchStr.."("
     -- Area
-    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
-    for i=attackerAmount+1, supportNum do
+    for i=attackerAmount_new+1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS_FLAG))
         if curindex > 9 then
         	break

@@ -38,8 +38,15 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
     GuardTask.player.flag &= PlayerStatus::USE_DIR;
-    if(-M_PI/3.0<GuardTask.player.angle<M_PI/3.0)
+    if(-M_PI/3.0<me.RawDir()<M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
+    if(guardNum == 2){
+        if(me.Pos().dist(targetPos) > PARAM::Vehicle::V2::PLAYER_SIZE * 4 && Utils::InOurPenaltyArea(me.Pos(), 500) && holdenemy == -1) {
+            if(abs(me.Pos().y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
+                GuardTask.player.vel = CVector(0, fmin(ball.VelY()*0.5, 1000));
+            }
+        }
+    }
     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
     CStatedTask::plan(pVision);
 }

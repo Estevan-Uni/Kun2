@@ -16,6 +16,10 @@ public:
     CGeoPoint backPosVec(int index);
     bool isShooting(const CVisionModule* pVision);
     int isPassing(const CVisionModule* pVision);
+    int missingBack() {
+        return _missingBack;
+    };
+    bool isGateBack(int index);
 
 private:
     void NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bool moveLeft);
@@ -26,6 +30,7 @@ private:
     int _cycle;
     bool updated;
     int _totalGuardNum;
+    int _missingBack;
     CGeoPoint _backPos[PARAM::ROBOTNUM];
     std::vector<CGeoPoint> _backPosVector;
 

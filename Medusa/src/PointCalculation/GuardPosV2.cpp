@@ -87,6 +87,12 @@ CGuardPosV2::CGuardPosV2() : _cycle(-1) {
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/SiuuuBack", false);
 }
 
+bool CGuardPosV2::isGateBack(int index){
+    if(index == leftGuardNum) return true;
+    if(index == rightGuardNum) return true;
+    return false;
+}
+
 void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) {
     if (pVision->getCycle() != _cycle || totalGuardNum != _totalGuardNum) {
         updated = false;
@@ -168,7 +174,7 @@ void CGuardPosV2::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
     }
 
     if(onCircle) {
-        CVector P2Center = moveLeft? nextPos-PENALTY_UP_CIRCLE.Center(): nextPos-PENALTY_DOWN_CIRCLE.Center();
+        CVector P2Center = nextPos.y() > 0? nextPos-PENALTY_UP_CIRCLE.Center(): nextPos-PENALTY_DOWN_CIRCLE.Center();
         nextPos = moveLeft? PENALTY_UP_CIRCLE.Center() + P2Center.unit()*PENALTY_UP_CIRCLE.Radius():PENALTY_DOWN_CIRCLE.Center() + P2Center.unit()*PENALTY_DOWN_CIRCLE.Radius();
     }
 }
@@ -227,6 +233,7 @@ CGeoPoint CGuardPosV2::backPosVec(int index) {
         double distRight = vision->ourPlayer(rightGuardNum).Pos().dist(rightGuardPos);
         bool changeLeft = distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*2;
         bool changeRight = distRight > PARAM::Vehicle::V2::PLAYER_SIZE*2;
+        _missingBack = changeLeft + changeRight;
 //        if (changeLeft || changeRight){
 //            for(auto p:backSequence){
 //                if((p.first == leftGuardNum && changeLeft) || (p.first == rightGuardNum && changeRight)) continue;
@@ -341,8 +348,8 @@ void CGuardPosV2::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
     }
 
     if(rightPos.dist(leftPos) < PARAM::Vehicle::V2::PLAYER_SIZE*2) {
-        if(leftshoot.start().y() > 0) rightPos = leftPos + (rightPos - leftPos).unit() * PARAM::Vehicle::V2::PLAYER_SIZE*2;
-        else leftPos = rightPos + (leftPos - rightPos).unit() * PARAM::Vehicle::V2::PLAYER_SIZE*2;
+        if(leftshoot.start().y() > 0) rightPos = leftPos + (rightPos - leftPos).unit() * (PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE * 0.8);
+        else leftPos = rightPos + (leftPos - rightPos).unit() * (PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE * 0.8);
     }
 }
 

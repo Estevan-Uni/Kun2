@@ -250,9 +250,9 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     }
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
     const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
-    if(needAvoidRefCmd.find(refMsg) != needAvoidRefCmd.end()){
+    if(needAvoidRefCmd.find(refMsg) == needAvoidRefCmd.end()){
         buffer = 40;
-        velRatio = 1;
+        velRatio = 0.0;
     }
     double avoidLength = 200 + velRatio*(buffer);
 //    if(playerFlag & PlayerStatus::SLOWLY || isBack){
