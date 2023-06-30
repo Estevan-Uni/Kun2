@@ -84,6 +84,7 @@ int CHOOSE_SHOOT_THRESHOLD = 50;//60
 int CHOOSE_SHOOT_DIFF = 20; //zak add
 int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
 float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
+int SHOOT_OVER_PASS_THRESHOLD = 60;
 int NO_KICK_CNT = 0;
 int MAX_NO_KICK = 5;
 double bufferTime = 0.4;
@@ -732,11 +733,14 @@ void CMessiDecision::getPassPos() {
         inValidShootCnt = 0;
     }
     else{
-        _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
+        _passPos = _leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
+                                                       CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
     }
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
     double interTime = 0;
-    if(!NO_SHOOT && Utils::InTheirPenaltyArea(_leaderPos, 1500) && !ShootModule::Instance()->canShootFrom(vision, _receiverPos, interTime))
+    bool meShoot = (PASS::flatPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD && PASS::chipPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD) || 
+                        !ShootModule::Instance()->canShootFrom(vision, _receiverPos, interTime);
+    if(!NO_SHOOT && Utils::InTheirPenaltyArea(_leaderPos, 1000) && meShoot)
         _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
 
     // 判断当前是否改变receiver
@@ -929,7 +933,7 @@ void CMessiDecision::judgeLeaderState() {
             _canKick = true;
             _leaderState = "SUDDEN_SHOOT";
         }
-        else if(_canShoot)
+        else
         {
             _canKick = true;
             _leaderState = "SHOOT";

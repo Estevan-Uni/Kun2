@@ -96,7 +96,7 @@ local generateDefendTask = function()
     matchStr = "{L}"
     local subStr = {"T","M","D","A","S","B","F","C"}
     -- validNum - goalie - leader
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
+    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()),0)
     local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
     local receiverMarking = false
     -- back
@@ -219,6 +219,9 @@ local function ourBallJumpCond()
         end
         state = "BusDefense"
     elseif messi:needSubstitute() then
+        if gCurrentState ~= "Substitution" then
+            gOurIndirectTable.rotationNum = player.getNextOnCourt()
+        end
         if leader ~= receiver and player.valid(receiver) then
             if gRoleNum["Leader"] ~= leader or gRoleNum["Receiver"] ~= receiver then
                 needchangestate = true
@@ -231,6 +234,11 @@ local function ourBallJumpCond()
             end
             gRoleNum["Leader"] = leader
         end
+        while gOurIndirectTable.rotationNum == leader or gOurIndirectTable.rotationNum == receiver do
+            gOurIndirectTable.rotationNum = player.getNextOnCourt()
+        end
+        gRoleNum["Assister"] = gOurIndirectTable.rotationNum
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,3000),gOurIndirectTable.rotationNum)
         state = "Substitution"
     else
         -- if getOurNum() <= 7 then    --少车时的特殊脚本
@@ -295,9 +303,9 @@ local function receiverTask (p,F)
         if messi:nextState() == "fix" then
             return task.goCmuRush(pos.getOtherPos(6),player.toBallDir,_,DSS)
         end
-        if messi:nextState() == "GetBall" and USE_HELPER then
+        if messi:nextState() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
-        elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and messi:nextState() == "GetBall" then 
+        elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and messi:nextState() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
             return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
@@ -328,7 +336,9 @@ local defendTestMatch = function()
 end
 
 gPlayTable.CreatePlay{
+
 firstState = "GetBall",
+
 ["stop"] = {
     switch = function ()
 
@@ -465,184 +475,6 @@ firstState = "GetBall",
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = getMatch,
 },
-
-["Pass0"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(5)),
-    Special  = task.zdrag(pos.getOtherPos(4)),
-    Breaker  = task.zdrag(pos.getOtherPos(3)),
-    Fronter  = task.zdrag(pos.getOtherPos(2)),
-    Center   = task.zdrag(pos.getOtherPos(1)),
-    Tier     = backTask(3,3),
-    Middle   = backTask(3,2),
-    Defender = backTask(3,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[TMD][CFBSA]"
-        else 
-            return "{L}[TMD][R][CFBSA]"
-        end
-    end,
-},
-
-["Pass1"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(5)),
-    Special  = task.zdrag(pos.getOtherPos(4)),
-    Breaker  = task.zdrag(pos.getOtherPos(3)),
-    Fronter  = task.zdrag(pos.getOtherPos(2)),
-    Center   = task.zdrag(pos.getOtherPos(1)),
-    Tier     = backTask(3,3),
-    Middle   = backTask(3,2),
-    Defender = backTask(3,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[TMD][CFBSA]"
-        else 
-            return "{L}[TMD][R][CFBSA]"
-        end
-    end,
-},
-
-["Pass2"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(4)),
-    Special  = task.zmarking("First",_,getAttackerNum(1)),
-    Breaker  = task.zdrag(pos.getOtherPos(3)),
-    Fronter  = task.zdrag(pos.getOtherPos(2)),
-    Center   = task.zdrag(pos.getOtherPos(1)),
-    Tier     = backTask(3,3),
-    Middle   = backTask(3,2),
-    Defender = backTask(3,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[S][TMD][CFBA]"
-        else 
-            return "{L}[S][TMD][R][CFBA]"
-        end
-    end,
-},
-
-["Pass3"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(2)),
-    Special  = task.zmarking("First",_,getAttackerNum(1)),
-    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
-    Fronter  = task.zdrag(pos.getOtherPos(1)),
-    Center   = backTask(4,4),
-    Tier     = backTask(4,3),
-    Middle   = backTask(4,2),
-    Defender = backTask(4,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[SB][CTMD][FA]"
-        else 
-            return "{L}[SB][CTMD][R][FA]"
-        end
-    end,
-},
-
-["Pass4"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(1)),
-    Special  = task.zmarking("First",_,getAttackerNum(1)),
-    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
-    Fronter  = task.zmarking("Third",_,getAttackerNum(3)),
-    Center   = backTask(4,4),
-    Tier     = backTask(4,3),
-    Middle   = backTask(4,2),
-    Defender = backTask(4,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[SBF][CTMD][A]"
-        else 
-            return "{L}[SBF][CTMD][AR]"
-        end
-    end,
-},
-
-["Pass5"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zdrag(pos.getOtherPos(1)),
-    Special  = task.zmarking("First",_,getAttackerNum(1)),
-    Breaker  = task.zmarking("Second",_,getAttackerNum(2)),
-    Fronter  = task.zmarking("Third",_,getAttackerNum(3)),
-    Center   = task.zmarking("Fourth",_,getAttackerNum(4)),
-    Tier     = backTask(3,3),
-    Middle   = backTask(3,2),
-    Defender = backTask(3,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = function ()
-        local leader = leaderNum()
-        local receiver = receiverNum()
-        if leader ~= receiver and player.valid(receiver) then 
-            return  "{LR}[ASBFC][TMD]"
-        else 
-            return "{L}[ASBFC][TMD][R]"
-        end
-    end,
-},
-
-
--- ["fix"] = {
---     switch = function ()
---         local nextState = ourBallJumpCond()
---         if nextState ~= "fix" then
---             return nextState
---         end
---     end,
---     Leader   = task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,flag.allow_dss),
---     Receiver = receiverTask(),  
---     Assister = task.continue(),
---     Special  = task.continue(),
---     Breaker  = task.continue(),
---     Fronter  = task.continue(),
---     Center   = task.continue(),
---     Tier     = task.continue(),
---     Middle   = task.continue(),
---     Defender = task.continue(),
---     Goalie   = task.continue(),
---     match    = "{L}[R][ASBFCTMD]"
--- },
 
 ["BusDefense"] = {
     switch = function ()

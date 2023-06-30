@@ -390,7 +390,7 @@ CGeoPoint CShootModule::getCurrentShootPos(const CVisionModule *pVision, const C
     }
     // check if any angle is available
     double bestInterTime = -9999;
-    CGeoPoint bestTarget;
+    CGeoPoint bestTarget(PARAM::Field::PITCH_LENGTH / 2, 0);
     const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2); // 左门柱
     const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2); // 右门柱
     const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
