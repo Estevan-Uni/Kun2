@@ -730,7 +730,8 @@ void CMessiDecision::getPassPos() {
         inValidShootCnt = 0;
     }
     else{
-        _passPos = ShootModule::Instance()->getCurrentShootPos(vision, _leaderPos, _leader);
+        _passPos = _leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
+                                                       CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
     }
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
     double interTime = 0;
