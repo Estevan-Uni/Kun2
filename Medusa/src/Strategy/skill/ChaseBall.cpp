@@ -21,6 +21,7 @@ namespace  {
     const bool chaseball_verbose = false;
     double CHASE_ACC = 4000;
     double CHASE_SPEED = 4000;
+    double RUSH_SPEED = 1200;
     bool isSim = false;
     double FRICTION;
 }
@@ -37,6 +38,7 @@ CChaseBall::CChaseBall()
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(CHASE_ACC,"CGotoPositionV2/MNormalAcc",4000);
     ZSS::ZParamManager::instance()->loadParam(CHASE_SPEED,"CGotoPositionV2/MNormalSpeed",4000);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "GetBall/RushSpeed", 1200);
     if (isSim)
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
     else
@@ -160,7 +162,10 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     }
     else
     {
-        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+//        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*1000);
+        double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
+        kick_power = target_ball_vel;
         double max_power = 1800;
         double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
         kick_power = min(kick_power, max_power);
@@ -271,7 +276,6 @@ void CChaseBall::plan(const CVisionModule* pVision)
     else //!frared
     {
         //chaseball
-        double vclose = 0;
         CVector ballVel = ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
         double target_angle = (me2ball_vel + ballVel.unit()).dir();
@@ -281,15 +285,16 @@ void CChaseBall::plan(const CVisionModule* pVision)
         double relative_vel0 = ball.Vel().mod() > 10 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
         double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
-        compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, vclose,
+        compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
                           CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
                           traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                           MOVE_X, ACCURATE);
-        double run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), traj_time);
+        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
+        double vclose = fmin(ball.Vel().mod(), RUSH_SPEED);
         myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
         myTask.player.angle = target_angle;
         myTask.player.style = 3; //onlytrackline
-        myTask.player.vel = CVector(ball.Vel().mod()+vclose, 0).rotate(me.Dir());
+        myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
         myTask.player.max_speed = CHASE_SPEED;
         myTask.player.dribble_power = isSim ? 2 : 0;
 

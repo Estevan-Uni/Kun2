@@ -215,6 +215,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
     /********* 判断方式 **********/
     judgeMode(pVision);
+
 //    getBallMode = ball.Vel().mod()<500?RUSH:INTER;
     /*****************决策执行********************/
     /*************** Touch **************/
@@ -306,9 +307,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             if(fraredOn < 3){
                 if (NEW_RUSH)
                 {
+                    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
+                    TaskT newTask(getballTask);
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
-                    double vclose = 0;
                     CVector ballVel = ball.Vel().mod() >= 10 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
                     CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                     double target_angle = (me2ball_vel + ballVel.unit()).dir();
@@ -317,19 +319,20 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     double relative_vel0 = ball.Vel().mod() > 10 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
                     double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
-                    compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, vclose,
+                    compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
                                       RUSH_ACC+FRICTION/2.0, RUSH_ACC-FRICTION/2.0, RUSH_MAX_SPEED, 1.0, 1.0,
                                       traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                       MOVE_X, ACCURATE);
-                    double run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), traj_time);
-                    getballTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
-                    getballTask.player.angle = target_angle;
-                    getballTask.player.style = 3; //onlytrackline
-                    getballTask.player.vel = CVector(ball.Vel().mod()+vclose, 0).rotate(me.Dir());
-                    getballTask.player.max_speed = RUSH_MAX_SPEED;
-                    getballTask.player.dribble_power = IS_SIMULATION ? 2 : 0;
-                    getballTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-                    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(getballTask));
+                    double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
+                    double vclose = fmin(ball.Vel().mod(), RUSH_SPEED);
+                    newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+                    newTask.player.angle = target_angle;
+                    newTask.player.style = 3; //onlytrackline
+                    newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
+                    newTask.player.max_speed = RUSH_MAX_SPEED;
+                    newTask.player.dribble_power = IS_SIMULATION ? 2 : 0;
+                    newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+                    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
                 }
                 else
                 {
