@@ -311,19 +311,19 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     TaskT newTask(getballTask);
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
-                    CVector ballVel = ball.Vel().mod() >= 10 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+                    CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
                     CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                     double target_angle = (me2ball_vel + ballVel.unit()).dir();
                     CGeoLine target_line(ballPos, target_angle);
                     CGeoPoint meProPoint = target_line.projection(me.Pos());
-                    double relative_vel0 = ball.Vel().mod() > 10 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+                    double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
                     double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
                     compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
                                       RUSH_ACC+FRICTION/2.0, RUSH_ACC-FRICTION/2.0, RUSH_MAX_SPEED, 1.0, 1.0,
                                       traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                       MOVE_X, ACCURATE);
-                    double run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), traj_time) ;
+                    double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH);
                     double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
                     newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                     newTask.player.angle = target_angle;
