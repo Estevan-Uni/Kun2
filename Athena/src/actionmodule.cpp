@@ -647,10 +647,8 @@ double kickStandardization(int team, quint8 id, bool isNew, bool mode, quint16 p
     min_power = read_ini.value(key).toDouble();
     key = QString("Robot%1%2/%3_MAX").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     max_power = read_ini.value(key).toDouble();
-    std::cout << "a, b, c: " << a << " " << b << " " << c << std::endl;
     new_power = mode ? (a * power + b) : (a * power * power + b * power + c);
     new_power = (std::max(min_power, std::min(new_power, max_power)));
-    std::cout << "new_power: " << new_power << std::endl;
     if (mode) { // 用于画debug
         ZActionModule::instance()->kick_param[id].cb = b;
         ZActionModule::instance()->kick_param[id].cc = c;

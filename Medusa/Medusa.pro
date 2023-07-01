@@ -350,12 +350,12 @@ SOURCES += \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.cc \
     share/proto/cpp/selftunning_param_info.pb.cc \
-    share/proto/cpp/ssl_game_controller_auto_ref.pb.cc \
-    share/proto/cpp/ssl_game_controller_common.pb.cc \
-    share/proto/cpp/ssl_game_controller_team.pb.cc \
-    share/proto/cpp/ssl_game_event_2019.pb.cc \
-    share/proto/cpp/ssl_game_event.pb.cc \
-    share/proto/cpp/ssl_referee.pb.cc \
+    share/proto/cpp/ssl_gc_common.pb.cc \
+    share/proto/cpp/ssl_gc_game_event.pb.cc \
+    share/proto/cpp/ssl_gc_geometry.pb.cc \
+    share/proto/cpp/ssl_gc_rcon.pb.cc \
+    share/proto/cpp/ssl_gc_rcon_team.pb.cc \
+    share/proto/cpp/ssl_gc_referee_message.pb.cc \
     share/proto/cpp/vision_detection.pb.cc \
     share/proto/cpp/zss_cmd.pb.cc \
     share/proto/cpp/zss_cmd_type.pb.cc \
@@ -560,12 +560,12 @@ HEADERS += \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.h \
     share/proto/cpp/selftunning_param_info.pb.h \
-    share/proto/cpp/ssl_game_controller_auto_ref.pb.h \
-    share/proto/cpp/ssl_game_controller_common.pb.h \
-    share/proto/cpp/ssl_game_controller_team.pb.h \
-    share/proto/cpp/ssl_game_event_2019.pb.h \
-    share/proto/cpp/ssl_game_event.pb.h \
-    share/proto/cpp/ssl_referee.pb.h \
+    share/proto/cpp/ssl_gc_common.pb.h \
+    share/proto/cpp/ssl_gc_game_event.pb.h \
+    share/proto/cpp/ssl_gc_geometry.pb.h \
+    share/proto/cpp/ssl_gc_rcon.pb.h \
+    share/proto/cpp/ssl_gc_rcon_team.pb.h \
+    share/proto/cpp/ssl_gc_referee_message.pb.h \
     share/proto/cpp/vision_detection.pb.h \
     share/proto/cpp/zss_cmd.pb.h \
     share/proto/cpp/zss_cmd_type.pb.h \

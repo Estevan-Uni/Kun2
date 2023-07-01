@@ -5,6 +5,8 @@
 #include <singleton.h>
 #include <QMutex>
 #include "geometry.h"
+#include "ssl_gc_referee_message.pb.h"
+#include "ssl_gc_rcon_team.pb.h"
 /*
  *	CRefereeBoxInterface.
  *  和RefereeBox的接口
@@ -25,10 +27,15 @@ public:
     inline double getBallPlacementPosX(){ refereeMutex.lock();double result = _ballPlacementX;refereeMutex.unlock();return result;}
     inline double getBallPlacementPosY(){ refereeMutex.lock();double result = _ballPlacementY;refereeMutex.unlock();return result;}
 	inline int getMaxPlayer(){refereeMutex.lock(); int result = _maxPlayer;refereeMutex.unlock();return result;}
+	bool setAdvantage(const bool& continueGame);
+	bool setKeeper(const int& keeperNum);
+	void showDebug();
 protected:
 	void receivingLoop();
+	bool sendMsg(const TeamToController& msg);
 private:
 	QUdpSocket receiveSocket;
+	QUdpSocket sendSocket;
 	bool _alive;
 	// 现在的裁判盒指令
 	int _playMode;
@@ -49,6 +56,20 @@ private:
     // Ball Placement Position
     double _ballPlacementX, _ballPlacementY;
     QMutex refereeMutex;
+	// for debug display
+	Referee lastMessage;
+	int triggeredTeam = 0;
+	int triggeredBot = -1;
+	int eventNumber = 0;
+	int score = 0;
+	int opponentScore = 0;
+	int red_cards = 0;
+	int yellow_cards = 0;
+	int fouls = 0;
+	int max_allowed_bots = 11;
+	std::vector<int> yellow_card_times;
+	bool _advantage = false;
+	int _keeperNum = -1;
 };
 typedef NormalSingleton<CRefereeBoxInterface> RefereeBoxInterface;
 #endif

@@ -169,6 +169,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
     ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
+    ZSS::ZParamManager::instance()->loadParam(showRefMsg, "Alert/ShowRefMsg", false);
     ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "Shoot/FlatKickMax", 6300);
     _otherPos[0] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, PARAM::Field::PITCH_WIDTH / 4);
     _otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
@@ -223,6 +224,8 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
     }
     if(showSelfTunningInfo)
         ZSelfTunningModule::Instance()->showDebugInfo();
+    if(showRefMsg)
+        RefereeBoxInterface::Instance()->showDebug();
     //获得laststate方便计算点的判断
     _laststate = _state;
 //    const MobileVisionT ball = pVision->ball();
@@ -329,6 +332,13 @@ void CMessiDecision::judgeState() {
         _needSubstitute = true;
     else
         _needSubstitute = false;
+    // zak add: advantage judgement
+    if(_state != "GetBall" && vision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
+        RefereeBoxInterface::Instance()->setAdvantage(true);
+    else if(vision->getCurrentRefereeMsg() == "OurIndirectKick" || vision->getCurrentRefereeMsg() == "OurDirectKick")
+        RefereeBoxInterface::Instance()->setAdvantage(true);
+    else
+        RefereeBoxInterface::Instance()->setAdvantage(false);
 }
 
 // leader的截球点
