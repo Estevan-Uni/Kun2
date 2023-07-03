@@ -231,6 +231,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
         else
         {
             //turn
+            double wmax = 10;
             CVector target_vec = (target_pos-me.RawPos()).unit();
             double angle_dist = target_vec.theta(me_dir);
             myTask.player.pos = ballPos;
@@ -242,6 +243,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 myTask.player.style = 0; //Xavi turn
                 myTask.player.dribble_power = 3;
                 myTask.player.rotdir = rot_dir;
+                myTask.player.max_rot_speed = wmax;
                 if (chaseball_verbose)
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2400), "marseilleTurn!!!");
             }
@@ -249,7 +251,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             {
                 double aw_real, time_acc, time_dec, time_flat, time_all;
                 double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot, acc_factor for sim should be 3.5
-                double wmax = 10, dot_vw = 20;
+                double dot_vw = 20;
                 compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
     //            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
     //            double rotate_radius = fmax(moveDist/2, radius);
@@ -266,7 +268,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 if (isSim) vx_offset /= 2;
                 myTask.player.vel = CVector(vx_offset, 0).rotate(me.Dir());
                 myTask.player.angle = (target_pos-me.RawPos()).dir(); //circle_out_angle
-                myTask.player.max_rot_speed = wmax; //wmax
+                myTask.player.max_rot_speed = wmax;
             }
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");          
@@ -276,13 +278,13 @@ void CChaseBall::plan(const CVisionModule* pVision)
     else //!frared
     {
         //chaseball
-        CVector ballVel = ball.Vel().mod() >= vball_thread && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+        CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
         double target_angle = (me2ball_vel + ballVel.unit()).dir();
         target_angle = (pVision->getCycle() - kick_cycle < 10) ? locked_angle : target_angle;
         CGeoLine target_line(ballPos, target_angle);
         CGeoPoint meProPoint = target_line.projection(me.Pos());
-        double relative_vel0 = ball.Vel().mod() > 10 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+        double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
         double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
         compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
@@ -332,7 +334,7 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
     const auto& me = pVision->ourPlayer(robotNum);
     CVector meDir = Utils::Polar2Vector(1, me.Dir());
     const double enemy_close_thread = 500;
-    const double enemy_infront_thread = PARAM::Math::PI/1.5;
+    const double enemy_infront_thread = PARAM::Math::PI/2;
     const double max_radius = 300;
     double radius_factor = max_radius/enemy_infront_thread;
     int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
@@ -351,7 +353,7 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3000), QString("enemyInfront:%1").arg(enemyInfront).toLatin1());
         }
 
-        if (fabs(enemyInfront) > PARAM::Math::PI/1.5) return false;
+        if (fabs(enemyInfront) > enemy_infront_thread) return false;
         else
         {
 //            radius = (fabs(enemyInfront))*radius_factor;
@@ -366,6 +368,7 @@ bool CChaseBall::canKick(const CVisionModule* pVision, const CGeoPoint targetPos
 {
     int robotNum = task().executor;
     const auto& me = pVision->ourPlayer(robotNum);
+    CVector meDir = Utils::Polar2Vector(1, me.Dir());
     CVector ball_predicted_vel = KickRegulation::instance()->predictWithKickPower(robotNum, kickpower);
     CVector targetVec = targetPos-me.RawPos();
     if (kickpower < 1) return false;

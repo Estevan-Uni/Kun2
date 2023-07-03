@@ -719,7 +719,7 @@ void CUDAModule::calculateSelfPass() {
         selfPassPoints.push_back(result[i*PLAYER_NUM]);
         // score evaluate
 //        float pScore = passValid[i] ? QforSafe[i] + PassPosEvaluate::instance()->evaluateSelfPass(candidate, this->pVision->ourPlayer(neymar).Pos(), this->pVision->ourPlayer(neymar).Dir(),  this->pVision->ourPlayer(neymar).RotVel(), selfPassFinalPos) : -9999;
-        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] * 0.05 + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
+        float pScore = passValid[i] ? SELFPASS_OFFSET + QforSafe[i] * 0.02 + PassPosEvaluate::instance()->evaluateFunc(candidate, this->pVision->ourPlayer(neymar).Pos(), SELF_PASS).front() : -9999;
         pointsScore.push_back(pScore);
         if (pScore > bestSelfPassQ && passValid[i])
         {
@@ -731,7 +731,6 @@ void CUDAModule::calculateSelfPass() {
     if (bestSelfPassPos.dist(selfPassFinalPos) < 100) bestSelfPassPos = selfPassFinalPos;
     // DEBUG INFO
     if(show_selfpass_debug){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2000), QString("testFlag: %1").arg(testFlag).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2200), QString("bestSelfPassQ: %1").arg(bestSelfPassQ).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2400), QString("finalSelfPassQ(%1, %2)").arg(selfPassFinalPos.x()).arg(selfPassFinalPos.y()).toLatin1());
     }
