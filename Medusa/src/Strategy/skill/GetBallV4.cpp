@@ -332,8 +332,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     newTask.player.max_speed = RUSH_MAX_SPEED;
                     newTask.player.dribble_power = IS_SIMULATION ? 2 : 0;
                     newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-                    if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                        Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                    if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                        Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                     }
                     if(!Utils::IsInField(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                         newTask.player.vel = CVector(0,0);
