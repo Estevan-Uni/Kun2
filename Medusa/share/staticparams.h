@@ -40,12 +40,12 @@ namespace PARAM {
         // 6v6
         // const double PENALTY_AREA_WIDTH = 2000;           // rectangle禁区宽度
         // const double PENALTY_AREA_DEPTH = 1000;            // rectangle禁区深度
-//        // 8v8
-//        const double PENALTY_AREA_WIDTH = 2400;           // rectangle禁区宽度
-//        const double PENALTY_AREA_DEPTH = 1200;            // rectangle禁区深度
-        // 11v11
-        const double PENALTY_AREA_WIDTH = 3600;           // rectangle禁区宽度
-        const double PENALTY_AREA_DEPTH = 1800;            // rectangle禁区深度
+        // 8v8
+        const double PENALTY_AREA_WIDTH = 2400;           // rectangle禁区宽度
+        const double PENALTY_AREA_DEPTH = 1200;            // rectangle禁区深度
+//        // 11v11
+//        const double PENALTY_AREA_WIDTH = 3600;           // rectangle禁区宽度
+//        const double PENALTY_AREA_DEPTH = 1800;            // rectangle禁区深度
         const double PENALTY_AREA_R = 800;               // ellipse penalty 两个圆弧
         const double PENALTY_AREA_L = 350;          // ellipse penalty 连接两个圆弧的线段
         const double PENALTY_L = 500;						//代替PENALTY_AREA_L
@@ -55,10 +55,10 @@ namespace PARAM {
     //  const double FIELD_WALL_DIST = 20;               // 场地护栏到边界的距离
         // 6v6
         // const double GOAL_WIDTH = 1000;
-//        // 8v8
-//        const double GOAL_WIDTH = 1200;
+        // 8v8
+        const double GOAL_WIDTH = 1200;
         // 11v11
-        const double GOAL_WIDTH = 1800;
+//        const double GOAL_WIDTH = 1800;
         const double GOAL_DEPTH = 180;
         const double RATIO = 1.0;
     }
