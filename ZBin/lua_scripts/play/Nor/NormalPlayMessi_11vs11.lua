@@ -171,7 +171,13 @@ local generateAttackTask = function()
     local subStr = {"T","M","D","A","S","B","F","C"}
     -- validNum - goalie - leader
     local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
-    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local attackerAmount = defenceSquence:attackerAmount()
+    
+    if attackerAmount < 2 then
+        attackerAmount = 2
+    else
+        attackerAmount = math.min(2+attackerAmount, 8)
+    end
     -- back
     matchStr = matchStr.."("
     for i=1, dangerAmount do
