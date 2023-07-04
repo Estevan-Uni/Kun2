@@ -8,24 +8,13 @@ local kicked = false
 local kicker_side = 1
 local kick_target = CGeoPoint:new_local(0,0)
 local nkick = 0
-local is_FlatChip = 0
--- if is_FlatChip then
-	-- KICK_FLAG = flag.kick
-	-- max_power = 120
-	-- min_power = 30
-	-- step_power = 10
--- else
+
 --chip:30-120 flat: 27-60,60-120
 local KICK_FLAG = IS_CHIP and flag.kick + flag.chip or flag.kick
-	---- high speed
-local max_power = 120
-local min_power = 50
-local step_power = 10
-	---- low speed
-	-- max_power = 60
-	-- min_power = 27
-	-- step_power = 3
--- end
+local max_power = 125
+local min_power = 27
+local low_power_threshold = 45
+local currentPower = min_power
 
 local get_kicker_num = function()
 	return kicker_number
@@ -34,14 +23,19 @@ end
 local power = function()
     return function()
     	if not IS_SIMULATION then 
-        	if step_power*nkick + min_power > max_power then
-            	return max_power
-        	else
-            	return (step_power*nkick + min_power);
-        	end
+			if IS_CHIP then
+				return low_power_threshold + 20 + 10 * nkick
+			end
+        	if currentPower <= low_power_threshold then
+				currentPower = min_power + 3 * nkick
+			elseif currentPower <= max_power then
+				currentPower = low_power_threshold + 10 * (nkick - 6)
+			else
+				currentPower = min_power
+			end
+			return currentPower
     	end	
 		return 3000
-
 	end
 end
 
@@ -57,11 +51,11 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(0,-1500) or CGeoPoint:new_local(0,0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(-3000,0) or CGeoPoint:new_local(0,0)
 
-local OFFSET = IS_CHIP and CVector:new_local(4000,0) or CVector:new_local(3500,2000)
+local OFFSET = IS_CHIP and CVector:new_local(0,4000) or CVector:new_local(3500,2000)
 
-local ROBOT_OFFSET = CVector:new_local(0,400)
+local ROBOT_OFFSET = IS_CHIP and CVector:new_local(400,0) or CVector:new_local(0,400)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
@@ -99,7 +93,7 @@ end
 
 local get_wait_pos = function(side,num)
 	return function()
-		local k = (step_power*nkick + min_power) / 100
+		local k = power()() / 100
 		if k < 0.3 then 
 			k = 0.3
 		elseif k > 1 then
@@ -280,7 +274,6 @@ firstState = "init",
 
 ["test"] = {
 	switch = function()
-
 		if player.kickBall(kicker_number) then
 			set_next_func()
 			printDebug()

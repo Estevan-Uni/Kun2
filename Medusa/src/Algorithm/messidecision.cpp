@@ -405,7 +405,7 @@ void CMessiDecision::confirmLeader() {
         bool ballInZback = _zbackJudgeFlag && _cycle - _lastBallInZbackCycle > ZBACK_GET_BALL_INTERTIME;
         // zak add: judgements for zback to get ball
         bool backGetBall = false;
-        if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() != -1){   // ball between zback, no attacker
+        if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
             backGetBall = true;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
         }
@@ -652,7 +652,7 @@ void CMessiDecision::generateReceiverAndPos() {
     // 判断当前状态是否可以直接射门
     double tempPower = shootVelLimit;
     CGeoPoint tempTarget;
-    if(!NO_SHOOT && ShootModule::Instance()->canShootNow(vision, _leader, tempPower, tempTarget)){
+    if(!NO_SHOOT && RobotSensor::Instance()->IsInfraredOn(_leader) && ShootModule::Instance()->canShootNow(vision, _leader, tempPower, tempTarget)){
         _passPos = tempTarget;
         _isFlat = true;
         _receiverPos = _pVision->ourPlayer(_leader).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];

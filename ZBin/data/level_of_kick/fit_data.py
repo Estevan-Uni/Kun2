@@ -74,7 +74,7 @@ if __name__ == "__main__":
     ys, xs, ids = read_data_flat(PATH + "data_online.txt") # not online in fact
     flat_data = [[] for i in range(CAR_NUM)] # all data
     for x, y, id in zip(xs, ys, ids):
-        if x >= 500:
+        if x >= 750:
             flat_data[int(id)].append([x, y])
     
     # record lowwer limits
@@ -129,7 +129,7 @@ if __name__ == "__main__":
         chip_rst[i] = [k, b]
         # calculate limits
         chip_limits[i][0] = k * 1000 + b
-        chip_limits[i][1] = k * 4300 + b
+        chip_limits[i][1] = k * 4500 + b
         if chip_limits[i][0] < 0:
             chip_limits[i][0] = 0
         if chip_limits[i][1] > 127:
