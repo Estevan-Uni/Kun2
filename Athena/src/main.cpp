@@ -1,4 +1,4 @@
-#include <QGuiApplication>
+﻿#include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include "visionmodule.h"
 #include "interaction.h"
@@ -10,6 +10,7 @@
 #include "paraminterface.h"
 #include "simulator.h"
 #include "refereebox.h"
+#include "gamecontrollerif.h"
 #include "debugger.h"
 #include "test.h"
 #include "documenthandler.h"
@@ -48,6 +49,7 @@ void qmlRegister() {
     ZDebugger::instance();
     ZSS::LParamManager::instance()->clear();
     ChipSolver::instance();
+    GameControllerInterface::instance();
 //    AutoShootFit::instance();
 }
 

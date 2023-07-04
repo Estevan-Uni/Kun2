@@ -32,6 +32,7 @@ class CMessiDecision {
     bool theyCanDirectKick();
     bool needSubstitute();
     void reset();
+    void setKeeper(const int& keeper);
 
     CGeoPoint chipPredictPos();
     bool chipBallState();

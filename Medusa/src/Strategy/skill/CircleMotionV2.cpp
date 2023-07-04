@@ -219,13 +219,13 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         //debug
         if (show_CircleMotionV2_state)
         {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2800),QString("state1_lock: %1").arg(state1_lock).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2600),QString("stateline1: %1").arg(stateline1).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2400),QString("stateline2: %1").arg(stateline2).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2200),QString("stateline3: %1").arg(stateline3).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1900),QString("stateline4: %1").arg(stateline4).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1700),QString("shift: %1").arg(shiftstate).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1500),QString("onlytrackline: %1").arg(onlytrackline).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2800),QString("state1_lock: %1").arg(state1_lock).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2600),QString("stateline1: %1").arg(stateline1).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2400),QString("stateline2: %1").arg(stateline2).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2200),QString("stateline3: %1").arg(stateline3).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1900),QString("stateline4: %1").arg(stateline4).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1700),QString("shift: %1").arg(shiftstate).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-3000),QString("onlytrackline: %1").arg(onlytrackline).toLatin1());
         }
         if (show_CircleMotionV2_plot)
         {
@@ -250,7 +250,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             //circle2line
             CGeoPoint melast_s1 = pVision->ourPlayer(pVision->getCycle()-2,vecNum).Pos();
             CGeoLine cutline_s1(contact_s1,CGeoPoint(contact_s1.x()+5000*cos(target_angle_l+PARAM::Math::PI/2), contact_s1.y()+5000*sin(target_angle_l+PARAM::Math::PI/2)));
-            CVector centers1_me_vec = me.RawPos()-center_fixed_s1; //4.21
+            CVector centers1_me_vec = me.RawPos()-center_fixed_s1;
             CVector centers1_contact1_vec = contact_s1-center_fixed_s1;
             if (( (melast_s1.x()*cutline_s1.a()+melast_s1.y()*cutline_s1.b()+cutline_s1.c()) * (me.X()*cutline_s1.a()+me.Y()*cutline_s1.b()+cutline_s1.c()) < 0 ) &&  pVision->ourPlayer(pVision->getCycle()-2,vecNum).Valid() && centers1_me_vec*centers1_contact1_vec>0)
             {
@@ -404,6 +404,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         }
         nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
     }
+
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, 0, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }

@@ -45,6 +45,10 @@ for _, value in ipairs(gPlay) do
 	dofile(filename)
 end
 
+if gRoleFixNum["Goalie"] ~= nil and gRoleFixNum["Goalie"][1] ~= nil then
+	messi:setKeeper(gRoleFixNum["Goalie"][1])
+end
+
 if USE_AUTO_TEST then
 	if IS_YELLOW then
 		for _, value in ipairs(gSelfTunningTable.yellow) do

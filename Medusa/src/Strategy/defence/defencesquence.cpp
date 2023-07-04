@@ -26,11 +26,11 @@ const double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENAL
 const int defenceAreaNum = 7;
 const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
     CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
 bool GreaterSort(robotThreat a, robotThreat b) {
@@ -70,6 +70,12 @@ void CDefenceSquence::update() {
                     defendRectNum[j].second --;
             }
         }
+    }
+    for (int i=0; i<defenceAreaNum-1; i++) {
+        if (vision->ball().Pos().y()>0 && i%2)
+            defendRectNum[i].second --;
+        else if(vision->ball().Pos().y()<0 && !(i%2))
+            defendRectNum[i].second --;
     }
     std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
         return p1.second <= p2.second;

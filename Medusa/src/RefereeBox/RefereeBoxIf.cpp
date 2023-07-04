@@ -3,13 +3,13 @@
 #include "RefereeBoxIf.h"
 #include <iostream>
 #include "playmode.h"
-#include "ssl_referee.pb.h"
-#include "ssl_game_event.pb.h"
+#include "ssl_gc_game_event.pb.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include <thread>
 namespace {
     int REFEREE_PORT = 10003;
+    int COMM_PORT = 1660;
 
     struct sCMD_TYPE {
         char cmd;
@@ -68,10 +68,10 @@ void CRefereeBoxInterface::stop() {
 }
 
 void CRefereeBoxInterface::receivingLoop() {
-    Referee ssl_referee;
-    QByteArray datagram;
     while( _alive ) {
         while (receiveSocket.state() == QUdpSocket::BoundState && receiveSocket.hasPendingDatagrams()) {
+            Referee ssl_referee;
+            QByteArray datagram;
             datagram.resize(receiveSocket.pendingDatagramSize());
             receiveSocket.readDatagram(datagram.data(), datagram.size());
             auto res = ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
@@ -155,88 +155,115 @@ void CRefereeBoxInterface::receivingLoop() {
                     << " Goals for yellow : "<< _yellowGoalNum << std::endl;
                 }
             }
-            PlayMode nextCmd;
-            //command 对应
-            switch(_next_command) {
-            case 0: nextCmd = PMHalt; break; // Halt
-            case 1: nextCmd = PMStop; break; // Stop
-            case 2: nextCmd = PMReady; break; // Normal start (Ready)
-            case 3: nextCmd = PMStart; break; // Force start (Start)
-            case 4: nextCmd = PMKickoffYellow; break; // Kickoff Yellow
-            case 5: nextCmd = PMKickoffBlue; break; // Kickoff Blue
-            case 6: nextCmd = PMPenaltyYellow; break; // Penalty Yellow
-            case 7: nextCmd = PMPenaltyBlue; break; // Penalty Blue
-            case 8: nextCmd = PMDirectYellow; break; // Direct Yellow
-            case 9: nextCmd = PMDirectBlue; break; // Direct Blue
-            case 10: nextCmd = PMIndirectYellow; break; // Indirect Yellow
-            case 11: nextCmd = PMIndirectBlue; break; // Indirect Blue
-            case 12: nextCmd = PMTimeoutYellow; break; // Timeout Yellow
-            case 13: nextCmd = PMTimeoutBlue; break; // Timeout Blue
-            case 14: nextCmd = PMGoalYellow; break; // Goal Yellow
-            case 15: nextCmd = PMGoalBlue; break; // Goal Blue
-            case 16: nextCmd = PMBallPlacementYellow; break; // Ball Placement Yellow
-            case 17: nextCmd = PMBallPlacementBlue; break; // Ball Placement Blue
-            default:
-                std::cout << "refereebox is fucked !!!!! command : " << command << std::endl;
-                nextCmd = PMHalt;break;
-            }
-            // std::cout << ssl_referee.DebugString() << std::endl;
-            static GameEvent gameEvent;
-            static Game_Event_Originator originator;
-            static GameEvent::EventCase eventcase;
-            static int team = 0;
-            static int id = -1;
-            static int eventNumber = 0;
-            static int eventName = 0;
-            for(int i = 0; i < ssl_referee.game_events_size(); i++){
-                eventNumber = ssl_referee.game_events(ssl_referee.game_events_size()).type();
-                eventcase = ssl_referee.game_events(ssl_referee.game_events_size()).event_case();
-            }
-            static int score = 0;
-            static int red_cards = 0;
-            static int yellow_cards = 0;
-            static int fouls = 0;
-            static int max_allowed_bots = 11;
-            static std::vector<int> yellow_card_times;
-            if(isYellow && ssl_referee.has_yellow()){
-                score = ssl_referee.yellow().score();
-                red_cards = ssl_referee.yellow().red_cards();
-                yellow_cards = ssl_referee.yellow().yellow_cards();
-                fouls = ssl_referee.yellow().foul_counter();
-                max_allowed_bots = ssl_referee.yellow().max_allowed_bots();
-                yellow_card_times.clear();
-                for(int i = 0; i < ssl_referee.yellow().yellow_card_times_size(); i++){
-                    yellow_card_times.push_back(ssl_referee.yellow().yellow_card_times(i)/1000000);
-                }
-            }
-            if(!isYellow && ssl_referee.has_blue()){
-                score = ssl_referee.blue().score();
-                red_cards = ssl_referee.blue().red_cards();
-                yellow_cards = ssl_referee.blue().yellow_cards();
-                fouls = ssl_referee.blue().foul_counter();
-                max_allowed_bots = ssl_referee.blue().max_allowed_bots();
-                yellow_card_times.clear();
-                for(int i = 0; i < ssl_referee.blue().yellow_card_times_size(); i++){
-                    yellow_card_times.push_back(ssl_referee.blue().yellow_card_times(i)/1000000);
-                }
-            }
-            _maxPlayer = max_allowed_bots;
-            std::string event = eventType[eventNumber];
-            if(showRefMsg){
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 800)*VECTOR), QString("Command: %1").arg(playModePair[cmd].what).toLatin1(), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 600)*VECTOR), QString("Next_Command: %1").arg(playModePair[nextCmd].what).toLatin1(), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), ("Event: " + event + " " + std::to_string(eventcase)).c_str(), team ? team == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
-                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 1500)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("by bots: %1").arg(id).toLatin1(), team ? team == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Score: %1").arg(score).toLatin1(), COLOR_CYAN);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 800)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Red_Cards: %1").arg(red_cards).toLatin1(), COLOR_RED);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 1800)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Yellow_Cards: %1").arg(yellow_cards).toLatin1(), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 3000)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Fouls: %1 Bots: %2").arg(fouls).arg(max_allowed_bots).toLatin1(), COLOR_GRAY);
-                for(int i = 0; i < yellow_card_times.size(); i++){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + i*500)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2)*VECTOR), QString("%1").arg(yellow_card_times[i]).toLatin1(), COLOR_YELLOW);
-                }
-
-            }
+            lastMessage = ssl_referee;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+
+bool CRefereeBoxInterface::setAdvantage(const bool& continueGame)
+{
+    if(continueGame == _advantage)
+        return true;
+    TeamToController teamToController;
+    teamToController.set_advantage_choice(continueGame ? CONTINUE : STOP);
+    return sendMsg(teamToController);
+}
+
+bool CRefereeBoxInterface::setKeeper(const int& keeperNum)
+{
+    TeamToController teamToController;
+    teamToController.set_desired_keeper(keeperNum);
+    return sendMsg(teamToController);
+}
+
+bool CRefereeBoxInterface::sendMsg(const TeamToController& msg)
+{
+    QByteArray buffer;
+    buffer.clear();
+    buffer.resize(msg.ByteSizeLong());
+    msg.SerializeToArray(buffer.data(), buffer.size());
+    if(buffer.size() != 0){
+        sendSocket.writeDatagram(buffer.data(), buffer.size(), QHostAddress("127.0.0.1"), COMM_PORT);
+        return true;
+    }
+    return false;
+}
+
+void CRefereeBoxInterface::showDebug()
+{
+    PlayMode nextCmd;
+    //command 对应
+    switch(_next_command) {
+    case 0: nextCmd = PMHalt; break; // Halt
+    case 1: nextCmd = PMStop; break; // Stop
+    case 2: nextCmd = PMReady; break; // Normal start (Ready)
+    case 3: nextCmd = PMStart; break; // Force start (Start)
+    case 4: nextCmd = PMKickoffYellow; break; // Kickoff Yellow
+    case 5: nextCmd = PMKickoffBlue; break; // Kickoff Blue
+    case 6: nextCmd = PMPenaltyYellow; break; // Penalty Yellow
+    case 7: nextCmd = PMPenaltyBlue; break; // Penalty Blue
+    case 8: nextCmd = PMDirectYellow; break; // Direct Yellow
+    case 9: nextCmd = PMDirectBlue; break; // Direct Blue
+    case 10: nextCmd = PMIndirectYellow; break; // Indirect Yellow
+    case 11: nextCmd = PMIndirectBlue; break; // Indirect Blue
+    case 12: nextCmd = PMTimeoutYellow; break; // Timeout Yellow
+    case 13: nextCmd = PMTimeoutBlue; break; // Timeout Blue
+    case 14: nextCmd = PMGoalYellow; break; // Goal Yellow
+    case 15: nextCmd = PMGoalBlue; break; // Goal Blue
+    case 16: nextCmd = PMBallPlacementYellow; break; // Ball Placement Yellow
+    case 17: nextCmd = PMBallPlacementBlue; break; // Ball Placement Blue
+    default:
+        std::cout << "refereebox is fucked !!!!! command : " << _next_command << std::endl;
+        nextCmd = PMHalt;break;
+    }
+    // std::cout << ssl_referee.DebugString() << std::endl;
+    static GameEvent::EventCase eventcase;
+    for(int i = 0; i < lastMessage.game_events_size(); i++){
+        eventNumber = lastMessage.game_events(lastMessage.game_events_size() - 1).type();
+        eventcase = lastMessage.game_events(lastMessage.game_events_size() - 1).event_case();
+        // get the event field using event case
+        
+    }
+    
+    if(isYellow && lastMessage.has_yellow()){
+        score = lastMessage.yellow().score();
+        if(lastMessage.has_blue())
+            opponentScore = lastMessage.blue().score();
+        red_cards = lastMessage.yellow().red_cards();
+        yellow_cards = lastMessage.yellow().yellow_cards();
+        fouls = lastMessage.yellow().foul_counter();
+        max_allowed_bots = lastMessage.yellow().max_allowed_bots();
+        yellow_card_times.clear();
+        for(int i = 0; i < lastMessage.yellow().yellow_card_times_size(); i++){
+            yellow_card_times.push_back(lastMessage.yellow().yellow_card_times(i)/1000000);
+        }
+    }
+    if(!isYellow && lastMessage.has_blue()){
+        score = lastMessage.blue().score();
+        if(lastMessage.has_yellow())
+            opponentScore = lastMessage.yellow().score();
+        red_cards = lastMessage.blue().red_cards();
+        yellow_cards = lastMessage.blue().yellow_cards();
+        fouls = lastMessage.blue().foul_counter();
+        max_allowed_bots = lastMessage.blue().max_allowed_bots();
+        yellow_card_times.clear();
+        for(int i = 0; i < lastMessage.blue().yellow_card_times_size(); i++){
+            yellow_card_times.push_back(lastMessage.blue().yellow_card_times(i)/1000000);
+        }
+    }
+    _maxPlayer = max_allowed_bots;
+    std::string event = eventType[eventNumber];
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("Score:   :").toLatin1(), COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("       %1").arg(score).toLatin1(), isYellow ? COLOR_YELLOW : COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("           %2").arg(opponentScore).toLatin1(), !isYellow ? COLOR_YELLOW : COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 800)*VECTOR), QString("Command: %1").arg(playModePair[_playMode].what).toLatin1(), COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 600)*VECTOR), QString("Next_Command: %1").arg(playModePair[nextCmd].what).toLatin1(), COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("Event: %1 by bot: %2").arg(event.c_str()).arg(triggeredBot).toLatin1(), triggeredTeam ? triggeredTeam == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Red_Cards: %1").arg(red_cards).toLatin1(), COLOR_RED);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 1000)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Yellow_Cards: %1").arg(yellow_cards).toLatin1(), COLOR_YELLOW);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 2200)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Fouls: %1 Bots: %2").arg(fouls).arg(max_allowed_bots).toLatin1(), COLOR_GRAY);
+    for(int i = 0; i < yellow_card_times.size(); i++){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + i*500)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2)*VECTOR), QString("%1").arg(yellow_card_times[i]).toLatin1(), COLOR_YELLOW);
     }
 }

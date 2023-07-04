@@ -34,6 +34,7 @@ INCLUDEPATH += \
     ../Medusa/share/proto/cpp \
 
 HEADERS += \
+    src/gamecontrollerif.h \
     src/robotinfoviewer.h \
     src/field.h \
     src/rec_player.h \
@@ -91,12 +92,12 @@ HEADERS += \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_refbox_log.pb.h \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.h \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_wrapper.pb.h \
-    ../Medusa/share/proto/cpp/ssl_game_controller_auto_ref.pb.h \
-    ../Medusa/share/proto/cpp/ssl_game_controller_common.pb.h \
-    ../Medusa/share/proto/cpp/ssl_game_controller_team.pb.h \
-    ../Medusa/share/proto/cpp/ssl_game_event_2019.pb.h \
-    ../Medusa/share/proto/cpp/ssl_game_event.pb.h \
-    ../Medusa/share/proto/cpp/ssl_referee.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_common.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_game_event.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_geometry.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_rcon.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_rcon_team.pb.h \
+    ../Medusa/share/proto/cpp/ssl_gc_referee_message.pb.h \
     ../Medusa/share/proto/cpp/vision_detection.pb.h \
     ../Medusa/share/proto/cpp/zss_cmd.pb.h \
     ../Medusa/share/proto/cpp/zss_cmd_type.pb.h \
@@ -108,12 +109,12 @@ HEADERS += \
     ../Medusa/share/proto/cpp/log_labels.pb.h \
     src/vision/ballstate.h \
     src/display.h \
-    src/refereethread.h \
     src/vision/log/logeventlabel.h \
     src/networkinterfaces.h \
     src/vision/zautoshootfit.h
 
 SOURCES += \
+    src/gamecontrollerif.cpp \
     src/robotinfoviewer.cpp \
     src/main.cpp \
     src/field.cpp \
@@ -165,12 +166,12 @@ SOURCES += \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_refbox_log.pb.cc \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.cc \
     ../Medusa/share/proto/cpp/messages_robocup_ssl_wrapper.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_game_controller_auto_ref.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_game_controller_common.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_game_controller_team.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_game_event_2019.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_game_event.pb.cc \
-    ../Medusa/share/proto/cpp/ssl_referee.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_common.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_game_event.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_geometry.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_rcon.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_rcon_team.pb.cc \
+    ../Medusa/share/proto/cpp/ssl_gc_referee_message.pb.cc \
     ../Medusa/share/proto/cpp/vision_detection.pb.cc \
     ../Medusa/share/proto/cpp/zss_cmd.pb.cc \
     ../Medusa/share/proto/cpp/zss_cmd_type.pb.cc \
@@ -182,7 +183,6 @@ SOURCES += \
     ../Medusa/share/proto/cpp/log_labels.pb.cc \
     src/vision/ballstate.cpp \
     src/display.cpp \
-    src/refereethread.cpp \
     src/vision/log/logeventlabel.cpp \
     src/networkinterfaces.cpp \
     src/vision/zautoshootfit.cpp

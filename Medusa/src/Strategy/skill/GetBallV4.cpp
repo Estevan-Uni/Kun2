@@ -324,7 +324,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                       traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                       MOVE_X, ACCURATE);
                     double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH);
-                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+//                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+                    double vclose = fmin(ball.Vel().mod()+400, RUSH_SPEED);
                     newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                     newTask.player.angle = target_angle;
                     newTask.player.style = 3; //onlytrackline
@@ -332,8 +333,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     newTask.player.max_speed = RUSH_MAX_SPEED;
                     newTask.player.dribble_power = IS_SIMULATION ? 2 : 0;
                     newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-                    if(!Utils::IsInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                        Utils::MakeInField(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                    if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                        Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                     }
                     if(!Utils::IsInField(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                         newTask.player.vel = CVector(0,0);

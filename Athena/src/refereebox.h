@@ -1,4 +1,4 @@
-#ifndef REFEREEBOX_H
+﻿#ifndef REFEREEBOX_H
 #define REFEREEBOX_H
 
 #include <QObject>
@@ -6,7 +6,7 @@
 #include <QMutex>
 #include <thread>
 #include "singleton.hpp"
-#include "proto/cpp/ssl_referee.pb.h"
+#include "proto/cpp/ssl_gc_referee_message.pb.h"
 /*
 //enum SSL_Referee_Command {
 //  SSL_Referee_Command_HALT = 0,

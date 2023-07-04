@@ -1035,7 +1035,7 @@ __global__ void calculateAllInterInfoforSelfPass(Player* players, Point* ballPos
     //calculate my rotate time
     float rotate_x0 = intersectionAngel(*ballPos, players[leader].Pos, catchPoint);
     float rotate_v0 = 0, rotate_v1 = 0, rotate_max_acc = 40.0, rotate_max_dec = 40.0, rotate_wmax = 10.0, meRotateTime = 0;
-    CUDA_compute_motion_1d(rotate_x0, rotate_v0, rotate_v1, rotate_max_acc, rotate_max_dec, rotate_wmax, 2.0, meRotateTime);
+    CUDA_compute_motion_1d(rotate_x0, rotate_v0, rotate_v1, rotate_max_acc, rotate_max_dec, rotate_wmax, 1.0, meRotateTime);
     if (STATIC_MODE) meRotateTime = -10;
 
     if(players[blockerIndex + PLAYER_NUM].isValid == 1 && flatSecurity){

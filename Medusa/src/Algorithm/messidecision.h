@@ -6,6 +6,7 @@
 #include "runpos.h"
 #include "newrunpos.h"
 #include "mullerrun.h"
+#include "RefereeBoxIf.h"
 
 class CMessiDecision {
   public:
@@ -77,6 +78,9 @@ class CMessiDecision {
     bool needSubstitute() {
         return _needSubstitute;
     }
+    void setKeeper(const int& keeperNum) {
+        RefereeBoxInterface::Instance()->setKeeper(keeperNum);
+    }
     CGeoPoint freeKickWaitPos();
     bool canDirectKick();
     bool theyCanDirectKick();
@@ -134,6 +138,7 @@ private:
     bool canShootGuard();
     bool _saoActionSwitch = false;
     bool showSelfTunningInfo = false;
+    bool showRefMsg = false;
 //move to worldModule
 //    int getEnemyAmountInArea(CGeoPoint center, int radius);
 //    int getEnemyAmountInArea(int x1, int x2, int y1, int y2);
