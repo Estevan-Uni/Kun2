@@ -124,7 +124,6 @@ void CZAttack::plan(const CVisionModule* pVision) {
     bool blocked = teammateBlock(pVision, me.Pos(), passTarget, 300);
     bool needClearance = Utils::InOurPenaltyArea(me.Pos(), 5 * PARAM::Vehicle::V2::PLAYER_SIZE) && fraredOn > 5 && blocked;
     bool ZSelfPass_ZBreak = false;
-    bool ZSelfPass_ZGet = false;
     bool MINI_SELFPASS = false;
     CGeoPoint selfPass_nextPos = ZCUDAModule::instance()->getBestSelfPass();
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
@@ -808,13 +807,14 @@ int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
 
 bool CZAttack::judgeMiniSelfPass(const CVisionModule* pVision)
 {
-    double dribble_dist_thread = 750;
-    double mini_step = 700;
-    double enemy_close_thread = 2*mini_step, enemy_infront_thread = PARAM::Math::PI/3;
+    double dribble_dist_thread = 800;
+    double mini_step = 600;
+    double enemy_close_thread = 2*mini_step, enemy_infront_thred = PARAM::Math::PI/3;
     bool frared = RobotSensor::Instance()->IsInfraredOn(task().executor);
+    CGeoPoint dribblePoint = RobotSensor::Instance()->dribblePoint(task().executor);
     const auto& me = pVision->ourPlayer(task().executor);
     if (taskMode == TaskMode::ZSELFPASS || SELFPASS_MODE == 0 || !frared) return false;
-    if (me.Pos().dist(RobotSensor::Instance()->dribblePoint(task().executor)) < dribble_dist_thread) return false;
+    if (me.Pos().dist(dribblePoint) < dribble_dist_thread) return false;
     std::vector<int> enemyNumVec;
     double angleOffset = 0;
     if (fabs(me.RotVel()) > 3) angleOffset = me.RotVel() > 0 ? 0.2 : -0.2;
@@ -825,6 +825,7 @@ bool CZAttack::judgeMiniSelfPass(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_x(miniSelfPassPos, 2);
     }
     if (!Utils::IsInFieldV2(miniSelfPassPos, 500)) return false;
+    if (miniSelfPassPos.dist(dribblePoint) < 1000) return false;
     if (WorldModel::Instance()->getEnemyAmountInArea(miniSelfPassPos, enemy_close_thread, enemyNumVec, 0))
     {
         for (auto enemyNum : enemyNumVec)
@@ -832,7 +833,7 @@ bool CZAttack::judgeMiniSelfPass(const CVisionModule* pVision)
             if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
             auto& enemy = pVision->theirPlayer(enemyNum);
             double enemyInfront = (enemy.Pos() - me.RawPos()).theta(Utils::Polar2Vector(1, me.Dir()));
-            if (fabs(enemyInfront) < enemy_infront_thread) return false;
+            if (fabs(enemyInfront) < enemy_infront_thred) return false;
         }
     }
     return true;
