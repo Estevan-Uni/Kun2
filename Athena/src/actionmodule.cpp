@@ -153,7 +153,10 @@ void ActionModule::n_mcRecvData(){
             continue;
         }
         if(team >= 0){
-            const auto ip = QString::fromStdString(mc_status.ip());
+            const auto ip = source.toString();//QString::fromStdString(mc_status.ip());
+            if (ip != QString::fromStdString(mc_status.ip())){
+                qDebug() << "return ip in protobuf not equal to real ip : " << ip << QString::fromStdString(mc_status.ip()) << team << id;
+            }
             if(id <0 || id >= PARAM::ROBOTNUM){
                 qDebug() << "wifi multicast msg [id]("<< id <<") not correct" << team << ip;
                 continue;

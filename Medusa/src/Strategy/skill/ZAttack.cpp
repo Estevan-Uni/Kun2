@@ -129,8 +129,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
-    int threatEnemy = -1;
-    if(!frared) threatEnemy = needBlockEnemy(pVision, robotNum);
+    // int threatEnemy = -1;
+    // if(!frared) threatEnemy = needBlockEnemy(pVision, robotNum);
     // static CGeoPoint selfPass_startPos = selfPass_nextPos;//wzf
     // static bool SPPos_Stable = false;
     // static int state_cnt = 0;
@@ -396,8 +396,8 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 taskMode = TaskMode::ZSELFPASS;
             }
         }
-        if(threatEnemy != -1)
-            taskMode = TaskMode::ZBLOCKING;
+        // if(threatEnemy != -1)
+        //     taskMode = TaskMode::ZBLOCKING;
     }
 
 //    if((passTarget - me.Pos()).mod() < 900) taskMode = TaskMode::ZGET;
@@ -464,24 +464,24 @@ void CZAttack::plan(const CVisionModule* pVision) {
         MessiDecision::Instance()->fixedReceiver(false);
     }
 
-    if (taskMode == TaskMode::ZBLOCKING){
-        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBLOCKING", COLOR_RED);
-        CGeoRectangle penalty(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2),
-                              CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2));
-        CGeoLine me2target(me.Pos(), pVision->theirPlayer(threatEnemy).Pos());
-        CGeoLineRectangleIntersection intersection(me2target, penalty);
-        if(intersection.intersectant())
-            setSubTask(PlayerRole::makeItGoto(robotNum, pVision->theirPlayer(threatEnemy).Pos(), me2ball.dir(), PlayerStatus::MIN_DSS));
-        setSubTask(PlayerRole::makeItSimpleGoto(robotNum, pVision->theirPlayer(threatEnemy).Pos(), me2ball.dir(), 0));
-        // double blockingDist = 20*10;//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Vehicle::V2::PLAYER_SIZE;
-        // double rotDir = enemy.RotVel() > 0 ? 1.0 : -1.0;
-        // auto blockingPoint = enemy.Pos() + Utils::Polar2Vector(blockingDist, enemy2ourGoal.dir());
-        // auto blockingVel = enemy.Vel() + Utils::Polar2Vector(enemy.RotVel()*blockingDist , enemy.Dir() + rotDir*PARAM::Math::PI/2);
-        // if (me2enemy.mod() < 90*10)
-        //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
-        // else
-        //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
-    }
+    // if (taskMode == TaskMode::ZBLOCKING){
+    //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBLOCKING", COLOR_RED);
+    //     CGeoRectangle penalty(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2),
+    //                           CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, -PARAM::Field::PENALTY_AREA_WIDTH/2));
+    //     CGeoLine me2target(me.Pos(), pVision->theirPlayer(threatEnemy).Pos());
+    //     CGeoLineRectangleIntersection intersection(me2target, penalty);
+    //     if(intersection.intersectant())
+    //         setSubTask(PlayerRole::makeItGoto(robotNum, pVision->theirPlayer(threatEnemy).Pos(), me2ball.dir(), PlayerStatus::MIN_DSS));
+    //     setSubTask(PlayerRole::makeItSimpleGoto(robotNum, pVision->theirPlayer(threatEnemy).Pos(), me2ball.dir(), 0));
+    //     // double blockingDist = 20*10;//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Vehicle::V2::PLAYER_SIZE;
+    //     // double rotDir = enemy.RotVel() > 0 ? 1.0 : -1.0;
+    //     // auto blockingPoint = enemy.Pos() + Utils::Polar2Vector(blockingDist, enemy2ourGoal.dir());
+    //     // auto blockingVel = enemy.Vel() + Utils::Polar2Vector(enemy.RotVel()*blockingDist , enemy.Dir() + rotDir*PARAM::Math::PI/2);
+    //     // if (me2enemy.mod() < 90*10)
+    //     //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
+    //     // else
+    //     //     setSubTask(PlayerRole::makeItGoto(robotNum, blockingPoint, me2enemy.dir(), blockingVel, 0, flag));
+    // }
     // if (taskMode == TaskMode::ZCIRCLE_PASS){
     //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCIRCLE_PASS", COLOR_RED);
     //     setSubTask(PlayerRole::makeItZCirclePass(robotNum, passTarget, power, kick_flag));
