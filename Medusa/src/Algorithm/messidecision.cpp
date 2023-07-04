@@ -992,7 +992,9 @@ void CMessiDecision::judgeLeaderState() {
 
 
     // 当receiver离挑球点比较近的时候踢出
-    if((!_isFlat && !PASS::selfPass && _pVision->ourPlayer(_receiver).Pos().dist(_passPos) > 2000) || (_isFlat && !PASS::selfPass && !Utils::InTheirPenaltyArea(_passPos, 0) && predictedTime(_pVision->ourPlayer(_receiver), _passPos) > 1))
+    if(!_isFlat && !PASS::selfPass && _pVision->ourPlayer(_receiver).Pos().dist(_passPos) > 2000)
+        _canKick = false;
+    if (_isFlat && !PASS::selfPass && !Utils::InTheirPenaltyArea(_passPos, 0) && predictedTime(_pVision->ourPlayer(_receiver), _passPos) > BallSpeedModel::Instance()->timeForVelocityDist(_passVel*passLine.unit(), ballPosition.dist(_passPos)))
         _canKick = false;
     // 后场没点时强行挑射
 //    if(!_isFlat && _pVision->ourPlayer(_leader).X() < /*-PARAM::Field::PITCH_LENGTH/8*/0 && Utils::InTheirPenaltyArea(_passPos, 50))

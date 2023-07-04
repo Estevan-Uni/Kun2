@@ -186,7 +186,7 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
     return 0.0;
 }
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance) {
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
     auto& me = vision->ourPlayer(player);
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
         return 0.0;
@@ -196,8 +196,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         const auto meDir = me.RawDir();
-
-        const auto meSupportVel = getRobotSupportVel(player);
+        CVector meSupportVel = getRobotSupportVel(player);
+        if (isTurnAroundBall) meSupportVel = CVector(0,0);
         CVector kickVel = originBallVelNeed + (-meSupportVel);
         const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
         if(DEBUG_PRINT){
@@ -213,8 +213,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         return 0.0;
     }
     // dichotomy to find the best kick power
-    double power_min = needBallVel/2;
-    double power_max = std::min(1.3*4300.0,needBallVel*1.3);
+    double power_min = needBallVel*0.8;
+    double power_max = std::min(1.2*4300.0,needBallVel*1.2);
 
     double best_power = 0.0;
     double best_dir_err = M_PI;

@@ -80,9 +80,10 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
         double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
         kick_power = min(kick_power, max_power);
         kick_power = max(kick_power, min_power);
+        kick_power*=kickPowerRatio;
     }
     if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
-    return kick_power*kickPowerRatio;
+    return kick_power;
 }
 
 void CChaseBall::plan(const CVisionModule* pVision)
