@@ -18,7 +18,7 @@ namespace  {
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
-    const double ffmax = 10*1000; //kg*mm/s^2  real = 10000
+    const double ffmax = 30*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
     double Kp_angle_c_sim = 2;
     double Kp_dist_c_sim = 5;
@@ -523,7 +523,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         angle_dist = Utils::Normalize(circle_out_angle - me.Dir());
         double dot_vw_2 = 0.9*pow(ffmax,2)/(m_car*radius*radius+I_car);
         double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
-        if (radius > 150) dot_vw*=3;
+        if (radius > 150) dot_vw*=2;
         double aw_real, time_acc, time_dec, time_flat, time_all;
         double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         compute_motion_1d(-angle_dist, rotVel, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);

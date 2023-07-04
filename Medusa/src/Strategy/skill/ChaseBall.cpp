@@ -163,7 +163,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
     //            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
     //            double rotate_radius = fmax(moveDist/2, radius);
     //            if (isSim) rotate_radius = radius;
-                myTask.player.rotate_radius = radius;
+                myTask.player.rotate_radius = 120;
                 myTask.player.style = 2; //style
                 myTask.player.dribble_power = isSim ? 2 : 1; //dribble_power
                 double angle_dist_offset = 31.4 - fabs(angle_dist)*10;
@@ -199,7 +199,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                           traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                           MOVE_X, ACCURATE);
         double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
-        double vclose = fmin(ball.Vel().mod()+400, RUSH_SPEED);
+        double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
         myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
         myTask.player.angle = target_angle;
         myTask.player.style = 3; //onlytrackline
