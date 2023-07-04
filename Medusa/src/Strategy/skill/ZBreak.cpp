@@ -216,13 +216,13 @@ void CZBreak::plan(const CVisionModule* pVision) {
         {
             canShoot &= checkCanKick(me.Pos(),passTarget,pVision->theirPlayer(i).Pos(),isChip,true);
         }
-        double radius = 250;
+        double radius = 200;
         grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = radius;
         grabTask.player.style = 2; //ronaldo turn
         grabTask.player.dribble_power = 2 ; //dribble_power
         grabTask.player.angle = (passTarget-me.RawPos()).dir(); //circle_out_angle
-        grabTask.player.max_rot_speed = 20; //wmax
+        grabTask.player.max_rot_speed = 12; //wmax
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "AroundBallTurn", COLOR_CYAN);
         grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;

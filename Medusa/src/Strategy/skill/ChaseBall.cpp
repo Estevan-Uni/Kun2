@@ -71,10 +71,10 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     }
     else
     {
-//        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
-        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*500);
-        double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
-        kick_power = target_ball_vel;
+        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+//        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*500);
+//        double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
+//        kick_power = target_ball_vel;
 
         double max_power = 1800;
         double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
