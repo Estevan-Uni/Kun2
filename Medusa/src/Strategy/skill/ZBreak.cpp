@@ -451,7 +451,7 @@ bool CZBreak::marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, 
         CVector me2center = meDir.rotate(-rotate_dir*PARAM::Math::PI/2);
         CGeoPoint center = me.RawPos()+me2center;
         CGeoCirlce circle(center, radius);
-        if (!Utils::IsCirCleInField(circle, 100)) return false;
+        if (!Utils::IsCirCleInField(circle, 500)) return false;
         CGeoPoint dribblePoint = RobotSensor::Instance()->dribblePoint(task().executor);
         if (me.Pos().dist(dribblePoint) > DRIBBLE_DIST+radius) return false;
     }
