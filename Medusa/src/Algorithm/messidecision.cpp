@@ -369,6 +369,10 @@ void CMessiDecision::confirmLeader() {
         int theirBest = ZSkillUtils::instance()->getTheirBestPlayer();
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(bestInterPlayer) - 0.1;
         double bestInterPointDist = _pVision->ourPlayer(bestInterPlayer).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(bestInterPlayer)) - 150;
+        if (TaskMediator::Instance()->isGoalie(_leader)) {
+            bestInterTime = 99999;
+            bestInterPointDist = 99999;
+        }
         // zak debug: if leader hold ball, don't change leader
         bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass && !RobotSensor::Instance()->IsInfraredOn(_leader);
         CGeoSegment leader2ball(vision->ourPlayer(_leader).Pos(), vision->ball().Pos());
