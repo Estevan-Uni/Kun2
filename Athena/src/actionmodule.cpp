@@ -201,7 +201,13 @@ void ActionModule::n_recvData(){
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
         QDateTime UTC(QDateTime::currentDateTimeUtc());
         GlobalData::instance()->robotInfoMutex.lock();
-        GlobalData::instance()->robotInformation[team][id].infrared = pb_status.infrared()>=0;
+
+        // filter for infrared sensor , should remove if rpi version fix the bugs
+        if(pb_status.infrared() >= 5){// 5ms
+            GlobalData::instance()->robotInformation[team][id].infrared = true;
+        }else if(pb_status.infrared() <= 20){
+            GlobalData::instance()->robotInformation[team][id].infrared = false;
+        }
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
