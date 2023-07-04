@@ -60,6 +60,8 @@ private:
 	Referee lastMessage;
 	int triggeredTeam = 0;
 	int triggeredBot = -1;
+	int victimBot = -1;
+	std::string explanation;
 	int eventNumber = 0;
 	int score = 0;
 	int opponentScore = 0;

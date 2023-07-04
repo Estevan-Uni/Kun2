@@ -597,8 +597,9 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
             break;
         }
     }
+    if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(3.0);
     cmd.set_kick_discharge_time(discharge_time);
-    if(discharge_time>0) qDebug() << power << discharge_time;
+//    if(discharge_time>0) qDebug() << power << discharge_time;
 }
 
 

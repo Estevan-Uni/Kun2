@@ -192,6 +192,7 @@ bool CRefereeBoxInterface::sendMsg(const TeamToController& msg)
 
 void CRefereeBoxInterface::showDebug()
 {
+    refereeMutex.lock();
     PlayMode nextCmd;
     //command 对应
     switch(_next_command) {
@@ -218,12 +219,147 @@ void CRefereeBoxInterface::showDebug()
         nextCmd = PMHalt;break;
     }
     // std::cout << ssl_referee.DebugString() << std::endl;
-    static GameEvent::EventCase eventcase;
     for(int i = 0; i < lastMessage.game_events_size(); i++){
-        eventNumber = lastMessage.game_events(lastMessage.game_events_size() - 1).type();
-        eventcase = lastMessage.game_events(lastMessage.game_events_size() - 1).event_case();
-        // get the event field using event case
-        
+        GameEvent lastEvent = lastMessage.game_events(lastMessage.game_events_size() - 1);
+        eventNumber = lastEvent.type();
+        triggeredBot = -1;
+        victimBot = -1;
+        triggeredTeam = 0;
+        explanation.clear();
+        // get relevant information using event case
+        // from ssl_gc_game_event.proto, discard deprecated fields
+        switch(lastEvent.event_case()){
+            case GameEvent::EventCase::kBallLeftFieldGoalLine:
+                triggeredTeam = lastEvent.ball_left_field_goal_line().by_team();
+                triggeredBot = lastEvent.ball_left_field_goal_line().by_bot();
+                break;
+            case GameEvent::EventCase::kBallLeftFieldTouchLine:
+                triggeredTeam = lastEvent.ball_left_field_touch_line().by_team();
+                triggeredBot = lastEvent.ball_left_field_touch_line().by_bot();
+                break;
+            case GameEvent::EventCase::kAimlessKick:
+                triggeredTeam = lastEvent.aimless_kick().by_team();
+                triggeredBot = lastEvent.aimless_kick().by_bot();
+                break;
+            case GameEvent::EventCase::kAttackerTooCloseToDefenseArea:
+                triggeredTeam = lastEvent.attacker_too_close_to_defense_area().by_team();
+                triggeredBot = lastEvent.attacker_too_close_to_defense_area().by_bot();
+                break;
+            case GameEvent::EventCase::kDefenderInDefenseArea:
+                triggeredTeam = lastEvent.defender_in_defense_area().by_team();
+                triggeredBot = lastEvent.defender_in_defense_area().by_bot();
+                break;
+            case GameEvent::EventCase::kBoundaryCrossing:
+                triggeredTeam = lastEvent.boundary_crossing().by_team();
+                break;
+            case GameEvent::EventCase::kKeeperHeldBall:
+                triggeredTeam = lastEvent.keeper_held_ball().by_team();
+                break;
+            case GameEvent::EventCase::kBotDribbledBallTooFar:
+                triggeredTeam = lastEvent.bot_dribbled_ball_too_far().by_team();
+                triggeredBot = lastEvent.bot_dribbled_ball_too_far().by_bot();
+                break;
+            case GameEvent::EventCase::kBotPushedBot:
+                triggeredTeam = lastEvent.bot_pushed_bot().by_team();
+                triggeredBot = lastEvent.bot_pushed_bot().violator();
+                victimBot = lastEvent.bot_pushed_bot().victim();
+                break;
+            case GameEvent::EventCase::kBotHeldBallDeliberately:
+                triggeredTeam = lastEvent.bot_held_ball_deliberately().by_team();
+                triggeredBot = lastEvent.bot_held_ball_deliberately().by_bot();
+                break;
+            case GameEvent::EventCase::kBotTippedOver:
+                triggeredTeam = lastEvent.bot_tipped_over().by_team();
+                triggeredBot = lastEvent.bot_tipped_over().by_bot();
+                break;
+            case GameEvent::EventCase::kAttackerTouchedBallInDefenseArea:
+                triggeredTeam = lastEvent.attacker_touched_ball_in_defense_area().by_team();
+                triggeredBot = lastEvent.attacker_touched_ball_in_defense_area().by_bot();
+                break;
+            case GameEvent::EventCase::kBotKickedBallTooFast:
+                triggeredTeam = lastEvent.bot_kicked_ball_too_fast().by_team();
+                triggeredBot = lastEvent.bot_kicked_ball_too_fast().by_bot();
+                break;
+            case GameEvent::EventCase::kBotCrashUnique:
+                triggeredTeam = lastEvent.bot_crash_unique().by_team();
+                triggeredBot = lastEvent.bot_crash_unique().violator();
+                victimBot = lastEvent.bot_crash_unique().victim();
+                break;
+            case GameEvent::EventCase::kBotCrashDrawn:
+                triggeredBot = lastEvent.bot_crash_drawn().bot_blue();
+                victimBot = lastEvent.bot_crash_drawn().bot_yellow();
+                break;
+            case GameEvent::EventCase::kDefenderTooCloseToKickPoint:
+                triggeredTeam = lastEvent.defender_too_close_to_kick_point().by_team();
+                triggeredBot = lastEvent.defender_too_close_to_kick_point().by_bot();
+                break;
+            case GameEvent::EventCase::kBotTooFastInStop:
+                triggeredTeam = lastEvent.bot_too_fast_in_stop().by_team();
+                triggeredBot = lastEvent.bot_too_fast_in_stop().by_bot();
+                break;
+            case GameEvent::EventCase::kBotInterferedPlacement:
+                triggeredTeam = lastEvent.bot_interfered_placement().by_team();
+                triggeredBot = lastEvent.bot_interfered_placement().by_bot();
+                break;
+            case GameEvent::EventCase::kPossibleGoal:
+                triggeredTeam = lastEvent.possible_goal().by_team();
+                triggeredBot = lastEvent.possible_goal().kicking_bot();
+                break;
+            case GameEvent::EventCase::kInvalidGoal:
+                triggeredTeam = lastEvent.invalid_goal().by_team();
+                triggeredBot = lastEvent.invalid_goal().kicking_bot();
+                explanation = lastEvent.invalid_goal().message();
+                break;
+            case GameEvent::EventCase::kAttackerDoubleTouchedBall:
+                triggeredTeam = lastEvent.attacker_double_touched_ball().by_team();
+                triggeredBot = lastEvent.attacker_double_touched_ball().by_bot();
+                break;
+            case GameEvent::EventCase::kPlacementSucceeded:
+                triggeredTeam = lastEvent.placement_succeeded().by_team();
+                break;
+            case GameEvent::EventCase::kPenaltyKickFailed:
+                triggeredTeam = lastEvent.penalty_kick_failed().by_team();
+                explanation = lastEvent.penalty_kick_failed().reason();
+                break;
+            case GameEvent::EventCase::kNoProgressInGame:
+                break;
+            case GameEvent::EventCase::kPlacementFailed:
+                triggeredTeam = lastEvent.placement_failed().by_team();
+                break;
+            case GameEvent::EventCase::kMultipleCards:
+                triggeredTeam = lastEvent.multiple_cards().by_team();
+                break;
+            case GameEvent::EventCase::kMultipleFouls:
+                triggeredTeam = lastEvent.multiple_fouls().by_team();
+                break;
+            case GameEvent::EventCase::kBotSubstitution:
+                triggeredTeam = lastEvent.bot_substitution().by_team();
+                break;
+            case GameEvent::EventCase::kTooManyRobots:
+                triggeredTeam = lastEvent.too_many_robots().by_team();
+                break;
+            case GameEvent::EventCase::kChallengeFlag:
+                triggeredTeam = lastEvent.challenge_flag().by_team();
+                break;
+            case GameEvent::EventCase::kChallengeFlagHandled:
+                triggeredTeam = lastEvent.challenge_flag_handled().by_team();
+                break;
+            case GameEvent::EventCase::kEmergencyStop:
+                triggeredTeam = lastEvent.emergency_stop().by_team();
+                break;
+            case GameEvent::EventCase::kUnsportingBehaviorMinor:
+                triggeredTeam = lastEvent.unsporting_behavior_minor().by_team();
+                break;
+            case GameEvent::EventCase::kUnsportingBehaviorMajor:
+                triggeredTeam = lastEvent.unsporting_behavior_major().by_team();
+                break;
+            case GameEvent::EventCase::kPrepared:
+                break;
+            case GameEvent::EventCase::EVENT_NOT_SET:
+                break;
+            default:
+                break;
+        }
     }
     
     if(isYellow && lastMessage.has_yellow()){
@@ -254,16 +390,29 @@ void CRefereeBoxInterface::showDebug()
     }
     _maxPlayer = max_allowed_bots;
     std::string event = eventType[eventNumber];
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("Score:   :").toLatin1(), COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("Score:   :").toLatin1(), COLOR_ORANGE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("       %1").arg(score).toLatin1(), isYellow ? COLOR_YELLOW : COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 1000)*VECTOR), QString("           %2").arg(opponentScore).toLatin1(), !isYellow ? COLOR_YELLOW : COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 800)*VECTOR), QString("Command: %1").arg(playModePair[_playMode].what).toLatin1(), COLOR_ORANGE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 600)*VECTOR), QString("Next_Command: %1").arg(playModePair[nextCmd].what).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("Event: %1 by bot: %2").arg(event.c_str()).arg(triggeredBot).toLatin1(), triggeredTeam ? triggeredTeam == 1 ? COLOR_YELLOW : COLOR_BLUE : COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("Event:").toLatin1(), COLOR_ORANGE);
+    if(triggeredBot != -1){
+        if(!triggeredTeam) //bot crash drawn
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("       %1 blue bot %2 and yellow bot %3").arg(event.c_str()).arg(triggeredBot).arg(victimBot).toLatin1(), COLOR_ORANGE);
+        else if(victimBot != -1)
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("       %1 bot %2 to opponent %3").arg(event.c_str()).arg(triggeredBot).arg(victimBot).toLatin1(), triggeredTeam == 1 ? COLOR_YELLOW : COLOR_BLUE);
+        else
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("       %1 by bot %2").arg(event.c_str()).arg(triggeredBot).toLatin1(), triggeredTeam == 1 ? COLOR_YELLOW : COLOR_BLUE);
+    }
+    else
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), QString("       %1").arg(event.c_str()).toLatin1(), triggeredTeam ? (triggeredTeam == 1 ? COLOR_YELLOW : COLOR_BLUE) : COLOR_ORANGE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Red_Cards: %1").arg(red_cards).toLatin1(), COLOR_RED);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 1000)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Yellow_Cards: %1").arg(yellow_cards).toLatin1(), COLOR_YELLOW);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 2200)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("Fouls: %1 Bots: %2").arg(fouls).arg(max_allowed_bots).toLatin1(), COLOR_GRAY);
     for(int i = 0; i < yellow_card_times.size(); i++){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + i*500)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2)*VECTOR), QString("%1").arg(yellow_card_times[i]).toLatin1(), COLOR_YELLOW);
     }
+    if(explanation != "")
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 - 200)*VECTOR), QString("Explanation: %1").arg(explanation.c_str()).toLatin1(), COLOR_ORANGE);
+    refereeMutex.unlock();
 }

@@ -8,13 +8,18 @@ std::thread *receiveThread;
 QString refereeIP("10.12.225.205");
 int refereePort = 10008;
 int COMM_PORT = 1660;
+bool enable = false;
 }
 
 CGameControllerInterface::CGameControllerInterface() {
     connected = false;
     client = new QTcpSocket();
-    receiveThread = new std::thread([ = ] {run();});
-    receiveThread->detach();
+    zpm->loadParam(enable, "Alert/ConnectToGC", false);
+    zpm->loadParam(refereeIP, "Alert/GameControllerIP", "10.12.225.205");
+    if(enable){
+        receiveThread = new std::thread([ = ] {run();});
+        receiveThread->detach();
+    }
 }
 
 CGameControllerInterface::~CGameControllerInterface() {
