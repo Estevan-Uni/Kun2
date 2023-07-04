@@ -445,41 +445,41 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         middlePoint = dealPlanFail(self.Pos(), middlePoint, avoidLength, shrinkTheirPenalty);
     }
 
-    if(avoidBallCircle && ((!Utils::IsInField(middlePoint)))){
-        CGeoCirlce ballCircle(ballPos, stopBallAvoidDist);
-        CGeoSegment left(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
-        CGeoSegment right(CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
-        CGeoSegment up(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2));
-        CGeoSegment down(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
-        CGeoPoint targetPos = finalTargetPos;
-        CGeoPoint tempPos;
-        if(CGeoSegmentCircleIntersection(left, ballCircle).intersectant()){
-            tempPos = CGeoSegmentCircleIntersection(left, ballCircle).point1();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-            tempPos = CGeoSegmentCircleIntersection(left, ballCircle).point2();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-        }
-        else if(CGeoSegmentCircleIntersection(right, ballCircle).intersectant()){
-            tempPos = CGeoSegmentCircleIntersection(right, ballCircle).point1();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-            tempPos = CGeoSegmentCircleIntersection(right, ballCircle).point2();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-        }
-        if(CGeoSegmentCircleIntersection(up, ballCircle).intersectant()){
-            tempPos = CGeoSegmentCircleIntersection(up, ballCircle).point1();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-            tempPos = CGeoSegmentCircleIntersection(up, ballCircle).point2();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-        }
-        else if(CGeoSegmentCircleIntersection(down, ballCircle).intersectant()){
-            tempPos = CGeoSegmentCircleIntersection(down, ballCircle).point1();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-            tempPos = CGeoSegmentCircleIntersection(down, ballCircle).point2();
-            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
-        }
-        middlePoint = targetPos;
-        newTask.player.vel = CVector(0,0);
-    }
+//    if(avoidBallCircle && ((!Utils::IsInField(middlePoint)))){
+//        CGeoCirlce ballCircle(ballPos, stopBallAvoidDist);
+//        CGeoSegment left(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
+//        CGeoSegment right(CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
+//        CGeoSegment up(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2));
+//        CGeoSegment down(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2));
+//        CGeoPoint targetPos = finalTargetPos;
+//        CGeoPoint tempPos;
+//        if(CGeoSegmentCircleIntersection(left, ballCircle).intersectant()){
+//            tempPos = CGeoSegmentCircleIntersection(left, ballCircle).point1();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//            tempPos = CGeoSegmentCircleIntersection(left, ballCircle).point2();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//        }
+//        else if(CGeoSegmentCircleIntersection(right, ballCircle).intersectant()){
+//            tempPos = CGeoSegmentCircleIntersection(right, ballCircle).point1();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//            tempPos = CGeoSegmentCircleIntersection(right, ballCircle).point2();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//        }
+//        if(CGeoSegmentCircleIntersection(up, ballCircle).intersectant()){
+//            tempPos = CGeoSegmentCircleIntersection(up, ballCircle).point1();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//            tempPos = CGeoSegmentCircleIntersection(up, ballCircle).point2();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//        }
+//        else if(CGeoSegmentCircleIntersection(down, ballCircle).intersectant()){
+//            tempPos = CGeoSegmentCircleIntersection(down, ballCircle).point1();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//            tempPos = CGeoSegmentCircleIntersection(down, ballCircle).point2();
+//            if(targetPos.dist(self.Pos())>tempPos.dist(self.Pos()) && Utils::IsInField(tempPos,-10)) targetPos = tempPos;
+//        }
+//        middlePoint = targetPos;
+//        newTask.player.vel = CVector(0,0);
+//    }
 
     if (rec) DribbleStatus::Instance()->setDribbleCommand(vecNumber,2); //吸球指令
 
