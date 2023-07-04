@@ -123,6 +123,9 @@ switch = function()
 	if cond.ballMoved() and not cond.isGameStop() then
 		return "exit"
 	end
+    if cond.isGameOn() then
+		return "exit"
+	end
 	generateDefendTask()
 	if lastMatchStr ~= matchStr then
     	lastMatchStr = matchStr
