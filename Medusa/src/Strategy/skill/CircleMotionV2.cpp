@@ -32,9 +32,9 @@ namespace  {
     double Kp_dist_l_real = 5;
     double Kd_dist_l_real = 5;
     const double dist_thread_small = 80;
-    bool show_CircleMotionV2_state = true;
-    bool show_CircleMotionV2_msg = true;
-    bool show_CircleMotionV2_plot = true;
+    bool show_CircleMotionV2_state = false;
+    bool show_CircleMotionV2_msg = false;
+    bool show_CircleMotionV2_plot = false;
     bool new_debug = false;
     bool isSim = false;
     // bool useDSS = false;
@@ -404,6 +404,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         }
         nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
     }
+
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, 0, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }

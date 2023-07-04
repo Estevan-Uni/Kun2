@@ -89,8 +89,10 @@ void::CSelfPass::plan(const CVisionModule* pVision)
     myTask.player.style = task().player.style;  //preciseMode
     myTask.player.flag = task().player.flag; 
     myTask.player.flag |= PlayerStatus::NOT_AVOID_OUR_VEHICLE;
-    myTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+//    myTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
     myTask.player.flag |= PlayerStatus::ALLOW_DSS;
+    myTask.player.flag |= PlayerStatus::MIN_DSS;
+
     myTask.player.pos = next_pos;
     myTask.player.angle = next_angle;
     myTask.player.kickpower = task().player.kickpower;

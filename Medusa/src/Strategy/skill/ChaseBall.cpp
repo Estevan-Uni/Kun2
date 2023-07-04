@@ -24,6 +24,8 @@ namespace  {
     double RUSH_SPEED = 1200;
     bool isSim = false;
     double FRICTION;
+    double meDirRatio = 0.8;
+    double kickPowerRatio = 0.9;
 }
 
 CChaseBall::CChaseBall()
@@ -54,99 +56,6 @@ void CChaseBall::clearParams()
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,3000),"chaseball_clear");
 }
 
-
-void CChaseBall::generateKickPower(double& KP_normal, double& KP_small)
-{
-    const int robotNum = task().executor;
-    switch (robotNum)
-    {
-        case 0: //done
-        {
-            KP_normal = 1200;
-            KP_small = 1000;
-            break;
-        }
-        case 1:
-        {
-            KP_normal = 800;
-            KP_small = 600;
-            break;
-        }
-        case 2: // bad done
-        {
-            KP_normal = 1200;
-            KP_small = 1000;
-            break;
-        }
-        case 3: // bad done
-        {
-            KP_normal = 1100;
-            KP_small = 700;
-            break;
-        }
-        case 4: //done
-        {
-            KP_normal = 1000;
-            KP_small = 600;
-            break;
-        }
-        case 5:
-        {
-            KP_normal = 1000;
-            KP_small = 200;
-            break;
-        }
-        case 6:
-        {
-            KP_normal = 1000;
-            KP_small = 800;
-            break;
-        }
-        case 9: // done
-        {
-            KP_normal = 1100;
-            KP_small = 1000;
-            break;
-        }
-        case 10: //bad
-        {
-            KP_normal = 1200;
-            KP_small = 1000;
-            break;
-        }
-        case 11: //medium
-        {
-            KP_normal = 1000;
-            KP_small = 400;
-            break;
-        }
-        case 12: //medium
-        {
-            KP_normal = 1000;
-            KP_small = 600;
-            break;
-        }
-        case 13: //medium done
-        {
-            KP_normal = 1300;
-            KP_small = 800;
-            break;
-        }
-        case 14:
-        {
-            KP_normal = 1000;
-            KP_small = 200;
-            break;
-        }
-        default:
-        {
-            KP_normal = 1000;
-            KP_small = 200;
-            break;
-        }
-    }
-}
-
 double CChaseBall::generateKickPower(const CVisionModule* pVision)
 {
 //    if (me.RawPos().dist(me_cutline_pro)<close_thread) kick_power = 0;
@@ -163,20 +72,17 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     else
     {
 //        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
-        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*1000);
+        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*500);
         double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
         kick_power = target_ball_vel;
+
         double max_power = 1800;
         double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
         kick_power = min(kick_power, max_power);
         kick_power = max(kick_power, min_power);
-//        double KP_normal = 0, KP_small = 0;
-//        generateKickPower(KP_normal, KP_small);
-//        if (BallModel::instance()->chipPassVel(pVision, target_pos) < 501 && ball.Vel().mod()>1500) kick_power = KP_small;
-//        else kick_power = KP_normal;
     }
     if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
-    return kick_power;
+    return kick_power*kickPowerRatio;
 }
 
 void CChaseBall::plan(const CVisionModule* pVision)
@@ -292,7 +198,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                           traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                           MOVE_X, ACCURATE);
         double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
-        double vclose = fmin(ball.Vel().mod(), RUSH_SPEED);
+        double vclose = fmin(ball.Vel().mod()+400, RUSH_SPEED);
         myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
         myTask.player.angle = target_angle;
         myTask.player.style = 3; //onlytrackline
@@ -334,7 +240,7 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
     const auto& me = pVision->ourPlayer(robotNum);
     CVector meDir = Utils::Polar2Vector(1, me.Dir());
     const double enemy_close_thread = 500;
-    const double enemy_infront_thread = PARAM::Math::PI/2;
+    const double enemy_infront_thread = PARAM::Math::PI/1.5;
     const double max_radius = 300;
     double radius_factor = max_radius/enemy_infront_thread;
     int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
@@ -366,13 +272,14 @@ bool CChaseBall::marseilleTurnCheck(const CVisionModule *pVision, const CGeoPoin
 
 bool CChaseBall::canKick(const CVisionModule* pVision, const CGeoPoint targetPos, const double kickpower)
 {
+    if (kickpower < 1) return false;
     int robotNum = task().executor;
     const auto& me = pVision->ourPlayer(robotNum);
     CVector meDir = Utils::Polar2Vector(1, me.Dir());
     CVector ball_predicted_vel = KickRegulation::instance()->predictWithKickPower(robotNum, kickpower);
+    CVector composeVec = meDir.unit()*meDirRatio + ball_predicted_vel.unit()*(1-meDirRatio);
     CVector targetVec = targetPos-me.RawPos();
-    if (kickpower < 1) return false;
-    if (fabs(ball_predicted_vel.theta(targetVec)) > angle_thread) return false;
+    if (fabs(composeVec.theta(targetVec)) > angle_thread) return false;
 
     std::vector<int> enemyNumVec;
     if (fabs(me.RotVel()) > 1 && WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), 2000, enemyNumVec, 0))
