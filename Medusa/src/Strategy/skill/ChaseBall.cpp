@@ -199,6 +199,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                           traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                           MOVE_X, ACCURATE);
         double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
+        run_dist = fmax(0, run_dist);
         double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
         myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
         myTask.player.angle = target_angle;
@@ -206,7 +207,6 @@ void CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
         myTask.player.max_speed = CHASE_SPEED;
         myTask.player.dribble_power = isSim ? 2 : 0;
-
         if (chaseball_verbose)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
     }

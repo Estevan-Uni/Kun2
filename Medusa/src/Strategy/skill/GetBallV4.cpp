@@ -324,6 +324,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                       traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                       MOVE_X, ACCURATE);
                     double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH);
+                    run_dist = fmax(0, run_dist);
 //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
                     double vclose = fmin(ball.Vel().mod()+400, RUSH_SPEED);
                     newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
@@ -336,7 +337,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
                         Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                     }
-                    if(!Utils::IsInField(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                    if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                         newTask.player.vel = CVector(0,0);
                     }
                     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
