@@ -1,113 +1,136 @@
-local SIDE_POS, MIDDLE_POS, INTER_POS = pos.refStopAroundBall()
-local BP_FINISH = false
+local DSS_FLAG = flag.min_dss + flag.avoid_stop_ball_circle + flag.avoid_their_ballplacement_area
+local attackerAmount = 0
+local USE_SIUUU_BACK = true
+local dangerDist = param.penaltyDepth * 1.414 + param.freeKickAvoidBallDist + param.playerRadius * 2
+local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall(true)
+local blockPoint = {
+	INTER_POS, SIDE_POS, MIDDLE_POS
+}
 
-local LEADER_TASK = function()
-	if cond.ballPlaceFinish() then
+local function backTask(total, num)
+    if USE_SIUUU_BACK then
+        return task.siuuuBack(total, num)
+    else
+        return task.zback(total, num)
+    end
+end
+
+local BP_FINISH = false
+local defendTaskTable = {}
+local matchStr = ""
+local lastMatchStr = ""
+
+local generateDefendTask = function()
+    defendTaskTable = {}
+    matchStr = "(L)"
+    subStr = {"T","M","D","A","S","B"}
+    -- validNum - goalie - leader
+    local curindex = 1
+    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
+    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local blockAmount = 0
+    local ball2goal = ball.toOurGoalDist()
+	if ball2goal > dangerDist then
+		blockAmount = 3
+	else
+		blockAmount = 0
+	end
+    -- Leader
+    if cond.ballPlaceFinish() then
 		BP_FINISH = true
+    else
+        BP_FINISH = false
 	end
-	if cond.ballPlaceUnfinish() then
-		BP_FINISH = false
+	if cond.ourBallPlace() and not BP_FINISH then
+		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Fetch " .. (BP_FINISH and "T" or "F"),3)
+		table.insert(defendTaskTable, task.fetchBall(ball.placementPos,_,true))
+    else
+        table.insert(defendTaskTable, task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, DSS_FLAG))
 	end
-	if cond.ourBallPlace() and not (BP_FINISH) then
-		return task.fetchBall(ball.placementPos,_,true)
-	end
-	return task.goCmuRush(pos.LEADER_STOP_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+    -- back
+    matchStr = matchStr.."("
+    for i=1, dangerAmount do
+        table.insert(defendTaskTable, backTask(dangerAmount, i))
+        if curindex > 6 then
+        	break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Blocker
+    for i=1, blockAmount do
+    	table.insert(defendTaskTable, task.goCmuRush(blockPoint[4-i], player.toBallDir, _, DSS_FLAG))
+    	if curindex > 6 then
+        	break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Marking
+    for i=dangerAmount+1, attackerAmount do
+        table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+        if curindex > 6 then
+        	break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")("
+    -- Area
+    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 5)
+    for i=attackerAmount+1, supportNum do
+        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS_FLAG))
+        if curindex > 6 then
+        	break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex +1
+    end
+    matchStr = matchStr..")"
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+end 
+
+local defendMatch = function()
+    return matchStr
+end
+
+local defendTask = function(index)
+    return function()
+        return defendTaskTable[index]
+    end
 end
 
 gPlayTable.CreatePlay{
 
 firstState = "beginning",
 
-switch = function()	
-	local attackerAmount = enemy.attackNum()
-	if attackerAmount < 0 then
-		attackerAmount = 0
-	elseif attackerAmount > 4 then
-		attackerAmount = 4
+switch = function()
+	if cond.isGameOn() then
+		return "exit"
 	end
-
-	if gCurrentState == "beginning" then
-		return "attacker"..attackerAmount
-	else
-		if cond.isGameOn() then
-			return "finish"
-		elseif enemy.situChanged() then
-			return "attacker"..attackerAmount
-		end
-	end
+	generateDefendTask()
+	if lastMatchStr ~= matchStr then
+    	lastMatchStr = matchStr
+    	return "beginning"
+    end
+    if defenceSquence:enemyOrderChanged() then
+    	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
+    	return "beginning"
+    end
 end,
 
--- headback sideback defend middle
 ["beginning"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.goPassPos("Leader"),
-	Middle   = task.goCmuRush(SIDE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Defender = task.goCmuRush(MIDDLE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Center   = task.goCmuRush(INTER_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
+	Leader   = defendTask(1),
+	Tier     = defendTask(2),
+    Middle   = defendTask(3),
+    Defender = defendTask(4),
+	Assister = defendTask(5),
+    Special  = defendTask(6),
+    Breaker  = defendTask(7),
 	Goalie   = task.zgoalie(),
-	match    = "(L)[AFMDCS]"
-},
-
-["attacker0"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.goPassPos("Leader"),
-	Middle   = task.goCmuRush(SIDE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Defender = task.goCmuRush(MIDDLE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Center   = task.goCmuRush(INTER_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}(AF)[MDCS]"
-},
-
-["attacker1"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.goPassPos("Leader"),
-	Middle   = task.goCmuRush(SIDE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Defender = task.goCmuRush(MIDDLE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Center   = task.zmarking("First"),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[C](AF)[MDS]"
-},
-
-["attacker2"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.goPassPos("Leader"),
-	Middle   = task.goCmuRush(SIDE_POS, player.toBallDir,_, flag.dodge_ball+flag.allow_dss),
-	Defender = task.zmarking("Second"),
-	Center   = task.zmarking("First"),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[CD](AF)[MS]"
-},
-
-["attacker3"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.goPassPos("Leader"),
-	Middle   = task.zmarking("Third"),
-	Defender = task.zmarking("Second"),
-	Center   = task.zmarking("First"),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[CDM](AF)[S]"
-},
-
-["attacker4"] = {
-	Leader   = LEADER_TASK,
-	Special  = task.zmarking("Fourth"),
-	Middle   = task.zmarking("Third"),
-	Defender = task.zmarking("Second"),
-	Center   = task.zmarking("First"),
-	Assister = task.zback(2,1),
-	Fronter  = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[CDMS](AF)"
+	match    = defendMatch
 },
 
 name = "Ref_BallPlace2Stop_8vs8",

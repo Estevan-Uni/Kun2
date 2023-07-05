@@ -26,7 +26,7 @@ CGeoRectangle SHOOT_AREA(pitchl / 4, -pitchw / 6, pitchl / 2, pitchw / 6);
 CGeoRectangle SAFE_AREA(-pitchl / 4, - pitchw / 2, pitchl / 4, pitchw / 2);
 CGeoRectangle SUPPORT_AREA_RIGHT(- pitchl / 4, - pitchw / 2, pitchl / 4, 0);
 CGeoRectangle THROUGH_AREA_RIGHT(pitchl / 4, - pitchw / 2, pitchl / 2, - pitchw / 6);
-CGeoRectangle ATTACK_AREA[6] = {SUPPORT_AREA_LEFT, THROUGH_AREA_LEFT, SHOOT_AREA, SAFE_AREA, SUPPORT_AREA_RIGHT, THROUGH_AREA_RIGHT};
+CGeoRectangle ATTACK_AREA[6] = {THROUGH_AREA_LEFT, THROUGH_AREA_RIGHT, SHOOT_AREA, SUPPORT_AREA_LEFT, SUPPORT_AREA_RIGHT, SAFE_AREA};
 mullerRunProperties areaRawPoint[6];
 }
 
@@ -64,7 +64,7 @@ void MullerRun::generateRunPos(const CVisionModule* pVision, const CGeoPoint& re
         selectBestPoint(i);
     }
 
-    selectBestArea();
+    // selectBestArea();
 }
 
 // 调整各区域划分
@@ -115,12 +115,12 @@ void MullerRun::adjustAreas()
     THROUGH_AREA_RIGHT = CGeoRectangle(baseX + lenthSupport / 2, - pitchw / 2 + avoidThreshold, baseX + lenthSupport / 2 + lenthThrough, - widthShoot / 2 - avoidThreshold);
     SHOOT_AREA = CGeoRectangle(baseX + lenthSupport / 2, - widthShoot / 2 - avoidThreshold, baseX + lenthSupport / 2 + lenthShoot - avoidThreshold, widthShoot / 2 + avoidThreshold);
 
-    ATTACK_AREA[0] = SUPPORT_AREA_LEFT;
-    ATTACK_AREA[1] = THROUGH_AREA_LEFT;
+    ATTACK_AREA[0] = THROUGH_AREA_LEFT;
+    ATTACK_AREA[1] = THROUGH_AREA_RIGHT;
     ATTACK_AREA[2] = SHOOT_AREA;
-    ATTACK_AREA[3] = SAFE_AREA;
+    ATTACK_AREA[3] = SUPPORT_AREA_LEFT;
     ATTACK_AREA[4] = SUPPORT_AREA_RIGHT;
-    ATTACK_AREA[5] = THROUGH_AREA_RIGHT;
+    ATTACK_AREA[5] = SAFE_AREA;
 }
 
 // 挑选区域中的最佳点位
@@ -454,7 +454,7 @@ bool MullerRun::judgeAreaValid(int areaNum)
     //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2200),QString("%1 invalid: has leader").arg(areaNum).toLatin1());
     //     return false;
     // }
-    if(num > 2)
+    if(num >= 2)
     {
         if(OTHERPOS_DEBUG)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,2500),QString("%1 invalid: has teammate").arg(areaNum).toLatin1());

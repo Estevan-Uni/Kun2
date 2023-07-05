@@ -1,117 +1,223 @@
--- zak write 2022/12/7: static options, could improve with more dynamic features
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.free_kick
+local AFTER_KICK_FLAG = flag.allow_dss + flag.dodge_ball
+local pass_pos = messi:freeKickPos()
+local fake_pos = CGeoPoint:new_local(0,0)
+local pick_pos = CGeoPoint:new_local(0,0)
+local roll_pos = CGeoPoint:new_local(0,0)
+local target_pos = CGeoPoint:new_local(0,0)
+local option_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 500,0)
+local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
+local strategy = 0
+local leftFlag  = 1
+local kickPower = 0
+local TO_TARGET_CNT = 0
+local CHIP_CNT      = 0
+local HOLDING_CNT   = 0
+local FIX_CNT       = 0
+local BUFFER_TIME   = 20
+local BACK_KICK   = false
+local MIDDLE_KICK = false
+local CAN_DIRECT_SHOOT = false
+local STOP_BALL_PLACE = true
+local BP_FINISH = false
 
-local static = 1 -- 静态跑位开关
-local strategyswitch = 1 --战术任意球选项开关
-
-local frontpos = CGeoPoint:new_local(0,0)
-local middlepos = CGeoPoint:new_local(0,0)
-local backpos = CGeoPoint:new_local(0,0)
-local supportpos = CGeoPoint:new_local(0,0)
-local finalpos = CGeoPoint:new_local(0,0)
-local kickerpos = CGeoPoint:new_local(0,0)
-local leftFlag = -1		-- 处理左右对称
-local strategy = 1 		-- 战术任意球
-local distToPenalty = 500  -- 站位离禁区线的距离
-
-local init = function()
-	if ball.refPosY() > 0 then
-		leftFlag = 1
-	else
-		leftFlag = -1
-	end
-	if ball.refPosX() < - param.pitchLength / 4 then --后场任意球，不采取战术，接应车也要对应退后而非站在禁区前
-		distToPenalty = 2500
-	else
-		distToPenalty = 600
-	end
-
-	frontpos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - distToPenalty, param.penaltyWidth / 2 * leftFlag)
-	middlepos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - distToPenalty, 0)
-	backpos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - distToPenalty, -param.penaltyWidth / 2 * leftFlag)
-	finalpos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - distToPenalty + 400, 600 * leftFlag)
-
-	if ball.refPosX() > param.pitchLength / 2 - param.penaltyDepth then --corner
-		kickerpos = CGeoPoint:new_local(ball.refPosX() + 200, ball.refPosY() + 200 * leftFlag)
-		supportpos = CGeoPoint:new_local(ball.refPosX() - 600, ball.refPosY() - 600 * leftFlag)
-	else --normal freekick
-		kickerpos = CGeoPoint:new_local(ball.refPosX() - 200, ball.refPosY() + 200 * leftFlag)
-		supportpos = CGeoPoint:new_local(ball.refPosX() + 800, ball.refPosY() - 800 * leftFlag)
-	end
-
-	if strategyswitch == 0 or ball.refPosX() < -param.pitchLength / 4 then
-		strategy = 2
-	else
-		strategy = math.random(2)
-	end
-	if strategy == 2 then	--不采取战术任意球，则不用接应车
-		supportpos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - distToPenalty + 500, 
-																		(-param.penaltyWidth / 2 - 500)* leftFlag)
-	end
+local PASS_POS = function ()
+	return pass_pos
 end
-
-local FrontPos = function()
-	return frontpos
+local FAKE_POS = function ()
+	return fake_pos
 end
-
-local MiddlePos = function()
-	return middlepos
-end
-
-local BackPos = function()
-	return backpos
-end
-
-local SupportPos = function()
-	return supportpos
-end
-
-local FinalPos = function()
-	return finalpos
-end
-
-local KickerPos = function()
-	return kickerpos
-end
-
-local function getFlag()
-    local flag = function ()
-        local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
-            f = f + flag.chip
+local PICK_POS = function (num)
+    return function()
+        if pick_pos:y() > 0 then
+            return pick_pos + CVector:new_local(- 100 * num, 100 * num)
+        else
+            return pick_pos + CVector:new_local(- 100 * num, - 100 * num)
         end
-        if messi:needKick() then
-            f = f + flag.kick
-        end
-        return f
     end
-    return flag
+end
+local ROLL_POS = function ()
+    return roll_pos
+end
+local OPTION_POS = function()
+    return option_pos
+end
+local TARGET_POS = function ()
+    if type(target_pos) == "function" then
+        return target_pos()
+    else
+        return target_pos
+    end
+end
+local lineUpPos = function (num)
+    return function()
+        if BACK_KICK then
+            return CGeoPoint:new_local(param.pitchLength / 4 - 400 * num, 0) 
+        else
+            return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 100 - 400 * num, 0) 
+        end
+    end
+end
+local SUPPORT_POS = function (num, total)
+    if num % 2 == 0 then
+        return CGeoPoint:new_local(-param.pitchLength / 8, - math.modf(num/2) * param.pitchWidth / 12)
+    else
+        return CGeoPoint:new_local(-param.pitchLength / 8, math.modf(num/2) * param.pitchWidth / 12)
+    end
+end
+local ATTACK_POS_1 = function ()
+    if strategy == 1 then
+        return fake_pos
+    elseif strategy == 2 then
+        return fake_pos
+    elseif strategy == 3 then
+        return option_pos
+    end
+end
+local ATTACK_POS_2 = function ()
+    if strategy == 1 then
+        return option_pos
+    elseif strategy == 2 then
+        return roll_pos
+    elseif strategy == 3 then
+        return roll_pos
+    end
 end
 
-local KickerTask = function()
-	if strategy == 1 then --战术任意球，此时球已经开出，可以使用其他skill
-		if static == 1 then
-			return task.zattack(FinalPos,_,_,getFlag())
-		else
-			debugEngine:gui_debug_msg(messi:freeKickPos(),"FreeKickPos")
-			return task.zattack(messi:freeKickPos(),_,_,getFlag())
-		end
-	else --直接罚球，只能用zfreekick
-		if static == 1 then
-			return task.zfreekick(FinalPos,_,_,flag.kick+flag.chip)
-		else
-			debugEngine:gui_debug_msg(messi:freeKickPos(),"FreeKickPos")
-			return task.zfreekick(messi:freeKickPos(),_,_,flag.kick+flag.chip)
-		end
-	end
+local POWER = function ()
+    return kickPower
 end
 
-local ScorerTask = function()
-	if static==1 then
-		return task.goCmuRush(FinalPos,player.toBallDir,_,DSS_FLAG)
+local initVariable = function()
+	pass_pos = messi:freeKickPos()
+	ball_pos = ball.placementPos()
+	if ball_pos:y() > 0 then
+		leftFlag = -1
 	else
-		return task.goCmuRush(messi:freeKickPos(),player.toBallDir,_,DSS_FLAG)
+		leftFlag = 1
 	end
+    pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * param.penaltyWidth / 2 + 400)
+    roll_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 500))
+    fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, -leftFlag * (param.penaltyWidth / 2 + 400))
+	BACK_KICK     = false
+	MIDDLE_KICK   = false
+	CAN_DIRECT_SHOOT = false
+    TO_TARGET_CNT = 0
+	CHIP_CNT      = 0
+	FIX_CNT       = 0
+	HOLDING_CNT   = 0
+	if ball_pos:x() < -param.pitchLength / 6 then
+		BACK_KICK = true
+	elseif ball_pos:x() < param.pitchLength / 3 then
+		MIDDLE_KICK = true
+	end
+end
+
+local computeTime = function()
+    BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 30
+    TO_TARGET_CNT = player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME
+    CHIP_CNT = cp.toTargetTime(TARGET_POS)
+    CHIP_CNT = BACK_KICK and CHIP_CNT * 0.75 or CHIP_CNT * 0.65
+    if CAN_DIRECT_SHOOT then
+        return "DirectKick"
+    elseif TO_TARGET_CNT > CHIP_CNT then
+        HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
+    end
+    if HOLDING_CNT < 60 then    --ensure basic holding time
+        HOLDING_CNT = 60
+    end
+    if vision:getValidNum() <=2 then --no teammate, direct kick
+        HOLDING_CNT = 0
+    end
+end
+
+local chooseTarget = function()
+    if strategy == 0 then --first time, randomly choose
+        math.randomseed(os.time())
+        strategy = math.random(1, 3)
+    else --change strategy
+        strategy = strategy + 1
+        if strategy > 3 then
+            strategy = 1
+        end
+    end
+    if BACK_KICK then
+        strategy = 3
+    end
+    if strategy == 1 then
+        target_pos = roll_pos
+    elseif strategy == 2 then
+        target_pos = option_pos
+    else
+        target_pos = pass_pos
+    end
+    kickPower = cp.toTarget(target_pos, 0.9)
+end
+
+local changeTarget = function()
+    if enemy.distToPoint(pass_pos) > 300 and player.closestDistToPos(pass_pos) < 500 then
+        target_pos = pass_pos
+    elseif enemy.distToPoint(roll_pos) > 300 and player.closestDistToPos(roll_pos) < 500 then
+        target_pos = roll_pos
+    elseif enemy.distToPoint(option_pos) > 300 and player.closestDistToPos(option_pos) < 500 then
+        target_pos = option_pos
+    end
+end
+
+local checkTarget = function()
+    if vision:getValidNum() <= 5 then
+        return true
+    end
+    if enemy.distToPoint(target_pos) < 300 then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "ENEMY_NEAR")
+        changeTarget()
+        return true
+    end
+    if TARGET_POS():y() < 0 and (not BACK_KICK) then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "BACK_KICK")
+        chooseTarget()
+        return false
+    end
+    return true
+end
+
+local getFlag = function()
+    return flag.kick + flag.chip
+end
+
+local KICKER_TASK = function()
+	return function()
+		if cond.ballPlaceFinish() then
+			BP_FINISH = true
+        else
+            BP_FINISH = false
+		end
+		if cond.ourBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then
+			debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Fetch " .. (BP_FINISH and "T" or "F"),3)
+			return task.fetchBall(ball.placementPos,_,true)
+		end
+
+		if cond.theirBallPlace() and not (STOP_BALL_PLACE and BP_FINISH) then 
+            return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+		end
+
+		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Static " .. (BP_FINISH and "T" or "F"),4)
+		return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+	end
+end
+
+local RECEIVER_TASK = function()
+    return task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG)
+end
+
+local Debug = function()
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
+    debugEngine:gui_debug_msg(TARGET_POS(), "Target")
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
+    debugEngine:gui_debug_msg(option_pos, "option_pos")
+    debugEngine:gui_debug_msg(pass_pos, "pass_pos")
+    debugEngine:gui_debug_msg(roll_pos, "roll_pos")
 end
 
 gPlayTable.CreatePlay{
@@ -120,168 +226,183 @@ firstState = "initState",
 
 ["initState"] = {
 	switch = function()
-		init()
-		return "prepare"
+        STOP_BALL_PLACE = false
+		BP_FINISH = false
+        initVariable()
+        Debug()
+        return "Prepare"
 	end,
 	Leader   = task.stop(),
 	Receiver = task.stop(),
     Assister = task.stop(),
-    Special  = task.stop(),
-    Middle   = task.stop(),
+    Tier     = task.stop(),
+    Breaker  = task.stop(),
     Fronter  = task.stop(),
-    Defender = task.stop(),
+    Center   = task.stop(),
     Goalie   = task.zgoalie(),
-	match    = "[LARSFMD]"
+	match    = "[LRATBFC]"
 },
 
-["prepare"] = {
+["Prepare"] = {
+    switch = function()
+        if bufcnt(
+            player.toTargetDist("Assister") < 200 and 
+            player.toTargetDist("Special")  < 200 and 
+            player.toTargetDist("Defender") < 200 and 
+            player.toTargetDist("Receiver") < 200
+            ,20 ,100) then
+			STOP_BALL_PLACE = true
+		end
+		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() and player.toTargetDist("Leader") < 200 then
+            initVariable()
+            chooseTarget()
+            return "Judge"
+        end
+        if cond.isGameOn() then
+            return "exit"
+        end
+        Debug()
+    end,
+    Leader   = KICKER_TASK(TARGET_POS),
+    Receiver = task.zdrag(lineUpPos(1)),
+    Assister = task.zdrag(lineUpPos(2)),
+    Tier     = task.zdrag(lineUpPos(3)),
+    Breaker  = task.zdrag(lineUpPos(4)),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{L}[R][TB][FC][A]"
+},
+
+["Judge"] = {
 	switch = function()
-		if bufcnt(player.toTargetDist("Leader") < 200, 10, 600) then
-			return "goPos"
+		CAN_DIRECT_SHOOT = messi:canDirectKick()
+		if bufcnt(true, 10) then
+            if CAN_DIRECT_SHOOT then
+                return "PrepareDirect"
+            end
+            computeTime()
+            return "Wait"
 		end
+        if cond.isGameOn() then
+            return "exit"
+        end
+        Debug()
 	end,
-	Leader   = task.goSpeciPos(KickerPos,player.toBallDir,DSS_FLAG),
-	Receiver = task.goCmuRush(FrontPos,player.toBallDir,_,DSS_FLAG),
-	Special  = task.goCmuRush(MiddlePos,player.toBallDir,_,DSS_FLAG),
-	Fronter  = task.goCmuRush(BackPos,player.toBallDir,_,DSS_FLAG),
-	Assister = task.goCmuRush(SupportPos,player.toBallDir,_,DSS_FLAG),
-	Middle   = task.zback(2,1),
-	Defender = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "(L)[ARSF][MD]"
+	Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+    Receiver = RECEIVER_TASK,
+    Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(ATTACK_POS_1, player.toBallDir, _, DSS_FLAG),
+	Breaker  = task.goCmuRush(ATTACK_POS_2, player.toBallDir, _, DSS_FLAG),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{LRTBFCA}"
 },
 
-["goPos"] = {
-	switch = function ()
-		if bufcnt(player.toTargetDist("Assister") < 200, 10) then
-			return "choosePlay"
-		elseif bufcnt(true, 300) then --战术接应车被拦住,直接开球
-			debugEngine:gui_debug_msg(CGeoPoint:new_local(3500,-3500),"StrategyFailed")
-			strategy = 2
-			return "direct"
-		end
-	end,
-	Leader   = task.staticGetBall(SupportPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-	Receiver = task.goCmuRush(FrontPos,player.toBallDir,_,DSS_FLAG),
-	Special  = task.goCmuRush(MiddlePos,player.toBallDir,_,DSS_FLAG),
-	Fronter  = task.goCmuRush(BackPos,player.toBallDir,_,DSS_FLAG),
-	Assister = task.goCmuRush(SupportPos,player.toBallDir,_,DSS_FLAG),
-	Middle   = task.zback(2,1),
-	Defender = task.zback(2,2),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[ARSF][MD]"
-},
-
-["choosePlay"] = {
+["PrepareDirect"] = {
 	switch = function()
-		if cond.isNormalStart() then
-			if strategy == 1 then
-				return "strategy"
-			else
-				return "direct"
-			end
-		end
-		if cond.ballMoved() then
-			return "exit"
-		end
+		if bufcnt(true, 2.5 * param.frameRate) then
+            Debug()
+            return "DirectKick"
+        end
+        if cond.isGameOn() then
+            return "exit"
+        end
 	end,
-	Leader   = task.continue(),
-	Receiver = task.continue(),
-	Special  = task.continue(),
-	Fronter  = task.continue(),
-	Assister = task.continue(),
-	Middle   = task.continue(),
-	Defender = task.continue(),
+	Leader   = task.staticGetBall(pos.getPassPos(), false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+	Receiver = RECEIVER_TASK,
+    Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(ATTACK_POS_1, player.toBallDir, _, DSS_FLAG),
+	Breaker  = task.goCmuRush(ATTACK_POS_2, player.toBallDir, _, DSS_FLAG),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
 	Goalie   = task.zgoalie(),
-	match    = "{L}[ARSF][MD]"
+	match    = "{LRTBFCA}"
 },
 
-["strategy"] = {
-	switch = function ()
-		if player.kickBall("Leader") then
-			return "strategyPass"
-		end
-	end,
-	Leader   = task.zfreekick(SupportPos,_,_,flag.kick),
-	Receiver = task.continue(),
-	Special  = task.continue(),
-	Fronter  = task.continue(),
-	Assister = task.continue(),
-	Middle   = task.continue(),
-	Defender = task.continue(),
-	Goalie   = task.zgoalie(),
-	match    = "{L}(A)[RSF][MD]"
-},
-
-["strategyPass"] = {
-	switch = function ()
-		if player.kickBall("Assister") then
-			return "fix"
-		end
-		if bufcnt(messi:nextState() == "GetBall", 60, 500) then --被断球或太长时间未传出球
-			return "exit"
-		end
-	end,
-	Leader   = task.goCmuRush(FrontPos,player.toBallDir,_,flag.allow_dss),
-	Receiver = ScorerTask,
-	Special  = task.goCmuRush(MiddlePos,player.toBallDir,_,flag.allow_dss),
-	Fronter  = task.goCmuRush(BackPos,player.toBallDir,_,flag.allow_dss),
-	Assister = KickerTask,
-	Middle   = task.continue(),
-	Defender = task.continue(),
-	Goalie   = task.zgoalie(),
-	match    = "{A}[R][LSF][MD]"
-},
-
-["direct"] = {
-	switch = function ()
-		if bufcnt(player.toTargetDist("Receiver") < 500, 10, 300) then
-			return "directPass"
-		end
-	end,
-	Leader   = task.staticGetBall(SupportPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
-	Receiver = ScorerTask,
-	Special  = task.goCmuRush(FrontPos,player.toBallDir,_,flag.allow_dss),
-	Fronter  = task.goCmuRush(MiddlePos,player.toBallDir,_,flag.allow_dss),
-	Assister = task.goCmuRush(BackPos,player.toBallDir,_,flag.allow_dss),
-	Middle   = task.continue(),
-	Defender = task.continue(),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[R][SFA][MD]"
-},
-
-["directPass"] = {
-	switch = function ()
-		if player.kickBall("Leader") then
-			return "fix"
-		end
-	end,
-	Leader   = KickerTask,
-	Receiver = ScorerTask,
-	Special  = task.goCmuRush(FrontPos,player.toBallDir,_,flag.allow_dss),
-	Fronter  = task.goCmuRush(MiddlePos,player.toBallDir,_,flag.allow_dss),
-	Assister = task.goCmuRush(BackPos,player.toBallDir,_,flag.allow_dss),
-	Middle   = task.continue(),
-	Defender = task.continue(),
-	Goalie   = task.zgoalie(),
-	match    = "{L}[R][SFA][MD]"
-},
-
-["fix"] = { --传出球后等待一段时间再切入normalplay，成功接到传球的概率更高
+["DirectKick"] = {
 	switch = function()
-		if bufcnt(true,45) then
-			return "finish"
+		if bufcnt(player.kickBall("Leader"), 1,900) then
+		    return "finish" 
 		end
+        if cond.isGameOn() then
+            return "exit"
+        end
+        if bufcnt(not messi:canDirectKick(), 30) then
+            return "Judge"
+        end
+        Debug()
 	end,
-	Leader   = task.goCmuRush(FrontPos,player.toBallDir,_,flag.allow_dss),
-	Receiver = ScorerTask,
-	Special  = task.goCmuRush(MiddlePos,player.toBallDir,_,flag.allow_dss),
-	Fronter  = task.goCmuRush(BackPos,player.toBallDir,_,flag.allow_dss),
-	Assister = task.zsupport(),
-	Middle   = task.continue(),
-	Defender = task.continue(),
+	Leader   = task.zget(pos.getPassPos(), _, 6300, flag.kick + flag.safe + flag.norush + flag.force_kick),
+	Receiver = RECEIVER_TASK,
+    Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(ATTACK_POS_1, player.toBallDir, _, DSS_FLAG),
+	Breaker  = task.goCmuRush(ATTACK_POS_2, player.toBallDir, _, DSS_FLAG),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
 	Goalie   = task.zgoalie(),
-	match    = "{R}[LASF][MD]"
+	match    = "{LRTBFCA}"
+},
+
+["Wait"] = {
+    switch = function()
+        if messi:canDirectKick() then
+            return "DirectKick"
+        end
+        if bufcnt(true, HOLDING_CNT) and checkTarget() then
+            return "Kick"
+        end
+        if cond.isGameOn() then
+            return "exit"
+        end
+        Debug()
+    end,
+    Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+    Receiver = RECEIVER_TASK,
+    Assister = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(ATTACK_POS_1, player.toBallDir, _, DSS_FLAG),
+	Breaker  = task.goCmuRush(ATTACK_POS_2, player.toBallDir, _, DSS_FLAG),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{LRTBFCA}"
+},
+
+["Kick"] = {
+    switch = function()
+        if player.kickBall("Leader") then
+            return "Fix"
+        end
+        Debug()
+    end,
+    Leader   = task.zfreekick(TARGET_POS, POWER,_, getFlag),
+    Receiver = RECEIVER_TASK,
+    Assister = task.continue(),
+	Tier     = task.continue(),
+	Breaker  = task.continue(),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{LRTBFCA}"
+},
+
+["Fix"] = {
+    switch = function()
+        if bufcnt(true, CHIP_CNT * 0.7) then
+            return "finish"
+        end
+        Debug()
+    end,
+    Leader   = task.zdrag(pos.getOtherPos(1)),
+    Receiver = RECEIVER_TASK,
+    Assister = task.continue(),
+	Tier     = task.continue(),
+	Breaker  = task.continue(),
+    Fronter  = task.zback(2,1),
+	Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{LRTBFCA}"
 },
 
 name = "Ref_FreeKick_8vs8",
