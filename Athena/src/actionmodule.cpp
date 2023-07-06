@@ -33,8 +33,8 @@ bool usedir;
 double kickStandardization(int, quint8, bool, bool, quint16, double); // return 0-127;
 void speedStandardization(quint8 id, bool, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
-const QStringList radioSendAddress2choose=  {"10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
-const QStringList radioReceiveAddress2choose =  {"10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
+const QStringList radioSendAddress2choose=  {"192.168.0.241", "10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
+const QStringList radioReceiveAddress2choose =  {"192.168.0.241", "10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
 QString radioSendAddress[PARAM::TEAMS] = {radioSendAddress2choose[0],radioSendAddress2choose[1]};
 QString radioReceiveAddress[PARAM::TEAMS] = {radioReceiveAddress2choose[0],radioReceiveAddress2choose[1]};
 int blue_sender_interface,blue_receiver_interface,yellow_sender_interface,yellow_receiver_interface;
@@ -208,9 +208,10 @@ void ActionModule::n_recvData(){
         // filter for infrared sensor , should remove if rpi version fix the bugs
         if(pb_status.infrared() >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
-        }else if(pb_status.infrared() <= 20){
+        }else if(pb_status.infrared() <= -20){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
+//        qDebug() << id << pb_status.infrared();
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();

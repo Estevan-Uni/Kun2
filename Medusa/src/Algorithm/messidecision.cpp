@@ -384,7 +384,7 @@ void CMessiDecision::confirmLeader() {
             bestInterPointDist = 99999;
         }
         // zak debug: if leader hold ball, don't change leader
-        bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass && !RobotSensor::Instance()->IsInfraredOn(_leader);
+        bool passstop = _state == "Pass" && _pVision->ball().Vel().mod() < 650 && !PASS::selfPass;
         CGeoSegment leader2ball(vision->ourPlayer(_leader).Pos(), vision->ball().Pos());
         CGeoPoint enemyproj = leader2ball.projection(vision->theirPlayer(theirBest).Pos());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500), QString("leader block:%1, ball in p:%2")
@@ -392,7 +392,6 @@ void CMessiDecision::confirmLeader() {
                                                  .arg(Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15)).toLatin1());
         GDebugEngine::Instance()->gui_debug_line(vision->ourPlayer(_leader).Pos(), vision->ball().Pos(), 4);
         GDebugEngine::Instance()->gui_debug_x(enemyproj, 3);
-        // zak add: counting for ball near penalty
         if(Utils::InOurPenaltyArea(_pVision->ball().Pos(), 5*PARAM::Vehicle::V2::PLAYER_SIZE) && !Utils::InOurPenaltyArea(_pVision->ball().Pos(), 0)){
             if(!_zbackJudgeFlag){
                 _zbackJudgeFlag = true;
@@ -428,7 +427,8 @@ void CMessiDecision::confirmLeader() {
             }
         }
         // 状态跳转、Getball状态、Pass时球接近静止时，选择最快截球车
-        else if ((_state != _laststate || _state == "GetBall" || passstop) && _state != "fix"){
+        // zak add: counting for ball near penalty
+        else if ((_state != _laststate || _state == "GetBall" || passstop) && _state != "fix" && !RobotSensor::Instance()->IsInfraredOn(_leader)){
             //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,1000),QString("AttackerNum: %1").arg(defenceSquence->attackerAmount()).toLatin1());
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
                 // player valid, not goalie, not back or back need get ball
