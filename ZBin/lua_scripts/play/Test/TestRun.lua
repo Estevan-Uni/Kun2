@@ -10,7 +10,7 @@ local time = 120
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 gPlayTable.CreatePlay{
 
-firstState = "move",
+firstState = "run1",
 
 ["move"] = {
 	switch = function()

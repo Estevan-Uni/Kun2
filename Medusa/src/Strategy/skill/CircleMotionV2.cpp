@@ -18,7 +18,7 @@ namespace  {
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
-    const double ffmax = 20*1000; //kg*mm/s^2  real = 10000
+    const double ffmax = 10*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
     double Kp_angle_c_sim = 2;
     double Kp_dist_c_sim = 5;
@@ -53,7 +53,7 @@ CCircleMotionV2::CCircleMotionV2()
     rotVel = 0;
 
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
-    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 4000);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 3000);
     // ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/Debug", false);
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);

@@ -33,8 +33,8 @@ bool usedir;
 double kickStandardization(int, quint8, bool, bool, quint16, double); // return 0-127;
 void speedStandardization(quint8 id, bool, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
-const QStringList radioSendAddress2choose=  {"192.168.0.241", "10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
-const QStringList radioReceiveAddress2choose =  {"192.168.0.241", "10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
+const QStringList radioSendAddress2choose=  {"10.192.12.241", "10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
+const QStringList radioReceiveAddress2choose =  {"10.192.12.241", "10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
 QString radioSendAddress[PARAM::TEAMS] = {radioSendAddress2choose[0],radioSendAddress2choose[1]};
 QString radioReceiveAddress[PARAM::TEAMS] = {radioReceiveAddress2choose[0],radioReceiveAddress2choose[1]};
 int blue_sender_interface,blue_receiver_interface,yellow_sender_interface,yellow_receiver_interface;
@@ -208,7 +208,7 @@ void ActionModule::n_recvData(){
         // filter for infrared sensor , should remove if rpi version fix the bugs
         if(pb_status.infrared() >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
-        }else if(pb_status.infrared() <= -30){
+        }else if(pb_status.infrared() <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
 //        qDebug() << id << pb_status.infrared();
@@ -497,10 +497,10 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     quint8 id = (quint8)command.robot_id();
     bool isNew;
     ZSS::ZParamManager::instance()->loadParam(isNew,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",id)));
-    double origin_vx = command.cmd_vel().velocity_x();
-    double origin_vy = command.cmd_vel().velocity_y();
+    double origin_vx = std::clamp(command.cmd_vel().velocity_x()*1.05, -5000.0, 5000.0);
+    double origin_vy = std::clamp(command.cmd_vel().velocity_y()*1.05, -5000.0, 5000.0);
     // speedRegulation(origin_vx, origin_vy, id);
-    speedStandardization(id, isNew, origin_vx, origin_vy);
+//    speedStandardization(id, isNew, origin_vx, origin_vy);
     origin_vx = origin_vx * 100.0; //m -> cm
     origin_vy = origin_vy * 100.0; //m -> cm
     bool use_dir = command.cmd_vel().use_imu();
@@ -564,7 +564,7 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     }
 //    if(power>0)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1").arg(power).toLatin1());
 //     dribble -1 ~ +1 -> -3 ~ +3
-    qint8 dribble = command.dribble_spin() > 0.5 ? 3 : 0;
+    qint8 dribble = command.dribble_spin() > 0.5 ? 2 : 0;
     tx[0] = (tx[0]) | (1 << (3 - num));
     tx[num * 4 + 1] = ((quint8)report << 7) | ((quint8)kick << 6) | dribble << 4 | id;
     tx[num * 4 + 2] = (vx >> 8 & 0x80) | (abs_vx & 0x7f);

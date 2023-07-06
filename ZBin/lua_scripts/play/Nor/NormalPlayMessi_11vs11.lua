@@ -10,7 +10,7 @@ local attackTaskTable = {}
 local BUSDEFENSE = false
 
 --使用helper的开关
-local USE_HELPER = false
+local USE_HELPER = true
 
 local USE_SIUUU_BACK = true
 
@@ -48,10 +48,10 @@ local function getPassVel()
             return messi:passVel()
         end
         if messi:needChip() then 
-            return messi:passVel() * 0.87
+            return messi:passVel() * 0.6
         end
 
-        return messi:passVel() * 0.98
+        return messi:passVel()
     end
     return vel
 end
@@ -153,6 +153,7 @@ end
 local generateAttackTask = function()
     local leader = leaderNum()
     local receiver = receiverNum()
+    local curindex = 1
     attackTaskTable = {}
     if leader ~= receiver and player.valid(receiver) then
         if gRoleNum["Leader"] ~= leader or gRoleNum["Receiver"] ~= receiver then
@@ -182,23 +183,41 @@ local generateAttackTask = function()
     matchStr = matchStr.."("
     for i=1, dangerAmount do
         table.insert(attackTaskTable, backTask(dangerAmount, i))
-        matchStr = matchStr..subStr[i]
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     if leader ~= receiver and player.valid(receiver) then
         matchStr = matchStr..")("
     else
         matchStr = matchStr..")[R]("
     end
+    -- for three attacker at least
+    if curindex <= 8 then
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
+        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+    end
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         table.insert(attackTaskTable, task.zmarking(i-dangerAmount+1))
-        matchStr = matchStr..subStr[i]
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     matchStr = matchStr..")("
     -- attack
     for i=attackerAmount+1,8 do
-        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(i-attackerAmount)))
-        matchStr = matchStr..subStr[i]
+        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(i-attackerAmount+1)))
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     matchStr = matchStr..")"
 end 
@@ -257,6 +276,9 @@ local function ourBallJumpCond()
             generateAttackTask()
             if matchStr ~= lastmatchStr then
                 lastmatchStr = matchStr
+                needchangestate = true
+            end
+            if defenceSquence:enemyOrderChanged() then
                 needchangestate = true
             end
         elseif state == "GetBall" then
@@ -479,7 +501,7 @@ firstState = "GetBall",
     Assister = attackTask(4),
     Special  = attackTask(5),
     Breaker  = attackTask(6),
-    Fronter  = attackTask(8),
+    Fronter  = attackTask(7),
     Center   = attackTask(8),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = getMatch,

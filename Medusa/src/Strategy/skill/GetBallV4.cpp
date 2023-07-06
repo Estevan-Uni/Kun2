@@ -34,11 +34,11 @@ double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个
 double RUSH_BALL_BUFFER_DIR = 50;
 double AVOID_PENALTY = 320;
 double AVOID_FIELD_SIDE = 100;
-double RUSH_ACC = 400.0*10;
+double RUSH_ACC = 200.0*10;
 double RUSH_SPEED = 1200;
-double RUSH_MAX_SPEED = 4500;
+double RUSH_MAX_SPEED = 3500;
 double RUSH_ROTATE_ACC = 100;
-double STATIC_ROTATE_ACC = 100;
+double STATIC_ROTATE_ACC = 10;
 bool FORCE_AVOID = true;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
@@ -325,9 +325,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                       traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                       MOVE_X, ACCURATE);
                     double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH);
-                    run_dist = fmax(0, run_dist);
+                    run_dist = fmax(0, run_dist*0.5);
 //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
-                    double vclose = fmin(ball.Vel().mod()+400, RUSH_SPEED);
+                    double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos()), RUSH_SPEED);
                     newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                     newTask.player.angle = target_angle;
                     newTask.player.style = 3; //onlytrackline
@@ -400,7 +400,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                double radius = 150;
+                double radius = 50;
                 CVector meVec = Utils::Polar2Vector(1, me.Dir());
                 double angleDiff = (targetPoint - me.RawPos()).theta(meVec);
                 int rotdir = angleDiff > 0 ? 1 : -1;
@@ -623,8 +623,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
                                                   CVector(0,0),0,
-                                                  400*10, 30,
-                                                  300*10, 60, //max speed
+                                                  400*10, 20,
+                                                  300*10, 15, //max speed
                                                   getballTask.player.flag));
             } else {
                 if (fabs(me2BallDirDiff) > PARAM::Math::PI / 2) {
@@ -805,7 +805,8 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
             getBallMode = RUSH;
         }
-        getBallMode = rushMode ? RUSH : STATIC;
+//        getBallMode = rushMode ? RUSH : STATIC;
+        getBallMode = STATIC;
         return;
     }
     getBallMode = INTER; //as default
@@ -838,17 +839,17 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         getBallMode = CHASE;
     }
     const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
-    if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
-        getBallMode = RUSH;
-        return;
-    }
-    if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
-        getBallMode = RUSH;
-        return;
-    }
-    if(lastGetBallMode==RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
-        getBallMode = RUSH;
-    }
+//    if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+//        getBallMode = RUSH;
+//        return;
+//    }
+//    if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
+//        getBallMode = RUSH;
+//        return;
+//    }
+//    if(lastGetBallMode==RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+//        getBallMode = RUSH;
+//    }
     return;
 }
 
