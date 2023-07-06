@@ -208,7 +208,7 @@ void ActionModule::n_recvData(){
         // filter for infrared sensor , should remove if rpi version fix the bugs
         if(pb_status.infrared() >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
-        }else if(pb_status.infrared() <= -20){
+        }else if(pb_status.infrared() <= -30){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
 //        qDebug() << id << pb_status.infrared();
@@ -609,6 +609,7 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
     }
     if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(3.0);
     cmd.set_kick_discharge_time(discharge_time);
+    AutoShootFit::instance()->getKickPower(discharge_time, power);
 //    if(discharge_time>0) qDebug() << power << discharge_time;
 }
 

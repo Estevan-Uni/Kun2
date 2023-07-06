@@ -187,8 +187,9 @@ void CChaseBall::plan(const CVisionModule* pVision)
         //chaseball
         CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
-        double target_angle = (me2ball_vel + ballVel.unit()).dir();
-        target_angle = (pVision->getCycle() - kick_cycle < 10) ? locked_angle : target_angle;
+        double meDirRatio = 0.8;
+        double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+//        target_angle = (pVision->getCycle() - kick_cycle < 5) ? locked_angle : target_angle;
         CGeoLine target_line(ballPos, target_angle);
         CGeoPoint meProPoint = target_line.projection(me.Pos());
         double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
@@ -206,7 +207,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.style = 3; //onlytrackline
         myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
         myTask.player.max_speed = CHASE_SPEED;
-        myTask.player.dribble_power = isSim ? 2 : 0;
+        myTask.player.dribble_power = isSim ? 2 : 3;
         if (chaseball_verbose)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
     }

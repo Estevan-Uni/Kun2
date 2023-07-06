@@ -29,7 +29,8 @@ namespace {
         SIDEMOVE = 1,
         DRIBBLE = 2,
         MARSEILLETURN = 3,
-        AroundBallTurn = 4
+        AroundBallTurn = 4,
+        PUSHTURN = 5
     };
     int maxFrared = 210;
     const double DEBUG_TEXT_HIGH = 23*10;
@@ -222,9 +223,32 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.style = 2; //ronaldo turn
         grabTask.player.dribble_power = 2 ; //dribble_power
         grabTask.player.angle = (passTarget-me.RawPos()).dir(); //circle_out_angle
-        grabTask.player.max_rot_speed = 12; //wmax
+        grabTask.player.max_rot_speed = 6; //wmax
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "AroundBallTurn", COLOR_CYAN);
+        grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
+    }
+
+    if (grabMode == PUSHTURN) {
+        canShoot = true;
+        for (int i=0;i<PARAM::Field::MAX_PLAYER;i++)
+        {
+            canShoot &= checkCanKick(me.Pos(),passTarget,pVision->theirPlayer(i).Pos(),isChip,true);
+        }
+        double radius = 150;
+        CVector meVec = Utils::Polar2Vector(1, me.Dir());
+        double angleDiff = (passTarget - me.RawPos()).theta(meVec);
+        int rotdir = angleDiff > 0 ? 1 : -1;
+        CGeoPoint rot_center = me.RawPos() + meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius;
+        grabTask.player.rotate_radius = radius;
+        grabTask.player.style = 0; //Xavi turn
+        grabTask.player.pos = rot_center;
+        grabTask.player.angle = (passTarget - me.RawPos()).dir();
+        grabTask.player.dribble_power = 3;
+        grabTask.player.max_speed = 700;
+
+        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "PUSHTURN_SAFE", COLOR_CYAN);
         grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
     }

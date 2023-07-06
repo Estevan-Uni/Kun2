@@ -42,6 +42,8 @@ namespace {
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;
     double CHASE_DIR = 45;
+    double DRIBBLE_DIST;
+    int lastVec = -1;
     // bool selfPassTouch_debug = false;//wzf
     // bool ZSelfPass_ZGet = false;
     // const double SELFPASS_POS_LIMIT = 20000;
@@ -63,6 +65,7 @@ CZAttack::CZAttack() : fraredOn(0) {
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
     ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
     ZSS::ZParamManager::instance()->loadParam(CHASE_DIR, "Messi/CHASE_DIR", 45);
+    ZSS::ZParamManager::instance()->loadParam(DRIBBLE_DIST,"ZBreak/DRIBBLE_DIST",70*10);
 }
 
 void CZAttack::plan(const CVisionModule* pVision) {
@@ -389,9 +392,9 @@ void CZAttack::plan(const CVisionModule* pVision) {
         if(!canShootGoal){
             if (Aggressive_Mode)
             {
-                if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 15) taskMode = TaskMode::ZSELFPASS;
+                if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 15 && robotNum == lastVec) taskMode = TaskMode::ZSELFPASS;
             }
-            else if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 5)
+            else if (lastTaskMode == TaskMode::ZSELFPASS && keep_theirBall <= 5 && robotNum == lastVec)
             {
                 taskMode = TaskMode::ZSELFPASS;
             }
@@ -404,6 +407,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
     // lastTaskMode = taskMode;
 //    taskMode = TaskMode::ZBLOCKING;
     /************ set sub-task *************/
+
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
         // if(shootGoal) power = shoot_limit;
@@ -527,6 +531,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
     }
     lastTaskMode = taskMode;//wzf   把lastTaskMode移到这里了
+    lastVec = robotNum;
     // force dribble -- mark
     DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
     /************** end ****************/
@@ -807,7 +812,7 @@ int CZAttack::needBlockEnemy(const CVisionModule* pVision, const int &num) const
 
 bool CZAttack::judgeMiniSelfPass(const CVisionModule* pVision)
 {
-    double dribble_dist_thread = 800;
+    double dribble_dist_thread = DRIBBLE_DIST + 50;
     double mini_step = 600;
     double enemy_close_thread = 2*mini_step, enemy_infront_thred = PARAM::Math::PI/3;
     bool frared = RobotSensor::Instance()->IsInfraredOn(task().executor);
