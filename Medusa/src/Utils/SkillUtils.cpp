@@ -215,38 +215,40 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     //     }
     // }
 
-//    // if enemy can intercept ball faster, go to enemy instead of ball
-//    double minDist = 999999;
-//    for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
-//        auto enemy = pVision->theirPlayer(i);
-//        if(!enemy.Valid()) continue;
-//        //if enemy in their penalty area, ignore it
-//        if(Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
-//        CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();
-//        CVector ball2enemy = enemy.Pos() - ball.RawPos();
-//        if(enemy2ballLine.mod() < 1200 && (fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir()))<PARAM::Math::PI/6) && enemy.Vel().mod() < 2000 && (ball2enemy.mod() < ball.Vel().mod2()/FRICTION)){
-//            const auto enemyInterPoint = theirInterPoint[i];
-//            const auto enemyDist = (ball.RawPos()-enemyInterPoint).mod();
-////            minDist = std::min(minDist, ball2enemy.mod()-200);
-//            minDist = std::min(minDist, enemyDist-200);
-//            GDebugEngine::Instance()->gui_debug_arc(enemy.Pos(), 20, 0.0f, 360.0f,10,255255);
-////            GDebugEngine::Instance()->gui_debug_msg(enemy.Pos(), QString("dist: %1  dir: %2").arg(enemy2ballLine.mod()).arg(fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir())/PARAM::Math::PI*180)).toLatin1(), COLOR_WHITE);
-//        }
-//    }
-//    if(minDist<888888){
-//        CGeoPoint new_interceptPoint = ball.RawPos() + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,0.0), ball.Vel().dir());
-////        GDebugEngine::Instance()->gui_debug_x(new_interceptPoint, COLOR_PURPLE);
-////        GDebugEngine::Instance()->gui_debug_arc(new_interceptPoint, 30, 0.0f, 360.0f, COLOR_PURPLE);
-//        double new_interTime = predictedTime(me, new_interceptPoint);
-//        if((ball.RawPos()-new_interceptPoint).mod() < (ball.RawPos()-interceptPoint).mod()){
-//            interTime = new_interTime;
-//            interceptPoint = new_interceptPoint;
-//            if (DEBUG_PLOT){
-//                GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
-//                GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
-//            }
-//        }
-//    }
+    // if enemy can intercept ball faster, go to enemy instead of ball
+    double minDist = 999999;
+    for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
+        auto enemy = pVision->theirPlayer(i);
+        if(!enemy.Valid()) continue;
+        //if enemy in their penalty area, ignore it
+        if(Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
+        CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();
+        CVector ball2enemy = enemy.Pos() - ball.RawPos();
+        if(enemy2ballLine.mod() < 1200 && (fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir()))<PARAM::Math::PI/6) && enemy.Vel().mod() < 2000 && (ball2enemy.mod() < ball.Vel().mod2()/FRICTION)){
+            const auto enemyInterPoint = theirInterPoint[i];
+            const auto enemyDist = (ball.RawPos()-enemyInterPoint).mod();
+//            minDist = std::min(minDist, ball2enemy.mod()-200);
+            minDist = std::min(minDist, enemyDist-200);
+            GDebugEngine::Instance()->gui_debug_arc(enemy.Pos(), 20, 0.0f, 360.0f,10,255255);
+//            GDebugEngine::Instance()->gui_debug_msg(enemy.Pos(), QString("dist: %1  dir: %2").arg(enemy2ballLine.mod()).arg(fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir())/PARAM::Math::PI*180)).toLatin1(), COLOR_WHITE);
+        }
+    }
+    if(minDist<888888){
+        CGeoPoint new_interceptPoint = ball.RawPos() + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,0.0), ball.Vel().dir());
+//        GDebugEngine::Instance()->gui_debug_x(new_interceptPoint, COLOR_PURPLE);
+//        GDebugEngine::Instance()->gui_debug_arc(new_interceptPoint, 30, 0.0f, 360.0f, COLOR_PURPLE);
+        double new_interTime = predictedTime(me, new_interceptPoint);
+        if((ball.RawPos()-new_interceptPoint).mod() < (ball.RawPos()-interceptPoint).mod()){
+            interTime = new_interTime;
+            interceptPoint = new_interceptPoint;
+            if (DEBUG_PLOT){
+                GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
+                GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
+            }
+        }
+    }
+
+
     return true;
 }
 

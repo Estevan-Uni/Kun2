@@ -16,6 +16,7 @@
 #include "debugengine.h"
 #include <QSettings>
 #include <fmt/format.h>
+#include <algorithm>
 namespace ZSS {
 void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team);
 void encodeWifiCmd(ZSS::New::Robot_Command&, int);
@@ -607,7 +608,8 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
             break;
         }
     }
-    if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(3.0);
+    float dribble_spin = std::clamp(cmd.dribble_spin(),0.0f,3.0f);
+    if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
     cmd.set_kick_discharge_time(discharge_time);
     AutoShootFit::instance()->getKickPower(discharge_time, power);
 //    if(discharge_time>0) qDebug() << power << discharge_time;
