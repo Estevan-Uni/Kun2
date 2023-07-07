@@ -311,6 +311,10 @@ void CMessiDecision::judgeState() {
             count++;
         }
 
+        if(!_pVision->ball().Valid()){
+            count = 0;
+        }
+
         if(_state == "fix"){
             _state = _ourBall ? "Pass" : "GetBall";
             count = 0;

@@ -53,7 +53,7 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
     const auto temp_meSupportVel = meSupportVel.rotate(-meDir);
     const auto temp_ballVel = ballVel.rotate(-meDir);
-    return CVector(temp_meSupportVel.x(),temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+    return CVector(temp_meSupportVel.x()*coef4Robot,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {

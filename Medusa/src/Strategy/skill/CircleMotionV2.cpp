@@ -18,7 +18,7 @@ namespace  {
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
-    const double ffmax = 10*1000; //kg*mm/s^2  real = 10000
+    const double ffmax = 8*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
     double Kp_angle_c_sim = 2;
     double Kp_dist_c_sim = 5;
@@ -32,9 +32,9 @@ namespace  {
     double Kp_dist_l_real = 5;
     double Kd_dist_l_real = 5;
     const double dist_thread_small = 80;
-    bool show_CircleMotionV2_state = false;
-    bool show_CircleMotionV2_msg = false;
-    bool show_CircleMotionV2_plot = false;
+    bool show_CircleMotionV2_state = true;
+    bool show_CircleMotionV2_msg = true;
+    bool show_CircleMotionV2_plot = true;
     bool new_debug = false;
     bool isSim = false;
     // bool useDSS = false;

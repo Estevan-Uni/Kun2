@@ -74,7 +74,7 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "LineMotionBack",
+firstState = "ready",
 
 ["ready"] = {
   switch = function()

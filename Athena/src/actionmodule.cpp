@@ -331,7 +331,7 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
 //                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
                     _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
                 }else{
-                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
+//                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
                 }
             }
         }

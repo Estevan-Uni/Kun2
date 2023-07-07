@@ -9,11 +9,11 @@ firstState = "init",
 
 ["init"] = {
   switch = function()
-    if player.kickBall('a') then
-      return "chase"
-    end
+    -- if player.kickBall('a') then
+    --   return "chase"
+    -- end
   end,
-  a = task.zget(CGeoPoint:new_local(3500,-3000),nil,3800,kickflag.kick),
+  a = task.zget(CGeoPoint:new_local(-1000,-2000),nil,3800,kickflag.kick),
   match = "[a]"
 },
 ["chase"] = {

@@ -75,6 +75,7 @@ void CRefereeBoxInterface::receivingLoop() {
             datagram.resize(receiveSocket.pendingDatagramSize());
             receiveSocket.readDatagram(datagram.data(), datagram.size());
             auto res = ssl_referee.ParseFromArray((void*)datagram.data(), datagram.size());
+//            qDebug() << "got ref command but parse failed11111";
             if(!res){
                 qDebug() << "got ref command but parse failed";
                 continue;

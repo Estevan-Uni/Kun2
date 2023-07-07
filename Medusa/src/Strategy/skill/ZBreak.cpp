@@ -223,7 +223,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.style = 2; //ronaldo turn
         grabTask.player.dribble_power = 2 ; //dribble_power
         grabTask.player.angle = (passTarget-me.RawPos()).dir(); //circle_out_angle
-        grabTask.player.max_rot_speed = 6; //wmax
+        grabTask.player.max_rot_speed = 15; //wmax
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "AroundBallTurn", COLOR_CYAN);
         grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
@@ -489,25 +489,37 @@ bool CZBreak::aroundBallTurnCheck(const CVisionModule *pVision, const CGeoPoint&
     double angle_thred = last_mode == SIDEMOVE ? PARAM::Math::PI/3 : PARAM::Math::PI/6;
     bool frared = RobotSensor::Instance()->IsInfraredOn(task().executor);
     const auto& me = pVision->ourPlayer(task().executor);
-    CVector meDir = Utils::Polar2Vector(1, me.Dir());
     CGeoSegment meSeg(me.Pos(), me.Pos()+Utils::Polar2Vector(enemy_close_thred, me.Dir()));
+    CGeoSegment meTar(me.Pos(), me.Pos() + (passTarget-me.Pos()).unit()*enemy_close_thred);
     if (!frared || !aroundBallTurnMode) return false;
 //    const double enemy_infront_thread = PARAM::Math::PI/1.5;
     std::vector<int> enemyNumVec;
     if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), enemy_close_thred, enemyNumVec, 0)) {
         for (auto enemyNum : enemyNumVec) {
             auto enemy = pVision->theirPlayer(enemyNum);
-            if(Utils::InTheirPenaltyArea(enemy.Pos(), 200)) continue;
-            double enemyMeDiff = (enemy.Pos() - me.Pos()).theta(meDir);
-            double enemyTargetDiff = (enemy.Pos() - me.Pos()).theta(passTarget - me.Pos());
-//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000),QString("enemyNum: %1").arg(enemyNum).toLatin1());
-//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200),QString("enemyprodist: %1").arg(meSeg.projection(enemy.Pos()).dist(me.Pos())).toLatin1());
-            if (meSeg.projection(enemy.Pos()).dist(me.Pos()) < enemy_pro_thred)
-            {
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000),QString("enemyNum: %1").arg(enemyNum).toLatin1());
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200),QString("enemyprodist: %1").arg(meSeg.projection(enemy.Pos()).dist(me.Pos())).toLatin1());
+//            if(Utils::InTheirPenaltyArea(enemy.Pos(), 200)) continue;
+            if(enemy.Pos().dist(me.Pos()) > enemy_close_thred) continue;
+            CGeoPoint enemyPro = meSeg.projection(enemy.Pos());
+            if(enemyPro.dist(enemy.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*1.5 && meSeg.IsPointOnLineOnSegment(enemyPro)){
                 return false;
             }
+            enemyPro = meTar.projection(enemy.Pos());
+            if(enemyPro.dist(enemy.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*1.5 && meSeg.IsPointOnLineOnSegment(enemyPro)){
+                return false;
+            }
+
+            double enemyMeDiff = (enemy.Pos() - me.Pos()).theta(Utils::Polar2Vector(enemy_close_thred, me.Dir()));
+            double enemyTargetDiff = (enemy.Pos() - me.Pos()).theta(passTarget - me.Pos());
+            if(enemyTargetDiff * enemyMeDiff <= 0)
+                return false;
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000),QString("enemyNum: %1").arg(enemyNum).toLatin1());
+//            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200),QString("enemyprodist: %1").arg(meSeg.projection(enemy.Pos()).dist(me.Pos())).toLatin1());
+//            if (meSeg.projection(enemy.Pos()).dist(me.Pos()) < enemy_pro_thred)
+//            {
+//                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000),QString("enemyNum: %1").arg(enemyNum).toLatin1());
+//                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200),QString("enemyprodist: %1").arg(meSeg.projection(enemy.Pos()).dist(me.Pos())).toLatin1());
+//                return false;
+//            }
         }
     }
     return true;

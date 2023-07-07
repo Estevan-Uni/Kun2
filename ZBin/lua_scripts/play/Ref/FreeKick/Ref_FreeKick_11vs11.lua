@@ -152,7 +152,7 @@ local chooseTarget = function()
     else
         target_pos = pass_pos
     end
-    kickPower = cp.toTarget(target_pos, 0.86)
+    kickPower = cp.toTarget(target_pos, 0.7)
 end
 
 local changeTarget = function()
