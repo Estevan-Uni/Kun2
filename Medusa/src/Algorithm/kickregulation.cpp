@@ -208,6 +208,10 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
         if(dirError<tolerance){
+            if(kickVel.mod() > 1.2 * needBallVel)
+                return 1.2 * needBallVel;
+            else if(kickVel.mod() < 0.8 * needBallVel)
+                return 0.8 * needBallVel;
             return kickVel.mod();
         }
         return 0.0;

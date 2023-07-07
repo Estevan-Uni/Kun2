@@ -18,7 +18,7 @@ namespace  {
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
-    const double ffmax = 20*1000; //kg*mm/s^2  real = 10000
+    const double ffmax = 12*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
     double Kp_angle_c_sim = 2;
     double Kp_dist_c_sim = 5;
@@ -32,9 +32,9 @@ namespace  {
     double Kp_dist_l_real = 5;
     double Kd_dist_l_real = 5;
     const double dist_thread_small = 80;
-    bool show_CircleMotionV2_state = false;
-    bool show_CircleMotionV2_msg = false;
-    bool show_CircleMotionV2_plot = false;
+    bool show_CircleMotionV2_state = true;
+    bool show_CircleMotionV2_msg = true;
+    bool show_CircleMotionV2_plot = true;
     bool new_debug = false;
     bool isSim = false;
     // bool useDSS = false;
@@ -460,6 +460,7 @@ void CCircleMotionV2::driftTurn(const CGeoPoint targetPoint, const CVisionModule
 
 void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, const int circleMode, const CVisionModule *pVision, bool inverse, int isAntiCircle)
 {
+    const double rawRotVelRatio = 0.2;
     const int vecNum = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
@@ -526,8 +527,10 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
 //        if (radius > 150) dot_vw*=3;
         double aw_real, time_acc, time_dec, time_flat, time_all;
         double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-        compute_motion_1d(-angle_dist, rotVel, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-        rotVel += aw_real*delt;
+        double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1 - rawRotVelRatio)*rotVel;
+        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+//        rotVel += aw_real*delt;
+        rotVel = rotVelNow + aw_real*delt;
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
         double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
@@ -553,7 +556,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
 void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision)
 {
     const int vecNum = task().executor;
-    const double linewmax = 3;
+    const double linewmax = 8;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     //calculate rotVel
     double target_angle_l = angle_l;
