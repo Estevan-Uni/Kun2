@@ -125,7 +125,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     int selfpass_rotdir = 0;
-    double selfpass_radius = 100;
+    double selfpass_radius = 60;
     if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
     else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
 
@@ -196,11 +196,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if (grabMode == MARSEILLETURN) {
-        canShoot = true;
-        for (int i=0;i<PARAM::Field::MAX_PLAYER;i++)
-        {
-            canShoot &= checkCanKick(me.Pos(),passTarget,pVision->theirPlayer(i).Pos(),isChip,true);
-        }
         grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = selfpass_radius;
         grabTask.player.style = 0; //Xavi turn
@@ -212,12 +207,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if (grabMode == AroundBallTurn) {
-        canShoot = true;
-        for (int i=0;i<PARAM::Field::MAX_PLAYER;i++)
-        {
-            canShoot &= checkCanKick(me.Pos(),passTarget,pVision->theirPlayer(i).Pos(),isChip,true);
-        }
-        double radius = 200;
+        double radius = 120;
         grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = radius;
         grabTask.player.style = 2; //ronaldo turn
@@ -231,12 +221,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if (grabMode == PUSHTURN) {
-        canShoot = true;
-        for (int i=0;i<PARAM::Field::MAX_PLAYER;i++)
-        {
-            canShoot &= checkCanKick(me.Pos(),passTarget,pVision->theirPlayer(i).Pos(),isChip,true);
-        }
-        double radius = 150;
+        double radius = 120;
         CVector meVec = Utils::Polar2Vector(1, me.Dir());
         double angleDiff = (passTarget - me.RawPos()).theta(meVec);
         int rotdir = angleDiff > 0 ? 1 : -1;
@@ -246,12 +231,23 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.pos = rot_center;
         grabTask.player.angle = (passTarget - me.RawPos()).dir();
         grabTask.player.dribble_power = 3;
-        grabTask.player.max_speed = 700;
+        grabTask.player.max_speed = 1000;
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "PUSHTURN_SAFE", COLOR_CYAN);
         grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
     }
+
+    if (grabMode == MARSEILLETURN || grabMode == AroundBallTurn || grabMode == PUSHTURN)
+        {
+            canShoot = true;
+            for (int i=0;i<PARAM::Field::MAX_PLAYER;i++)
+            {
+                auto enemy = pVision->theirPlayer(i);
+                if (me.Pos().dist(enemy.Pos()) > CHECK_OBSTCLE_DIST) continue;
+                canShoot &= checkCanKick(me.Pos(),passTarget,enemy.Pos(),isChip,true);
+            }
+        }
 
     /******************************/
     if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(me.Pos(),final_target, COLOR_GREEN);
