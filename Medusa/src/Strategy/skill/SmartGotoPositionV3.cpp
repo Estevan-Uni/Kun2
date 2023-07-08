@@ -263,11 +263,14 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         buffer = 40;
         velRatio = 0.0;
     }
+    if(playerFlag & PlayerStatus::MIN_DSS){
+        buffer = 20;
+    }
     if(playerFlag & PlayerStatus::BREAK_THROUGH) {
         buffer = 80;
         velRatio = 1.0;
     }
-    double avoidLength = 200 + velRatio*(buffer);
+    double avoidLength = 2*PARAM::Vehicle::V2::PLAYER_SIZE + velRatio*(buffer);
 //    if(playerFlag & PlayerStatus::SLOWLY || isBack){
     avoidLength = PARAM::Vehicle::V2::PLAYER_SIZE+buffer;
 //    }

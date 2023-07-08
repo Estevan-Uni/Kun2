@@ -20,7 +20,7 @@
 #include "staticparams.h"
 #include "parammanager.h"
 #include "CommandInterface.h"
-
+#include <fmt/format.h>
 
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
@@ -519,6 +519,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,ball.Vel().dir());
         }
+        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE)){
+            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE,ball.Vel().dir());
+        }
+        getballTask.player.flag |= PlayerStatus::MIN_DSS;
         if(me2Ball.mod() < 100*10){
             setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
                                               CVector(0,0),0,
@@ -563,8 +567,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,preDir.dir());
         }
-        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,1.3*PARAM::Vehicle::V2::PLAYER_SIZE))
-            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,1.3*PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
+        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE))
+            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
