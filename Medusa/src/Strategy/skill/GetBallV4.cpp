@@ -563,8 +563,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,preDir.dir());
         }
-        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE))
-            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
+        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,1.3*PARAM::Vehicle::V2::PLAYER_SIZE))
+            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,1.3*PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
