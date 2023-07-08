@@ -167,7 +167,12 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                                + playerRotVel(3, 0) * std::sin(90 * 3.1416 / 180 + filterDir);
 
                robot.angle = filterDir;
-               robot.rotateVel = rotVel * ZSS::Athena::FRAME_RATE;
+
+               double tempRotVel = rotVel * ZSS::Athena::FRAME_RATE; // give a Temporary Compensation Rate 2023.7.9 --France
+               // a = 0.072, b = 0.92 r = a*r*r + b*r
+               const double A = 0.07228935;
+               const double B = 0.92183556;
+               robot.rotateVel = A*tempRotVel*tempRotVel + B*tempRotVel;
                ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight");
                robot.pos = filtPoint;
                robot.velocity = PlayVel * ZSS::Athena::FRAME_RATE;
