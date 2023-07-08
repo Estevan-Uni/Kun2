@@ -45,13 +45,13 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:kickNow() then
-            return messi:passVel() * 1.2
+            return messi:passVel() * 1.0
         end
         if messi:needChip() then 
             return messi:passVel() * 0.6
         end
 
-        return messi:passVel() * 1.2
+        return messi:passVel() * 1.0
     end
     return vel
 end
@@ -114,6 +114,9 @@ local generateDefendTask = function()
     -- Receiver
     if USE_HELPER then
         table.insert(defendTaskTable, 1, task.zhelper())
+        if ball.posX() < 0 then
+            receiverMarking = true
+        end
         matchStr = matchStr..")("
     elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messi:nextState() == "GetBall") or DEFEND_TEST then
         table.insert(defendTaskTable, 1, task.zmarking("Zero"))
