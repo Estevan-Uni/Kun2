@@ -542,12 +542,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
-//        if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
-//            if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
-//            getballTask.player.pos = ballLine.projection(me.RawPos());
-//        }
-//        //普通情况，计算接球点
-//        else {
+        if (me.RawPos().dist(ballLineProjection) < 200/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
+            if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
+            getballTask.player.pos = ballLine.projection(me.RawPos());
+        }
+        //普通情况，计算接球点
+        else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
             CVector interPoint2Ball = ball.RawPos() - interPoint;
             double dirDiff = Utils::Normalize(abs(me2Ball.dir() - interPoint2Ball.dir()));
@@ -558,7 +558,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 getballTask.player.pos = interPoint + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
             else
                 getballTask.player.pos = interPoint;
-//        }
+        }
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             CVector preDir = ball.Vel().mod() > 200? ball.Vel().unit():CVector(-1, 0);
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,preDir.dir());
