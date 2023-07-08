@@ -257,7 +257,6 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             WorldModel::Instance()->CurrentRefereeMsg() == "OurTimeout") {
         buffer = 0;
     }
-
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
     const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
     if(needAvoidRefCmd.find(refMsg) == needAvoidRefCmd.end()){
@@ -265,7 +264,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         velRatio = 0.0;
     }
     if(playerFlag & PlayerStatus::BREAK_THROUGH) {
-        buffer = 70;
+        buffer = 80;
         velRatio = 1.0;
     }
     double avoidLength = 200 + velRatio*(buffer);
