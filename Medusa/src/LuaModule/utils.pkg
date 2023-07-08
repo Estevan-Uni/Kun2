@@ -22,6 +22,8 @@ namespace Utils{
 	inline CGeoPoint RightBottom();
 	inline int Sign(double d);
 	CGeoPoint MakeOutOfOurPenaltyArea(const CGeoPoint& p,const double buffer);
+	CGeoPoint MakeOutOfOurPenaltyArea(const CGeoPoint& p,const double buffer,const double dir);
+	CGeoPoint MakeOutOfTheirPenaltyArea(const CGeoPoint& p, const double buffer,const double dir);
 	CGeoPoint MakeOutOfCircleAndInField(const CGeoPoint& center,const double radius,const CGeoPoint& p,const double buffer);
 	bool InOurPenaltyArea(const CGeoPoint& p,const double buffer);
 	bool InTheirPenaltyArea(const CGeoPoint& p,const double buffer);

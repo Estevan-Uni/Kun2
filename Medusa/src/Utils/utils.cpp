@@ -177,7 +177,7 @@ namespace Utils{
             while(InOurPenaltyArea(newPoint, buffer) && newPoint.x() > -PARAM::Field::PITCH_LENGTH / 2)
                 newPoint = newPoint + adjustVec;
             if(newPoint.x() < -PARAM::Field::PITCH_LENGTH / 2)
-                newPoint.setX(-PARAM::Field::PITCH_LENGTH / 2);
+                newPoint.setX(-PARAM::Field::PITCH_LENGTH / 2-buffer);
             if(fabs(newPoint.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 ||
                     (fabs(newPoint.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && fabs(newPoint.x()) > -(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH)))
                 return newPoint;
@@ -185,23 +185,8 @@ namespace Utils{
 
         newPoint = p;
         if(newPoint.x() < -PARAM::Field::PITCH_LENGTH / 2)
-            newPoint.setX(-200);
-        //右半禁区点
-        if (newPoint.y() > 0) {
-            //距离禁区下边近，取下边投影
-            if (newPoint.x() + (PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH) < PARAM::Field::PENALTY_AREA_WIDTH / 2 - newPoint.y())
-                return CGeoPoint(-(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - buffer), newPoint.y());
-            //距离禁区右边近，取右边投影
-            else return CGeoPoint(newPoint.x(), PARAM::Field::PENALTY_AREA_WIDTH / 2 + buffer);
-        }
-        //左半禁区点
-        else {
-            //距离禁区下边近，取下边投影
-            if (newPoint.x() + (PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH) < PARAM::Field::PENALTY_AREA_WIDTH / 2 + newPoint.y())
-                return CGeoPoint(-(PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH - buffer), newPoint.y());
-            //距离禁区左边近，取左边投影
-            else return CGeoPoint(newPoint.x(), -PARAM::Field::PENALTY_AREA_WIDTH / 2 - buffer);
-        }
+            newPoint.setX(-PARAM::Field::PITCH_LENGTH / 2-buffer);
+        return MakeOutOfOurPenaltyArea(newPoint,buffer);
     }
 
     //modified by Wang in 2018/3/17
@@ -218,7 +203,7 @@ namespace Utils{
             while(InTheirPenaltyArea(newPoint, buffer) && newPoint.x() < PARAM::Field::PITCH_LENGTH / 2)
                 newPoint = newPoint + adjustVec;
             if(newPoint.x() > PARAM::Field::PITCH_LENGTH / 2)
-                newPoint.setX(PARAM::Field::PITCH_LENGTH / 2);
+                newPoint.setX(PARAM::Field::PITCH_LENGTH / 2+buffer);
             if(fabs(newPoint.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 ||
                     (fabs(newPoint.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 && fabs(newPoint.x()) < PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH))
                 return newPoint;
@@ -226,7 +211,7 @@ namespace Utils{
 
         newPoint = p;
         if(newPoint.x() > PARAM::Field::PITCH_LENGTH / 2)
-            newPoint.setX(200);
+            newPoint.setX(PARAM::Field::PITCH_LENGTH / 2+buffer);
         //右半禁区点
         if (newPoint.y() > 0) {
             //距离禁区下边近，取下边投影
