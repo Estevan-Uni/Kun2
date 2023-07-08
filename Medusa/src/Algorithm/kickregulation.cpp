@@ -197,7 +197,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         const auto meDir = me.RawDir();
         CVector meSupportVel = getRobotSupportVel(player);
-        if (isTurnAroundBall) meSupportVel = CVector(0,0);
+        // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
         CVector kickVel = originBallVelNeed + (-meSupportVel);
         const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
         if(DEBUG_PRINT){
