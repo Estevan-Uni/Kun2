@@ -139,6 +139,7 @@ gRefPlayTable = {
     "Ref/FreeKick/Ref_FreeKick_6vs6",
     "Ref/FreeKick/Ref_FreeKick_8vs8",
     "Ref/FreeKick/Ref_FreeKick_11vs11",
+    "Ref/FreeKick/Ref_FreeKick_Tigers",
 }
 
 gBayesPlayTable = {
