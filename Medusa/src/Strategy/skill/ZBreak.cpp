@@ -344,6 +344,7 @@ namespace  {
                 auto test_point = dribblePoint+Utils::Polar2Vector(double(j*DRIBBLE_DIST/MOD_NUM), Utils::Normalize(me2target.dir() + i*PARAM::Math::PI/ANGEL_MOD[j]));
                 if(!Utils::IsInField(test_point, 30*10)) test_point = Utils::MakeInField(test_point,30*10);
                 if(Utils::InTheirPenaltyArea(test_point, 50*10)) test_point = Utils::MakeOutOfTheirPenaltyArea(test_point,50*10);
+                if(Utils::InOurPenaltyArea(test_point, 50*10)) test_point = Utils::MakeOutOfOurPenaltyArea(test_point,50*10);
                 if(needBreakThrough && test_point.x()<pVision->ball().X()) continue;
                 newPos.point = test_point;
                 if (VERBOSE) GDebugEngine::Instance()->gui_debug_x(test_point, COLOR_PURPLE);
