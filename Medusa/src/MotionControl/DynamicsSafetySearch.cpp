@@ -45,6 +45,8 @@ namespace {
     double MAX_TRANSLATION_DEC;   // 650
     double MIN_SPEED_OPEN_DSS;
     int SAO_ACTION = 0;
+
+    double COEF_REALVEL_RATIO;
 }
 /************************************************************************/
 /* modified 2011-12-26 by HQS
@@ -66,6 +68,8 @@ CDynamicSafetySearch::CDynamicSafetySearch() {
     ZSS::ZParamManager::instance()->loadParam(MIN_PREDICT_FRAME_NUM,"DSS/DSS_PredictFrameNum",10);
 
     ZSS::ZParamManager::instance()->loadParam(SAO_ACTION,"Alert/SaoAction",0);
+
+    ZSS::ZParamManager::instance()->loadParam(COEF_REALVEL_RATIO,"DSS/COEF_RAWVEL_RATIO",0.2);
 
     _e = 0.0f;     	       //权值
     _gamma = 0.0f;                //小车的行驶时间
@@ -159,7 +163,7 @@ CVector CDynamicSafetySearch::SafetySearch(const int player, CVector Vnext, cons
         return Vnext;
     }
 
-    CVector meVel = pVision->ourPlayer(player).Vel();
+    CVector meVel = (1-COEF_REALVEL_RATIO)*pVision->ourPlayer(player).Vel()+COEF_REALVEL_RATIO*pVision->ourPlayer(player).RawVel();
     double factor = (MAX_TRANSLATION_SPEED == MIN_SPEED_OPEN_DSS ? 0.0 : (meVel.mod() - MIN_SPEED_OPEN_DSS) / (MAX_TRANSLATION_SPEED - MIN_SPEED_OPEN_DSS));
     if(flags & PlayerStatus::MIN_DSS) factor = 0.0;
     TEAMMATE_AVOID_DIST = MIN_TEAMMATE_AVOID_DIST + factor * (MAX_TEAMMATE_AVOID_DIST - MIN_TEAMMATE_AVOID_DIST);
