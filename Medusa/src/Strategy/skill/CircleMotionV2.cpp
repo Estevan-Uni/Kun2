@@ -521,7 +521,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
     else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
     {
         angle_dist = Utils::Normalize(circle_out_angle - me.Dir());
-        double dot_vw_2 = 0.9*pow(ffmax,2)/(m_car*radius*radius+I_car);
+        double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
         double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
 //        if (radius > 150) dot_vw*=3;
         double aw_real, time_acc, time_dec, time_flat, time_all;
@@ -553,7 +553,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
 void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision)
 {
     const int vecNum = task().executor;
-    const double linewmax = 3;
+    const double linewmax = 8;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     //calculate rotVel
     double target_angle_l = angle_l;

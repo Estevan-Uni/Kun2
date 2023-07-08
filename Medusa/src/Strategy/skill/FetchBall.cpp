@@ -80,6 +80,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         fraredOn = 0;
         fraredOff = fraredOff >= 1024 ? 1024 : fraredOff + 1;
     }
+    if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
     if(!Utils::IsInField(ballPos, -1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
         if(fraredOn < 2*BPFraredOn){//not have ball

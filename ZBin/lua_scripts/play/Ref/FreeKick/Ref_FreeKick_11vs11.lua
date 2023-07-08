@@ -124,8 +124,8 @@ local computeTime = function()
     elseif TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 60 then    --ensure basic holding time
-        HOLDING_CNT = 60
+    if HOLDING_CNT < 100 then    --ensure basic holding time
+        HOLDING_CNT = 100
     end
     if vision:getValidNum() <=2 then --no teammate, direct kick
         HOLDING_CNT = 0
@@ -152,7 +152,7 @@ local chooseTarget = function()
     else
         target_pos = pass_pos
     end
-    kickPower = cp.toTarget(target_pos, 0.7)
+    kickPower = cp.toTarget(target_pos, 0.6)
 end
 
 local changeTarget = function()

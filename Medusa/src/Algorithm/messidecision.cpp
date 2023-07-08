@@ -439,10 +439,12 @@ void CMessiDecision::confirmLeader() {
                 if(_pVision->ourPlayer(i).Valid() && (backGetBall || !TaskMediator::Instance()->isBack(i)) && !TaskMediator::Instance()->isGoalie(i)){
                     CGeoSegment me2ball(_pVision->ourPlayer(i).Pos(), vision->ball().Pos());
                     CGeoPoint enemyproj = me2ball.projection(vision->theirPlayer(theirBest).Pos());
+                    CVector enemy2ballLine = enemyproj - vision->theirPlayer(theirBest).Pos();
                     double interTime = ZSkillUtils::instance()->getOurInterTime(i);
                     double newInterPointDist = _pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
-                    if(me2ball.IsPointOnLineOnSegment(enemyproj)){
-                        interTime += 2.0;
+                    GDebugEngine::Instance()->gui_debug_msg(_pVision->ourPlayer(i).Pos()+CVector(100,0), QString("%1").arg(interTime).toLatin1(), 2);
+                    if(me2ball.IsPointOnLineOnSegment(enemyproj) && enemy2ballLine.mod() < 1200){
+                        interTime += 0.5;
                         newInterPointDist += 200;
                     }
                     if(interTime < bestInterTime && newInterPointDist < bestInterPointDist) {

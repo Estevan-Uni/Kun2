@@ -83,9 +83,8 @@ local generateDefendTask = function()
     end
     matchStr = matchStr..")("
     -- Area
-    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
-    for i=attackerAmount+1, supportNum do
-        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS))
+    for i=1, 8 do
+        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
         if curindex > 9 then
             break
         end

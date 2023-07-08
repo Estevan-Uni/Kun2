@@ -288,7 +288,7 @@ int CGuardPosV2::isPassing(const CVisionModule* pVision) {
     const MobileVisionT& ball = pVision->ball();
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 //    for (int i=0; i<PARAM::Field::MAX_PLAYER)
-    if (!ball_line.IsSegmentsIntersect(GOAL)) return false;
+    if (ball_line.IsSegmentsIntersect(GOAL)) return false;
     if (ZSkillUtils::instance()->getTheirBestInterTime() < 1.0) return false;
     return true;
 }
@@ -374,8 +374,13 @@ void CGuardPosV2::generateGatePos(const CVisionModule* pVision) {
     int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
     int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
     CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy>=0? pVision->theirPlayer(holdenemy).Pos(): pVision->theirPlayer(bestenemy).Pos();
+    bool _indirectKick = WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick" && ball.Pos().x() < -PARAM::Field::PITCH_LENGTH / 2.0 + (PARAM::Field::PENALTY_AREA_DEPTH * 2.0) && fabs(ball.Pos().y()) > PARAM::Field::PITCH_WIDTH / 2.0 - 1500.0;
+
     if (_ourBall) {
         shootPos = ball.Pos();
+    }
+    if(_indirectKick) {
+        shootPos = CGeoPoint(0, 0);
     }
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 

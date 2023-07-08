@@ -2,9 +2,11 @@ local TARGET_DIR_VALUE = math.pi/2
 local TARGET_DIR = function()
   return TARGET_DIR_VALUE
 end
+local startPos = CGeoPoint:new_local(-5000, -3000)
+local playerPos = CGeoPoint:new_local(0, -3000)
 gPlayTable.CreatePlay{
 
-firstState = "init",
+firstState = IS_YELLOW and "chase" or "init",
 -- firstState = "chase",
 
 ["init"] = {
@@ -13,7 +15,8 @@ firstState = "init",
     --   return "chase"
     -- end
   end,
-  a = task.zget(CGeoPoint:new_local(-1000,-2000),nil,3800,kickflag.kick),
+  -- a = task.zget(CGeoPoint:new_local(-1000,-2000),nil,3800,kickflag.kick),
+  a = task.zbreak(CGeoPoint:new_local(param.pitchLength/2.0,0), 0),
   match = "[a]"
 },
 ["chase"] = {
@@ -25,7 +28,7 @@ firstState = "init",
     --   TARGET_DIR_VALUE = 0
     -- end
   end,
-  a = task.goSmooth(nil,TARGET_DIR),
+  a = task.zget(CGeoPoint:new_local(param.pitchLength/2.0,0), _, _, flag.kick),
   match = "(a)"
 },
 
