@@ -41,6 +41,13 @@ namespace{
     double MAX_ROTATION_ACC_GOALIE;
     double MAX_ROTATION_SPEED_GOALIE;
 
+    /// New Car
+    double MAX_TRANSLATION_SPEED_NEW = 400*10;
+    double MAX_TRANSLATION_ACC_NEW = 600*10;
+    double MAX_TRANSLATION_DEC_NEW = 450*10;
+    double MAX_ROTATION_SPEED_NEW = 5;
+    double MAX_ROTATION_ACC_NEW = 15;
+
     /// 后卫专用
     double MAX_TRANSLATION_SPEED_BACK;
     double MAX_TRANSLATION_ACC_BACK;
@@ -97,6 +104,12 @@ CSmartGotoPositionV3::CSmartGotoPositionV3()
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_SPEED_BACK,"CGotoPositionV2/MBackSpeed",300*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_ACC_BACK,"CGotoPositionV2/MBackAcc",450*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_DEC_BACK,"CGotoPositionV2/MBackDec",450*10);
+
+    ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_SPEED_NEW,"CGotoPositionV2/MNormalSpeed_New",350*10);
+    ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_ACC_NEW,"CGotoPositionV2/MNormalAcc_New",450*10);
+    ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_DEC_NEW,"CGotoPositionV2/MNormalDec_New",450*10);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_NEW,"CGotoPositionV2/RotationSpeed_New",15);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC_NEW,"CGotoPositionV2/RotationAcc_New",50);
 
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC_BACK,"CGotoPositionV2/MBackRotateAcc",15);
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_BACK,"CGotoPositionV2/MBackRotateSpeed",15);
@@ -244,15 +257,16 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             WorldModel::Instance()->CurrentRefereeMsg() == "OurTimeout") {
         buffer = 0;
     }
-    if(playerFlag & PlayerStatus::BREAK_THROUGH) {
-        buffer = 70;
-        velRatio = 1;
-    }
+
     const auto refMsg = WorldModel::Instance()->CurrentRefereeMsg();
     const std::set<std::string> needAvoidRefCmd = {"GameStop","TheirIndirectKick"};
     if(needAvoidRefCmd.find(refMsg) == needAvoidRefCmd.end()){
         buffer = 40;
         velRatio = 0.0;
+    }
+    if(playerFlag & PlayerStatus::BREAK_THROUGH) {
+        buffer = 70;
+        velRatio = 1.0;
     }
     double avoidLength = 200 + velRatio*(buffer);
 //    if(playerFlag & PlayerStatus::SLOWLY || isBack){
@@ -264,7 +278,8 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
         obsNew.addObs(pVision, task(), DRAW_OBSTACLES, velRatio*OPP_AVOID_DIST, TEAMMATE_AVOID_DIST, BALL_AVOID_DIST, shrinkTheirPenalty, debuffer);
     }
     else {
-        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, velRatio*(PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10/**/), PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10, PARAM::Field::BALL_SIZE + 50.0, shrinkTheirPenalty, debuffer);
+//        qDebug() << velRatio;
+        obsNew.addObs(pVision, task(), DRAW_OBSTACLES, velRatio*(PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + buffer/**/), PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 5.0*10, PARAM::Field::BALL_SIZE + 50.0, shrinkTheirPenalty, debuffer);
     }
     //对方放球需要避开球到放球点之间半径为50cm的圈 //china open human ballplacement
     if(avoidTheirBallPlacementArea) {
@@ -666,8 +681,19 @@ PlayerCapabilityT CSmartGotoPositionV3::setCapability(const CVisionModule* pVisi
     const int playerFlag = task().player.flag;
     PlayerCapabilityT capability;
 
+    bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",vecNumber)), false).toBool();
+
     // Traslation 确定平动运动参数
-    if (vecNumber == TaskMediator::Instance()->goalie()) {
+    if (isNew){
+        capability.maxSpeed = MAX_TRANSLATION_SPEED_NEW;
+        capability.maxAccel = MAX_TRANSLATION_ACC_NEW;
+        capability.maxDec = MAX_TRANSLATION_DEC_NEW;
+        // Rotation 确定转动运动参数
+        capability.maxAngularSpeed = MAX_ROTATION_SPEED_NEW;
+        capability.maxAngularAccel = MAX_ROTATION_ACC_NEW;
+        capability.maxAngularDec = MAX_ROTATION_ACC_NEW;
+    }
+    else if (vecNumber == TaskMediator::Instance()->goalie()) {
         capability.maxSpeed = MAX_TRANSLATION_SPEED_GOALIE;
         capability.maxAccel = MAX_TRANSLATION_ACC_GOALIE;
         capability.maxDec = MAX_TRANSLATION_DEC_GOALIE;

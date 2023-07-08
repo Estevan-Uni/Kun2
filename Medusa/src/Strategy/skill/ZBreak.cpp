@@ -484,13 +484,14 @@ bool CZBreak::marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, 
 
 bool CZBreak::aroundBallTurnCheck(const CVisionModule *pVision, const CGeoPoint& passTarget)
 {
-    const double enemy_close_thred = 500;
-    const double enemy_pro_thred = PARAM::Vehicle::V2::PLAYER_SIZE*3;
-    double angle_thred = last_mode == SIDEMOVE ? PARAM::Math::PI/3 : PARAM::Math::PI/6;
+    const double enemy_close_thred = 1000;
+    const double enemy_pro_thred = PARAM::Vehicle::V2::PLAYER_SIZE*4;
+    double angle_thred = atan2(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER/2.0, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER);
     bool frared = RobotSensor::Instance()->IsInfraredOn(task().executor);
     const auto& me = pVision->ourPlayer(task().executor);
     CGeoSegment meSeg(me.Pos(), me.Pos()+Utils::Polar2Vector(enemy_close_thred, me.Dir()));
     CGeoSegment meTar(me.Pos(), me.Pos() + (passTarget-me.Pos()).unit()*enemy_close_thred);
+    if(Utils::InTheirPenaltyArea(me.Pos(), 1000)) return false;
     if (!frared || !aroundBallTurnMode) return false;
 //    const double enemy_infront_thread = PARAM::Math::PI/1.5;
     std::vector<int> enemyNumVec;
@@ -505,6 +506,13 @@ bool CZBreak::aroundBallTurnCheck(const CVisionModule *pVision, const CGeoPoint&
             }
             enemyPro = meTar.projection(enemy.Pos());
             if(enemyPro.dist(enemy.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*1.5 && meSeg.IsPointOnLineOnSegment(enemyPro)){
+                return false;
+            }
+            CVector enemy2me = enemy.Pos() - me.Pos();
+            GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(enemy_close_thred, me.Dir()+angle_thred), 2);
+            GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(enemy_close_thred, me.Dir()-angle_thred), 2);
+
+            if (fabs(enemy2me.theta(Utils::Polar2Vector(enemy_close_thred, me.Dir()))) < angle_thred){
                 return false;
             }
 
