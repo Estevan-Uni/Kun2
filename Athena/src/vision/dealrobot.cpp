@@ -4,13 +4,14 @@
 #include "parammanager.h"
 #include "matrix2d.h"
 #include <iostream>
+#include <fmt/core.h>
 #include <qdebug.h>
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
 int DIFF_VECHILE_MAX_DIFF = 1000;//1000
 float MAX_SPEED = 5000;
 // add communication latency
-const double TOTAL_LATED_FRAME = 3.0; //延时(原来为4.2) small->overshoot, big->shake
+const double TOTAL_LATED_FRAME = 4.0; //延时(原来为4.2) small->overshoot, big->shake
 const int NUM_LATENCY_FRAMES = static_cast<int>(TOTAL_LATED_FRAME);
 const float LATENCY_FRACTION  = TOTAL_LATED_FRAME - static_cast<float>(NUM_LATENCY_FRAMES);
 
@@ -173,7 +174,12 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                robot.velocity = PlayVel * ZSS::Athena::FRAME_RATE;
                robot.raw_vel = robot.velocity;
                robot.rawRotateVel = robot.rotateVel;
-               auto command = GlobalData::instance()->robotCommand[team][0 - NUM_LATENCY_FRAMES].robotSpeed[i];
+               int lated_frames = NUM_LATENCY_FRAMES;
+               bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",i)), false).toBool();
+               if (isNew){
+                   lated_frames = 2;
+               }
+               auto command = GlobalData::instance()->robotCommand[team][0 - lated_frames].robotSpeed[i];
                //我方位置朝向修正，根据medusa回传的速度信息
                if (GlobalData::instance()->commandMissingFrame[team] < 20) {
                    //小数部分               
@@ -181,7 +187,7 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                    if(command.use_dir == 0){
                        robot.angle += command.vr * LATENCY_FRACTION / ZSS::Athena::FRAME_RATE;
                        //整数部分
-                       for (int frame = NUM_LATENCY_FRAMES - 1; frame >= 0 ; frame--) {
+                       for (int frame = lated_frames - 1; frame >= 0 ; frame--) {
                            command = GlobalData::instance()->robotCommand[team][0 - frame].robotSpeed[i];
                            robot.angle += command.vr  / ZSS::Athena::FRAME_RATE ;
                            robot_travel = robot_travel + CVector(command.vx, command.vy).rotate(robot.angle) / ZSS::Athena::FRAME_RATE;
@@ -190,7 +196,7 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                    }
 
                    else{
-                       for (int frame = NUM_LATENCY_FRAMES - 1; frame >= 0; frame--) {
+                       for (int frame = lated_frames - 1; frame >= 0; frame--) {
                            command = GlobalData::instance()->robotCommand[team][0 - frame].robotSpeed[i];
                            robot.angle += GlobalData::instance()->maintain[-1].robot[team][i].rotateVel / ZSS::Athena::FRAME_RATE;
                            robot_travel = robot_travel + CVector(command.vx, command.vy).rotate(robot.angle) / ZSS::Athena::FRAME_RATE;
