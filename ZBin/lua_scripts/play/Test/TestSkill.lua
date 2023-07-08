@@ -6,7 +6,7 @@ local startPos = CGeoPoint:new_local(-5000, -3000)
 local playerPos = CGeoPoint:new_local(0, -3000)
 gPlayTable.CreatePlay{
 
-firstState = IS_YELLOW and "chase" or "init",
+firstState = IS_YELLOW and "init" or "chase",
 -- firstState = "chase",
 
 ["init"] = {
@@ -16,8 +16,8 @@ firstState = IS_YELLOW and "chase" or "init",
     -- end
   end,
   -- a = task.zget(CGeoPoint:new_local(-1000,-2000),nil,3800,kickflag.kick),
-  a = task.zbreak(CGeoPoint:new_local(param.pitchLength/2.0,0), 0),
-  match = "[a]"
+  Goalie = task.zgoalie(),
+  match = ""
 },
 ["chase"] = {
   switch = function()

@@ -7,6 +7,7 @@ local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroun
 local blockPoint = {
 	INTER_POS, SIDE_POS, MIDDLE_POS
 }
+local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 local function backTask(total, num)
     if USE_SIUUU_BACK then
@@ -33,10 +34,10 @@ local generateDefendTask = function()
     subStr = {"T","M","D","A","S","B","F","C","R"}
     -- validNum  - leader
     local curindex = 1
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
-    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 9)
-    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 9)
+    local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
+    local attackerAmount = math.min(2+SIUUU_CENTER+defenceSquence:attackerAmount(), 9)
     local blockAmount = 0
+    local supportNum = defenceSquence:supportAmount()
     local ball2goal = ball.inOurPenaltyCheck(param.freeKickAvoidBallDist + param.playerRadius * 4)
 	if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
 		blockAmount = 2
@@ -93,7 +94,7 @@ local generateDefendTask = function()
     end
     matchStr = matchStr.."("
     -- Area
-    for i=1, 8 do
+    for i=1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS_FLAG))
         if curindex > 9 then
         	break

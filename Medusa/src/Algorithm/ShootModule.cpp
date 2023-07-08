@@ -228,14 +228,14 @@ bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &s
 
 void CShootModule::generateShootInfo(const CVisionModule *pVision)
 {
-    if(pVision->ball().Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > 4500){
+    if(pVision->ball().Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
         keepedCanShoot = false;
         keepedBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
         keepedTimeDiff = -9999;
     }
     else
         calculateTime(pVision, false);
-    if(MessiDecision::Instance()->leaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > 4500){
+    if(MessiDecision::Instance()->leaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
         _leaderCanShoot = false;
         _leaderBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
         _leaderTimeDiff = -9999;

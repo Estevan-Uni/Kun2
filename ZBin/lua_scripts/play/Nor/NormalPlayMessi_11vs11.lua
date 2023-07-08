@@ -17,6 +17,7 @@ local BUSDEFENSE = false
 local USE_HELPER = true
 
 local USE_SIUUU_BACK = true
+local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！
 local ATTACK_TEST = false
@@ -101,8 +102,9 @@ local generateDefendTask = function()
     local subStr = {"T","M","D","A","S","B","F","C"}
     local curindex = 1
     -- validNum - goalie - leader
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()),0)
-    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local supportNum = defenceSquence:supportAmount()
+    local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
+    local attackerAmount = math.min(2+SIUUU_CENTER+defenceSquence:attackerAmount(), 8)
     local receiverMarking = false
     -- back
     matchStr = matchStr.."("
@@ -133,6 +135,7 @@ local generateDefendTask = function()
     if QUICK_PASS then
         table.insert(defendTaskTable, task.goCmuRush(threat1,player.toBallDir,_,DSS))
         if curindex > 8 then
+            matchStr = matchStr..")"
             return
         end
         matchStr = matchStr..subStr[curindex]
@@ -153,9 +156,8 @@ local generateDefendTask = function()
     end
     matchStr = matchStr..")("
     -- Area
-    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
-    for i=attackerAmount+1, supportNum do
-        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS))
+    for i=1, supportNum do
+        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
         if curindex > 8 then
             break
         end
@@ -186,7 +188,7 @@ local generateAttackTask = function()
     end
     local subStr = {"T","M","D","A","S","B","F","C"}
     -- validNum - goalie - leader
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
+    local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
     local attackerAmount = defenceSquence:attackerAmount()
     
     if attackerAmount < 2 then
