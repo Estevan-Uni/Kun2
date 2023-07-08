@@ -88,7 +88,7 @@ int CHOOSE_SHOOT_DIFF = 20; //zak add
 int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
 float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
 int SHOOT_OVER_PASS_THRESHOLD = 60;
-double DIRECT_PASS_RATIO = 0.8;
+double DIRECT_PASS_THRESHOLD = 0.8;
 int NO_KICK_CNT = 0;
 int MAX_NO_KICK = 5;
 double bufferTime = 0.4;
@@ -176,6 +176,7 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(showRefMsg, "Alert/ShowRefMsg", false);
     ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "Shoot/FlatKickMax", 6300);
     ZSS::ZParamManager::instance()->loadParam(QUICK_PASS, "Messi/QUICK_PASS", false);
+    ZSS::ZParamManager::instance()->loadParam(PASS::DIRECT_PASS_THRESHOLD, "CUDA/DIRECT_PASS_THRESHOLD", 0.8);
     _otherPos[0] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, PARAM::Field::PITCH_WIDTH / 4);
     _otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
     _otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
