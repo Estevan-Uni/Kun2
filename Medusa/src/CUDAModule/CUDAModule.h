@@ -63,19 +63,23 @@ class CUDAModule {
     CGeoPoint getBestChipShoot(){ return bestChipShootPos;}
     CGeoPoint getBestSelfPass(){ return bestSelfPassPos;}
     CGeoPoint getSelfPassFinalPos(){ return selfPassFinalPos;}
+    CGeoPoint getBestDirectPoint(){ return bestDirectPoint;}
     float getBestSelfPassQ(){ return bestSelfPassQ; }
     float getBestFlatPassQ(){ return bestFlatPassQ; }
     float getBestChipPassQ(){ return bestChipPassQ; }
     float getBestFlatShootQ(){ return bestFlatShootQ; }
     float getBestChipShootQ(){ return bestChipShootQ; }
+    float getBestDirectQ(){ return bestDirectQ; }
 //    CGeoPoint getBestRunPos(int areaNum);
     int getBestFlatPassNum(){ return bestFlatPassNum; }
     int getBestChipPassNum(){ return  bestChipPassNum; }
     int getBestFlatShootNum(){ return bestFlatShootNum; }
     int getBestChipShootNum(){ return bestChipShootNum; }
     int getBestFreePassNum(){ return bestFreePassNum; }
+    int getBestDirectNum(){ return bestDirectNum; }
     float getBestFlatPassVel() { return bestFlatPassVel; }
     float getBestFlatShootVel(){ return bestFlatShootVel;}
+    float getBestDirectVel(){ return bestDirectVel;}
     std::vector<float> getPassParameters(){return passParameters;}
     float getBestChipPassVel() {
         float time = 2 * bestChipPassVel * sin(54.29 / 180 * PARAM::Math::PI)/1000/9.8;
@@ -109,21 +113,25 @@ private:
     CGeoPoint bestFreeKickPos;
     CGeoPoint bestSelfPassPos;
     CGeoPoint selfPassFinalPos;
+    CGeoPoint bestDirectPoint;
     float bestSelfPassQ;
     float bestFlatPassQ;
     float bestChipPassQ;
     float bestFlatShootQ;
     float bestChipShootQ;
+    float bestDirectQ;
     CGeoPoint bestScorePosition[16];
     int bestFlatPassNum;
     int bestChipPassNum;
     int bestFlatShootNum;
     int bestChipShootNum;
     int bestFreePassNum;
+    int bestDirectNum;
     float bestFlatPassVel;
     float bestChipPassVel;
     float bestFlatShootVel;
     float bestChipShootVel;
+    float bestDirectVel;
     int leader;
     CGeoPoint leaderPos;
     int receiver;

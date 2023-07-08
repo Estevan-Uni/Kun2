@@ -306,7 +306,7 @@ firstState = "initState",
 
 ["Kick"] = {
     switch = function()
-        if player.kickBall("Leader") then
+        if player.kickBall("Leader") or cond.ballMoved() then
             return "Fix"
         end
         Debug()

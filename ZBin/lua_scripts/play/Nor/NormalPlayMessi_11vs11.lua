@@ -1,10 +1,14 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
+local QUICK_PASS = CGetSettings("Messi/QUICK_PASS", "Bool")
 local matchStr = ""
 local lastmatchStr = ""
 local needchangestate = false
 local defendTaskTable = {}
 local attackTaskTable = {}
+local threat1 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, param.penaltyWidth/2)
+local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, -param.penaltyWidth/2)
+local FixPos = {threat1, threat2} 
 
 --大巴防守开关
 local BUSDEFENSE = false
@@ -126,6 +130,14 @@ local generateDefendTask = function()
         table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
         matchStr = matchStr..")("
     end
+    if QUICK_PASS then
+        table.insert(defendTaskTable, task.goCmuRush(threat1,player.toBallDir,_,DSS))
+        if curindex > 8 then
+            return
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
+    end
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         local markingNum = i-dangerAmount-1
@@ -199,9 +211,22 @@ local generateAttackTask = function()
     end
     -- for three attacker at least
     if curindex <= 8 then
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex + 1
-        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+        if QUICK_PASS then
+            if player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000 then
+                matchStr = matchStr..subStr[curindex]
+                curindex = curindex + 1
+                table.insert(attackTaskTable, task.zdrag(FixPos[1]))
+            end
+            if curindex <= 8 and (player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000) then
+                matchStr = matchStr..subStr[curindex]
+                curindex = curindex + 1
+                table.insert(attackTaskTable, task.zdrag(FixPos[2]))
+            end
+        else
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex + 1
+            table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+        end
     end
     -- Marking
     for i=dangerAmount+1, attackerAmount do
