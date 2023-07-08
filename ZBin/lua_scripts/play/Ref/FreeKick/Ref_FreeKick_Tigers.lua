@@ -1,6 +1,7 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.free_kick
 local AFTER_KICK_FLAG = flag.allow_dss + flag.dodge_ball
-local fake_pos = CGeoPoint:new_local(0,0)
+local near_pos = CGeoPoint:new_local(0,0)
+local far_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
@@ -17,16 +18,21 @@ local BACK_KICK   = false
 local MIDDLE_KICK = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
+local BREAK = false
+local RAND_RANGE = 1000
 
-local FAKE_POS = function ()
-	return fake_pos
+local NEAR_POS = function ()
+	return near_pos
+end
+local FAR_POS = function()
+    return far_pos
 end
 local PICK_POS = function (num)
     return function()
         if pick_pos:y() > 0 then
-            return pick_pos + CVector:new_local(- 200 * num, 200 * num)
+            return pick_pos + CVector:new_local(- 300 * num, 200 * num)
         else
-            return pick_pos + CVector:new_local(- 200 * num, - 200 * num)
+            return pick_pos + CVector:new_local(- 300 * num, - 200 * num)
         end
     end
 end
@@ -55,14 +61,16 @@ end
 local initVariable = function()
 	local ball_pos = ball.placementPos()
 	if ball_pos:y() > 0 then
-		leftFlag = 1
-	else
 		leftFlag = -1
+	else
+		leftFlag = 1
 	end
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * param.penaltyWidth / 2 + 400)
-    fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
+    near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
+    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * param.penaltyWidth / 2 + 1000)
 	BACK_KICK     = false
 	MIDDLE_KICK   = false
+    BREAK = false
     TO_TARGET_CNT = 0
 	CHIP_CNT      = 0
 	FIX_CNT       = 0
@@ -88,8 +96,25 @@ local computeTime = function()
 end
 
 local chooseTarget = function()
-    target_pos = fake_pos
-    kickPower = cp.toTarget(target_pos, 0.8)
+    local distNear = enemy.distToPoint(near_pos)
+    local distFar = enemy.distToPoint(far_pos)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0,300), distNear)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0,400),distNear)
+    if distNear > distFar then
+        target_pos = near_pos
+        pick_pos = far_pos
+        BREAK = true
+    else
+        target_pos = far_pos
+        pick_pos = near_pos
+        BREAK = false
+    end
+    local lineAngle = (target_pos - ball.pos()):dir()
+    local randAngle = lineAngle + math.pi / 2
+    math.randomseed(os.time())
+    local offset = math.random(0, RAND_RANGE)
+    target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
+    kickPower = cp.toTarget(target_pos, 0.85)
 end
 
 local KICKER_TASK = function()
@@ -136,6 +161,7 @@ local Debug = function()
     debugEngine:gui_debug_msg(TARGET_POS(), "Target")
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), BREAK and "BREAK" or "TOUCH", 3)
 end
 
 gPlayTable.CreatePlay{
@@ -184,8 +210,8 @@ firstState = "initState",
     Leader   = KICKER_TASK(TARGET_POS),
     Receiver = task.substitution(),
     Assister = task.zdrag(lineUpPos(2)),
-	Middle   = task.zdrag(lineUpPos(3)),
-    Tier     = task.zdrag(lineUpPos(4)),
+	Middle   = task.goCmuRush(NEAR_POS, player.toBallDir,_, flag.avoid_stop_ball_circle+flag.allow_dss),
+    Tier     = task.goCmuRush(FAR_POS, player.toBallDir,_, flag.avoid_stop_ball_circle+flag.allow_dss),
     Breaker  = DefendTask(5),
     Special  = DefendTask(4),
     Defender = DefendTask(3),
@@ -226,7 +252,7 @@ firstState = "initState",
     Fronter  = DefendTask(2),
 	Center   = DefendTask(1),
     Goalie   = task.zgoalie(),
-    match    = "{L}[R][DFC][BS][AMT]"
+    match    = "{L}(R)(DFC)(BS)(AMT)"
 },
 
 ["Judge"] = {
@@ -242,7 +268,7 @@ firstState = "initState",
 	end,
 	Leader   = task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
     Receiver = task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG),
-    Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
+    Assister = task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG),
 	Middle   = task.goCmuRush(PICK_POS(2), player.toBallDir, _, DSS_FLAG),
 	Tier     = task.goCmuRush(PICK_POS(3), player.toBallDir, _, DSS_FLAG),
 	Breaker  = DefendTask(5),
@@ -251,12 +277,12 @@ firstState = "initState",
     Fronter  = DefendTask(2),
 	Center   = DefendTask(1),
     Goalie   = task.zgoalie(),
-    match    = "{L}[R][DFC][BS][AMT]"
+    match    = "{LRDFCBSAMT}"
 },
 
 ["Wait"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT, 5 * param.frameRate) and player.toTargetDist("Receiver") < 500 then
+        if bufcnt(true, HOLDING_CNT, 5 * param.frameRate) and player.toTargetDist("Receiver") < 1000 then
             return "Kick"
         end
         if cond.isGameOn() then
@@ -275,7 +301,7 @@ firstState = "initState",
     Fronter  = DefendTask(2),
 	Center   = DefendTask(1),
 	Goalie   = task.zgoalie(),
-	match    = "{LR}[DFC][BS][AMT]"
+	match    = "{LRDFCBSAMT}"
 },
 
 ["Kick"] = {
@@ -296,13 +322,17 @@ firstState = "initState",
     Fronter  = DefendTask(2),
 	Center   = DefendTask(1),
 	Goalie   = task.zgoalie(),
-	match    = "{LR}[DFC][BS][AMT]"
+	match    = "{LRDFCBSAMT}"
 },
 
 ["Fix"] = {
     switch = function()
         if bufcnt(true, CHIP_CNT * 0.7) then
-            return "Break"
+            if BREAK then
+                return "Break"
+            else
+                return "Touch"
+            end
         end
         Debug()
     end,
@@ -317,13 +347,13 @@ firstState = "initState",
     Fronter  = DefendTask(2),
 	Center   = DefendTask(1),
 	Goalie   = task.zgoalie(),
-	match    = "{LR}[DFC][BS][AMT]"
+	match    = "{LRDFCBSAMT}"
 },
 
 ["Break"] = {
     switch = function()
-        if bufcnt(messi:nextState() == "GetBall", 30) then
-            return "exit"
+        if bufcnt(messi:nextState() == "GetBall", 30) or player.kickBall("Receiver") then
+            return "finish"
         end
     end,
     Leader   = task.continue(),
@@ -337,7 +367,27 @@ firstState = "initState",
     Fronter  = DefendTask(2),
     Center   = DefendTask(1),
     Goalie   = task.zgoalie(),
-    match    = "{R}[DFC][BSAMT]"
+    match    = "{LRDFCBSAMT}"
+},
+
+["Touch"] = {
+    switch = function()
+        if bufcnt(messi:nextState() == "GetBall", 30) or player.kickBall("Receiver") then
+            return "finish"
+        end
+    end,
+    Leader   = task.continue(),
+    Receiver = task.zbreak(_,6300,false),
+    Assister = DefendTask(8),
+    Middle   = DefendTask(7),
+    Tier     = DefendTask(6),
+    Breaker  = DefendTask(5),
+    Special  = DefendTask(4),
+    Defender = DefendTask(3),
+    Fronter  = DefendTask(2),
+    Center   = DefendTask(1),
+    Goalie   = task.zgoalie(),
+    match    = "{LRDFCBSAMT}"
 },
 
 name = "Ref_FreeKick_Tigers",

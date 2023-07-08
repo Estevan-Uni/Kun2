@@ -45,7 +45,7 @@ end
 local function getPassVel()
     local vel = function ()
         if messi:kickNow() then
-            return messi:passVel() * 1.0
+            return messi:passVel()
         end
         if messi:needChip() then 
             return messi:passVel() * 0.6
