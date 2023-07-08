@@ -478,7 +478,7 @@ void CUDAModule::calculateBestPass() {
         }
         GDebugEngine::Instance()->gui_debug_points(points, COLOR_CYAN);
         points.clear();
-        for(int i = 0; i < chipPoints.size(); i += 20) {
+        for(int i = 0; i < chipPoints.size(); i += 1) {
             points.push_back(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y));
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y), QString("%1").arg(chipPoints[i].playerIndex).toLatin1(), COLOR_BLUE);
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y),QString("%1 , %2").arg(chipPoints[i].Vel).arg(chipPoints[i].dir).toLatin1(), COLOR_BLUE);
