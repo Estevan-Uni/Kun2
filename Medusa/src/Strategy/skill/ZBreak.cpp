@@ -86,7 +86,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     bool canShoot = true;
     bool needBreakThrough = task().player.ispass;
     if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("needBreakThrough: %1").arg(needBreakThrough).toLatin1());
-    bool shootGoal = Utils::InTheirPenaltyArea(passTarget, 0);
+    bool shootGoal = Utils::InTheirPenaltyArea(final_target, 0);
     bool canShootGoal = false;
     if(shootGoal) {
 //        final_target = CGeoPoint(PARAM::Field::PITCH_LENGTH/2,0);
@@ -212,7 +212,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.rotate_radius = radius;
         grabTask.player.style = 2; //ronaldo turn
         grabTask.player.dribble_power = 2 ; //dribble_power
-        grabTask.player.angle = (passTarget-me.RawPos()).dir(); //circle_out_angle
+        grabTask.player.angle = (final_target-me.RawPos()).dir(); //circle_out_angle
         grabTask.player.max_rot_speed = 15; //wmax
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "AroundBallTurn", COLOR_CYAN);
@@ -223,13 +223,13 @@ void CZBreak::plan(const CVisionModule* pVision) {
     if (grabMode == PUSHTURN) {
         double radius = 120;
         CVector meVec = Utils::Polar2Vector(1, me.Dir());
-        double angleDiff = (passTarget - me.RawPos()).theta(meVec);
+        double angleDiff = (final_target - me.RawPos()).theta(meVec);
         int rotdir = angleDiff > 0 ? 1 : -1;
         CGeoPoint rot_center = me.RawPos() + meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius;
         grabTask.player.rotate_radius = radius;
         grabTask.player.style = 0; //Xavi turn
         grabTask.player.pos = rot_center;
-        grabTask.player.angle = (passTarget - me.RawPos()).dir();
+        grabTask.player.angle = (final_target - me.RawPos()).dir();
         grabTask.player.dribble_power = 3;
         grabTask.player.max_speed = 1000;
 
@@ -245,14 +245,14 @@ void CZBreak::plan(const CVisionModule* pVision) {
             {
                 auto enemy = pVision->theirPlayer(i);
                 if (me.Pos().dist(enemy.Pos()) > CHECK_OBSTCLE_DIST) continue;
-                canShoot &= checkCanKick(me.Pos(),passTarget,enemy.Pos(),isChip,true);
+                canShoot &= checkCanKick(me.Pos(),final_target,enemy.Pos(),isChip,true);
             }
         }
 
     /******************************/
     if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(me.Pos(),final_target, COLOR_GREEN);
     auto vel_vertical_target = std::sin(me.Vel().dir()-me2target.dir())*me.Vel().mod();
-    if(Utils::InOurPenaltyArea(passTarget,0))
+    if(Utils::InOurPenaltyArea(final_target,0))
         canShoot = false;
 //     if(Utils::InTheirPenaltyArea(passTarget, 0)){
 // //        canShoot = KickDirection::Instance()->getKickValid();
