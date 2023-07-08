@@ -455,6 +455,7 @@ bool CZBreak::marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, 
     if (!frared) return false;
     const auto& me = pVision->ourPlayer(task().executor);
     CVector meDir = Utils::Polar2Vector(1, me.Dir());
+    if (Utils::InTheirPenaltyArea(me.Pos(), 1000)) return false;
     const double enemy_close_thread = 500;
 //    const double enemy_infront_thread = PARAM::Math::PI/1.5;
 //    const double max_radius = 300;
@@ -487,6 +488,7 @@ bool CZBreak::aroundBallTurnCheck(const CVisionModule *pVision, const CGeoPoint&
     const auto& me = pVision->ourPlayer(task().executor);
     CGeoSegment meSeg(me.Pos(), me.Pos()+Utils::Polar2Vector(enemy_close_thred, me.Dir()));
     CGeoSegment meTar(me.Pos(), me.Pos() + (passTarget-me.Pos()).unit()*enemy_close_thred);
+    if (Utils::InTheirPenaltyArea(me.Pos(), 1000)) return false;
     if (!frared || !aroundBallTurnMode) return false;
 //    const double enemy_infront_thread = PARAM::Math::PI/1.5;
     std::vector<int> enemyNumVec;
