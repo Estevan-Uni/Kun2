@@ -43,9 +43,10 @@ function toTarget(p,ratio)
 
 		if power > 4000 then
 			power = 4000
-		elseif power < 2000 then
-			power = 2000
 		end
+		-- elseif power < 2000 then
+		-- 	power = 2000
+		-- end
 		return power
 	end
 end
