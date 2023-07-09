@@ -6,6 +6,7 @@ local pick_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local fake_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
+local transparent_pos = CGeoPoint:new_local(0,0)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
 local strategy = 0
 local leftFlag  = 1
@@ -31,12 +32,15 @@ end
 local FAKE_POS = function()
     return fake_pos
 end
+local TRANSPARENT_POS = function(num)
+    return transparent_pos
+end
 local PICK_POS = function (num)
     return function()
         if pick_pos:y() > 0 then
-            return pick_pos + CVector:new_local(- 300 * num, 200 * num)
+            return pick_pos + CVector:new_local(- 300 * num, 100 * num)
         else
-            return pick_pos + CVector:new_local(- 300 * num, - 200 * num)
+            return pick_pos + CVector:new_local(- 300 * num, - 100 * num)
         end
     end
 end
@@ -53,7 +57,7 @@ local lineUpPos = function (num)
         if BACK_KICK then
             return CGeoPoint:new_local(param.pitchLength / 8 - 400 * num, 0) 
         else
-            return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 100 - 400 * num, 0) 
+            return CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 200 - 400 * num, 0) 
         end
     end
 end
@@ -73,6 +77,7 @@ local initVariable = function()
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
     far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 1000))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
+    transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
 	BACK_KICK     = false
 	MIDDLE_KICK   = false
     BREAK = false
@@ -255,7 +260,7 @@ firstState = "initState",
         Debug()
     end,
     Leader   = KICKER_TASK(TARGET_POS),
-    Receiver = task.zdrag(lineUpPos(1)),
+    Receiver = task.zdrag(TRANSPARENT_POS),
     Assister = task.continue(),
 	Middle   = task.continue(),
     Tier     = task.continue(),

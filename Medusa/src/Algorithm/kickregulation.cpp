@@ -20,6 +20,7 @@ double coef4Ball = 0.0;
 double coef4Chip = 0.8;
 double chipDegree = 45.0;
 double coef4RealVel = 0.3;
+double coef4RealRotVel = 0.5;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 double CHIP_POWER_PRECISION = 50;
 }
@@ -40,6 +41,7 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(coef4Ball, "KickRegulation/coef4Ball", 0.2);
     ZSS::ZParamManager::instance()->loadParam(coef4Chip, "KickRegulation/coef4Chip", 0.65);
     ZSS::ZParamManager::instance()->loadParam(coef4RealVel, "KickRegulation/coef4RealVel", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(coef4RealRotVel, "KickRegulation/coef4RealRotVel", 0.5);
     ZSS::ZParamManager::instance()->loadParam(chipDegree, "KickRegulation/chipDegree", 45.0);
     ZSS::ZParamManager::instance()->loadParam(CHIP_POWER_PRECISION, "KickRegulation/chipPowerPrecision", 50.0);//100mm
 
@@ -48,7 +50,7 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     auto& me = vision->ourPlayer(player);
     const auto meDir = me.Dir();
     const auto ballVel = vision->ball().Vel();
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealVel)*me.RotVel()+coef4RealVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
     const auto temp_meSupportVel = meSupportVel.rotate(-meDir);
