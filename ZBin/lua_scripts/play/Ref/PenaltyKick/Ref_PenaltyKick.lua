@@ -83,7 +83,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 2800  then
+        if ball.posX() > 3500  then
             return "Judge"
         end
         if bufcnt(true,pushTime) then
@@ -115,7 +115,7 @@ firstState = "Prepare",
         if ball.posX() > 0  then
             pushTime = 40
         end
-        if ball.posX() > 2800  then
+        if ball.posX() > 3500  then
             return "PrepareShoot"
         end
         if bufcnt(true,pushTime) then

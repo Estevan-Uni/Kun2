@@ -308,7 +308,7 @@ namespace  {
             }
         }else{
             if(test_seg.IsPointOnLineOnSegment(projection) &&
-                projection_dist<std::max(straight_dist*0.28,1.2*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
+                projection_dist<std::max(/*straight_dist*0.28,*/0.0,4.5*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
                 ){
                 return false;
             }
@@ -330,7 +330,7 @@ namespace  {
         CVector me2target = target - dribblePoint;
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
             auto test_enemy = pVision->theirPlayer(i);
-            if(test_enemy.Valid() && (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST && !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)) {
+            if(test_enemy.Valid() /*&& (test_enemy.Pos()-dribblePoint).mod()<CHECK_OBSTCLE_DIST*/ /*&& !Utils::InTheirPenaltyArea(test_enemy.Pos(),0)*/) {
                 const CGeoPoint predictEnemyPos = test_enemy.Pos() + PREDICT_ENEMY_FRAME*test_enemy.Vel()*1.0/PARAM::Vision::FRAME_RATE;
                 enemy_points.push_back(predictEnemyPos);
             }
