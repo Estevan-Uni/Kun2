@@ -107,7 +107,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     TaskT grabTask(task());
     /*********************** judge mode ********************/
-    if(fraredOn > 7 || needBreakThrough) {
+    if(fraredOn > 7 /*|| needBreakThrough*/) {
         grabMode = SIDEMOVE;
     } else if(fraredOff > 7) {
         grabMode = DRIBBLE;
