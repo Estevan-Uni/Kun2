@@ -53,10 +53,10 @@ local function getPassVel()
             return messi:passVel()
         end
         if messi:needChip() then 
-            return messi:passVel() * 0.8
+            return messi:passVel() * 0.75
         end
 
-        return messi:passVel() * 0.8
+        return messi:passVel() * 0.76
     end
     return vel
 end
@@ -172,7 +172,7 @@ local generateAttackTask = function()
     local receiver = receiverNum()
     local curindex = 1
     attackTaskTable = {}
-    if leader ~= receiver and player.valid(receiver) then
+    if leader ~= receiver and player.valid(receiver) and leader ~= gRoleNum["Goalie"] and receiver ~= gRoleNum["Goalie"] then
         if gRoleNum["Leader"] ~= leader or gRoleNum["Receiver"] ~= receiver then
             needchangestate = true
         end
@@ -180,7 +180,7 @@ local generateAttackTask = function()
         gRoleNum["Receiver"] = receiver
         matchStr = "{LR}"
     else
-        if gRoleNum["Leader"] ~= leader then
+        if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
             needchangestate = true
         end
         gRoleNum["Leader"] = leader
@@ -313,7 +313,7 @@ local function ourBallJumpCond()
             end
         elseif state == "GetBall" then
             generateDefendTask()  
-            if gRoleNum["Leader"] ~= leader then
+            if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
                 gRoleNum["Leader"] = leader
                 needchangestate = true
             end
