@@ -779,6 +779,8 @@ void CMessiDecision::getPassPos() {
         _passVel = ZCUDAModule::instance()->getBestDirectVel();
         GDebugEngine::Instance()->gui_debug_msg(_receiverPos + CVector(0, 500), QString("direct pass").toLatin1(), COLOR_GREEN);
     } 
+    if(TaskMediator::Instance()->isGoalie(_receiver))
+        _receiver = -1;
 
     // 判断当前是否改变receiver
     if(_receiver != lastReceiver) _lastChangeReceiverCycle = _cycle;

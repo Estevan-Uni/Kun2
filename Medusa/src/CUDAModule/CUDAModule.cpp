@@ -243,6 +243,8 @@ void CUDAModule::calculateBestPass() {
         //判断禁区和后卫
         if(Utils::InOurPenaltyArea(this->pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))
             players[i].isValid = false;
+        if(TaskMediator::Instance()->isGoalie(i))
+            players[i].isValid = false;
     }
     for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         players[i + PARAM::Field::MAX_PLAYER].Pos.x = this->pVision->theirPlayer(i).Pos().x();
