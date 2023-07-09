@@ -116,6 +116,19 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
     end
+    -- Marking
+    for i=dangerAmount+1, attackerAmount do
+        local markingNum = i-dangerAmount-1
+        if receiverMarking then
+            markingNum = i-dangerAmount
+        end
+        table.insert(defendTaskTable, task.zmarking(markingNum))
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
+    end
     matchStr = matchStr..")(R"
     -- Receiver
     if USE_HELPER then
@@ -141,20 +154,6 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
     end
-    -- Marking
-    for i=dangerAmount+1, attackerAmount do
-        local markingNum = i-dangerAmount-1
-        if receiverMarking then
-            markingNum = i-dangerAmount
-        end
-        table.insert(defendTaskTable, task.zmarking(markingNum))
-        if curindex > 8 then
-            break
-        end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex + 1
-    end
-    matchStr = matchStr..")("
     -- Area
     for i=1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
