@@ -107,7 +107,7 @@ bool IGNORE_THEIR_GUARD = true;
 //无效传球点保持的最大帧数
 const int MAX_INVALID_CNT = 30;
 //保持传球点的最大帧数
-const int MAX_KEEP_PASS_CNT = 100;
+const int MAX_KEEP_PASS_CNT = 60;
 }
 bool CHIP_GETBALL_DEBUG;
 }
@@ -776,7 +776,7 @@ void CMessiDecision::getPassPos() {
         _receiver = ZCUDAModule::instance()->getBestDirectNum();
         _isFlat = true;
         _canKickNow = true;
-        _passVel = ZCUDAModule::instance()->getBestDirectVel();
+        _passVel = ZCUDAModule::instance()->getBestDirectVel() * 0.8;
         GDebugEngine::Instance()->gui_debug_msg(_receiverPos + CVector(0, 500), QString("direct pass").toLatin1(), COLOR_GREEN);
     } 
     if(TaskMediator::Instance()->isGoalie(_receiver))
@@ -1031,7 +1031,7 @@ void CMessiDecision::judgeLeaderState() {
     if ((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(_leader)) && !_canKick) PASS::NO_KICK_CNT = PASS::NO_KICK_CNT < static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) ? PASS::NO_KICK_CNT + 1 : static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK);
     else PASS::NO_KICK_CNT = 0;
     // didn't kick for a long time or need clear
-    if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) || leaderPosition.x() <= (QUICK_PASS ? 0 : -PARAM::Field::PITCH_LENGTH/3)){
+    if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) || leaderPosition.x() <= (QUICK_PASS ? 0 : -PARAM::Field::PITCH_LENGTH/4)){
 //        _passPos = _receiverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0)
         // zak change: more opportunities
         _passPos = _receiverPos = _leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :

@@ -24,8 +24,8 @@ namespace {
     constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
-    const double DELTA_T = 6.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
-    double ourResponseTime = 0.0;//used to be 0.25
+    const double DELTA_T = 5.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
+    double ourResponseTime = 0.1;//used to be 0.25
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
     bool CHIP_GETBALL_DEBUG;

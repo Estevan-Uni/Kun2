@@ -188,7 +188,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
                     myTask.player.vel = CVector(pushSpeed, 0).rotate(me.Dir());
                     myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
-                    myTask.player.max_rot_speed = 10; //wmax
+                    myTask.player.max_rot_speed = 5; //wmax
                     setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
                 }
             }

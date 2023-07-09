@@ -530,13 +530,13 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         if (radius > 110)
         {
             vy_factor = 1.0;
-            dot_vw*=3;
+            dot_vw*=1.2;
         }
         double aw_real, time_acc, time_dec, time_flat, time_all;
         double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
         rotVel = rotVelNow + aw_real*delt;
-//        if (fabs(angle_dist)<0.2) rotVel /= 2.0;
+        if (fabs(angle_dist)<0.2) rotVel /= 2.0;
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
     }
 

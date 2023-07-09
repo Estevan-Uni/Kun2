@@ -56,7 +56,7 @@ local function getPassVel()
             return messi:passVel() * 0.75
         end
 
-        return messi:passVel() * 0.76
+        return messi:passVel() * 0.79
     end
     return vel
 end

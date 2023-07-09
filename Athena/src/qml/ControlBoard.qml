@@ -340,14 +340,14 @@ Page{
                             width:parent.itemWidth;
                             from:0;to:15;
                             wrap:true;
-                            value:9
+                            value:8
                         }
                         SpinBox{
                             id:medusaFrq2;
                             width:parent.itemWidth;
                             from:0;to:15;
                             wrap:true;
-                            value:8
+                            value:6
                         }
                         ZComboBox{
                             enabled: !control.autoIMUBlue;

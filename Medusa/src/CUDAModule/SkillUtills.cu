@@ -77,9 +77,9 @@
 //-------------
 
 //时间预测的运动学参数
-#define OUR_MAX_SPEED (3000)
-#define OUR_MAX_ACC (4500)
-#define OUR_MAX_DEC (4500)
+#define OUR_MAX_SPEED (4000)
+#define OUR_MAX_ACC (5000)
+#define OUR_MAX_DEC (5000)
 
 #define THEIR_MAX_SPEED (3000)
 #define THEIR_MAX_ACC (4500)

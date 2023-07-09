@@ -229,7 +229,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 
             //zak add: wait for shoot
             if(shootGoal && (needkick || forcekick)){
-                power = shoot_limit;
+                power = shoot_limit*0.95;
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Wait for Shoot", COLOR_WHITE);
                 const double chaseDir = me2ball.dir();
                 const double ballVelDir = ball.Vel().dir();

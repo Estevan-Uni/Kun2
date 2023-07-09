@@ -75,7 +75,7 @@ local initVariable = function()
 	end
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 400))
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
-    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 1000))
+    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 400))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
     transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
 	BACK_KICK     = false
@@ -100,8 +100,8 @@ local computeTime = function()
     if TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 120 then    --ensure basic holding time
-        HOLDING_CNT = 120
+    if HOLDING_CNT < 100 then    --ensure basic holding time
+        HOLDING_CNT = 100
     end
 end
 
@@ -245,7 +245,7 @@ firstState = "initState",
             player.toTargetDist("Assister") < 1000 and 
             player.toTargetDist("Tier")  < 1000 and 
             player.toTargetDist("Middle") < 1000 and 
-            player.toTargetDist("Receiver") < 500
+            player.toTargetDist("Receiver") < 700
             ,20 ,100) then
 			STOP_BALL_PLACE = true
 		end
@@ -300,7 +300,7 @@ firstState = "initState",
 
 ["Wait"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toTargetDist("Receiver") < 1000,10,5*param.frameRate) then
+        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toTargetDist("Receiver") < 1200,10,5*param.frameRate) then
             return "Kick"
         end
         if cond.isGameOn() then

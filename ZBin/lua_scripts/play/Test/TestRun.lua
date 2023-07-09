@@ -1,8 +1,8 @@
 local testPos  = {
-	CGeoPoint:new_local(0,-2300),
-	CGeoPoint:new_local(1000,-300),
-	CGeoPoint:new_local(-4000,2300),
-	CGeoPoint:new_local(-1000,-1000)
+	CGeoPoint:new_local(500,-500),
+	CGeoPoint:new_local(000,-500),
+	CGeoPoint:new_local(-500,500),
+	CGeoPoint:new_local(-1000,500)
 }
 local vel = CVector:new_local(0, 0)
 local maxvel=0
@@ -26,6 +26,7 @@ firstState = "run1",
 		end
 	end,
 	Kicker = task.goCmuRush(testPos[1],math.pi, _, DSS_FLAG),
+	Tier = task.goCmuRush(testPos[2],math.pi, _, DSS_FLAG),
 	-- Kicker = task.goBezierRush(testPos[3],0, _, DSS_FLAG, _, vel),
 	match = ""
 },
@@ -36,6 +37,7 @@ firstState = "run1",
 		end
 	end,
 	Kicker = task.goCmuRush(testPos[3],0, _, DSS_FLAG),
+	Tier = task.goCmuRush(testPos[4],0, _, DSS_FLAG),
 	-- Kicker = task.goBezierRush(testPos[4],math.pi, _, DSS_FLAG, _, vel),
 	match = ""
 },

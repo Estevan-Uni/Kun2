@@ -427,7 +427,7 @@ void CGuardPosV2::generateGatePos(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_arc(PENALTY_LEFT_UP, PENALTY_RIGHT_DOWN, 0, 360);
     }
 
-    if(isShoot && ball.Pos().dist(GOAL_CENTER) < PARAM::Field::PENALTY_AREA_DEPTH * 2.5) {
+    if(isShoot && ball.Pos().dist(GOAL_CENTER) < PARAM::Field::PENALTY_AREA_DEPTH * 2.5 && centerGuardTotal < 1) {
         bool leftBlock = ball_line.dist2Point(pVision->ourPlayer(leftGuardNum).Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*2;
         bool rightBlock = ball_line.dist2Point(pVision->ourPlayer(rightGuardNum).Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*2;
         CGeoSegment leftshoot(shootPos, GOAL_LEFT);
