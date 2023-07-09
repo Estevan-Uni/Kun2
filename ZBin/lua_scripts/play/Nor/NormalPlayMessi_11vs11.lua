@@ -53,10 +53,10 @@ local function getPassVel()
             return messi:passVel()
         end
         if messi:needChip() then 
-            return messi:passVel() * 0.8
+            return messi:passVel() * 0.75
         end
 
-        return messi:passVel() * 0.8
+        return messi:passVel() * 0.76
     end
     return vel
 end
@@ -116,6 +116,19 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
     end
+    -- Marking
+    for i=dangerAmount+1, attackerAmount do
+        local markingNum = i-dangerAmount-1
+        if receiverMarking then
+            markingNum = i-dangerAmount
+        end
+        table.insert(defendTaskTable, task.zmarking(markingNum))
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
+    end
     matchStr = matchStr..")(R"
     -- Receiver
     if USE_HELPER then
@@ -141,20 +154,6 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
     end
-    -- Marking
-    for i=dangerAmount+1, attackerAmount do
-        local markingNum = i-dangerAmount-1
-        if receiverMarking then
-            markingNum = i-dangerAmount
-        end
-        table.insert(defendTaskTable, task.zmarking(markingNum))
-        if curindex > 8 then
-            break
-        end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex + 1
-    end
-    matchStr = matchStr..")("
     -- Area
     for i=1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
@@ -172,7 +171,7 @@ local generateAttackTask = function()
     local receiver = receiverNum()
     local curindex = 1
     attackTaskTable = {}
-    if leader ~= receiver and player.valid(receiver) then
+    if leader ~= receiver and player.valid(receiver) and leader ~= gRoleNum["Goalie"] and receiver ~= gRoleNum["Goalie"] then
         if gRoleNum["Leader"] ~= leader or gRoleNum["Receiver"] ~= receiver then
             needchangestate = true
         end
@@ -180,7 +179,7 @@ local generateAttackTask = function()
         gRoleNum["Receiver"] = receiver
         matchStr = "{LR}"
     else
-        if gRoleNum["Leader"] ~= leader then
+        if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
             needchangestate = true
         end
         gRoleNum["Leader"] = leader
@@ -313,7 +312,7 @@ local function ourBallJumpCond()
             end
         elseif state == "GetBall" then
             generateDefendTask()  
-            if gRoleNum["Leader"] ~= leader then
+            if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
                 gRoleNum["Leader"] = leader
                 needchangestate = true
             end
