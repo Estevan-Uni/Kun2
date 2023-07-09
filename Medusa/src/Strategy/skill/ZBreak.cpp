@@ -125,7 +125,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     int selfpass_rotdir = 0;
-    double selfpass_radius = 60;
+    double selfpass_radius = 100;
     if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
     else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
 
@@ -211,7 +211,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = radius;
         grabTask.player.style = 2; //ronaldo turn
-        grabTask.player.dribble_power = 2 ; //dribble_power
+        grabTask.player.dribble_power = 1; //dribble_power
         grabTask.player.angle = (final_target-me.RawPos()).dir(); //circle_out_angle
         grabTask.player.max_rot_speed = 15; //wmax
 
