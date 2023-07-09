@@ -35,8 +35,8 @@ void speedStandardization(quint8 id, bool, double & speed_x, double & speed_y) ;
 void speedRegulation(double&, double&, quint8);
 const QStringList radioSendAddress2choose=  {"10.192.12.241", "10.12.225.240", "10.12.225.241","10.12.225.109","10.12.225.78"};
 const QStringList radioReceiveAddress2choose =  {"10.192.12.241", "10.12.225.240", "10.12.225.241","10.12.225.110","10.12.225.79"};
-QString radioSendAddress[PARAM::TEAMS] = {radioSendAddress2choose[1],radioSendAddress2choose[0]};
-QString radioReceiveAddress[PARAM::TEAMS] = {radioReceiveAddress2choose[1],radioReceiveAddress2choose[0]};
+QString radioSendAddress[PARAM::TEAMS] = {radioSendAddress2choose[0],radioSendAddress2choose[1]};
+QString radioReceiveAddress[PARAM::TEAMS] = {radioReceiveAddress2choose[0],radioReceiveAddress2choose[1]};
 int blue_sender_interface,blue_receiver_interface,yellow_sender_interface,yellow_receiver_interface;
 std::thread* receiveThread = nullptr;
 bool IS_SIMULATION;
@@ -545,9 +545,9 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     // flat&chip m/s -> cm/s
     quint16 speed = command.desire_power()*1000; //m -> mm
     quint8 power = 0;
-    double send_power;
+    double send_power = 0;
     bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
-    if(speed > 5) {
+    if(speed > 100) {
         //    qDebug() << "getAllAddress------";
         send_power = speed;
         // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
@@ -555,7 +555,7 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
             power = (quint8)speed;
         } else {
             if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
-                power = quint8(kickStandardization(team, id, isNew, kick, speed, vel_hope));
+                power = quint8(std::clamp(int(kickStandardization(team, id, isNew, kick, speed, vel_hope)),0,126));
             }
 //            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
         }
