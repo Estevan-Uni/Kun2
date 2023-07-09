@@ -30,9 +30,10 @@ firstState = IS_YELLOW and "defense" or "defense",
 	switch = function()
 	end,
 	Goalie = task.zgoalie(),
-	-- a = task.siuuuBack(3),
-	-- b = task.siuuuBack(3),
-	-- c = task.siuuuBack(3),
+	a = task.siuuuBack(4),
+	b = task.siuuuBack(4),
+	c = task.siuuuBack(4),
+	d = task.siuuuBack(4),
 	-- a = task.zback(3, 1),
 	-- b = task.zback(3, 2),
 	-- c = task.zback(3, 3),
@@ -41,7 +42,7 @@ firstState = IS_YELLOW and "defense" or "defense",
 	-- c = task.zmarking("Zero",_,getAttackerNum(0)),
 	-- e = task.zmarking("First"),
 	-- d = task.zget(),
-	match = ""
+	match = "{abcd}"
 },
 ["attack1"] = {
 	switch = function()

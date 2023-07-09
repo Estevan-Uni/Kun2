@@ -67,7 +67,7 @@
 #define ANGLE_NUM (14)
 #define DIST_NUM (8)
 #define POINT_TYPES (1)
-#define STEP_DIST (175)
+#define STEP_DIST (350)
 #define LEADER_STEP (200)
 #define FOOT_DIST (350)
 #define SAFE_DIST (3.9*PLAYER_SIZE)
@@ -85,8 +85,8 @@
 #define THEIR_MAX_ACC (4500)
 #define THEIR_MAX_DEC (4500)
 
-#define OUR_PREDICT_BUFFER_TIME (0.2)
-#define THEIR_PREDICT_BUFFER_TIME (0.5)
+#define OUR_PREDICT_BUFFER_TIME (0.5)
+#define THEIR_PREDICT_BUFFER_TIME (0)
 
 #define MAX_FLAT_VEL (5000.0)
 #define MIN_FLAT_VEL (2000.0)
@@ -862,15 +862,23 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
         //flatSecurity = false;
         if(ballFlatSpeed > MAX_FLAT_VEL){
             ballFlatSpeed = MAX_FLAT_VEL;
-            ballFlatVel.x = ballFlatSpeed * cos(ballLineAngle);
-            ballFlatVel.y = ballFlatSpeed * sin(ballLineAngle);
-            CUDA_predictedFlatInterTime(players[catcherIndex].Pos,*ballPos,players[catcherIndex].Vel,ballFlatVel,
-                                        INITIAL_VALUE, &catchPoint,&catchtime,OUR_RESPONSE_TIME,false,isSim);
+//            ballFlatVel.x = ballFlatSpeed * cos(ballLineAngle);
+//            ballFlatVel.y = ballFlatSpeed * sin(ballLineAngle);
+//            CUDA_predictedFlatInterTime(players[catcherIndex].Pos,*ballPos,players[catcherIndex].Vel,ballFlatVel,
+//                                        INITIAL_VALUE, &catchPoint,&catchtime,OUR_RESPONSE_TIME,false,isSim);
+        }
+        else {
+            flatSecurity = false;
         }
     }
     float ballChipSpeed = calculateChipVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME, isSim);
     if(IsOutOfLimit(ballChipSpeed, MAX_CHIP_VEL, MIN_CHIP_VEL, 0.05)){
-        chipSecurity = false;
+        if(ballChipSpeed > MAX_CHIP_VEL){
+            ballChipSpeed = MAX_CHIP_SPEED;
+        }
+        else {
+            chipSecurity = false;
+        }
     }
     ballFlatVel.x = ballFlatSpeed * cos(ballLineAngle);
     ballFlatVel.y = ballFlatSpeed * sin(ballLineAngle);

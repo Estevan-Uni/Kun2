@@ -4,6 +4,7 @@ local near_pos = CGeoPoint:new_local(0,0)
 local far_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
+local fake_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
 local strategy = 0
@@ -19,13 +20,16 @@ local MIDDLE_KICK = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
 local BREAK = false
-local RAND_RANGE = 1000
+local RAND_RANGE = 300
 
 local NEAR_POS = function ()
 	return near_pos
 end
 local FAR_POS = function()
     return far_pos
+end
+local FAKE_POS = function()
+    return fake_pos
 end
 local PICK_POS = function (num)
     return function()
@@ -65,9 +69,10 @@ local initVariable = function()
 	else
 		leftFlag = 1
 	end
-    pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * param.penaltyWidth / 2 + 400)
+    pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 400))
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
-    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * param.penaltyWidth / 2 + 1000)
+    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 1000))
+    fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
 	BACK_KICK     = false
 	MIDDLE_KICK   = false
     BREAK = false
@@ -107,13 +112,17 @@ local chooseTarget = function()
     else
         target_pos = far_pos
         pick_pos = near_pos
-        BREAK = false
+        BREAK = true
     end
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
     math.randomseed(os.time())
     local offset = math.random(0, RAND_RANGE)
     target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
+    if BACK_KICK then
+        target_pos = messi:freeKickPos()
+        BREAK = false
+    end
     kickPower = cp.toTarget(target_pos, 0.85)
 end
 
@@ -134,13 +143,17 @@ local KICKER_TASK = function()
 		end
 
 		debugEngine:gui_debug_msg(ball.pos()+CVector:new_local(30,30),"Static " .. (BP_FINISH and "T" or "F"),4)
-		return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+		if vision:getCurrentRefereeMsg() == "OurIndirectKick" then
+            return task.staticGetBall(TARGET_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement)
+        else
+            return task.goCmuRush(MIDDLE_POS, player.toBallDir, _, flag.dodge_ball+flag.allow_dss)
+        end
 	end
 end
 
 local DefendTask = function(num)
     return function()
-        local backNum = 3
+        local backNum = 4
         local attackerAmount = defenceSquence:attackerAmount()
         if num <= backNum then
             return task.zback(backNum, num)
@@ -148,7 +161,7 @@ local DefendTask = function(num)
             return task.zmarking(num - backNum)
         elseif gCurrentState == "Substitution" or gCurrentState == "Prepare" then
             return task.goCmuRush(lineUpPos(num - backNum - attackerAmount + 4), player.toBallDir,_, flag.avoid_stop_ball_circle+flag.allow_dss)
-        elseif gCurrentState ~= "Break" then
+        elseif gCurrentState ~= "Break" and gCurrentState ~= "Touch" then
             return task.goCmuRush(PICK_POS(num - backNum - attackerAmount), player.toBallDir,_, flag.avoid_stop_ball_circle+flag.allow_dss)
         else
             return task.goCmuRush(defenceSquence:getSupportPos(num-backNum-attackerAmount),player.toBallDir,_,DSS_FLAG)
@@ -224,10 +237,10 @@ firstState = "initState",
 ["Prepare"] = {
     switch = function()
         if bufcnt(
-            player.toTargetDist("Assister") < 200 and 
-            player.toTargetDist("Tier")  < 200 and 
-            player.toTargetDist("Middle") < 200 and 
-            player.toTargetDist("Receiver") < 200
+            player.toTargetDist("Assister") < 1000 and 
+            player.toTargetDist("Tier")  < 1000 and 
+            player.toTargetDist("Middle") < 1000 and 
+            player.toTargetDist("Receiver") < 500
             ,20 ,100) then
 			STOP_BALL_PLACE = true
 		end
@@ -282,7 +295,7 @@ firstState = "initState",
 
 ["Wait"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT, 5 * param.frameRate) and player.toTargetDist("Receiver") < 1000 then
+        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toTargetDist("Receiver") < 1000,10,5*param.frameRate) then
             return "Kick"
         end
         if cond.isGameOn() then
@@ -306,7 +319,7 @@ firstState = "initState",
 
 ["Kick"] = {
     switch = function()
-        if player.kickBall("Leader") then
+        if player.kickBall("Leader") or bufcnt(true, 5*param.frameRate) then
             return "Fix"
         end
         Debug()
@@ -331,7 +344,7 @@ firstState = "initState",
             if BREAK then
                 return "Break"
             else
-                return "Touch"
+                return "finish"
             end
         end
         Debug()
@@ -352,27 +365,7 @@ firstState = "initState",
 
 ["Break"] = {
     switch = function()
-        if bufcnt(messi:nextState() == "GetBall", 30) or player.kickBall("Receiver") then
-            return "finish"
-        end
-    end,
-    Leader   = task.continue(),
-    Receiver = task.zbreak(_,6300,false),
-    Assister = DefendTask(8),
-    Middle   = DefendTask(7),
-    Tier     = DefendTask(6),
-    Breaker  = DefendTask(5),
-    Special  = DefendTask(4),
-    Defender = DefendTask(3),
-    Fronter  = DefendTask(2),
-    Center   = DefendTask(1),
-    Goalie   = task.zgoalie(),
-    match    = "{LRDFCBSAMT}"
-},
-
-["Touch"] = {
-    switch = function()
-        if bufcnt(messi:nextState() == "GetBall", 30) or player.kickBall("Receiver") then
+        if bufcnt(messi:nextState() == "GetBall",30,1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then
             return "finish"
         end
     end,

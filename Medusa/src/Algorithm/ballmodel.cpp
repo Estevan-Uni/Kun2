@@ -159,6 +159,8 @@ double CBallModel::flatPassVel(const CVisionModule *pVision, CGeoPoint passPos, 
     passVel /= FLAT_ROLL_RATIO;
     passVel = std::min(passVel, 5000.0);
     passVel = std::max(passVel, 2000.0);
+    double ratio = passVel > 3000 ? 1.0 : (passVel < 2000 ? 1.5 : ((3000 - passVel) / 2000.0 + 1.0));
+    passVel *= ratio;
     return passVel;
 }
 
