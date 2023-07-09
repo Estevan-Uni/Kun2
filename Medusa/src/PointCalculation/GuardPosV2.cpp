@@ -110,6 +110,7 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         }
         _backPosVector.push_back(leftGuardPos);
         _backPosVector.push_back(rightGuardPos);
+        std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
         for(int i=0; i<remainGuard; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
@@ -215,7 +216,7 @@ void CGuardPosV2::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
 }
 
 void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
-    CGeoSegment GuardLine(leftGuardPos, rightGuardPos);
+//    CGeoSegment GuardLine(leftGuardPos, rightGuardPos);
     int move2left = 1;
     if((compairBackPos(guardPos, leftGuardPos)+compairBackPos(guardPos, rightGuardPos)) == 1){
         move2left = guardPos.dist(leftGuardPos) < guardPos.dist(rightGuardPos)? 1:0;

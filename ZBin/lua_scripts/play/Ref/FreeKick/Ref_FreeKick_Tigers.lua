@@ -140,7 +140,7 @@ end
 
 local DefendTask = function(num)
     return function()
-        local backNum = 3
+        local backNum = 4
         local attackerAmount = defenceSquence:attackerAmount()
         if num <= backNum then
             return task.zback(backNum, num)
