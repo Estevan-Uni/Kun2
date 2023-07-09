@@ -770,7 +770,7 @@ void CMessiDecision::getPassPos() {
 
     // 判断当前能否直接传球
     PASS::directPassQ = ZCUDAModule::instance()->getBestDirectQ();
-    if(PASS::directPassQ > PASS::flatPassQ * PASS::DIRECT_PASS_THRESHOLD && PASS::directPassQ > PASS::chipPassQ * PASS::DIRECT_PASS_THRESHOLD){
+    if(PASS::directPassQ > PASS::flatPassQ * PASS::DIRECT_PASS_THRESHOLD && PASS::directPassQ > PASS::chipPassQ * PASS::DIRECT_PASS_THRESHOLD && !_canShoot){
         _passPos = ZCUDAModule::instance()->getBestDirectPoint();
         _receiverPos = _passPos;
         _receiver = ZCUDAModule::instance()->getBestDirectNum();
