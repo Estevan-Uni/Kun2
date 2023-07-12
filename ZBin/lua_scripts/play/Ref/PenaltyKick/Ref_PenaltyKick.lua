@@ -1,7 +1,7 @@
 local defender = 0
 local targetPos = CGeoPoint:new_local(param.pitchLength/2,0)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
-
+local pushTime = 60
 local function chipPos()
     return function()
         return CGeoPoint:new_local(param.pitchLength/2, 0)
@@ -83,10 +83,10 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 2800  then
+        if ball.posX() > 3500  then
             return "Judge"
         end
-        if bufcnt(true,50) then
+        if bufcnt(true,pushTime) then
             return "Judge"
         end
 	end,
@@ -112,10 +112,13 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 2800  then
+        if ball.posX() > 0  then
+            pushTime = 40
+        end
+        if ball.posX() > 3500  then
             return "PrepareShoot"
         end
-        if bufcnt(true,100) then
+        if bufcnt(true,pushTime) then
             return "Selfpass"
         end
 	end,

@@ -13,8 +13,8 @@ const double ZERO_VEL = 20*10;
 const double ROBOT_RADIUS = PARAM::Vehicle::V2::PLAYER_SIZE / 2;
 const double FRAME_PERIOD = 1.0 / PARAM::Vision::FRAME_RATE;
 const double MIN_AVOID_DIST = PARAM::Vehicle::V2::PLAYER_SIZE + 2.0*10;
-const double LOWER_BOUND_AVOID_SPEED = 50*10;
-const double UPPER_BOUND_AVOID_SPEED = 250*10;
+const double LOWER_BOUND_AVOID_SPEED = 20*10;
+const double UPPER_BOUND_AVOID_SPEED = 100*10;
 
 double stopBallAvoidDist = 50*10;
 
@@ -455,6 +455,7 @@ void ObstaclesNew::addObs(const CVisionModule * pVision, const TaskT & task, boo
                     tempAvoidDist = MIN_AVOID_DIST;
                 else
                     tempAvoidDist = MIN_AVOID_DIST + factor * (oppAvoidDist - MIN_AVOID_DIST);
+//                qDebug() << tempAvoidDist << oppAvoidDist;
                 addCircle(opp.RawPos(), opp.Vel(), tempAvoidDist, OBS_CIRCLE_NEW);
             }
         }

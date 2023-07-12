@@ -25,14 +25,15 @@ bool debug = false;
 const double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
 const int defenceAreaNum = 7;
 const CGeoRectangle defenceRect[defenceAreaNum] = {
+    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
+const double MarkingLineMax = 1000;
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
 }
@@ -60,7 +61,7 @@ void CDefenceSquence::update() {
     _cycle = vision->getCycle();
     std::vector<std::pair<int, int>> defendRectNum;
     for (int i=0; i<defenceAreaNum; i++)
-        defendRectNum.push_back(std::pair<int, int>(i, 0));
+        defendRectNum.push_back(std::pair<int, double>(i, 0));
     for (int i=0; i<defenceAreaNum-1; i++)
         defendRectNum[i].second --;
     for (int i=0; i<PARAM::Field::MAX_PLAYER; i++) {
@@ -77,10 +78,10 @@ void CDefenceSquence::update() {
         else if(vision->ball().Pos().y()<0 && !(i%2))
             defendRectNum[i].second --;
     }
-    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
-        return p1.second <= p2.second;
-    });
-    if(_cycle - _lastUpDateCycle > 10) {
+//    std::sort(defendRectNum.begin(), defendRectNum.end(), [=](std::pair<int, int>p1, std::pair<int, int>p2){
+//        return p1.second <= p2.second;
+//    });
+    if(_cycle - _lastUpDateCycle > 10 && !Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE)) {
         vector<int>::iterator  defender;//门将及两个贴禁区的后卫
         confirmBestEnemy();//确认对方leader
 //    theirLeaderNum = ZSkillUtils::instance()->getTheirBestPlayer();
@@ -118,7 +119,7 @@ void CDefenceSquence::update() {
         }
         std::vector<int> enemyNumVec;
 
-        _attackerAmount = WorldModel::Instance()->getEnemyAmountInArea(-PARAM::Field::PITCH_LENGTH / 2, 0, -PARAM::Field::PITCH_WIDTH / 2, PARAM::Field::PITCH_WIDTH / 2, enemyNumVec);
+        _attackerAmount = WorldModel::Instance()->getEnemyAmountInArea(-PARAM::Field::PITCH_LENGTH / 2, MarkingLineMax, -PARAM::Field::PITCH_WIDTH / 2, PARAM::Field::PITCH_WIDTH / 2, enemyNumVec);
         for(auto enemy:enemyNumVec) {
             auto temp_attacker = vision->theirPlayer(enemy);
             if(temp_attacker.Valid()) {
@@ -128,9 +129,10 @@ void CDefenceSquence::update() {
                     enemyThreat[enemy].value = -1;
                     _attackerAmount = std::max(_attackerAmount-1, 0);
                 }
-                else if(vision->theirPlayer(enemy).Pos().x() > 0) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
+                else if(vision->theirPlayer(enemy).Pos().x() > MarkingLineMax) enemyThreat[enemy].value = -1; //不mark后场and penalty的车子
 //                else if (vision->theirPlayer(enemy).Pos().x() < MarkingLine) {
-                else if(Utils::InOurPenaltyArea(ZSkillUtils::instance()->getZMarkingPos(vision, 0, enemy, enemy, 0), PARAM::Vehicle::V2::PLAYER_SIZE*8)){
+                else if(Utils::InOurPenaltyArea(ZSkillUtils::instance()->getZMarkingPos(vision, 0, enemy, enemy, 0), PARAM::Vehicle::V2::PLAYER_SIZE*8) ||
+                         Utils::InOurPenaltyArea(vision->theirPlayer(enemy).Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*8)){
                     if (debug){
                         GDebugEngine::Instance()->gui_debug_robot(ZSkillUtils::instance()->getZMarkingPos(vision, 0, enemy, enemy, 0), 0);
                     }

@@ -80,6 +80,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         fraredOn = 0;
         fraredOff = fraredOff >= 1024 ? 1024 : fraredOff + 1;
     }
+    if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
     if(!Utils::IsInField(ballPos, -1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
         if(fraredOn < 2*BPFraredOn){//not have ball
@@ -187,7 +188,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
                     myTask.player.vel = CVector(pushSpeed, 0).rotate(me.Dir());
                     myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
-                    myTask.player.max_rot_speed = 10; //wmax
+                    myTask.player.max_rot_speed = 5; //wmax
                     setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
                 }
             }

@@ -22,6 +22,7 @@
 #include "RobotSensor.h"
 #include <sys/time.h>
 #include <stdio.h>
+#include "kickregulation.h"
 
 #define FRAME_PERIOD (1 / 60.0)
 #define PLAYER_NUM (16)
@@ -203,10 +204,12 @@ void CUDAModule::reset() {
     bestChipPassPos = CGeoPoint(9999, 9999);
     bestFlatShootPos = CGeoPoint(9999, 9999);
     bestChipShootPos = CGeoPoint(9999, 9999);
+    bestDirectPoint = CGeoPoint(9999, 9999);
     bestFlatPassQ = -9999;
     bestChipPassQ = -9999;
     bestFlatShootQ = -9999;
     bestChipShootQ = -9999;
+    bestDirectQ = -9999;
     passPoints.clear();
     chipPoints.clear();
     if(PASS_EVALUATE_DEBUG)
@@ -239,6 +242,8 @@ void CUDAModule::calculateBestPass() {
 //            players[i].isValid = (i == receiver) ? this->pVision->ourPlayer(i).Valid() : false;
         //判断禁区和后卫
         if(Utils::InOurPenaltyArea(this->pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))
+            players[i].isValid = false;
+        if(TaskMediator::Instance()->isGoalie(i))
             players[i].isValid = false;
     }
     for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -285,6 +290,8 @@ void CUDAModule::calculateBestPass() {
         //printf("intertime:%f\n", result[i].interTime);
         if(result[i * PLAYER_NUM].interTime < 10 && result[i * PLAYER_NUM].interTime > 0 /*&& result[left].interTime < 10 && result[left].interTime > 0 && result[right].interTime < 10 && result[right].interTime > 0*/) {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+            float vel = result[i * PLAYER_NUM].Vel;
+            float dir = result[i * PLAYER_NUM].dir;
 //            if(!Utils::isValidFlatPass(pVision, leaderPos, candidate, false, true)) continue;
 //            // 互传
 //            if(result[i * PLAYER_NUM].playerIndex != leader){
@@ -313,23 +320,33 @@ void CUDAModule::calculateBestPass() {
                         bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                         flatPassInfo = passScores;
                     }
+                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir) 
+                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                        if (passScore > bestDirectQ) {
+                            bestDirectQ = passScore;
+                            bestDirectPoint = candidate;
+                            bestDirectNum = result[i * PLAYER_NUM].playerIndex;
+                            bestDirectVel = result[i *  PLAYER_NUM].Vel;
+                        }
                     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
                 else{
-                    // zak change 2023/4/6: idealy, a shooter could get better score using SHOOT mode
-                    // therefore, supporters should always consider passing first
-                    // float defendDist = 800;
-                    // std::vector<int> enemyNearby;
-                    // int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
-                    // if(nearbyEnemyNum >= 2 && pVision->ball().X() < 2500/*nearbyEnemyNum >= 2 || pVision->ball().X() < 2500*/){
-                        std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
-                        float passScore = passScores.front() /*+ 5*/; // 5 is the bonus for supporting
-                        if (passScore > bestFlatPassQ) {
-                            bestFlatPassQ = passScore;
-                            bestFlatPassPos = candidate;
-                            bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
-                            bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
-                            flatPassInfo = passScores;
+                    std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
+                    float passScore = passScores.front();
+                    if (passScore > bestFlatPassQ) {
+                        bestFlatPassQ = passScore;
+                        bestFlatPassPos = candidate;
+                        bestFlatPassNum = result[i * PLAYER_NUM].playerIndex;
+                        bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
+                        flatPassInfo = passScores;
+                    }
+                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
+                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                        if (passScore > bestDirectQ) {
+                            bestDirectQ = passScore;
+                            bestDirectPoint = candidate;
+                            bestDirectNum = result[i * PLAYER_NUM].playerIndex;
+                            bestDirectVel = result[i *  PLAYER_NUM].Vel;
                         }
                         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on supporting mode");
                     // }
@@ -345,6 +362,14 @@ void CUDAModule::calculateBestPass() {
                     bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                     flatPassInfo = passScores;
                 }
+                if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
+                    && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                    if (passScore > bestDirectQ) {
+                        bestDirectQ = passScore;
+                        bestDirectPoint = candidate;
+                        bestDirectNum = result[i * PLAYER_NUM].playerIndex;
+                        bestDirectVel = result[i *  PLAYER_NUM].Vel;
+                    }
             }
             // 更新最佳平射射门点
             std::vector<float> shootScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
@@ -356,6 +381,14 @@ void CUDAModule::calculateBestPass() {
                 bestFlatShootVel = result[i * PLAYER_NUM].Vel;
                 flatShootInfo = shootScores;
             }
+            if (shootScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                if (shootScore > bestDirectQ) {
+                    bestDirectQ = shootScore;
+                    bestDirectPoint = candidate;
+                    bestDirectNum = result[i * PLAYER_NUM].playerIndex;
+                    bestDirectVel = result[i *  PLAYER_NUM].Vel;
+                }
             }
         }
     }
@@ -478,7 +511,7 @@ void CUDAModule::calculateBestPass() {
         }
         GDebugEngine::Instance()->gui_debug_points(points, COLOR_CYAN);
         points.clear();
-        for(int i = 0; i < chipPoints.size(); i += 20) {
+        for(int i = 0; i < chipPoints.size(); i += 1) {
             points.push_back(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y));
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y), QString("%1").arg(chipPoints[i].playerIndex).toLatin1(), COLOR_BLUE);
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(chipPoints[i].interPos.x, chipPoints[i].interPos.y),QString("%1 , %2").arg(chipPoints[i].Vel).arg(chipPoints[i].dir).toLatin1(), COLOR_BLUE);

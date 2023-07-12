@@ -45,6 +45,7 @@ CGeoPoint rightGuardPos(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AR
 
 int leftGuardNum;
 int rightGuardNum;
+int centerGuardTotal;
 
 bool compairBackPos(CGeoPoint p1, CGeoPoint p2){
     if(p1.y() > PENALTY_RIGHT_UP.y() - BUFFER){
@@ -85,6 +86,7 @@ CGeoPoint fixShootPos(CGeoSegment ball_line, CGeoPoint shootPos){
 
 CGuardPosV2::CGuardPosV2() : _cycle(-1) {
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/SiuuuBack", false);
+    ZSS::ZParamManager::instance()->loadParam(centerGuardTotal, "ZBack/centerGuardTotal", 2);
 }
 
 bool CGuardPosV2::isGateBack(int index){
@@ -101,10 +103,14 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         _backPosVector.clear();
         std::fill_n(_backPos, PARAM::ROBOTNUM, CGeoPoint());
         generateGatePos(pVision);
+
+        int remainGuard = _totalGuardNum-2-centerGuardTotal;
+        if(centerGuardTotal > 0){
+            generateCenterPos(leftGuardPos, rightGuardPos, centerGuardTotal);
+        }
         _backPosVector.push_back(leftGuardPos);
         _backPosVector.push_back(rightGuardPos);
-
-        int remainGuard = _totalGuardNum-2;
+        std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
         for(int i=0; i<remainGuard; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
@@ -117,6 +123,29 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
             checkValid(finalPos);
             _backPosVector.push_back(finalPos);
         }
+    }
+}
+
+void CGuardPosV2::generateCenterPos(CGeoPoint& leftPos, CGeoPoint& rightPos, int centerNum){
+    double dist = PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE*2;
+    CGeoPoint center = leftPos + (rightPos - leftPos) * 0.5;
+    if(center.y() > 0) {
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, 0), QString("2").toLatin1());
+        for(int i=0; i<centerNum; i++) {
+            CGeoPoint basePoint;
+            NextPos(leftPos, basePoint, (i+1) * dist, false);
+            _backPosVector.push_back(basePoint);
+        }
+        NextPos(leftPos, rightGuardPos, (centerNum+1) * dist, false);
+    }
+    else {
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, 0), QString("3").toLatin1());
+        for(int i=0; i<centerNum; i++) {
+            CGeoPoint basePoint;
+            NextPos(rightPos, basePoint, (i+1) * dist, true);
+            _backPosVector.push_back(basePoint);
+        }
+        NextPos(rightPos, leftGuardPos, (centerNum+1) * dist, true);
     }
 }
 
@@ -174,13 +203,20 @@ void CGuardPosV2::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
     }
 
     if(onCircle) {
-        CVector P2Center = nextPos.y() > 0? nextPos-PENALTY_UP_CIRCLE.Center(): nextPos-PENALTY_DOWN_CIRCLE.Center();
-        nextPos = moveLeft? PENALTY_UP_CIRCLE.Center() + P2Center.unit()*PENALTY_UP_CIRCLE.Radius():PENALTY_DOWN_CIRCLE.Center() + P2Center.unit()*PENALTY_DOWN_CIRCLE.Radius();
+        double degree = fabs(nextPos.x() - PENALTY_DOWN.start().x()) / PENALTY_UP_CIRCLE.Radius();
+        if(degree < M_PI / 2.0){
+            CVector P2Center = nextPos.y() > 0? Utils::Polar2Vector(PENALTY_UP_CIRCLE.Radius(), M_PI / 2.0 - degree):Utils::Polar2Vector(PENALTY_UP_CIRCLE.Radius(), - M_PI / 2.0 + degree);
+            nextPos = nextPos.y() > 0? PENALTY_UP_CIRCLE.Center() + P2Center:PENALTY_DOWN_CIRCLE.Center() + P2Center;
+        }
+        else{
+            double dy = fabs(nextPos.x() - PENALTY_DOWN.start().x()) - (PENALTY_UP_CIRCLE.Radius() * M_PI / 2.0);
+            nextPos = nextPos.y() > 0? PENALTY_FRONT.start() + CVector(0, -dy):PENALTY_FRONT.end() + CVector(0, dy);
+        }
     }
 }
 
 void CGuardPosV2::checkValid(CGeoPoint& guardPos) {
-    CGeoSegment GuardLine(leftGuardPos, rightGuardPos);
+//    CGeoSegment GuardLine(leftGuardPos, rightGuardPos);
     int move2left = 1;
     if((compairBackPos(guardPos, leftGuardPos)+compairBackPos(guardPos, rightGuardPos)) == 1){
         move2left = guardPos.dist(leftGuardPos) < guardPos.dist(rightGuardPos)? 1:0;
@@ -288,7 +324,7 @@ int CGuardPosV2::isPassing(const CVisionModule* pVision) {
     const MobileVisionT& ball = pVision->ball();
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 //    for (int i=0; i<PARAM::Field::MAX_PLAYER)
-    if (!ball_line.IsSegmentsIntersect(GOAL)) return false;
+    if (ball_line.IsSegmentsIntersect(GOAL)) return false;
     if (ZSkillUtils::instance()->getTheirBestInterTime() < 1.0) return false;
     return true;
 }
@@ -374,8 +410,13 @@ void CGuardPosV2::generateGatePos(const CVisionModule* pVision) {
     int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
     int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
     CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy>=0? pVision->theirPlayer(holdenemy).Pos(): pVision->theirPlayer(bestenemy).Pos();
+    bool _indirectKick = WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick" && ball.Pos().x() < -PARAM::Field::PITCH_LENGTH / 2.0 + (PARAM::Field::PENALTY_AREA_DEPTH * 2.0) && fabs(ball.Pos().y()) > PARAM::Field::PITCH_WIDTH / 2.0 - 1500.0;
+
     if (_ourBall) {
         shootPos = ball.Pos();
+    }
+    if(_indirectKick) {
+        shootPos = CGeoPoint(0, 0);
     }
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 
@@ -386,7 +427,7 @@ void CGuardPosV2::generateGatePos(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_arc(PENALTY_LEFT_UP, PENALTY_RIGHT_DOWN, 0, 360);
     }
 
-    if(isShoot && ball.Pos().dist(GOAL_CENTER) < PARAM::Field::PENALTY_AREA_DEPTH * 2.5) {
+    if(isShoot && ball.Pos().dist(GOAL_CENTER) < PARAM::Field::PENALTY_AREA_DEPTH * 2.5 && centerGuardTotal < 1) {
         bool leftBlock = ball_line.dist2Point(pVision->ourPlayer(leftGuardNum).Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*2;
         bool rightBlock = ball_line.dist2Point(pVision->ourPlayer(rightGuardNum).Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*2;
         CGeoSegment leftshoot(shootPos, GOAL_LEFT);

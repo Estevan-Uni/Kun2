@@ -24,8 +24,8 @@ namespace {
     constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     constexpr double TIME_FOR_THEIR = -0.3;
     constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
-    const double DELTA_T = 8.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
-    double ourResponseTime = 0.0;//used to be 0.25
+    const double DELTA_T = 5.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
+    double ourResponseTime = 0.1;//used to be 0.25
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
     bool CHIP_GETBALL_DEBUG;
@@ -141,7 +141,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double t1,t2;
     double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
     if(!useLastPoint){
-        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.5 * min(DELTA_T,max_time/100)) {
+        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
             if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
             {
                 acc = ballAcc;
@@ -247,7 +247,6 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             }
         }
     }
-
 
     return true;
 }

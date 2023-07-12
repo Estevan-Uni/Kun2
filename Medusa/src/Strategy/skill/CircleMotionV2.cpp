@@ -1,4 +1,4 @@
-#include "CircleMotionV2.h"
+﻿#include "CircleMotionV2.h"
 #include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
@@ -18,7 +18,7 @@ namespace  {
     const double delt = 1/PARAM::Vision::FRAME_RATE;
     const double I_car = 700169*1e-3; //kg*mm^2
     const double m_car = 3.6;
-    const double ffmax = 12*1000; //kg*mm/s^2  real = 10000
+    const double ffmax = 15*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
     double Kp_angle_c_sim = 2;
     double Kp_dist_c_sim = 5;
@@ -43,6 +43,7 @@ namespace  {
     const int TrackLine = 1;
     const int Cristiano_Ronaldo_dos_Santos_Aveiro_Turn = 2;       //rot around the center
     const int OnlyTrackLine = 3;
+    double rawRotVelRatio;
 }
 
 CCircleMotionV2::CCircleMotionV2()
@@ -53,11 +54,11 @@ CCircleMotionV2::CCircleMotionV2()
     rotVel = 0;
 
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
-    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 4000);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 3000);
     // ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/Debug", false);
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
-
+    ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
     ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
     ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
@@ -473,6 +474,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
     CGeoPoint mecirclecenter;
     double dotv2 = 0;
     double angle_dist = 0;
+    double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
 
     if (circleMode == XaviTurn)
     {
@@ -521,18 +523,21 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
     }
     else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
     {
+
         angle_dist = Utils::Normalize(circle_out_angle - me.Dir());
-        double dot_vw_2 = 0.9*pow(ffmax,2)/(m_car*radius*radius+I_car);
+        double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
+        double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
         double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
-//        if (radius > 150) dot_vw*=3;
+        if (radius > 110)
+        {
+            vy_factor = 1.0;
+            dot_vw*=1.2;
+        }
         double aw_real, time_acc, time_dec, time_flat, time_all;
         double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-        double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1 - rawRotVelRatio)*rotVel;
         compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-//        rotVel += aw_real*delt;
         rotVel = rotVelNow + aw_real*delt;
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
-        double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
     }
 

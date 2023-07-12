@@ -26,6 +26,7 @@ private:
     void generateGatePos(const CVisionModule* pVision);
     void generateGuardPos(CGeoPoint shootPos, CGeoPoint& leftPos, CGeoPoint& rightPos);
     void generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot, CGeoPoint& leftPos, CGeoPoint& rightPos);
+    void generateCenterPos(CGeoPoint& leftPos, CGeoPoint& rightPos, int centerNum);
     void checkValid(CGeoPoint& guardPos);
     int _cycle;
     bool updated;

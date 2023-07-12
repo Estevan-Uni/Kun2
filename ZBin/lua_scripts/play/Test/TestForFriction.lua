@@ -6,7 +6,7 @@ local time = 120
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 gPlayTable.CreatePlay{
 
-firstState = "init",
+firstState = "testState1",
 ["testState1"] = { 
 	switch = function()
 		if bufcnt(ball.valid(),15) then
@@ -34,7 +34,7 @@ firstState = "init",
 },
 ["testState2"] = { 
 	switch = function()
-		local dist = ball.velMod()*ball.velMod()/105--152simulation
+		local dist = ball.velMod()*ball.velMod()/700--152simulation
 		debugEngine:gui_debug_x(ball.pos() + Utils.Polar2Vector(dist, ball.velDir()))
 		--print(ball.pos() + Utils.Polar2Vector(dist, ball.velDir())
 		if bufcnt(not ball.valid(),10) then

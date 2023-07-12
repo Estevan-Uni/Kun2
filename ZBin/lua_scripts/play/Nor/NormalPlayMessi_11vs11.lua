@@ -1,18 +1,23 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
+local QUICK_PASS = CGetSettings("Messi/QUICK_PASS", "Bool")
 local matchStr = ""
 local lastmatchStr = ""
 local needchangestate = false
 local defendTaskTable = {}
 local attackTaskTable = {}
+local threat1 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, param.penaltyWidth/2)
+local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, -param.penaltyWidth/2)
+local FixPos = {threat1, threat2} 
 
 --大巴防守开关
 local BUSDEFENSE = false
 
 --使用helper的开关
-local USE_HELPER = false
+local USE_HELPER = true
 
 local USE_SIUUU_BACK = true
+local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！
 local ATTACK_TEST = false
@@ -48,10 +53,10 @@ local function getPassVel()
             return messi:passVel()
         end
         if messi:needChip() then 
-            return messi:passVel() * 0.87
+            return messi:passVel() * 0.75
         end
 
-        return messi:passVel() * 0.98
+        return messi:passVel() * 0.79
     end
     return vel
 end
@@ -97,8 +102,9 @@ local generateDefendTask = function()
     local subStr = {"T","M","D","A","S","B","F","C"}
     local curindex = 1
     -- validNum - goalie - leader
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()),0)
-    local attackerAmount = math.min(2+defenceSquence:attackerAmount(), 8)
+    local supportNum = defenceSquence:supportAmount()
+    local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
+    local attackerAmount = math.min(2+SIUUU_CENTER+defenceSquence:attackerAmount(), 8)
     local receiverMarking = false
     -- back
     matchStr = matchStr.."("
@@ -109,19 +115,6 @@ local generateDefendTask = function()
         end
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
-    end
-    matchStr = matchStr..")(R"
-    -- Receiver
-    if USE_HELPER then
-        table.insert(defendTaskTable, 1, task.zhelper())
-        matchStr = matchStr..")("
-    elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messi:nextState() == "GetBall") or DEFEND_TEST then
-        table.insert(defendTaskTable, 1, task.zmarking("Zero"))
-        attackerAmount = math.max(attackerAmount - 1, dangerAmount)
-        receiverMarking = true
-    else
-        table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
-        matchStr = matchStr..")("
     end
     -- Marking
     for i=dangerAmount+1, attackerAmount do
@@ -136,11 +129,34 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex + 1
     end
-    matchStr = matchStr..")("
+    matchStr = matchStr..")(R"
+    -- Receiver
+    if USE_HELPER then
+        table.insert(defendTaskTable, 1, task.zhelper())
+        if ball.posX() < 0 then
+            receiverMarking = true
+        end
+        matchStr = matchStr..")("
+    elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messi:nextState() == "GetBall") or DEFEND_TEST then
+        table.insert(defendTaskTable, 1, task.zmarking("Zero"))
+        attackerAmount = math.max(attackerAmount - 1, dangerAmount)
+        receiverMarking = true
+    else
+        table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
+        matchStr = matchStr..")("
+    end
+    if QUICK_PASS then
+        table.insert(defendTaskTable, task.goCmuRush(threat1,player.toBallDir,_,DSS))
+        if curindex > 8 then
+            matchStr = matchStr..")"
+            return
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
+    end
     -- Area
-    local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
-    for i=attackerAmount+1, supportNum do
-        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS))
+    for i=1, supportNum do
+        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
         if curindex > 8 then
             break
         end
@@ -153,8 +169,9 @@ end
 local generateAttackTask = function()
     local leader = leaderNum()
     local receiver = receiverNum()
+    local curindex = 1
     attackTaskTable = {}
-    if leader ~= receiver and player.valid(receiver) then
+    if leader ~= receiver and player.valid(receiver) and leader ~= gRoleNum["Goalie"] and receiver ~= gRoleNum["Goalie"] then
         if gRoleNum["Leader"] ~= leader or gRoleNum["Receiver"] ~= receiver then
             needchangestate = true
         end
@@ -162,7 +179,7 @@ local generateAttackTask = function()
         gRoleNum["Receiver"] = receiver
         matchStr = "{LR}"
     else
-        if gRoleNum["Leader"] ~= leader then
+        if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
             needchangestate = true
         end
         gRoleNum["Leader"] = leader
@@ -170,7 +187,7 @@ local generateAttackTask = function()
     end
     local subStr = {"T","M","D","A","S","B","F","C"}
     -- validNum - goalie - leader
-    local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
+    local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
     local attackerAmount = defenceSquence:attackerAmount()
     
     if attackerAmount < 2 then
@@ -182,23 +199,54 @@ local generateAttackTask = function()
     matchStr = matchStr.."("
     for i=1, dangerAmount do
         table.insert(attackTaskTable, backTask(dangerAmount, i))
-        matchStr = matchStr..subStr[i]
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     if leader ~= receiver and player.valid(receiver) then
         matchStr = matchStr..")("
     else
         matchStr = matchStr..")[R]("
     end
+    -- for three attacker at least
+    if curindex <= 8 then
+        if QUICK_PASS then
+            if player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000 then
+                matchStr = matchStr..subStr[curindex]
+                curindex = curindex + 1
+                table.insert(attackTaskTable, task.zdrag(FixPos[1]))
+            end
+            if curindex <= 8 and (player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000) then
+                matchStr = matchStr..subStr[curindex]
+                curindex = curindex + 1
+                table.insert(attackTaskTable, task.zdrag(FixPos[2]))
+            end
+        else
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex + 1
+            table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+        end
+    end
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         table.insert(attackTaskTable, task.zmarking(i-dangerAmount+1))
-        matchStr = matchStr..subStr[i]
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     matchStr = matchStr..")("
     -- attack
     for i=attackerAmount+1,8 do
-        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(i-attackerAmount)))
-        matchStr = matchStr..subStr[i]
+        table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(i-attackerAmount+1)))
+        if curindex > 8 then
+            break
+        end
+        matchStr = matchStr..subStr[curindex]
+        curindex = curindex + 1
     end
     matchStr = matchStr..")"
 end 
@@ -259,9 +307,12 @@ local function ourBallJumpCond()
                 lastmatchStr = matchStr
                 needchangestate = true
             end
+            if defenceSquence:enemyOrderChanged() then
+                needchangestate = true
+            end
         elseif state == "GetBall" then
             generateDefendTask()  
-            if gRoleNum["Leader"] ~= leader then
+            if gRoleNum["Leader"] ~= leader and leader ~= gRoleNum["Goalie"] then
                 gRoleNum["Leader"] = leader
                 needchangestate = true
             end
@@ -479,7 +530,7 @@ firstState = "GetBall",
     Assister = attackTask(4),
     Special  = attackTask(5),
     Breaker  = attackTask(6),
-    Fronter  = attackTask(8),
+    Fronter  = attackTask(7),
     Center   = attackTask(8),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = getMatch,

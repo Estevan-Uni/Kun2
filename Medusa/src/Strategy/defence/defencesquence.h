@@ -77,8 +77,8 @@ private:
     void confirmBestEnemy();
     robotThreat enemyThreat[PARAM::Field::MAX_PLAYER];
     int theirLeaderNum;
-    std::vector<CGeoPoint> supportPos;
-    std::vector<int> ourPenaltyDefender;
+    std::vector<CGeoPoint> supportPos = {};
+    std::vector<int> ourPenaltyDefender = {};
     debugMessage debugTemp[PARAM::Field::MAX_PLAYER];
 };
     typedef NormalSingleton< CDefenceSquence > DefenceSquence;

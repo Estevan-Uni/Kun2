@@ -293,7 +293,8 @@ void CZGoalie::plan(const CVisionModule* pVision){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"ZERO_INTER",0);
         }
         target_dir = Utils::Normalize((ball-self.Pos()).dir());
-        DribbleStatus::Instance()->setDribbleCommand(player, 3);
+        KickStatus::Instance()->setChipKick(player, 2700);
+//        DribbleStatus::Instance()->setDribbleCommand(player, 3);
         setSubTask(PlayerRole::makeItGoto(player,target_pos,target_dir,flag));
     }
     // none zero velocity to save

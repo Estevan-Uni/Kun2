@@ -14,8 +14,8 @@ namespace  {
 
     double BREAKTHROUGH_INCLINATION = 0.0;
 
-    const float minPassDist = 1500;
-    const float minchipPassDist = 2000;
+    const float minPassDist = 2500;
+    const float minchipPassDist = 3000;
     const float maxchipPassDist = 7500;
     const int minSelfPassDist = static_cast<int>(2*PARAM::Vehicle::V2::PLAYER_SIZE);
 

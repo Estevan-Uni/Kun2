@@ -10,7 +10,7 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 USE_AUTO_TEST = false
 
-gTestPlay = "TestRegulationData"
+gTestPlay = "TestGoalie"
 
 AUTO_TEST_B = "TestMoveAuto"
 AUTO_TEST_Y = "TestMove"
@@ -27,8 +27,8 @@ gSelfTunningTable = {
 }
 
 gRoleFixNum = {
-        -- ["Kicker"]   = {15},
-        ["Goalie"]   = {15},
+        ["Kicker"]   = {},
+        ["Goalie"]   = {7},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 

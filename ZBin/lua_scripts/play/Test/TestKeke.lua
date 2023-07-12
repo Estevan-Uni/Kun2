@@ -12,8 +12,8 @@ local nkick = 0
 --chip:30-120 flat: 27-60,60-120
 local KICK_FLAG = IS_CHIP and flag.kick + flag.chip or flag.kick
 local max_power = 125
-local min_power = 27
-local low_power_threshold = 45
+local min_power = 35
+local low_power_threshold = 35
 local currentPower = min_power
 
 local get_kicker_num = function()
@@ -23,13 +23,11 @@ end
 local power = function()
     return function()
     	if not IS_SIMULATION then 
+    		currentPower = low_power_threshold + 10 * nkick
 			if IS_CHIP then
 				return low_power_threshold + 20 + 10 * nkick
-			end
-        	if currentPower <= low_power_threshold then
-				currentPower = min_power + 3 * nkick
 			elseif currentPower <= max_power then
-				currentPower = low_power_threshold + 10 * (nkick - 6)
+				currentPower = low_power_threshold + 10 * nkick
 			else
 				currentPower = min_power
 			end
@@ -51,9 +49,9 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(-3000,0) or CGeoPoint:new_local(0,0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(-3000, 0) or CGeoPoint:new_local(-1300,0)
 
-local OFFSET = IS_CHIP and CVector:new_local(0,4000) or CVector:new_local(3500,2000)
+local OFFSET = IS_CHIP and CVector:new_local(0,3000) or CVector:new_local(3000,2000)
 
 local ROBOT_OFFSET = IS_CHIP and CVector:new_local(400,0) or CVector:new_local(0,400)
 
