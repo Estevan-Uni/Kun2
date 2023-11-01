@@ -1,6 +1,7 @@
 ﻿#include "PRMPathPlanner.h"
 #include "GDebugEngine.h"
 #include "parammanager.h"
+#include <queue>
 
 CPRMPathPlanner::CPRMPathPlanner()
 {
@@ -13,6 +14,7 @@ CPRMPathPlanner::CPRMPathPlanner()
     maxMiddlePointRotSpeed = 3;
     // for basic debug
     drawDebug = false;
+    drawAStarDebug = true;
     drawRoute = false;
     ZSS::ZParamManager::instance()->loadParam(maxNodeNum, "CGotoPositionV2/PRM_MAX_NODE", 100);
 }
@@ -55,6 +57,8 @@ void CPRMPathPlanner::planPath(const ObstaclesNew &obs, const stateNew &start, c
     this->start = start;
     this->target = target;
 
+    GDebugEngine::Instance()->gui_debug_msg(start.pos, "start", COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(target.pos, "target", COLOR_CYAN);
     if(isZBreak)
         generateNodesInCircle();
     else
@@ -135,8 +139,7 @@ void CPRMPathPlanner::generateNodesInCircle()
                 i--;
                 continue;
             }
-            double dist = target.pos.dist(pos);
-            node newNode(pos, dist);
+            node newNode(pos, distToTarget);
             nodes.push_back(newNode);
             // add neighbors that does not collide with obstacles
             for(int k = 0; k < nodes.size() - 1; k++)
@@ -152,9 +155,10 @@ void CPRMPathPlanner::generateNodesInCircle()
 
 bool CPRMPathPlanner::searchRoute()
 {
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400), "searching route", COLOR_ORANGE);
     pathPoints.clear();
     // add start node
-    node startNode(start.pos, start.pos.dist(target.pos));
+    node startNode(start.pos, start.pos.dist(target.pos), 0.0);
     // add neighbors to start node
     for(int i = 0; i < nodes.size(); i++)
     {
@@ -172,7 +176,8 @@ bool CPRMPathPlanner::searchRoute()
     }
     nodes.push_back(startNode);
     // add target node
-    node targetNode(target.pos, 0.0);
+    node targetNode(target.pos, 0.0, 0.0);
+    bool targetAvailable = false;
     // add neighbors to target node
     for(int i = 0; i < nodes.size(); i++)
     {
@@ -180,6 +185,7 @@ bool CPRMPathPlanner::searchRoute()
             continue;
         targetNode.addNeighbor(i, nodes[i].getPos().dist(target.pos));
         nodes[i].addNeighbor(nodes.size() - 1, nodes[i].getPos().dist(target.pos));
+        targetAvailable = true;
         if(drawDebug)
         {
             GDebugEngine::Instance()->gui_debug_x(target.pos, COLOR_PURPLE);
@@ -188,7 +194,34 @@ bool CPRMPathPlanner::searchRoute()
                 GDebugEngine::Instance()->gui_debug_line(target.pos, nodes[it->first].getPos(), COLOR_CYAN);
         }
     }
-    nodes.push_back(targetNode);
+    
+    if(!targetAvailable) // find the closest node to target
+    {
+        if(drawAStarDebug)
+            cout << "target not available!" << endl;
+        double minDist = 1000000.0;
+        int closestNodeIndex = -1;
+        for(int i = nodes.size() - 1; i >= 0; i--)
+        {
+            if(nodes[i].getDist() < minDist)
+            {
+                minDist = nodes[i].getDist();
+                closestNodeIndex = i;
+            }
+        }
+        if(closestNodeIndex == -1)
+        {
+            if(drawAStarDebug)
+                cout << "closestNodeIndex == -1, no closest node found!" << endl;
+            return false;
+        }
+        if(drawAStarDebug)
+            cout << "closestNodeIndex: " << closestNodeIndex << endl;
+        // set the closest node to target as the target node
+        targetNode = nodes[closestNodeIndex];
+    }
+    else nodes.push_back(targetNode);
+
     // // A* search   currently buggy
     // std::list<std::pair<int, double>> openList;
     // openList.push_back(std::make_pair(nodes.size() - 2, start.pos.dist(target.pos)));
@@ -244,35 +277,227 @@ bool CPRMPathPlanner::searchRoute()
             stateNew point(nodes[it->first].getPos(), 0.0);
             pathPoints.push_back(point);
             pathPoints.push_back(target);
+            for(int i=1;i<pathPoints.size();i++)
+            {
+                // draw debug
+                GDebugEngine::Instance()->gui_debug_x(pathPoints[i].pos, COLOR_YELLOW);
+                CGeoPoint displayPos = pathPoints[i].pos;
+                displayPos.setY(pathPoints[i].pos.y() + 100);
+                GDebugEngine::Instance()->gui_debug_msg(displayPos, QString("%1").arg(i).toLatin1(), COLOR_YELLOW);
+                GDebugEngine::Instance()->gui_debug_line(pathPoints[i-1].pos, pathPoints[i].pos, COLOR_YELLOW);
+            }
             return true;
         }
     }
-    // greedy best first search
-    int curNodeIndex = nodes.size() - 2;
-    while(curNodeIndex != nodes.size() - 1)
+    int search_method = 1;
+    if(search_method == 0)
     {
-        // find the neighbor with the smallest distance to the target
-        std::map neighbors = nodes[curNodeIndex].getNeighbors();
-        int nextNodeIndex = -1;
-        double minDist = 1000000.0;
-        for(auto it = neighbors.begin(); it != neighbors.end(); it++)
+        // greedy best first search
+        int curNodeIndex = nodes.size() - 2;
+        stateNew lastPoint = start;
+        GDebugEngine::Instance()->gui_debug_x(lastPoint.pos, COLOR_BLUE);
+        while(curNodeIndex != nodes.size() - 1)
         {
-            if(nodes[it->first].getVisited())
-                continue;
-            if(nodes[it->first].getDist() < minDist)
+            // find the neighbor with the smallest distance to the target
+            std::map neighbors = nodes[curNodeIndex].getNeighbors();
+            int nextNodeIndex = -1;
+            double minDist = 1000000.0;
+            for(auto it = neighbors.begin(); it != neighbors.end(); it++)
             {
-                nextNodeIndex = it->first;
-                minDist = nodes[it->first].getDist();
+                if(nodes[it->first].getVisited())
+                    continue;
+                if(nodes[it->first].getDist() < minDist)
+                {
+                    nextNodeIndex = it->first;
+                    minDist = nodes[it->first].getDist();
+                }
+            }
+            if(nextNodeIndex == -1){
+                return false;
+            }
+            
+            stateNew point(nodes[nextNodeIndex].getPos(), 0.0);
+            lastPoint = point;
+            pathPoints.push_back(point);
+            nodes[curNodeIndex].setVisited(true);
+            nodes[nextNodeIndex].setParent(curNodeIndex);
+            curNodeIndex = nextNodeIndex;
+
+            if(drawAStarDebug)
+            {
+                GDebugEngine::Instance()->gui_debug_x(point.pos, COLOR_YELLOW);
+                CGeoPoint displayPos = point.pos;
+                displayPos.setY(point.pos.y() + 100);
+                GDebugEngine::Instance()->gui_debug_msg(displayPos, QString("%1:%2").arg(nextNodeIndex).arg(minDist).toLatin1(), COLOR_YELLOW);
+                GDebugEngine::Instance()->gui_debug_line(lastPoint.pos, point.pos, COLOR_YELLOW);
             }
         }
-        if(nextNodeIndex == -1){
+        return true;
+    }
+    // Astar search
+    else if(search_method == 1)
+    {
+        stateNew lastPoint = start;
+        std::priority_queue<node, vector<node>, cmp> openList;
+
+        cameFromMap came_from;
+        CostMap cost_so_far;
+        cost_so_far[startNode] = 0;
+        openList.push(startNode);
+        bool pathFound = false;
+
+        node current;
+        int curNodeIndex = nodes.size() - 2;
+
+        while(!openList.empty())
+        {
+            current = openList.top();   // get the node with the smallest priority
+            if(drawAStarDebug)
+                GDebugEngine::Instance()->gui_debug_x(current.getPos(), COLOR_WHITE);
+            openList.pop();
+
+            if((!targetAvailable && current.getDist() < 4 * PARAM::Vehicle::V2::PLAYER_SIZE) ||
+                (targetAvailable && current == targetNode)) // target reached
+            {
+                pathFound = true;
+                break;
+            }
+
+            // find the index of current node
+            curNodeIndex = -1;
+            for(int i = 0; i < nodes.size(); i++)
+            {
+                if(nodes[i] == current)
+                {
+                    curNodeIndex = i;
+                    break;
+                }
+            }
+            if(curNodeIndex == -1)
+            {
+                if(drawAStarDebug)
+                    std::cout << "curNodeIndex == -1, node not found!" << std::endl;
+                return false;
+            }
+
+            std::map neighbors = nodes[curNodeIndex].getNeighbors();
+            static int neighborCount = 0;
+            neighborCount = 0;
+            for(auto it = neighbors.begin(); it != neighbors.end(); it++)   // iterate through neighbors
+            {   
+                if(nodes[it->first].getVisited()) continue;
+
+                node next = nodes[it->first];
+                double new_cost = cost_so_far[current] + it->second;
+
+                // if the new cost is smaller than the old one or the node is not in the map
+                if(cost_so_far.find(next) == 0 || new_cost < cost_so_far[next])
+                {
+                    cost_so_far[next] = new_cost;
+                    double priority = new_cost + next.getPos().dist(target.pos);
+                    next.setPriority(priority);                 
+                    openList.push(nodes[it->first]);
+                    came_from[next] = current;
+                    nodes[it->first].setVisited(true);
+                }
+            }
+        }
+
+        // output path
+        if(came_from.size() == 0)
+        {
+            if(drawAStarDebug)
+            {
+                if(came_from.size() == 0) cout << "path not found: came_from.size() == 0" << endl;
+                if(!pathFound) cout << "path not found: !pathFound" << endl;
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,100), "no path found", COLOR_ORANGE);
+            }
             return false;
         }
-        stateNew point(nodes[nextNodeIndex].getPos(), 0.0);
-        pathPoints.push_back(point);
-        nodes[curNodeIndex].setVisited(true);
-        nodes[nextNodeIndex].setParent(curNodeIndex);
-        curNodeIndex = nextNodeIndex;
+        else
+        {
+            pathPoints.clear();
+            if(drawAStarDebug)
+                cout << "path output..." << endl;
+            if(!pathFound/*  && !targetAvailable */)  // if no path found
+            {
+                if(drawAStarDebug)
+                    cout << "openList is empty, but path not found!" << endl;
+
+                return false;
+                // // search the closest node to target
+                // double minDist = 1000000.0;
+                // int closestNodeIndex = -1;
+                // for(int i = 0; i < nodes.size(); i++)
+                // {
+                //     if(nodes[i].getDist() < minDist && nodes[i].getVisited())
+                //     {
+                //         minDist = nodes[i].getDist();
+                //         closestNodeIndex = i;
+                //     }
+                // }
+                // if(closestNodeIndex == -1)
+                // {
+                //     if(drawAStarDebug)
+                //         cout << "closestNodeIndex == -1, no closest node found!" << endl;
+                //     return false;
+                // }
+                // current = nodes[closestNodeIndex];
+                // if(drawDebug)
+                //     cout << "closestNodeIndex: " << closestNodeIndex << endl;
+
+                // if(current == startNode)
+                // {
+                //     if(drawAStarDebug)
+                //         cout << "current == startNode" << endl;
+                //     stateNew point(current.getPos(), 0.0);
+                //     pathPoints.push_back(point);
+                //     return true;
+                // }
+            }
+            int loopTime = 0;
+            node last = current;
+            while(!(current == startNode))
+            {
+                loopTime++;
+                stateNew point(current.getPos(), 0.0);
+                pathPoints.push_back(point);
+                if(current == came_from[current] && !(current == startNode))
+                {
+                    if(drawAStarDebug)
+                        cout << "current == came_from[current], loopTime: " << loopTime << ", size of came_from: " << came_from.size() << endl;
+                        cout << "current: " << current.getPos().x() << ", " << current.getPos().y() << "last: " << last.getPos().x() << ", " << last.getPos().y() << endl;
+                    return false;
+                }
+                last = current;
+                current = came_from[current];
+            }
+            
+            // reverse the path
+            pathPoints.push_back(start);
+            std::reverse(pathPoints.begin(), pathPoints.end());
+            
+            if(drawAStarDebug)
+            {
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,300), "A star path found", COLOR_ORANGE);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400), "Size of pathPoints: " + QString::number(pathPoints.size()).toLatin1(), COLOR_ORANGE);
+                // debug display
+                for(int i = 1; i < pathPoints.size(); i++)
+                {
+                    GDebugEngine::Instance()->gui_debug_x(pathPoints[i].pos, COLOR_YELLOW);
+                    CGeoPoint displayPos = pathPoints[i].pos;
+                    displayPos.setY(pathPoints[i].pos.y() + 100);
+                    GDebugEngine::Instance()->gui_debug_msg(displayPos, QString("%1").arg(i).toLatin1(), COLOR_YELLOW);
+                    GDebugEngine::Instance()->gui_debug_line(pathPoints[i-1].pos, pathPoints[i].pos, COLOR_YELLOW);
+                    if(i == 1)
+                    {
+                        CGeoPoint displayPos = pathPoints[i-1].pos;
+                        displayPos.setY(pathPoints[i-1].pos.y() + 100);
+                        GDebugEngine::Instance()->gui_debug_msg(displayPos, QString("%1").arg(i-1).toLatin1(), COLOR_YELLOW);
+                    }
+                }
+            }
+            return true;
+        }
     }
-    return true;
 }
