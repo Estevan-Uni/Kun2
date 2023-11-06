@@ -88,7 +88,7 @@ int CHOOSE_SHOOT_DIFF = 20; //zak add
 int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
 float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
 int SHOOT_OVER_PASS_THRESHOLD = 60;
-double DIRECT_PASS_THRESHOLD = 0.8;
+double DIRECT_PASS_THRESHOLD = 0.95;
 int NO_KICK_CNT = 0;
 int MAX_NO_KICK = 5;
 double bufferTime = 0.4;
@@ -107,7 +107,7 @@ bool IGNORE_THEIR_GUARD = true;
 //无效传球点保持的最大帧数
 const int MAX_INVALID_CNT = 30;
 //保持传球点的最大帧数
-const int MAX_KEEP_PASS_CNT = 60;
+const int MAX_KEEP_PASS_CNT = 30;
 }
 bool CHIP_GETBALL_DEBUG;
 }
@@ -172,7 +172,6 @@ CMessiDecision::CMessiDecision()
     ZSS::ZParamManager::instance()->loadParam(USE_MULLER, "Messi/USE_MULLER", true);
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA,"Messi/TIKI_TAKA",true);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "Messi/AGGRESSIVE_DEF", false);
-    ZSS::ZParamManager::instance()->loadParam(showSelfTunningInfo, "ParamAdjustment/ShowInfo", false);
     ZSS::ZParamManager::instance()->loadParam(showRefMsg, "Alert/ShowRefMsg", false);
     ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "Shoot/FlatKickMax", 6300);
     ZSS::ZParamManager::instance()->loadParam(QUICK_PASS, "Messi/QUICK_PASS", false);
@@ -229,8 +228,6 @@ void CMessiDecision::generateAttackDecision(const CVisionModule* pVision) {
         for(int i = 0; i < 6; i++)
             GDebugEngine::Instance()->gui_debug_msg(_otherPos[i], QString("%1").arg(i).toLatin1(), COLOR_PURPLE);
     }
-    if(showSelfTunningInfo)
-        ZSelfTunningModule::Instance()->showDebugInfo();
     if(showRefMsg)
         RefereeBoxInterface::Instance()->showDebug();
     //获得laststate方便计算点的判断
@@ -776,7 +773,7 @@ void CMessiDecision::getPassPos() {
         _receiver = ZCUDAModule::instance()->getBestDirectNum();
         _isFlat = true;
         _canKickNow = true;
-        _passVel = ZCUDAModule::instance()->getBestDirectVel() * 0.8;
+        _passVel = ZCUDAModule::instance()->getBestDirectVel() * 0.78;
         GDebugEngine::Instance()->gui_debug_msg(_receiverPos + CVector(0, 500), QString("direct pass").toLatin1(), COLOR_GREEN);
     } 
     if(TaskMediator::Instance()->isGoalie(_receiver))

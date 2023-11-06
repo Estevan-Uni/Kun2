@@ -265,7 +265,6 @@ INCLUDEPATH += \
     src/Network \
     src/PathPlan \
     src/RefereeBox \
-    src/SelfTunningModule \
     src/Simulator \
     src/Strategy \
     src/Wireless \
@@ -349,7 +348,6 @@ SOURCES += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.cc \
-    share/proto/cpp/selftunning_param_info.pb.cc \
     share/proto/cpp/ssl_gc_common.pb.cc \
     share/proto/cpp/ssl_gc_game_event.pb.cc \
     share/proto/cpp/ssl_gc_geometry.pb.cc \
@@ -363,7 +361,6 @@ SOURCES += \
     share/proto/cpp/zss_geometry.pb.cc \
     share/parammanager.cpp \
     share/geometry.cpp \
-    src/SelfTunningModule/SelfTunningModule.cpp \
     src/Strategy/bayes/BayesFilter.cpp \
     src/Strategy/bayes/BayesParam.cpp \
     src/Strategy/bayes/BayesReader.cpp \
@@ -435,7 +432,6 @@ SOURCES += \
     src/Vision/VisionModule.cpp \
     src/Wireless/PlayerCommandV2.cpp \
     src/Wireless/RobotSensor.cpp \
-    src/WorldModel/AuTest.cpp \
     src/WorldModel/GetLuaData.cpp \
     src/WorldModel/PlayInterface.cpp \
     src/WorldModel/RobotCapability.cpp \
@@ -559,7 +555,6 @@ HEADERS += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.h \
-    share/proto/cpp/selftunning_param_info.pb.h \
     share/proto/cpp/ssl_gc_common.pb.h \
     share/proto/cpp/ssl_gc_game_event.pb.h \
     share/proto/cpp/ssl_gc_geometry.pb.h \
@@ -575,7 +570,6 @@ HEADERS += \
     share/singleton.hpp \
     share/geometry.h \
     share/Semaphore.h \
-    src/SelfTunningModule/SelfTunningModule.h \
     src/Simulator/server.h \
     src/Simulator/ServerInterface.h \
     src/Strategy/bayes/BayesFilter.h \
@@ -667,7 +661,6 @@ HEADERS += \
     src/Wireless/PlayerCommandV2.h \
     src/Wireless/RobotCommand.h \
     src/Wireless/RobotSensor.h \
-    src/WorldModel/AuTest.h \
     src/WorldModel/DribbleStatus.h \
     src/WorldModel/GetLuaData.h \
     src/WorldModel/KickStatus.h \

@@ -200,7 +200,6 @@ gTestPlayTable = {
     "Test/zju",
     "Test/TestHoldBall",
     "Test/TestMove",
-    "Test/TestMoveAuto",
     "Test/GoRectangle",
     "Test/MulRectagle",
     "Test/SkillChallenge2023_3v3",

@@ -139,10 +139,6 @@ ZBin/*$py.class
 __pycache__
 *pb2.py
 
-ZBin/lua_scripts/play/Test/AUTO_TEST_B.lua
-ZBin/lua_scripts/play/Test/AUTO_TEST_Y.lua
-SelfTunningResult.yaml
-
 build*/
 
 .vscode
