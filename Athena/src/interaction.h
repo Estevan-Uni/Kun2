@@ -7,6 +7,7 @@
 #include "field.h"
 #include "dealball.h"
 #include "communicator.h"
+#include "gamecontrollerif.h"
 class Interaction : public QObject {
     Q_OBJECT
   public:
@@ -64,6 +65,12 @@ class Interaction : public QObject {
     Q_INVOKABLE QString getRealAddress(int index);
     Q_INVOKABLE void setRobotVersion(int index,bool);
     Q_INVOKABLE bool getRobotVersion(int index);
+    Q_INVOKABLE void controlGCInterface(bool);
+    Q_INVOKABLE bool getGCStatus() {
+        return GameControllerInterface::instance()->getStatus();
+    }
+    Q_INVOKABLE void controlGamepad(bool);
+    Q_INVOKABLE void setGamepadSide(bool);
     ~Interaction();
 public slots:
     void medusaPrint();

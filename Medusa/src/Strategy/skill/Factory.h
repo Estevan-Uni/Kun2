@@ -90,7 +90,7 @@ public:
     CPlayerTask* ZSupport(const TaskT& task);
     CPlayerTask* ZBreak(const TaskT& task);
     CPlayerTask* ZAttack(const TaskT& task);
-    CPlayerTask* XBox(const TaskT& task);
+    // CPlayerTask* XBox(const TaskT& task);
     CPlayerTask* Messi(const TaskT& task);
     CPlayerTask* ZCirclePass(const TaskT& task);
     CPlayerTask* DribbleTurn(const TaskT& task);
@@ -104,6 +104,7 @@ public:
     CPlayerTask* ZDrag(const TaskT &task);
     CPlayerTask* ZBack(const TaskT &task);
     CPlayerTask* SiuuBack(const TaskT &task);
+    CPlayerTask* GamepadControl(const TaskT &task);
 protected:
 	template < class CTaskType >
 	CPlayerTask* MakeTask( const TaskT& task );
@@ -162,7 +163,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItZSupport(const int num);
     extern CPlayerTask* makeItZBreak(const int num,const CGeoPoint& target, const double power, const int flag, const double precision=-1, const bool is_penalty = false);
     extern CPlayerTask* makeItZAttack(const int num,const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int flag, const double precision=-1);
-    extern CPlayerTask* makeItXBox(const int num, const CGeoPoint& target);
+    // extern CPlayerTask* makeItXBox(const int num, const CGeoPoint& target);
     extern CPlayerTask* makeItMessi(const int,const CGeoPoint& target,const double power = 100);
     extern CPlayerTask* makeItZCirclePass(const int num, CGeoPoint target, const double power, const int flag);
     extern CPlayerTask* makeItDribbleTurn(const int num, const double finalDir, const double pre = PARAM::Math::PI / 90);

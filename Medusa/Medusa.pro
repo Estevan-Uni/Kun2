@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-QT += core qml quick network
+QT += core qml quick network gamepad
 
 CONFIG += c++20 console
 
@@ -339,6 +339,7 @@ SOURCES += \
     src/PointCalculation/guardpos.cpp \
     src/PointCalculation/GuardPosV2.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
+    share/proto/cpp/gamepad_cmd.pb.cc \
     share/proto/cpp/grSim_Commands.pb.cc \
     share/proto/cpp/grSim_Packet.pb.cc \
     share/proto/cpp/grSim_Replacement.pb.cc \
@@ -385,6 +386,7 @@ SOURCES += \
     src/Strategy/skill/CircleMotionV2.cpp \
     src/Strategy/skill/DubinsGoto.cpp \
     src/Strategy/skill/FreeKickoff.cpp \
+    src/Strategy/skill/GamepadControl.cpp \
     src/Strategy/skill/GotoPositionV3.cpp \
     src/Strategy/skill/PlayerTask.cpp \
     src/Strategy/skill/BasicPlay.cpp \
@@ -422,6 +424,7 @@ SOURCES += \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
+    src/Utils/GamepadMonitor.cpp \
     src/Utils/NormalPlayUtils.cpp \
     src/Utils/utils.cpp \
     src/Vision/BallPredictor.cpp \
@@ -546,6 +549,7 @@ HEADERS += \
     src/RefereeBox/playmode.h \
     src/RefereeBox/RefereeBoxIf.h \
     src/RefereeBox/referee_commands.h \
+    share/proto/cpp/gamepad_cmd.pb.h \
     share/proto/cpp/grSim_Commands.pb.h \
     share/proto/cpp/grSim_Packet.pb.h \
     share/proto/cpp/grSim_Replacement.pb.h \
@@ -604,6 +608,7 @@ HEADERS += \
     src/Strategy/skill/DubinsGoto.h \
     src/Strategy/skill/Factory.h \
     src/Strategy/skill/FreeKickoff.h \
+    src/Strategy/skill/GamepadControl.h \
     src/Strategy/skill/GetBallV4.h \
     src/Strategy/skill/GoAndTurnKickV3.h \
     src/Strategy/skill/GoAvoidShootLine.h \
@@ -638,6 +643,7 @@ HEADERS += \
     src/Utils/DataQueue.hpp \
     src/Utils/FreeKickUtils.h \
     src/Utils/GDebugEngine.h \
+    src/Utils/GamepadMonitor.h \
     src/Utils/misc_types.h \
     src/Utils/MultiThread.h \
     src/Utils/NormalPlayUtils.h \

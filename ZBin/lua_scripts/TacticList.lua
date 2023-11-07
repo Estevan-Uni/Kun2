@@ -50,7 +50,8 @@ gSkill = {
     "FetchBall",
     "ZBack",
     "ZHelper",
-    "SiuuuBack"
+    "SiuuuBack",
+    "GamepadControl",
 }
 
 gRefPlayTable = {
@@ -213,5 +214,6 @@ gTestPlayTable = {
     "Test/TestBallModel",
     "Test/TestGoalie",
     "Test/SkillChallenge2023_France",
-    "Test/TestMinPower"
+    "Test/TestMinPower",
+    "Test/TestGamepad",
 }

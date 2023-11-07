@@ -50,7 +50,7 @@
 #include "FetchBall.h"
 #include "ZSupport.h"
 #include "ZAttack.h"
-#include "XBox.h"
+// #include "XBox.h"
 #include "ZCirclePass.h"
 #include "HoldBall.h"
 #include "GoAndTurnKickV4.h"
@@ -66,6 +66,7 @@
 #include "DubinsGoto.h"
 #include "SelfPass.h"
 #include "SiuuuBack.h"
+#include "GamepadControl.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -267,9 +268,9 @@ CPlayerTask* CTaskFactoryV2::ZAttack(const TaskT& task){
     return MakeTask<CZAttack>(task);
 }
 
-CPlayerTask* CTaskFactoryV2::XBox(const TaskT& task){
-    return MakeTask<CXBox>(task);
-}
+// CPlayerTask* CTaskFactoryV2::XBox(const TaskT& task){
+//     return MakeTask<CXBox>(task);
+// }
 
 CPlayerTask* CTaskFactoryV2::ZCirclePass(const TaskT& task){
     return MakeTask<CZCirclePass>(task);
@@ -301,6 +302,10 @@ CPlayerTask* CTaskFactoryV2::ZBack(const TaskT &task){
 
 CPlayerTask* CTaskFactoryV2::SiuuBack(const TaskT &task){
     return MakeTask<SiuuuBack>(task);
+}
+
+CPlayerTask* CTaskFactoryV2::GamepadControl(const TaskT &task){
+    return MakeTask<CGamepadControl>(task);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -736,12 +741,12 @@ namespace PlayerRole {
         return TaskFactoryV2::Instance()->ZBreak(playerTask);
     }
 
-    CPlayerTask* makeItXBox(const int num, const CGeoPoint& target) {
-        static TaskT playerTask;
-        playerTask.executor = num;
-        playerTask.player.pos = target;
-        return TaskFactoryV2::Instance()->XBox(playerTask);
-    }
+    // CPlayerTask* makeItXBox(const int num, const CGeoPoint& target) {
+    //     static TaskT playerTask;
+    //     playerTask.executor = num;
+    //     playerTask.player.pos = target;
+    //     return TaskFactoryV2::Instance()->XBox(playerTask);
+    // }
 
     CPlayerTask* makeItZAttack(const int num, const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int kick_flag, const double precision) {
         static TaskT playerTask;

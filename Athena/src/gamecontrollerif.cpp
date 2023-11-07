@@ -2,39 +2,52 @@
 #include "globaldata.h"
 #include <QHostAddress>
 #include <thread>
+#include "google/protobuf/util/delimited_message_util.h"
+
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
-std::thread *receiveThread;
 QString refereeIP("10.12.225.205");
 int refereePort = 10008;
 int COMM_PORT = 1660;
-bool enable = false;
 }
 
 CGameControllerInterface::CGameControllerInterface() {
     connected = false;
     client = new QTcpSocket();
-    zpm->loadParam(enable, "Alert/ConnectToGC", false);
+    lastReceiveTime = std::chrono::system_clock::now();
     zpm->loadParam(refereeIP, "Alert/GameControllerIP", "10.12.225.205");
-    if(enable){
-        receiveThread = new std::thread([ = ] {run();});
-        receiveThread->detach();
-    }
 }
 
 CGameControllerInterface::~CGameControllerInterface() {
     delete client;
     client = nullptr;
-    delete receiveThread;
-    receiveThread = nullptr;
     disconnectTCP();
+}
+
+void CGameControllerInterface::connectToGC() {
+    cmdMutex.lock();
+    udpSocket.bind(QHostAddress::AnyIPv4, COMM_PORT, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
+    connected = connectTcp(QHostAddress(refereeIP), refereePort);
+    connected = registerTeam();
+    // requestKeeper(10);
+    // advantageChoice(true);
+    connect(&udpSocket, SIGNAL(readyRead()), this, SLOT(run()));
+    cmdMutex.unlock();
+}
+
+void CGameControllerInterface::disconnectFromGC() {
+    cmdMutex.lock();
+    connected = false;
+    disconnectTCP();
+    disconnect(&udpSocket);
+    cmdMutex.unlock();
 }
 
 bool CGameControllerInterface::connectTcp(QHostAddress address, quint16 port) {
     client->bind(45000);
     client->connectToHost(address, port, QTcpSocket::ReadWrite);
     qDebug() << "Try to connect to game controller";
-    bool connected = client->waitForConnected();
+    bool connected = client->waitForConnected(100);
     qDebug() << client->localPort();
     if (!connected) {
         qDebug() << "ERROR : Establish TCP to game controller fail.";
@@ -146,55 +159,44 @@ bool CGameControllerInterface::pingSuccess() {
 }
 
 void CGameControllerInterface::run() {
-    QUdpSocket udpSocket;
-    udpSocket.bind(QHostAddress::AnyIPv4, COMM_PORT, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
-    while(!connectTcp(QHostAddress(refereeIP), refereePort)){
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    }
-    connected = registerTeam();
-    // requestKeeper(10);
-    // advantageChoice(true);
     static QHostAddress address;
-    while(true) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        // transmit received UDP packet to game controller
-        while(udpSocket.state() == QUdpSocket::BoundState && udpSocket.hasPendingDatagrams()) {
-            QByteArray buffer;
-            buffer.resize(udpSocket.pendingDatagramSize());
-            udpSocket.readDatagram(buffer.data(), buffer.size(), &address);
-            TeamToController teamToController;
-            teamToController.ParseFromArray(buffer.data(), buffer.size());
+    // transmit received UDP packet to game controller
+    while(udpSocket.state() == QUdpSocket::BoundState && udpSocket.hasPendingDatagrams()) {
+        QByteArray buffer;
+        buffer.resize(udpSocket.pendingDatagramSize());
+        udpSocket.readDatagram(buffer.data(), buffer.size(), &address);
+        TeamToController teamToController;
+        teamToController.ParseFromArray(buffer.data(), buffer.size());
 //            qDebug() << "UDP Packet Receive " << QString::fromStdString(teamToController.ShortDebugString());
-            buffer.clear();
-            buffer.resize(teamToController.ByteSizeLong() + 2);
-            google::protobuf::io::ArrayOutputStream arrout(buffer.data(), buffer.size());
-            google::protobuf::io::CodedOutputStream output(&arrout);
-            google::protobuf::util::SerializeDelimitedToCodedStream(teamToController, &output);
-            if(client->write(buffer.data(), buffer.size()) > 0) {
+        buffer.clear();
+        buffer.resize(teamToController.ByteSizeLong() + 2);
+        google::protobuf::io::ArrayOutputStream arrout(buffer.data(), buffer.size());
+        google::protobuf::io::CodedOutputStream output(&arrout);
+        google::protobuf::util::SerializeDelimitedToCodedStream(teamToController, &output);
+        if(client->write(buffer.data(), buffer.size()) > 0) {
 //                qDebug() << "Transfer Packet Send";
-            } else {
-                qDebug() << "ERROR: fail to send packet";
-            }
-            if(receiveControllerReply()) {
-//                qDebug() << QString(lastMessage.ShortDebugString().c_str());
-            } else {
-                qDebug() << "ERROR: Didn't receive reply of previous package";
-            }
+        } else {
+            qDebug() << "ERROR: fail to send packet";
         }
-        // get present time
-        auto now = std::chrono::system_clock::now();
-        // if 1000ms passed, send ping
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(now - lastReceiveTime).count() > 1000) {
-            if(pingSuccess())
+        if(receiveControllerReply()) {
+//                qDebug() << QString(lastMessage.ShortDebugString().c_str());
+        } else {
+            qDebug() << "ERROR: Didn't receive reply of previous package";
+        }
+    }
+    // get present time
+    auto now = std::chrono::system_clock::now();
+    // if 1000ms passed, send ping
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(now - lastReceiveTime).count() > 1000) {
+        if(pingSuccess())
+            lastReceiveTime = now;
+        else {
+            qDebug() << "Fail to ping game controller, reconnecting...";
+            disconnectTCP();
+            connected = connectTcp(QHostAddress(refereeIP), refereePort);
+            connected = registerTeam();
+            if(connected)
                 lastReceiveTime = now;
-            else {
-                qDebug() << "Fail to ping game controller, reconnecting...";
-                disconnectTCP();
-                while(!connectTcp(QHostAddress(refereeIP), refereePort)){
-                    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-                }
-                connected = registerTeam();
-            }
         }
     }
 }

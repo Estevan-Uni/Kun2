@@ -4,6 +4,7 @@ import QtQuick.Controls.Styles 1.4
 import QtQuick.Dialogs 1.2
 import QtQuick.Layouts 1.3
 import QtQuick.Controls.Material 2.12
+import QtQuick.Extras 1.4
 import ZSS 1.0 as ZSS
 Page{
     id:control;
@@ -12,7 +13,8 @@ Page{
     property bool medusaConnect : false;
     property bool medusaConnect2 : false;
     property bool simConnect : false;
-    property bool crazyConnect : false;
+//    property bool crazyConnect : false;
+    property bool gamepadConnect : false;
     property bool ifEdgeTest : false;
     property bool isRecoring: true;
     property bool monitorConnect : false;
@@ -138,31 +140,61 @@ Page{
                         rightText:qsTr("Real");
                     }
                     Grid{
-                        id:cameraControls;
-                        width:parent.itemWidth - 10;
-                        columns:8;
+                        id: cameraGCSplit
+                        width: parent.itemWidth - 10;
+                        columns: 3;
                         columnSpacing: 0;
                         rowSpacing: 0;
                         horizontalItemAlignment: Grid.AlignHCenter;
                         verticalItemAlignment: Grid.AlignVCenter;
                         anchors.horizontalCenter: parent.horizontalCenter;
-                        property int itemWidth : (width - (columns-1) * columnSpacing - 2*padding)/columns;
-                        Repeater{
-                            model:interaction.getCameraNumber();
-                            CheckBox{
-                                property int itemIndex : index;
-                                checked: itemIndex < 2
-                                width:cameraControls.itemWidth;
-                                height:40;
-                                //anchors.fill: parent;
-                                onCheckStateChanged: {
-                                    interaction.controlCamera(itemIndex,checked);
-                                }
-                                Component.onCompleted: {
-                                    interaction.controlCamera(itemIndex,checked);
+                        Grid{
+                            id:cameraControls;
+                            width:cameraGCSplit.width / 2 - 10;
+                            columns:interaction.getCameraNumber();
+                            columnSpacing: 0;
+                            padding: 0;
+                            rowSpacing: 0;
+                            property int itemWidth : (width - (columns-1) * columnSpacing - 2*padding)/columns;
+                            Repeater{
+                                model:interaction.getCameraNumber();
+                                CheckBox{
+                                    property int itemIndex : index;
+                                    checked: itemIndex < 2
+                                    width:cameraControls.itemWidth;
+                                    height:40;
+                                    //anchors.fill: parent;
+                                    onCheckStateChanged: {
+                                        interaction.controlCamera(itemIndex,checked);
+                                    }
+                                    Component.onCompleted: {
+                                        interaction.controlCamera(itemIndex,checked);
+                                    }
                                 }
                             }
-                        } 
+                        }
+                        Button{
+                            id: gcControl;
+                            width: cameraGCSplit.width / 2 - 30;
+                            property bool connectToGC: false;
+                            text:(gcControl.connectToGC ? qsTr("Disconnect GC") : qsTr("Connect GC"));
+                            onClicked: {
+                                gcControl.connectToGC = !gcControl.connectToGC;
+                                interaction.controlGCInterface(gcControl.connectToGC);
+                                if(gcControl.connectToGC){
+                                    gcStatus.active = true;
+                                    gcStatus.color = interaction.getGCStatus() ? "green" : "red";
+                                } else {
+                                    gcStatus.active = false;
+                                }
+                            }
+                        }
+                        StatusIndicator {
+                            id: gcStatus;
+                            anchors.horizontalCenter: parent.Right;
+                            anchors.verticalCenter: parent.height / 2;
+                            color: "green";
+                        }
                     }
                     Button{
                         width:parent.itemWidth;
@@ -176,8 +208,6 @@ Page{
                                 control.isReplaying  = false;
                                 rectimer.running = control.isReplaying;
                             }
-
-
                         }
                     }
                 }
@@ -539,8 +569,28 @@ Page{
             spacing: 5;
             columns:1;
             property int itemWidth : width - 2*padding;
+//            ZGroupBox{
+//                title: qsTr("Crazy")
+//                Grid{
+//                    width:parent.width;
+//                    verticalItemAlignment: Grid.AlignVCenter;
+//                    horizontalItemAlignment: Grid.AlignHCenter;
+//                    spacing: 0;
+//                    rowSpacing: 5;
+//                    columns:1;
+//                    property int itemWidth : width - 2*padding;
+//                    Button{
+//                        width:parent.itemWidth;
+//                        icon.source:control.crazyConnect ? "/source/stop.png" : "/source/start.png";
+//                        onClicked: {
+//                            control.crazyConnect = !control.crazyConnect;
+//                            interaction.controlCrazy(control.crazyConnect)
+//                        }
+//                    }
+//                }
+//            }
             ZGroupBox{
-                title: qsTr("Crazy")
+                title: qsTr("Gamepad")
                 Grid{
                     width:parent.width;
                     verticalItemAlignment: Grid.AlignVCenter;
@@ -549,12 +599,22 @@ Page{
                     rowSpacing: 5;
                     columns:1;
                     property int itemWidth : width - 2*padding;
+                    ZSwitch{
+                        id:gamepadSide;
+                        width:parent.itemWidth;
+                        leftText:qsTr("Blue");
+                        rightText:qsTr("Yellow");
+                        checked: false;
+                        onCheckedChanged: {
+                            interaction.setGamepadSide(gamepadSide.checked)
+                        }
+                    }
                     Button{
                         width:parent.itemWidth;
-                        icon.source:control.crazyConnect ? "/source/stop.png" : "/source/start.png";
+                        icon.source:control.gamepadConnect ? "/source/connect.png" : "/source/disconnect.png";
                         onClicked: {
-                            control.crazyConnect = !control.crazyConnect;
-                            interaction.controlCrazy(control.crazyConnect)
+                            control.gamepadConnect = !control.gamepadConnect;
+                            interaction.controlGamepad(control.gamepadConnect)
                         }
                     }
                 }
@@ -766,214 +826,214 @@ Page{
                     }
                 }
             }
-
-            ZGroupBox{
-                title: qsTr("Log")
-                Column{
-                    width:parent.width;
-                    height:parent.height;
-                    spacing: 0;
-                    padding:0;
-                    Grid{
-                        width:parent.width;
-                        verticalItemAlignment: Grid.AlignVCenter;
-                        horizontalItemAlignment: Grid.AlignHCenter;
-                        spacing: 5;
-                        rowSpacing: 5;
-                        columns: 6;
-                        ZButton {
-                                id:openBtn
-                                width: 35;
-                                icon.source:"/source/openfile.png";
-                                anchors.leftMargin: 10
-                                onClicked: {
-                                    fds.open();
-                                }
-                            }
-                            Label {
-                                id: labels
-                                text: qsTr("")
-                                height: 25
-                                anchors.left:openBtn.right
-                                anchors.leftMargin: 10
-                            }
-
-                            FileDialog {
-                                id:fds
-                                title: "Please select"
-                                folder: shortcuts.desktop
-                                selectExisting: true
-                                selectFolder: false
-                                selectMultiple: false
-                                nameFilters: ["Log files (*.log *.log.gz)"]
-                                onAccepted: {
-                                    console.log("You chose: " + fds.fileUrl + " "+fds.folder);
-                                    log.loadFile(fds.fileUrl);
-                                    logslider.to = log.maximumValue;
-                                    logslider.stepSize = log.stepSize;
-                                    logslider.value = 0;
-                                }
-                                onRejected: {
-                                    labels.text = "";
-                                    console.log("Canceled");
-                                }
-                            }
-                        ZButton{
-                            width: 35;
-                            icon.source:control.isLogPlay ? "/source/pause.png" : "/source/start.png";
-                            onClicked: {
-                                control.isLogPlay = !control.isLogPlay;
-                                logtimer.running = !logtimer.running;
-                                log.toggleStopped();
-                            }
-                        }
-                        ZButton{
-                            width: 35;
-                            icon.source:"/source/last.png";
-                            onClicked: {
-                                logslider.value = logslider.value - 3 * logslider.stepSize;
-                            }
-                        }
-                        ZButton{
-                            width: 35;
-                            icon.source:"/source/next.png";
-                            onClicked: {
-                                logslider.value = logslider.value + 3 * logslider.stepSize;
-                            }
-                        }
-                        ZButton{
-                            width: 35;
-                            icon.source:control.isCutting ? "/source/scissors1.png" : "/source/scissors2.png";
-                            onClicked: {
-                                if (control.isCutting) {
-                                    log.setStartPoint(fds.fileUrl, logslider.value);
-                                } else {
-                                    log.setStopPoint(fds.fileUrl, logslider.value);
-                                }
-                                control.isCutting = !control.isCutting;
-                            }
-                        }
-                    }
-                    Grid{
-                        width:parent.width;
-                        verticalItemAlignment: Grid.AlignVCenter;
-                        horizontalItemAlignment: Grid.AlignHCenter;
-                        spacing: 5;
-                        rowSpacing: 5;
-                        columns: 4;
-
-                        Slider{
-                            id: logslider
-                            width: parent.width - timeText.width;
-                            onValueChanged: log.seekFrame(logslider.value);
-                        }
-                        Text{
-                            id: timeText;
-                            text: log.durTime + " / " + log.maxTime;
-                            color: "white";
-                        }
-                        Timer{
-                            id: logtimer;
-                            repeat: true;
-                            running: false;
-                            onTriggered: {
-                                logslider.value = logslider.value + logslider.stepSize;
-                            }
-                        }
-                    }
-                    Grid{
-                        width:parent.width;
-                        verticalItemAlignment: Grid.AlignVCenter;
-                        horizontalItemAlignment: Grid.AlignHCenter;
-                        spacing: 5;
-                        rowSpacing: 5;
-                        columns: 6;
-                        Text{
-                            id:logname
-                            width: parent.width - 180;
-                            text: log.logName;
-                            color: "white";
-                        }
-                    }
-                }
-            }
-            ZGroupBox{
-                title: qsTr("Techinal Challenge2")
-                Column{
-                    width:parent.width;
-                    height:parent.height;
-                    spacing: 0;
-                    padding:0;
-                    Grid{
-                        width:parent.width;
-                        verticalItemAlignment: Grid.AlignVCenter;
-                        horizontalItemAlignment: Grid.AlignHCenter;
-                        spacing: 5;
-                        rowSpacing: 5;
-                        columns: 6;
-                        ZButton {
-                                id:openLabelBtn
-                                width: 35;
-                                icon.source:"/source/openfile.png";
-                                anchors.leftMargin: 10
-                                onClicked: {
-                                    labelfilestart.open();
-                                }
-                            }
+            //old log system
+//            ZGroupBox{
+//                title: qsTr("Log")
+//                Column{
+//                    width:parent.width;
+//                    height:parent.height;
+//                    spacing: 0;
+//                    padding:0;
+//                    Grid{
+//                        width:parent.width;
+//                        verticalItemAlignment: Grid.AlignVCenter;
+//                        horizontalItemAlignment: Grid.AlignHCenter;
+//                        spacing: 5;
+//                        rowSpacing: 5;
+//                        columns: 6;
+//                        ZButton {
+//                                id:openBtn
+//                                width: 35;
+//                                icon.source:"/source/openfile.png";
+//                                anchors.leftMargin: 10
+//                                onClicked: {
+//                                    fds.open();
+//                                }
+//                            }
 //                            Label {
-//                                id: labelstart
+//                                id: labels
 //                                text: qsTr("")
 //                                height: 25
 //                                anchors.left:openBtn.right
 //                                anchors.leftMargin: 10
 //                            }
 
-                            FileDialog {
-                                id:labelfilestart
-                                title: "Please select"
-                                folder: shortcuts.desktop
-                                selectExisting: true
-                                selectFolder: false
-                                selectMultiple: false
-                                nameFilters: ["SSL Label files (*.labeler)"]
-                                onAccepted: {
-                                    console.log("You chose: " + labelfilestart.fileUrl + " "+labelfilestart.folder);
-                                    eventlabel.loadFile(labelfilestart.fileUrl);
-                                    logslider.to = log.maximumValue;
-                                    logslider.stepSize = log.stepSize;
-                                    logslider.value = 0;
-                                }
-                                onRejected: {
-                                    labels.text = "";
-                                    console.log("Canceled");
-                                }
-                            }
-                        ZButton{
-                            width: 35;
-                            icon.source:control.isLogPlay ? "/source/pause.png" : "/source/start.png";
-                            onClicked: {
-                                control.isLogPlay = !control.isLogPlay;
-                                logtimer.running = !logtimer.running;
-                                eventlabel.processLabel();
-                            }
-                        }
-                    }
-                    Grid{
-                        width:parent.width;
-                        verticalItemAlignment: Grid.AlignVCenter;
-                        horizontalItemAlignment: Grid.AlignHCenter;
-                        spacing: 5;
-                        rowSpacing: 5;
-                        columns: 6;
-                        Text{
-                            id:labelname
-                            width: parent.width - 180;
-                            text: eventlabel.logName;
-                            color: "white";
-                        }
-                    }
-                }
-            }
+//                            FileDialog {
+//                                id:fds
+//                                title: "Please select"
+//                                folder: shortcuts.desktop
+//                                selectExisting: true
+//                                selectFolder: false
+//                                selectMultiple: false
+//                                nameFilters: ["Log files (*.log *.log.gz)"]
+//                                onAccepted: {
+//                                    console.log("You chose: " + fds.fileUrl + " "+fds.folder);
+//                                    log.loadFile(fds.fileUrl);
+//                                    logslider.to = log.maximumValue;
+//                                    logslider.stepSize = log.stepSize;
+//                                    logslider.value = 0;
+//                                }
+//                                onRejected: {
+//                                    labels.text = "";
+//                                    console.log("Canceled");
+//                                }
+//                            }
+//                        ZButton{
+//                            width: 35;
+//                            icon.source:control.isLogPlay ? "/source/pause.png" : "/source/start.png";
+//                            onClicked: {
+//                                control.isLogPlay = !control.isLogPlay;
+//                                logtimer.running = !logtimer.running;
+//                                log.toggleStopped();
+//                            }
+//                        }
+//                        ZButton{
+//                            width: 35;
+//                            icon.source:"/source/last.png";
+//                            onClicked: {
+//                                logslider.value = logslider.value - 3 * logslider.stepSize;
+//                            }
+//                        }
+//                        ZButton{
+//                            width: 35;
+//                            icon.source:"/source/next.png";
+//                            onClicked: {
+//                                logslider.value = logslider.value + 3 * logslider.stepSize;
+//                            }
+//                        }
+//                        ZButton{
+//                            width: 35;
+//                            icon.source:control.isCutting ? "/source/scissors1.png" : "/source/scissors2.png";
+//                            onClicked: {
+//                                if (control.isCutting) {
+//                                    log.setStartPoint(fds.fileUrl, logslider.value);
+//                                } else {
+//                                    log.setStopPoint(fds.fileUrl, logslider.value);
+//                                }
+//                                control.isCutting = !control.isCutting;
+//                            }
+//                        }
+//                    }
+//                    Grid{
+//                        width:parent.width;
+//                        verticalItemAlignment: Grid.AlignVCenter;
+//                        horizontalItemAlignment: Grid.AlignHCenter;
+//                        spacing: 5;
+//                        rowSpacing: 5;
+//                        columns: 4;
+
+//                        Slider{
+//                            id: logslider
+//                            width: parent.width - timeText.width;
+//                            onValueChanged: log.seekFrame(logslider.value);
+//                        }
+//                        Text{
+//                            id: timeText;
+//                            text: log.durTime + " / " + log.maxTime;
+//                            color: "white";
+//                        }
+//                        Timer{
+//                            id: logtimer;
+//                            repeat: true;
+//                            running: false;
+//                            onTriggered: {
+//                                logslider.value = logslider.value + logslider.stepSize;
+//                            }
+//                        }
+//                    }
+//                    Grid{
+//                        width:parent.width;
+//                        verticalItemAlignment: Grid.AlignVCenter;
+//                        horizontalItemAlignment: Grid.AlignHCenter;
+//                        spacing: 5;
+//                        rowSpacing: 5;
+//                        columns: 6;
+//                        Text{
+//                            id:logname
+//                            width: parent.width - 180;
+//                            text: log.logName;
+//                            color: "white";
+//                        }
+//                    }
+//                }
+//            }
+//            ZGroupBox{
+//                title: qsTr("Techinal Challenge2")
+//                Column{
+//                    width:parent.width;
+//                    height:parent.height;
+//                    spacing: 0;
+//                    padding:0;
+//                    Grid{
+//                        width:parent.width;
+//                        verticalItemAlignment: Grid.AlignVCenter;
+//                        horizontalItemAlignment: Grid.AlignHCenter;
+//                        spacing: 5;
+//                        rowSpacing: 5;
+//                        columns: 6;
+//                        ZButton {
+//                                id:openLabelBtn
+//                                width: 35;
+//                                icon.source:"/source/openfile.png";
+//                                anchors.leftMargin: 10
+//                                onClicked: {
+//                                    labelfilestart.open();
+//                                }
+//                            }
+////                            Label {
+////                                id: labelstart
+////                                text: qsTr("")
+////                                height: 25
+////                                anchors.left:openBtn.right
+////                                anchors.leftMargin: 10
+////                            }
+
+//                            FileDialog {
+//                                id:labelfilestart
+//                                title: "Please select"
+//                                folder: shortcuts.desktop
+//                                selectExisting: true
+//                                selectFolder: false
+//                                selectMultiple: false
+//                                nameFilters: ["SSL Label files (*.labeler)"]
+//                                onAccepted: {
+//                                    console.log("You chose: " + labelfilestart.fileUrl + " "+labelfilestart.folder);
+//                                    eventlabel.loadFile(labelfilestart.fileUrl);
+//                                    logslider.to = log.maximumValue;
+//                                    logslider.stepSize = log.stepSize;
+//                                    logslider.value = 0;
+//                                }
+//                                onRejected: {
+//                                    labels.text = "";
+//                                    console.log("Canceled");
+//                                }
+//                            }
+//                        ZButton{
+//                            width: 35;
+//                            icon.source:control.isLogPlay ? "/source/pause.png" : "/source/start.png";
+//                            onClicked: {
+//                                control.isLogPlay = !control.isLogPlay;
+//                                logtimer.running = !logtimer.running;
+//                                eventlabel.processLabel();
+//                            }
+//                        }
+//                    }
+//                    Grid{
+//                        width:parent.width;
+//                        verticalItemAlignment: Grid.AlignVCenter;
+//                        horizontalItemAlignment: Grid.AlignHCenter;
+//                        spacing: 5;
+//                        rowSpacing: 5;
+//                        columns: 6;
+//                        Text{
+//                            id:labelname
+//                            width: parent.width - 180;
+//                            text: eventlabel.logName;
+//                            color: "white";
+//                        }
+//                    }
+//                }
+//            }
         }
 
         Settings{
