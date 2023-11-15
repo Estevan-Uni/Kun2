@@ -300,12 +300,22 @@ Page{
                         property int itemWidth : (width - (columns-1) * columnSpacing - 2*padding)/columns;
                         ZSwitch{
                             id:medusaSide;
-                            width:parent.itemWidth * 2;
+                            width:parent.itemWidth;
                             leftText:qsTr("Left");
                             rightText:qsTr("Right");
                             checked: false;
                             onCheckedChanged: {
-                                interaction.changeMedusaSettings(false,medusaSide.checked)
+                                interaction.changeMedusaSettings(false,medusaSide.checked,medusaTest.checked)
+                            }
+                        }
+                        ZSwitch{
+                            id:medusaTest;
+                            width:parent.itemWidth;
+                            leftText:qsTr("Match");
+                            rightText:qsTr("Test");
+                            checked: false;
+                            onCheckedChanged: {
+                                interaction.changeMedusaSettings(false,medusaSide.checked,medusaTest.checked)
                             }
                         }
                     }
@@ -472,7 +482,7 @@ Page{
                             icon.color: "#3BC2C7";
                             onClicked: {
                                 control.medusaConnect = !control.medusaConnect;
-                                interaction.changeMedusaSettings(false,medusaSide.checked)
+                                interaction.changeMedusaSettings(false,medusaSide.checked,medusaTest.checked)
                                 if(!simulation.checked){
                                     interaction.connectSim(control.medusaConnect,0,false);
                                 }else{
@@ -486,7 +496,7 @@ Page{
                             icon.color: "#D7FC4C";
                             onClicked: {
                                 control.medusaConnect2 = !control.medusaConnect2;
-                                interaction.changeMedusaSettings(true,!medusaSide.checked)
+                                interaction.changeMedusaSettings(true,!medusaSide.checked,medusaTest.checked)
                                 if(!simulation.checked){
                                     interaction.connectSim(control.medusaConnect2,1,true);
                                 }else{

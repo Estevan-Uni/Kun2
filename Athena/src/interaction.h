@@ -21,7 +21,7 @@ class Interaction : public QObject {
     Q_INVOKABLE bool controlMonitor(bool);
     Q_INVOKABLE bool connectRadio(bool,int,int);
     Q_INVOKABLE bool connectSim(bool,int,bool);
-    Q_INVOKABLE bool changeMedusaSettings(bool, bool);
+    Q_INVOKABLE bool changeMedusaSettings(bool, bool, bool);
     Q_INVOKABLE QStringList getInterfaces();
     Q_INVOKABLE void updateInterfaces();
     Q_INVOKABLE void changeVisionInterface(int);

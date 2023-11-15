@@ -287,9 +287,10 @@ bool Interaction::controlCrazy(bool control) {
     }
     return true;
 }
-bool Interaction::changeMedusaSettings(bool color, bool side) {
+bool Interaction::changeMedusaSettings(bool color, bool side, bool test) {
     ZSS::ZParamManager::instance()->changeParam("ZAlert/IsYellow", color);
     ZSS::ZParamManager::instance()->changeParam("ZAlert/IsRight", side);
+    ZSS::ZParamManager::instance()->changeParam("ZAlert/IsTestMode", test);
     return true;
 }
 void Interaction::medusaPrint() {
