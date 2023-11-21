@@ -213,7 +213,7 @@ gTestPlayTable = {
     "Test/TestAcc",
     "Test/TestBallModel",
     "Test/TestGoalie",
-    "Test/SkillChallenge2023_France",
+    "Test/TestPass",
     "Test/TestMinPower",
     "Test/TestGamepad",
 }
