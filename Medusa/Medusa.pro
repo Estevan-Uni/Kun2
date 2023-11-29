@@ -283,6 +283,7 @@ INCLUDEPATH += \
     share/proto/cpp
 
 SOURCES += \
+    src/Algorithm/messidecisionnew.cpp \
     src/Algorithm/pid_controller.cpp \
     src/Algorithm/BallSpeedModel.cpp \
     src/Algorithm/BallStatus.cpp \
@@ -478,6 +479,7 @@ SOURCES += \
     src/OpenACCModule/OpenACCCore.cpp
 
 HEADERS += \
+    src/Algorithm/messidecisionnew.h \
     src/Algorithm/pid_controller.h \
     src/Algorithm/BallSpeedModel.h \
     src/Algorithm/BallStatus.h \
