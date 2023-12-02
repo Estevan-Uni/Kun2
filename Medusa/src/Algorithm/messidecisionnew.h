@@ -31,6 +31,9 @@ public:
     CGeoPoint getTarget() {
         return target;
     }
+    double getPassVel() {
+        return passVel;
+    }
     MessiState getMessiState() {
         return messiState;
     }
@@ -49,6 +52,7 @@ public:
 
 private:
     void judgeState();
+    void processGCCommand();
     void chooseLeader();
     void generateTarget();
     void judgeLeaderState();
@@ -57,15 +61,19 @@ private:
     const CVisionModule* pVision;
     int cycle;
     CGeoPoint target;
+    double passVel;
     MessiState messiState;
     MessiState lastMessiState;
     LeaderState leaderState;
     int leaderNum;
     int receiverNum;
     CGeoPoint otherPos[11];
+    bool needSubstitute;
 
     CGeoPoint leaderPos;
     bool debugSwitch;
+    bool useChipSolver;
+    double fixRatio;
 };
 
 #endif // CMESSIDECISIONNEW_H
