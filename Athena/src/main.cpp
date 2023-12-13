@@ -21,6 +21,7 @@
 #include "rec_slider.h"
 #include "chipsolver.h"
 #include "zautoshootfit.h"
+#include "gamepadmonitor.h"
 #include "qsingleton.h"
 
 namespace ZSS {
@@ -50,6 +51,7 @@ void qmlRegister() {
     ZSS::LParamManager::instance()->clear();
     ChipSolver::instance();
     GameControllerInterface::instance();
+    ZGamepadMonitor::instance();
 //    AutoShootFit::instance();
 }
 

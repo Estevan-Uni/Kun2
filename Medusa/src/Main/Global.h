@@ -20,9 +20,8 @@
 #include "messidecision.h"
 #include "defencesquence.h"
 #include "ZJUmotion.h"
-#include "XBoxControl.h"
-#include "AuTest.h"
-#include "SelfTunningModule.h"
+//#include "XBoxControl.h"
+#include "GamepadMonitor.h"
 extern CVisionModule*  vision;
 extern CKickStatus*    kickStatus;
 extern CDribbleStatus* dribbleStatus;
@@ -38,8 +37,7 @@ extern CMessiDecision* messi;
 //extern CGetLuaData* getluadata;
 extern CDefenceSquence* defenceSquence;
 extern CZJUmotion* zjumotion;
-extern XBoxControl* xboxControl;
-extern AuTest* autest;
-extern SelfTunningModule* selfTunning;
+//extern XBoxControl* xboxControl;
+extern CGamepadMonitor* gamepadMonitor;
 void initializeSingleton();
 #endif

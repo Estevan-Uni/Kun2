@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-QT += core qml quick network
+QT += core qml quick network gamepad
 
 CONFIG += c++20 console
 
@@ -265,7 +265,6 @@ INCLUDEPATH += \
     src/Network \
     src/PathPlan \
     src/RefereeBox \
-    src/SelfTunningModule \
     src/Simulator \
     src/Strategy \
     src/Wireless \
@@ -340,6 +339,7 @@ SOURCES += \
     src/PointCalculation/guardpos.cpp \
     src/PointCalculation/GuardPosV2.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
+    share/proto/cpp/gamepad_cmd.pb.cc \
     share/proto/cpp/grSim_Commands.pb.cc \
     share/proto/cpp/grSim_Packet.pb.cc \
     share/proto/cpp/grSim_Replacement.pb.cc \
@@ -349,7 +349,6 @@ SOURCES += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.cc \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.cc \
-    share/proto/cpp/selftunning_param_info.pb.cc \
     share/proto/cpp/ssl_gc_common.pb.cc \
     share/proto/cpp/ssl_gc_game_event.pb.cc \
     share/proto/cpp/ssl_gc_geometry.pb.cc \
@@ -363,7 +362,6 @@ SOURCES += \
     share/proto/cpp/zss_geometry.pb.cc \
     share/parammanager.cpp \
     share/geometry.cpp \
-    src/SelfTunningModule/SelfTunningModule.cpp \
     src/Strategy/bayes/BayesFilter.cpp \
     src/Strategy/bayes/BayesParam.cpp \
     src/Strategy/bayes/BayesReader.cpp \
@@ -388,6 +386,7 @@ SOURCES += \
     src/Strategy/skill/CircleMotionV2.cpp \
     src/Strategy/skill/DubinsGoto.cpp \
     src/Strategy/skill/FreeKickoff.cpp \
+    src/Strategy/skill/GamepadControl.cpp \
     src/Strategy/skill/GotoPositionV3.cpp \
     src/Strategy/skill/PlayerTask.cpp \
     src/Strategy/skill/BasicPlay.cpp \
@@ -425,6 +424,7 @@ SOURCES += \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
+    src/Utils/GamepadMonitor.cpp \
     src/Utils/NormalPlayUtils.cpp \
     src/Utils/utils.cpp \
     src/Vision/BallPredictor.cpp \
@@ -435,7 +435,6 @@ SOURCES += \
     src/Vision/VisionModule.cpp \
     src/Wireless/PlayerCommandV2.cpp \
     src/Wireless/RobotSensor.cpp \
-    src/WorldModel/AuTest.cpp \
     src/WorldModel/GetLuaData.cpp \
     src/WorldModel/PlayInterface.cpp \
     src/WorldModel/RobotCapability.cpp \
@@ -550,6 +549,7 @@ HEADERS += \
     src/RefereeBox/playmode.h \
     src/RefereeBox/RefereeBoxIf.h \
     src/RefereeBox/referee_commands.h \
+    share/proto/cpp/gamepad_cmd.pb.h \
     share/proto/cpp/grSim_Commands.pb.h \
     share/proto/cpp/grSim_Packet.pb.h \
     share/proto/cpp/grSim_Replacement.pb.h \
@@ -559,7 +559,6 @@ HEADERS += \
     share/proto/cpp/messages_robocup_ssl_refbox_log.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper_legacy.pb.h \
     share/proto/cpp/messages_robocup_ssl_wrapper.pb.h \
-    share/proto/cpp/selftunning_param_info.pb.h \
     share/proto/cpp/ssl_gc_common.pb.h \
     share/proto/cpp/ssl_gc_game_event.pb.h \
     share/proto/cpp/ssl_gc_geometry.pb.h \
@@ -575,7 +574,6 @@ HEADERS += \
     share/singleton.hpp \
     share/geometry.h \
     share/Semaphore.h \
-    src/SelfTunningModule/SelfTunningModule.h \
     src/Simulator/server.h \
     src/Simulator/ServerInterface.h \
     src/Strategy/bayes/BayesFilter.h \
@@ -610,6 +608,7 @@ HEADERS += \
     src/Strategy/skill/DubinsGoto.h \
     src/Strategy/skill/Factory.h \
     src/Strategy/skill/FreeKickoff.h \
+    src/Strategy/skill/GamepadControl.h \
     src/Strategy/skill/GetBallV4.h \
     src/Strategy/skill/GoAndTurnKickV3.h \
     src/Strategy/skill/GoAvoidShootLine.h \
@@ -644,6 +643,7 @@ HEADERS += \
     src/Utils/DataQueue.hpp \
     src/Utils/FreeKickUtils.h \
     src/Utils/GDebugEngine.h \
+    src/Utils/GamepadMonitor.h \
     src/Utils/misc_types.h \
     src/Utils/MultiThread.h \
     src/Utils/NormalPlayUtils.h \
@@ -667,7 +667,6 @@ HEADERS += \
     src/Wireless/PlayerCommandV2.h \
     src/Wireless/RobotCommand.h \
     src/Wireless/RobotSensor.h \
-    src/WorldModel/AuTest.h \
     src/WorldModel/DribbleStatus.h \
     src/WorldModel/GetLuaData.h \
     src/WorldModel/KickStatus.h \

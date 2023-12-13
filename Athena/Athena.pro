@@ -2,7 +2,7 @@ TEMPLATE = app
 
 CONFIG += c++20
 CONFIG += optimize_full
-QT += qml quick
+QT += qml quick gamepad
 
 RC_ICONS = Athena.ico
 
@@ -35,6 +35,7 @@ INCLUDEPATH += \
 
 HEADERS += \
     src/gamecontrollerif.h \
+    src/gamepadmonitor.h \
     src/robotinfoviewer.h \
     src/field.h \
     src/rec_player.h \
@@ -83,6 +84,7 @@ HEADERS += \
     ../Medusa/share/Semaphore.h \
     ../Medusa/share/staticparams.h \
     ../Medusa/share/parammanager.h \
+    ../Medusa/share/proto/cpp/gamepad_cmd.pb.h \
     ../Medusa/share/proto/cpp/grSim_Commands.pb.h \
     ../Medusa/share/proto/cpp/grSim_Packet.pb.h \
     ../Medusa/share/proto/cpp/grSim_Replacement.pb.h \
@@ -115,6 +117,7 @@ HEADERS += \
 
 SOURCES += \
     src/gamecontrollerif.cpp \
+    src/gamepadmonitor.cpp \
     src/robotinfoviewer.cpp \
     src/main.cpp \
     src/field.cpp \
@@ -157,6 +160,7 @@ SOURCES += \
     src/vision/log/qtiocompressor.cpp \
     ../Medusa/share/geometry.cpp \
     ../Medusa/share/parammanager.cpp \
+    ../Medusa/share/proto/cpp/gamepad_cmd.pb.cc \
     ../Medusa/share/proto/cpp/grSim_Commands.pb.cc \
     ../Medusa/share/proto/cpp/grSim_Packet.pb.cc \
     ../Medusa/share/proto/cpp/grSim_Replacement.pb.cc \

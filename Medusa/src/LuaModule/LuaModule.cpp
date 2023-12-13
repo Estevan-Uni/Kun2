@@ -578,16 +578,16 @@ extern "C" int Skill_ZAttack(lua_State *L)
     return 0;
 }
 
-extern "C" int Skill_XBox(lua_State *L)
-{
-    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
-    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
-    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
-    CGeoPoint target = CGeoPoint(px, py);
-    CPlayerTask* pTask = PlayerRole::makeItXBox(runner, target);
-    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
-    return 0;
-}
+// extern "C" int Skill_XBox(lua_State *L)
+// {
+//     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+//     double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+//     double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+//     CGeoPoint target = CGeoPoint(px, py);
+//     CPlayerTask* pTask = PlayerRole::makeItXBox(runner, target);
+//     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+//     return 0;
+// }
 
 extern "C" int Skill_ZCirclePass(lua_State *L)
 {
@@ -1157,6 +1157,17 @@ extern "C" int Skill_SelfPass(lua_State* L){
     return 0;
 }
 
+extern "C" int Skill_GamepadControl(lua_State* L){
+    TaskT playerTask;
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    int num = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    playerTask.executor = runner;
+    playerTask.ball.Sender = num;
+    CPlayerTask* pTask = TaskFactoryV2::Instance()->GamepadControl(playerTask);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 luaDef GUIGlue[] = 
 {
     {"SmartGotoPos",		Skill_SmartGotoPoint},
@@ -1212,7 +1223,7 @@ luaDef GUIGlue[] =
     {"CFetchBall",          Skill_FetchBall},
     {"CZBreak",          	Skill_ZBreak},
     {"CZAttack",          	Skill_ZAttack},
-    {"CXBox",               Skill_XBox},
+    // {"CXBox",               Skill_XBox},
     {"CZSupport",          	Skill_ZSupport},
     {"CHoldBall",           Skill_HoldBall},
     {"CZCirclePass",        Skill_ZCirclePass},
@@ -1224,5 +1235,6 @@ luaDef GUIGlue[] =
     {"CZDrag",              Skill_ZDrag},
     {"CZBack",              Skill_ZBack},
     {"CSiuuuBack",          Skill_SiuuuBack},
+    {"CGamepadControl",     Skill_GamepadControl},
 	{NULL, NULL}
 };

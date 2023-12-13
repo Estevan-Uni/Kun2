@@ -15,6 +15,5 @@ CDefenceInfo* defenceInfo;
 //CAssistPoint* assistPoint;
 CMessiDecision* messi;
 CDefenceSquence* defenceSquence;
-XBoxControl* xboxControl;
-AuTest* autest;
-SelfTunningModule* selfTunning;
+//XBoxControl* xboxControl;
+CGamepadMonitor* gamepadMonitor;

@@ -32,7 +32,6 @@ require("bufcnt")
 require("learn")
 require("file")
 require("score")
-require("atest")
 --require("combo")
 
 for _, value in ipairs(gSkill) do
@@ -47,18 +46,4 @@ end
 
 if gRoleFixNum["Goalie"] ~= nil and gRoleFixNum["Goalie"][1] ~= nil then
 	messi:setKeeper(gRoleFixNum["Goalie"][1])
-end
-
-if USE_AUTO_TEST then
-	if IS_YELLOW then
-		for _, value in ipairs(gSelfTunningTable.yellow) do
-			selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
-		end
-		selfTunning:initiate(AUTO_TEST_Y)
-	else
-		for _, value in ipairs(gSelfTunningTable.blue) do
-			selfTunning:setTunningParam(value[1],value[2],value[3],value[4])
-		end
-	selfTunning:initiate(AUTO_TEST_B)
-	end
 end

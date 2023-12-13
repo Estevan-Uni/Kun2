@@ -18,9 +18,8 @@ CMessiDecision* messi;
 //CGetLuaData* getluadata;
 CDefenceSquence* defenceSquence;
 CZJUmotion* zjumotion;
-XBoxControl* xboxControl;
-AuTest* autest;
-SelfTunningModule* selfTunning;
+//XBoxControl* xboxControl;
+CGamepadMonitor* gamepadMonitor;
 void initializeSingleton()
 {
 	vision        = VisionModule::Instance();
@@ -38,7 +37,6 @@ void initializeSingleton()
     guardposV2 = GuardPosV2::Instance();
     defenceSquence = DefenceSquence::Instance();
     zjumotion = CZJUMotion::Instance();
-    xboxControl = XboxControl::Instance();
-    autest        = AUTest::Instance();
-    selfTunning = ZSelfTunningModule::Instance();
+    //xboxControl = XboxControl::Instance();
+    gamepadMonitor = GamepadMonitor::Instance();
 }

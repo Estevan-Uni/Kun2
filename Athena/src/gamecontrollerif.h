@@ -1,16 +1,23 @@
 ﻿#ifndef GAMECONTROLLERIF_H
 #define GAMECONTROLLERIF_H
+
 #include <QTcpSocket>
 #include <QUdpSocket>
+#include <QMutex>
 #include "singleton.hpp"
 #include "ssl_gc_rcon_team.pb.h"
-#include "google/protobuf/util/delimited_message_util.h"
-class CGameControllerInterface {
+
+class CGameControllerInterface : public QObject {
   public:
     CGameControllerInterface();
     ~CGameControllerInterface();
+    void connectToGC();
+    void disconnectFromGC();
+    bool getStatus() {
+        return connected;
+    }
+
   private:
-    QTcpSocket* client;
     void run();
     bool connectTcp(QHostAddress address, quint16 port);
     bool disconnectTCP();
@@ -21,11 +28,15 @@ class CGameControllerInterface {
     bool requestKeeper(int keeper_num);
     bool advantageChoice(bool _stop);
 
+    QTcpSocket* client;
+    QUdpSocket udpSocket;
     ControllerToTeam lastMessage;
     bool connected;
-    // record the last time we receive message from GameController
-    // if the time is too long, we should reconnect
+    // record the last time we receive message from GameController for reconnecting decision
     std::chrono::time_point<std::chrono::system_clock> lastReceiveTime;
+    QMutex cmdMutex;
 };
+
 typedef Singleton <CGameControllerInterface> GameControllerInterface;
+
 #endif // GAMECONTROLLERIF_H

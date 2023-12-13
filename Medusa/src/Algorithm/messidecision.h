@@ -137,7 +137,6 @@ private:
     void generateOtherRunPos();
     bool canShootGuard();
     bool _saoActionSwitch = false;
-    bool showSelfTunningInfo = false;
     bool showRefMsg = false;
 //move to worldModule
 //    int getEnemyAmountInArea(CGeoPoint center, int radius);

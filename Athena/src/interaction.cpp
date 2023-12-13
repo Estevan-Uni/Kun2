@@ -11,6 +11,7 @@
 #include "rec_recorder.h"
 #include "networkinterfaces.h"
 #include "actionmodule.h"
+#include "gamepadmonitor.h"
 #include <QProcess>
 #include <fmt/format.h>
 namespace {
@@ -286,9 +287,10 @@ bool Interaction::controlCrazy(bool control) {
     }
     return true;
 }
-bool Interaction::changeMedusaSettings(bool color, bool side) {
+bool Interaction::changeMedusaSettings(bool color, bool side, bool test) {
     ZSS::ZParamManager::instance()->changeParam("ZAlert/IsYellow", color);
     ZSS::ZParamManager::instance()->changeParam("ZAlert/IsRight", side);
+    ZSS::ZParamManager::instance()->changeParam("ZAlert/IsTestMode", test);
     return true;
 }
 void Interaction::medusaPrint() {
@@ -343,4 +345,19 @@ bool Interaction::getRobotVersion(int index){
     bool res;
     ZSS::ZParamManager::instance()->loadParam(res,QString::fromStdString(fmt::format("RobotVersion/{:02d}_New?",index)));
     return res;
+}
+void Interaction::controlGCInterface(bool connect){
+    if(connect)
+        GameControllerInterface::instance()->connectToGC();
+    else
+        GameControllerInterface::instance()->disconnectFromGC();
+}
+void Interaction::controlGamepad(bool connect){
+    if(connect)
+        ZGamepadMonitor::instance()->connectGamepad();
+    else
+        ZGamepadMonitor::instance()->disconnectGamepad();
+}
+void Interaction::setGamepadSide(bool isYellow){
+    ZGamepadMonitor::instance()->setSide(isYellow);
 }

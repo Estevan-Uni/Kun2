@@ -1292,3 +1292,8 @@ function xbox(p)
 	local mexe, mpos = XBox{pos = p}
 	return {mexe, mpos}
 end
+
+function gamepadControl(n)
+	local mexe, mpos = GamepadControl{num = n}
+	return {mexe, mpos}
+end
