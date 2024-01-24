@@ -1,33 +1,39 @@
-#ifndef CMESSIDECISIONNEW_H
+﻿#ifndef CMESSIDECISIONNEW_H
 #define CMESSIDECISIONNEW_H
 
 #include "VisionModule.h"
 #include "geometry.h"
 #include "staticparams.h"
-
-enum MessiState {
-    Nothing = 0,
-    Attack,
-    Defend,
-    Fix
-};
-
-enum LeaderState {
-    Nothing = 0,
-    Shoot,
-    Pass,
-    Chip,
-    Dribble
-};
-
+#include <vector>
 class CMessiDecisionNew
 {
 public:
+    enum MessiState {
+        Init = 0,
+        Attack,
+        Defend,
+        Fix
+    };
+
+    enum LeaderState {
+        None = 0,
+        Shoot,
+        Pass,
+        Chip,
+        Dribble
+    };
+    enum AttckState{
+        None = 0,
+        suppressiveAttack,//压制性进攻
+        counterAttack,//防守反击
+    };
+
     CMessiDecisionNew();
     void registerVision(const CVisionModule* pVision) {
         this->pVision = pVision;
     }
     void generateAttackDecision();
+
     CGeoPoint getTarget() {
         return target;
     }
@@ -49,31 +55,81 @@ public:
     CGeoPoint getOtherPos(int i) {
         return otherPos[i - 1];
     }
+    CGeoPoint getDribbleTarget() {
+        return dribbleTarget;
+    }
+    bool isFlat(){                 //wanglienjie add
+        return isFlat;
+    }
+    bool transitionPass(){
+        return transitionPass;
+    }
+    bool threateningPass(){
+        return threateningPass;
+    }
+    CGeoPoint goaliePassPos();
 
 private:
     void judgeState();
     void processGCCommand();
     void chooseLeader();
+    void judgeAttackState(); // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
     void generateTarget();
     void judgeLeaderState();
     void showDebug();
-
+    void generateReceiverAndPos();  //wang lijie add 
+    void generateOtherRunPos();
+    bool needRunPosUpdate();   
+    bool needRunPos();
     const CVisionModule* pVision;
-    int cycle;
     CGeoPoint target;
     double passVel;
     MessiState messiState;
     MessiState lastMessiState;
     LeaderState leaderState;
+    LeaderState lastState;
+    LeaderState State;
+    AttckState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
     int leaderNum;
     int receiverNum;
     CGeoPoint otherPos[11];
     bool needSubstitute;
-
     CGeoPoint leaderPos;
-    bool debugSwitch;
-    bool useChipSolver;
-    double fixRatio;
+    CGeoPoint receiverPos
+    bool DEBUG_SWITCH;
+    bool USE_CHIP_SOLVER;
+    bool CHIP_SOLVER_DEBUG;
+    bool IS_RIGHT;
+    double FIX_RATIO;
+    bool canShoot; //wang lijie add 2023.1.5
+    bool canPass;
+    bool canDirectPass;
+    bool canDribble;
+    bool canKick;
+    bool canKickNow;
+    bool keepLeaderState;
+    bool isFlat; 
+    CGeoPoint directPassPos; //wang lijie add, direct pass
+    CGeoPoint flatPassPos;   //wang lijie add normally pass
+    CGeoPoint chipPassPos;
+    CGeoPoint flatShootPos;  //wang lijie add shoot
+    CGeoPoint chipShootPos;
+    CGeoPoint dribbleTarget; //wang lijie add drilble pos
+    double dribbleDistance;
+    double shootVelLimit = 6300;  //射门球速上限
+    int cycle;
+    int lastRecomputeCycle;
+    int lastChangeReceiverCycle;
+    int lastChangeLeaderCycle;
+    int lastUpdateRunPosCycle;
+    int inValidPassCnt;
+    int inValidShootCnt;
+    int lastReceiverNum;
+    bool canKickReceiver;
+    bool wallCollision; //撞墙配合   //wang lijie add，适用于直接传球的几种状态
+    bool depthRunning; //深度跑位
+    bool transitionPass;  //wang lijie add，cudamodule need to be modified to fit two passing mode
+    bool threateningPass;
 };
 
 #endif // CMESSIDECISIONNEW_H
