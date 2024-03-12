@@ -13,6 +13,7 @@ enum EvaluateMode{
     BACK_CHIP = 7,
     SHOOT_CHIP = 8,
     SELF_PASS = 9,
+    TRANSITION = 10,
 };
 class CPassPosEvaluate {
 public:

@@ -1,32 +1,39 @@
-﻿#ifndef CMESSIDECISIONNEW_H
-#define CMESSIDECISIONNEW_H
-
+#ifndef MESSIDECISIONNEW_H
+#define MESSIDECISIONNEW_H
 #include "VisionModule.h"
 #include "geometry.h"
 #include "staticparams.h"
+#include "singleton.h"
+#include "VisionModule.h"
+#include "singleton.h"
+#include "WorldModel.h"
+#include "runpos.h"
+#include "newrunpos.h"
+#include "mullerrun.h"
+#include "RefereeBoxIf.h"
 #include <vector>
 class CMessiDecisionNew
 {
 public:
-    enum MessiState {
+    typedef enum {
         Init = 0,
         Attack,
         Defend,
         Fix
-    };
+    }MessiState;
 
-    enum LeaderState {
+    typedef enum {
         None = 0,
         Shoot,
         Pass,
         Chip,
         Dribble
-    };
-    enum AttckState{
-        None = 0,
+    }LeaderState;
+    typedef enum {
+        NoAttack = 0,
         suppressiveAttack,//压制性进攻
         counterAttack,//防守反击
-    };
+    }AttckState;
 
     CMessiDecisionNew();
     void registerVision(const CVisionModule* pVision) {
@@ -58,16 +65,23 @@ public:
     CGeoPoint getDribbleTarget() {
         return dribbleTarget;
     }
-    bool isFlat(){                 //wanglienjie add
+    bool getIsFlat(){                 //wangliejie add
         return isFlat;
     }
-    bool transitionPass(){
+    bool getTransitionPass(){
         return transitionPass;
     }
-    bool threateningPass(){
+    bool getThreateningPass(){
         return threateningPass;
     }
+    bool canDirectKick();
+    bool theyCanDirectKick();
+    bool chipBallState();
+    CGeoPoint chipPredictPos();
     CGeoPoint goaliePassPos();
+    CGeoPoint freeKickWaitPos();
+    CGeoPoint freeKickPos();
+    void showDebug();
 
 private:
     void judgeState();
@@ -76,7 +90,6 @@ private:
     void judgeAttackState(); // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
     void generateTarget();
     void judgeLeaderState();
-    void showDebug();
     void generateReceiverAndPos();  //wang lijie add 
     void generateOtherRunPos();
     bool needRunPosUpdate();   
@@ -95,7 +108,7 @@ private:
     CGeoPoint otherPos[11];
     bool needSubstitute;
     CGeoPoint leaderPos;
-    CGeoPoint receiverPos
+    CGeoPoint receiverPos;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -119,6 +132,7 @@ private:
     double shootVelLimit = 6300;  //射门球速上限
     int cycle;
     int lastRecomputeCycle;
+    int lastCalculatePassCycle;
     int lastChangeReceiverCycle;
     int lastChangeLeaderCycle;
     int lastUpdateRunPosCycle;
@@ -132,4 +146,5 @@ private:
     bool threateningPass;
 };
 
+typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;
 #endif // CMESSIDECISIONNEW_H

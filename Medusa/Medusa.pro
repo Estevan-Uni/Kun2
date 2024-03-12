@@ -283,6 +283,7 @@ INCLUDEPATH += \
     share/proto/cpp
 
 SOURCES += \
+    src/Algorithm/areadividing.cpp \
     src/Algorithm/messidecisionnew.cpp \
     src/Algorithm/pid_controller.cpp \
     src/Algorithm/BallSpeedModel.cpp \
@@ -479,6 +480,7 @@ SOURCES += \
     src/OpenACCModule/OpenACCCore.cpp
 
 HEADERS += \
+    src/Algorithm/areadividing.h \
     src/Algorithm/messidecisionnew.h \
     src/Algorithm/pid_controller.h \
     src/Algorithm/BallSpeedModel.h \
@@ -729,3 +731,6 @@ unix:!macx{
 
 #LD_LIBRARY_PATH=dir：$LD_LIBRARY_PATH
 #export LD_LIBRARY_PATH
+
+DISTFILES += \
+    src/LuaModule/messinew.pkg

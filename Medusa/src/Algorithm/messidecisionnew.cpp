@@ -1,4 +1,4 @@
-﻿#include "messidecisionnew.h"
+#include "messidecisionnew.h"
 #include "SkillUtils.h"
 #include "RobotSensor.h"
 #include "ballmodel.h"
@@ -23,10 +23,11 @@
 #include "GuardPosV2.h"
 #include "CMmotion.h"
 #include "kickregulation.h"
-#ifdef USING_CUDA_MODULE
+#ifdef USE_CUDA_MODULE
 #include "CUDAModule/CUDAModule.h"
-Semaphore messi_to_cuda(0);
+//Semaphore messi_to_cuda(1); /**********************************************************************************************/
 #endif
+#include "OpenACCModule/OpenACCModule.h"
 //wanglijie add whole namespace 2023 1.23
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
@@ -44,7 +45,7 @@ namespace{
         int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
         float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
         int SHOOT_OVER_PASS_THRESHOLD = 60;
-        double DIRECT_PASS_THRESHOLD = 0.95;
+//        double DIRECT_PASS_THRESHOLD = 0.95;
         int NO_KICK_CNT = 0;
         int MAX_NO_KICK = 5;
         double bufferTime = 0.4;
@@ -66,6 +67,7 @@ namespace{
         const int MAX_KEEP_PASS_CNT = 30;
     }
     bool CHIP_GETBALL_DEBUG;
+    bool SIGNAL_TO_CUDA = false;
     // 判断leader拿着球的距离
     const int HOLDBALL_DIST = 200;
     //避免射门后马上改变leader
@@ -92,7 +94,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , messiState(MessiState::Init)
     , lastMessiState(MessiState::Init)
     , leaderState(LeaderState::None)
-    , attackState(AttckState::None)
+    , attackState(AttckState::NoAttack)
     , leaderNum(-1)
     , receiverNum(-1)
     , needSubstitute(false)
@@ -109,7 +111,6 @@ CMessiDecisionNew::CMessiDecisionNew()
     , canDribble(false)
     , canDirectPass(false)
     , canKickNow(false)
-    , canDribble(false)
     , lastRecomputeCycle(0)
     , lastChangeReceiverCycle(0)
     , lastChangeLeaderCycle(-9999)
@@ -121,13 +122,16 @@ CMessiDecisionNew::CMessiDecisionNew()
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
-    : pVision(nullptr){
+    , pVision(nullptr){
         otherPos[0] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, PARAM::Field::PITCH_WIDTH / 4);
         otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
         otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
         otherPos[3] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, -PARAM::Field::PITCH_WIDTH / 4);
     }
     
+//CMessiDecisionNew::~CMessiDecisionNew()
+//{
+//}
 
 void CMessiDecisionNew::generateAttackDecision()
 {
@@ -292,7 +296,7 @@ void CMessiDecisionNew::chooseLeader()
     }
 }
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
-void CMessiDecision::judgeAttackState(){
+void CMessiDecisionNew::judgeAttackState(){
     leaderPos = pVision->ourPlayer(leaderNum).Pos();
     if(leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6){
         attackState = suppressiveAttack;
@@ -579,7 +583,7 @@ void CMessiDecisionNew::judgeLeaderState()
 
 
 
-bool CMessiDecision::needRunPos() {
+bool CMessiDecisionNew::needRunPos() {
     bool needRunPos = false;
     //GetBall
     if (lastState != State) {
@@ -593,7 +597,7 @@ bool CMessiDecision::needRunPos() {
 }
 
 // 判断是否需要重算
-bool CMessiDecision::needRunPosUpdate() {
+bool CMessiDecisionNew::needRunPosUpdate() {
     CGeoPoint leaderPosition = pVision->ourPlayer(leaderNum).Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, pVision->ourPlayer(leaderNum).Dir());
     CGeoPoint ballPosition = pVision->ball().Pos();
     // 每隔一段时间更新更好的接球点
@@ -641,10 +645,10 @@ bool CMessiDecision::needRunPosUpdate() {
 }
 
 // 计算Receiver跑位点
-void CMessiDecision::generateReceiverAndPos() {
+void CMessiDecisionNew::generateReceiverAndPos() {
     int lastReceiverNum = receiverNum;
 #ifdef USE_CUDA_MODULE
-    if(needReceivePos()){
+    if(needRunPosUpdate()){   // todo!!!
         ZCUDAModule::instance()->setLeader(leaderNum);
         ZCUDAModule::instance()->setLeaderPos(leaderPos);
         if(cycle - lastChangeReceiverCycle > MIN_CHANGE_RECEIVER_INTERVAL || leaderNum == receiverNum || !pVision->ourPlayer(receiverNum).Valid()){
@@ -731,7 +735,18 @@ CGeoPoint CMessiDecisionNew::goaliePassPos() {
 }
 
 
+CGeoPoint CMessiDecisionNew::freeKickPos() {
+    
+#ifdef USE_CUDA_MODULE
+    return ZCUDAModule::instance()->getBestFreeKickPos();
+#else
+    return CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 20, 0);
+#endif
+}
+
 CGeoPoint CMessiDecisionNew::freeKickWaitPos() {
+    std::cout << "handsome Jack" << std::endl;
+    std::cout << "MessiDecisionNew!!!!!!!!" << std::endl;
     CGeoPoint waitPos;
     CGeoPoint ballPos;
     if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
@@ -745,11 +760,12 @@ CGeoPoint CMessiDecisionNew::freeKickWaitPos() {
                  ballPos.y() > 0 ? PARAM::Field::PITCH_WIDTH / 4 : -PARAM::Field::PITCH_WIDTH / 4);
     
     MullerRunModule::Instance()->generateRunPos(vision, waitPos, leaderPos);
+    std::cout << "waitPos: " << waitPos.x() << " " << waitPos.y() << std::endl;
     return waitPos;
 }
 
 
-bool CMessiDecision::canDirectKick() {
+bool CMessiDecisionNew::canDirectKick() {
     CGeoPoint ballPos;
     if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
         ballPos = vision->getBallPlacementPosition();
@@ -758,11 +774,12 @@ bool CMessiDecision::canDirectKick() {
         ballPos = vision->ball().Pos();
     }
     double interTime = 0.0;
+    
     return ShootModule::Instance()->canShootFrom(vision, ballPos, interTime);
 }
 
 
-bool CMessiDecision::theyCanDirectKick() {
+bool CMessiDecisionNew::theyCanDirectKick() {
     CGeoPoint ballPos;
     if(vision->getCurrentRefereeMsg() == "OurBallPlacement" || vision->getCurrentRefereeMsg() == "TheirBallPlacement") {
         ballPos = vision->getBallPlacementPosition();
@@ -774,18 +791,21 @@ bool CMessiDecision::theyCanDirectKick() {
 }
 
 //chip predict api
-bool CMessiDecision::chipBallState(){
+bool CMessiDecisionNew::chipBallState(){
     bool flag = VisionModule::Instance()->ball().ChipBallState();
     return flag;
 }
 
 // chip predict api
-CGeoPoint CMessiDecision::chipPredictPos(){
+CGeoPoint CMessiDecisionNew::chipPredictPos(){
     CGeoPoint p = VisionModule::Instance()->ball().BestChipPredictPos();
     return p;
 }
 
 void CMessiDecisionNew::showDebug()
 {
-
+    std::cout << "leaderNum: " << getLeaderNum() << std::endl;
+    std::cout << "receiverNum: " << getReceiverNum() << std::endl;
+    std::cout << "getTarget: " << getTarget() << std::endl;
+    std::cout << "getPassVel: " << getPassVel() << std::endl;
 }

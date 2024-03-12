@@ -79,7 +79,7 @@ class CUDAModule {
     int getBestDirectNum(){ return bestDirectNum; }
     float getBestFlatPassVel() { return bestFlatPassVel; }
     float getBestFlatShootVel(){ return bestFlatShootVel;}
-    float getBestDirectVel(){ return bestDirectVel;}
+    float getBestDirectVel(){ return 0.78 * bestDirectVel;}//wanglijie correct
     std::vector<float> getPassParameters(){return passParameters;}
     float getBestChipPassVel() {
         float time = 2 * bestChipPassVel * sin(54.29 / 180 * PARAM::Math::PI)/1000/9.8;

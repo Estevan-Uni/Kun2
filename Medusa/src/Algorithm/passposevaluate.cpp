@@ -5,6 +5,7 @@
 #include "RefereeBoxIf.h"
 #include "parammanager.h"
 #include "CUDAModule.h"
+#include "areadividing.h"
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
@@ -72,6 +73,15 @@ namespace  {
     const float wClosestEnemyDist = 0.25f;
     const float wShootAngle = 0.3f;
     const float wGuardTime = 0.07f;
+    }
+    //wanglijie add 2023/11/25
+    namespace TRANSITION_PARAM {
+    const double wAreaMatch = 0.4f;
+    const double wEnemyNumber = 0.6f;
+    const double wBallOut = 0.3f;
+    const double wTurnAngle = 0.1f;
+    const float wAvailableAngle = 0.1f;
+    const double wDist = 0.1f;
     }
 }
 CPassPosEvaluate::CPassPosEvaluate(){
@@ -277,6 +287,165 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
             }
         }
     }
+
+    // wanglijie add 2023/11/25
+    //计算区域匹配的权重
+    double AreaMatchWeight = 0.0;
+    int leaderArea = divideArea(leaderPos);
+    int p0Area = divideArea(p0);
+    AreaMatchWeight = calculateAreaMatchWeight(p0Area);
+    // 计算区域中敌人的数量
+    int AreaEnemyNum = 0;
+    
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(!vision->theirPlayer(i).Valid())
+            continue;
+        if(divideArea(vision->theirPlayer(i).Pos()) == leaderArea)
+            AreaEnemyNum++;
+    }
+    double areaEnemyWeight;
+    if(AreaEnemyNum == 0){
+        areaEnemyWeight = 1.0;
+    }
+    if(AreaEnemyNum == 1){
+        areaEnemyWeight = 0.8;
+    }
+    if(AreaEnemyNum >= 2){
+        areaEnemyWeight = 1 / AreaEnemyNum;
+    }
+
+    // wanglijie add 2023/11/4
+    // float BackCoe = 0;
+    // float SideRoadCoe = 0;
+    // //calculate BackCoe and adjust considering leaderpos
+    // //BackCoe = (fabs(p0.x()) - 1000)/3000;
+    // if(fabs(p0.y())>3000){
+    //      SideRoadCoe = (6000 - fabs(p0.y()))/3000;
+    // }
+    
+    // //leaderpos1
+    // if(fabs(leaderPos.y())>=3000){
+    //     TRANSITION_PARAM::wBackCoe = 0.4f;
+    //     TRANSITION_PARAM::wSideRoadCoe = 0.6f;
+    //     if(fabs(leaderPos.y() - p0.y())>=5000){
+    //         SideRoadCoe = -99999; //avoid passing across
+    //     }
+    //     else{
+    //         if(leaderPos.x()>2500){//attacking area
+    //         TRANSITION_PARAM::wBackCoe = 0.3f;
+    //         TRANSITION_PARAM::wSideRoadCoe = 0.7f;
+    //         if(p0.x()<0){
+    //             BackCoe = -99999;//avoid passing back too deep
+    //         }
+    //         else if(p0.x()>0){
+
+    //             if(p0.x() - leader.x()>2000){
+    //                 BackCoe = -99999;
+    //             }
+
+    //             else{
+    //                 if(fabs(p0.x() - leader.x())<=2000&&fabs(p0.x() - leader.x()>=1000)){
+    //                     BackCoe = 1;  
+    //             }
+    //             BackCoe = 1 - p0.x()/3000;
+    //             }
+    //         }
+    //     }
+    //         if(leaderPos.x()<=-4000){
+    //         TRANSITION_PARAM::wBackCoe = 0.1f;
+    //         TRANSITION_PARAM::wSideRoadCoe = 0.9f;
+    //         if(p0.x()>-4000&&p0.x()<-1000){
+    //             BackCoe = (4000 - fabs(p0.x))/3000;
+    //         }
+    //         else{
+    //             BackCoe = -9999;
+    //         }
+    //         if(closestEnemyDist<=700){
+    //             BackCoe = -99999;
+    //             SideRoadCoe = -99999;
+    //         }
+    //     }
+    //         if(leader.x()>-4000&&leader.x()<-1000){
+    //            TRANSITION_PARAM::wBackCoe = 0;
+    //            TRANSITION_PARAM::wSideRoadCoe = 1;
+    //         }
+
+    //     }
+    //     }
+    
+    // //leaderpos2
+    // if(fabs(leaderPos.y())<3000&&leaderPos.x()<-4000){
+    //     TRANSITION_PARAM::wBackCoe = 0.4f;
+    //     TRANSITION_PARAM::wSideRoadCoe = 0.6f;
+    //     if(p0.x()<=-4000||p0.x()>=0){
+    //         BackCoe = -99999;
+    //         SideRoadCoe = -99999;
+    //     }
+    //     if(p0.x()>-4000&&p0.x()<0){
+    //         BackCoe = 0;
+    
+    //     }
+    //     if(closestEnemyDist<=700){
+    //         BackCoe = -99999;
+    //         SideRoadCoe = -99999;
+    //     }
+    // }
+    // //leaderpos3
+    // if(fabs(leaderPos.y())<3000&&leaderPos.x()>=-4000&&leaderPos.x()<=-1000){
+    //     TRANSITION_PARAM::wBackCoe = 0;
+    //     TRANSITION_PARAM::wSideRoadCoe = 1.0f;
+    //     if(closestEnemyDist<=300){
+    //         BackCoe = -99999;
+    //     }
+    // }
+    // //leaderpos4
+    // if(fabs(leaderPos.y())<=3000&&leaderPos.x()>-1000){
+    //    TRANSITION_PARAM::wBackCoe = 0.4f;
+    //    TRANSITION_PARAM::wSideRoadCoe = 0.6f;
+    //    BackCoe = 1 - (fabs(p0.x()) + 1000)/(fabs(leader.x()) + 1000);
+    // }
+
+    //caculate BallOut
+    //用p0所在区域的相邻区域的地方车数量与下一传威胁来表征出球系数表征
+    float ballOutWeight = 0;
+    int NearbyAreaEnemyNum = 0;
+    double ballOutSecurity = 0.0;
+    switch (p0Area)
+    {
+    case backSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleMidWayArea) + calculateAreaEnemyNum(middleSideWayArea);
+        break;
+    case middleSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(frontSideWayArea) + calculateAreaEnemyNum(middleMidWayArea);
+        break;
+    case frontSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontMidWayArea);
+        break;
+    case backMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(middleMidWayArea);
+        break;
+    case middleMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontMidWayArea);
+        break;
+    case frontMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontSideWayArea);
+        break;
+    }
+    if(NearbyAreaEnemyNum <= 2){
+        ballOutSecurity = 1.0;
+    }
+    if(NearbyAreaEnemyNum >= 6){
+        ballOutSecurity = 0.0;
+    }
+    if(NearbyAreaEnemyNum > 2 && NearbyAreaEnemyNum < 6){
+        ballOutSecurity = 1 / NearbyAreaEnemyNum;
+    }
+
+    float w1 = 0.7;
+    float w2 = 0.3;
+    ballOutWeight = w1 * ballOutSecurity + w2 * nextPassThreat;
+
+
     // zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
 
@@ -461,6 +630,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wReverseTurn * reverseTurn);
         scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wTurnAngle4SelfPass * turnAngle4SelfPass);
+        break;
+    //wanglijie add 2023/10/4
+    case TRANSITION:
+        totalWeight = TRANSITION_PARAM::wAreaMatch + TRANSITION_PARAM::wEnemyNumber + TRANSITION_PARAM::wBallOut + TRANSITION_PARAM::wTurnAngle + TRANSITION_PARAM::wAvailableAngle;
+        scores.push_back(1/totalWeight * 100 * (TRANSITION_PARAM::wAreaMatch * AreaMatchWeight + TRANSITION_PARAM::wEnemyNumber * areaEnemyWeight + TRANSITION_PARAM::wBallOut * ballOutWeight + TRANSITION_PARAM::wTurnAngle * turnAngle + TRANSITION_PARAM::wAvailableAngle * availableAngle));
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wEnemyNumber * areaEnemyWeight);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wBallOut * ballOutWeight);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wAvailableAngle * availableAngle);
         break;
     }
     return scores;

@@ -179,7 +179,8 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                     else {
                         CGeoPoint candidate(x, y);
                         if(show_shoot_pos)
-                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
+                            //scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
+                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,TRANSITION);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
                         else if (show_support_pos)
@@ -236,10 +237,6 @@ void CUDAModule::calculateBestPass() {
         //printf("(vx,vy):(%f,%f)\n",players[i].Vel.x,players[i].Vel.y);
         players[i].isValid = this->pVision->ourPlayer(i).Valid();
         players[i].dir = this->pVision->ourPlayer(i).Dir();
-//        if(receiver < 0)
-//            players[i].isValid = this->pVision->ourPlayer(i).Valid();
-//        else
-//            players[i].isValid = (i == receiver) ? this->pVision->ourPlayer(i).Valid() : false;
         //判断禁区和后卫
         if(Utils::InOurPenaltyArea(this->pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))
             players[i].isValid = false;
@@ -281,8 +278,6 @@ void CUDAModule::calculateBestPass() {
             if(result[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM + i * PLAYER_NUM + j].isValid == 0)
                 passValid[i][1] = 0; 
         }
-//        if(result[i * PLAYER_NUM].playerIndex == 6)
-//            printf("\nresult:%d\n",passValid[i][0]);
     }
 
     // Flat
@@ -292,15 +287,7 @@ void CUDAModule::calculateBestPass() {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
             float vel = result[i * PLAYER_NUM].Vel;
             float dir = result[i * PLAYER_NUM].dir;
-//            if(!Utils::isValidFlatPass(pVision, leaderPos, candidate, false, true)) continue;
-//            // 互传
-//            if(result[i * PLAYER_NUM].playerIndex != leader){
-//                if(!PassPosEvaluate::instance()->validPass(candidate,leaderPos,true)) continue;
-//            }
-//            // 自传
-//            else {
-//                if(!(PassPosEvaluate::instance()->validSelfPass(candidate,leaderPos)))continue;
-//            }
+
             double interTime = result[i * PLAYER_NUM].interTime;
             if(passValid[i][0] && (/*(SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader && ZSkillUtils::instance()->validShootPos(pVision, leaderPos, result[i * PLAYER_NUM].Vel, CGeoPoint(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), interTime, 9999, -9999, true, false, false))
                                || */PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
@@ -396,11 +383,6 @@ void CUDAModule::calculateBestPass() {
     for(int i = POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * 2; i++) {
         if(result[i * PLAYER_NUM].interTime < /*10*/20 && result[i * PLAYER_NUM].interTime > 0) {
             CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
-//            if(!Utils::isValidChipPass(pVision, leaderPos, candidate)) continue;
-//            if(result[i * PLAYER_NUM].playerIndex != leader && !PassPosEvaluate::instance()->validPass(candidate,leaderPos,false)) continue;
-//            if(result[i * PLAYER_NUM].playerIndex == leader) continue;
-//            if(p0.dist(leaderPos) > 600) continue;
-            // if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && ((SELF_PASS && result[i * PLAYER_NUM].playerIndex == leader) || PassPosEvaluate::instance()->validPass(candidate, leaderPos, false)))   {
             if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && PassPosEvaluate::instance()->validPass(candidate, leaderPos, false) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
             chipPoints.push_back(result[i * PLAYER_NUM]);
             // 更新最佳挑射传球点
@@ -419,12 +401,7 @@ void CUDAModule::calculateBestPass() {
                     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),"Receiver on back-pass mode");
                 }
                 else{
-                    // zak change 2023/4/6: idealy, a shooter could get better score using SHOOT mode
-                    // therefore, supporters should always consider passing first
-                    // float defendDist = 800;
-                    // std::vector<int> enemyNearby;
-                    // int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
-                    // if((nearbyEnemyNum >= 2 || pVision->ball().X() < 2000) && !(pVision->ball().X() > 3500)){
+                
                         std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT_CHIP);
                         float passScore = passScores.front();
                         if (passScore > bestChipPassQ) {
@@ -791,99 +768,10 @@ void CUDAModule::calculateSelfPass() {
 //    printf("c/c++ program:%ld\n",getCurrentTime());
 //    printf("----------\n");
 }
-//void CUDAModule::calculateBestPosition() {
-//    static Point bestPosition[16];
-//    //由于这个函数只需要我方接球车的信息，所以直接把前12个车位给对方车
-//    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-//        players[i].Pos.x = this->pVision->theirplayer(i ).Pos().x();
-//        players[i].Pos.y = this->pVision->theirplayer(i ).Pos().y();
-//        players[i].Vel.x = this->pVision->theirplayer(i ).VelX();
-//        players[i].Vel.y = this->pVision->theirplayer(i ).VelY();
-//        players[i].isValid = this->pVision->theirplayer(i ).Valid();
-//    }
-//    //把下标为12的player设置为
-//    players[PARAM::Field::MAX_PLAYER].Pos.x = this->pVision->ourPlayer(this->receiver).Pos().x();
-//    players[PARAM::Field::MAX_PLAYER].Pos.y = this->pVision->ourPlayer(this->receiver).Pos().y();
-//    players[PARAM::Field::MAX_PLAYER].Vel.x = this->pVision->ourPlayer(this->receiver).VelX();
-//    players[PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->ourPlayer(this->receiver).VelY();
-//    players[PARAM::Field::MAX_PLAYER].isValid = this->pVision->ourPlayer(this->receiver).Valid();
-//    ball->x = this->pVision->Ball().Pos().x();
-//    ball->y = this->pVision->Ball().Pos().y();
 
-//    PosScore(players, ball, bestPosition);
-//    for(int i = 0; i < 16; i++) {
-//        this->bestScorePosition[i] = CGeoPoint(bestPosition[i].x, bestPosition[i].y);
-//        if(show_run_pos)
-//            GDebugEngine::Instance()->gui_debug_x(this->bestScorePosition[i], COLOR_GREEN);
-//    }
-//    for(int i = 1; i <= 16; i++) {
-//        if(show_run_pos)
-//            GDebugEngine::Instance()->gui_debug_msg(getBestPosition(i), QString::number(i).toLatin1(), COLOR_RED);
-//    }
-//}
 
-//CGeoPoint CUDAModule::getBestPosition(int i) {
-//    i = i < 1 ? 1 : i;
-//    i = i > 16 ? 16 : i;
-//    i -= 1;
-//    int block_Y = i % 4;
-//    int block_X = 3 - i / 4;
-//    float Unit_Y = PARAM::Field::PITCH_WIDTH / 4;
-//    float Unit_X = PARAM::Field::PITCH_LENGTH / 4;
-//    float Left_x = block_X * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Right_x = (block_X + 1) * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Top_y = (block_Y + 1) * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float Down_y = block_Y * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
 
-////    if(show_run_pos){
-////        CGeoPoint p1(Left_x, Top_y);
-////        CGeoPoint p2(Left_x, Down_y);
-////        CGeoPoint p3(Right_x, Top_y);
-////        CGeoPoint p4(Right_x, Down_y);
-////        GDebugEngine::Instance()->gui_debug_line(p1, p2);
-////        GDebugEngine::Instance()->gui_debug_line(p1, p3);
-////        GDebugEngine::Instance()->gui_debug_line(p4, p2);
-////        GDebugEngine::Instance()->gui_debug_line(p3, p4);
-////    }
 
-////    std::cout << Left_x << " " << Right_x << " " << Down_y << " " << Top_y << std::endl;
-//    for(int j = 0; j < 16; j++) {
-//        if(this->bestScorePosition[j].x() >= Left_x && this->bestScorePosition[j].x() <= Right_x && this->bestScorePosition[j].y() <= Top_y && this->bestScorePosition[j].y() >= Down_y) {
-//            return this->bestScorePosition[j];
-//        }
-//    }
-//    return CGeoPoint(0,0);
-//}
 
-//CGeoPoint CUDAModule::getBestRunPos(int areaNum) {
-//    areaNum = areaNum < 1 ? 1 : areaNum;
-//    areaNum = areaNum > 16 ? 16 : areaNum;
-//    areaNum -= 1;
-//    int block_Y = areaNum % 4;
-//    int block_X = 3 - areaNum / 4;
-//    float Unit_Y = PARAM::Field::PITCH_WIDTH / 4;
-//    float Unit_X = PARAM::Field::PITCH_LENGTH / 4;
-//    float Left_x = block_X * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Right_x = (block_X + 1) * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Top_y = (block_Y + 1) * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float Down_y = block_Y * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float buffer = 20;
 
-//    int enemyNum = 0;
-//    if (enemyNum < WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, -buffer)) {
-//        enemyNum = WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, -buffer);
-//    } else if (enemyNum > WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, buffer)) {
-//        enemyNum = WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, buffer);
-//    }
-//    if (enemyNum > 1) enemyNum = 2;
-//    switch (enemyNum) {
-//    case 1:
 
-//        break;
-//    case 2:
-
-//        break;
-//    default:
-
-//        break;
-//    }

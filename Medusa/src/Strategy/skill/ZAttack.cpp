@@ -411,29 +411,6 @@ void CZAttack::plan(const CVisionModule* pVision) {
 
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
-        // if(shootGoal) power = shoot_limit;
-        // if(ZSelfPass_ZGet) //wzf
-        // {
-        //     // power = 630*10; // for test
-        //     static bool hasEntered = false;
-        //     if(hasEntered == false)
-        //     {
-        //         state_cnt++;
-        //         hasEntered = true;
-        //     }
-        //     else if(lastTaskMode != TaskMode::ZGET) hasEntered = false;
-        //     power = 255*10 + me2BestPoint * 150 / SELFPASS_POS_LIMIT; // me2BestPoint暂设封顶4000，映射到射球力度封顶2700
-        //     if(selfPassTouch_debug)
-        //     {
-        //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2400),"The ZSelfPass_ZGet mode was entered.");
-        //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2800),QString("power:%1").arg(power).toLatin1());
-        //         // GDebugEngine::Instance()->gui_debug_msg(selfPass_startPos, "selfPass_startPos",COLOR_WHITE);
-        //         GDebugEngine::Instance()->gui_debug_x(selfPass_startPos, COLOR_WHITE);
-        //     }
-        //     setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, selfPass_startPos, waitPos, power, precision));
-        //     MessiDecision::Instance()->fixedReceiver(true);
-        // }
-        // else setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
         setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
     }
     // if (taskMode == TaskMode::ZPASS){
