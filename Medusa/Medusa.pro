@@ -418,6 +418,7 @@ SOURCES += \
     src/Strategy/skill/StopRobot.cpp \
     src/Strategy/skill/TouchKick.cpp \
     src/Strategy/skill/XBox.cpp \
+    src/Strategy/skill/ZAttackNew.cpp \
     src/Strategy/skill/zback.cpp \
     src/Strategy/skill/SiuuuBack.cpp \
     src/Strategy/skill/zdrag.cpp \
@@ -637,6 +638,7 @@ HEADERS += \
     src/Strategy/skill/StopRobot.h \
     src/Strategy/skill/TouchKick.h \
     src/Strategy/skill/XBox.h \
+    src/Strategy/skill/ZAttackNew.h \
     src/Strategy/skill/zback.h \
     src/Strategy/skill/SiuuuBack.h \
     src/Strategy/skill/zdrag.h \
