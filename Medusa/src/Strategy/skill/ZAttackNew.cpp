@@ -13,6 +13,7 @@
 #include "ShootModule.h"
 #include "CUDAModule/CUDAModule.h"
 #include "kickregulation.h"
+#include "messidecisionnew.h"
 
 
 // switches for zattacknew
@@ -122,6 +123,14 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
+
+    // messi interface
+    // todo
+    LeaderState leaderState = MessiDecisionNew
+    CGeoPoint selfpass_NextPos = CGeoPoint(9999,9999);  // 下一次自传的位置
+    CGeoPoint selfpass_FinalPos = FinalSelfPassPos(pVision);  // 最终自传的位置
+    CGeoPoint dribble_Target = Messi
+
 
     // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的调用setNeymar，应该被迁移至newmessi中 <<<<<<<<<<<<<<<<<<<<<<<<<<     
 
