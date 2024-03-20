@@ -135,11 +135,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "OurBall", COLOR_ORANGE);
         if (ws_verbose)
         {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,2100), QString("selfpassBestPos(%1, %2)").arg(selfPass_nextPos.x()).arg(selfPass_nextPos.y()).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1900), QString("selfpassBestQ: %1").arg(selfPass_nextQ).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1700), QString("maxQ: %1").arg(maxQ).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1500), QString("maxPassQ: %1").arg(maxPassQ).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1300), QString("maxShootQ: %1").arg(maxShootQ).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1100), QString("shootGoal: %1").arg(shootGoal).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,900), QString("needkick: %1").arg(needkick).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,700), QString("canShootGoal: %1").arg(canShootGoal).toLatin1());
@@ -163,7 +158,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             }
         }
         else {
-            // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有对selfpass分数的判断 <<<<<<<<<<<<<<<<<<<<<<<<<<
+            // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有对selfpass分数的判断，应该在Messi里做 <<<<<<<<<<<<<<<<<<<<<<<<<<
             bool ForceSelfPass = pVision->getValidNum() <= 1 || SELFPASS_MODE == 1;
             StopSelfPass = false;
             static bool chooseSelfPass = false;
