@@ -2,7 +2,7 @@ TEMPLATE = app
 
 QT += core qml quick network gamepad
 
-CONFIG += c++20 console
+CONFIG += c++17 console
 
 DEFINES += QT_DEPRECATED_WARNINGS
 

@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-CONFIG += c++20
+CONFIG += c++17
 CONFIG += optimize_full
 QT += qml quick gamepad
 
