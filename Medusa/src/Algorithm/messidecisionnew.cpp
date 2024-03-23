@@ -111,6 +111,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , canDribble(false)
     , canDirectPass(false)
     , canKickNow(false)
+    , buffer(200)
     , lastRecomputeCycle(0)
     , lastChangeReceiverCycle(0)
     , lastChangeLeaderCycle(-9999)
@@ -118,6 +119,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , inValidPassCnt(0)
     , inValidShootCnt(0)
     , isFlat(true)
+    , selfPassMode(0)
     , flatPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
@@ -127,6 +129,10 @@ CMessiDecisionNew::CMessiDecisionNew()
         otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
         otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
         otherPos[3] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, -PARAM::Field::PITCH_WIDTH / 4);
+        finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
+        finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
+        finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
+    
     }
     
 //CMessiDecisionNew::~CMessiDecisionNew()
@@ -384,27 +390,8 @@ void CMessiDecisionNew::generateTarget()
     isFlat = true;
     #endif  
 
-    //计算能否盘带推进，生成推进的目标点信息
-    #ifdef USING_CUDA_MODULE
-    SCORE::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
-    dribbleTarget = ZCUDAModule::instance()->getSelfPassFinalPos();
-    dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
-    #else
-    #endif
-    canDribble = false;
-    if(attackState == suppressiveAttack){
-        if(SCORE::selfPassScore > SCORE::maxPassScore * 1.1 && dribbleDistance <= 500 && Utils::IsInField(dribbleTarget)){
-            canDribble = true;
-        }
-    }
-    else if(attackState == counterAttack){
-        if(SCORE::selfPassScore > SCORE::maxPassScore * 0.8 && dribbleDistance <= 1500 && Utils::IsInField(dribbleTarget)){
-            canDribble = true;
-        }
-    }
-
+    
     // 计算传球点信息
-    #ifdef USING_CUDA_MODULE
     ZCUDAModule::instance()->calculateBestPass();
     SCORE::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
     SCORE::flatPassQ = ZCUDAModule::instance()->getBestFlatShootQ();
@@ -535,8 +522,46 @@ void CMessiDecisionNew::generateTarget()
         inValidShootCnt = 0;
     }
     }
+    //计算能否盘带推进，生成推进的目标点信息
+    #ifdef USING_CUDA_MODULE
+    SCORE::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
+    dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
+    dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     #else
     #endif
+    canDribble = false;
+    //wang lijie change
+    // if(attackState == suppressiveAttack){
+    //     if(SCORE::selfPassScore > SCORE::maxPassScore * 1.1 && dribbleDistance <= 500 && Utils::IsInField(dribbleTarget)){
+    //         canDribble = true;
+    //     }
+    // }
+    // else if(attackState == counterAttack){
+    //     if(SCORE::selfPassScore > SCORE::maxPassScore * 0.8 && dribbleDistance <= 1500 && Utils::IsInField(dribbleTarget)){
+    //         canDribble = true;
+    //     }
+    // }
+
+    //wang lijie change
+    bool forceSelfPass = pVision->getValidNum() <= 1 || SELFPASS_MODE == 1;
+    double maxScore = max(SCORE::maxPassScore, SCORE::maxShootScore);
+    if(SCORE:selfPassScore > maxScore + 5){
+        canDribble = true;
+    }
+    else if(SCORE:selfPassScore < maxScore - 5){
+        canDribble = false;
+    }
+    if(forceSelfPass){
+        canDribble = true;
+    }
+    if(!SELFPASS_MODE){
+        canDribble = false;
+    }
+
+    
+
+    getFinalSelfPassPos();
+
     //计算Receiver跑位点
     generateReceiverAndPos();
     //计算其他进攻车的跑位点
@@ -725,13 +750,16 @@ CGeoPoint CMessiDecisionNew::goaliePassPos() {
     CGeoPoint leaderPos = pVision->ourPlayer(leaderNum).Pos();
     // leader在前场时传leader
     if(leaderPos.x() > 0 && Utils::IsInField(leaderPos, 0)){
+        showDebug();
         return leaderPos;
     }
     // 否则传到对方禁区前沿制造混乱, 6000是最大挑球距离
-    else if(vision->ball().Y() > 0)
-        return vision->ball().Pos() + Utils::Polar2Vector(6000, -PARAM::Math::PI /6);
-    else
-        return vision->ball().Pos() + Utils::Polar2Vector(6000, PARAM::Math::PI /6);
+    else if(vision->ball().Y() > 0){
+        showDebug();
+        return vision->ball().Pos() + Utils::Polar2Vector(6000, -PARAM::Math::PI /6);}
+    else{
+        showDebug();
+        return vision->ball().Pos() + Utils::Polar2Vector(6000, PARAM::Math::PI /6);}
 }
 
 
@@ -745,8 +773,8 @@ CGeoPoint CMessiDecisionNew::freeKickPos() {
 }
 
 CGeoPoint CMessiDecisionNew::freeKickWaitPos() {
-    std::cout << "handsome Jack" << std::endl;
-    std::cout << "MessiDecisionNew!!!!!!!!" << std::endl;
+    //std::cout << "handsome Jack" << std::endl;
+    //std::cout << "MessiDecisionNew!!!!!!!!" << std::endl;
     CGeoPoint waitPos;
     CGeoPoint ballPos;
     if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
@@ -804,8 +832,52 @@ CGeoPoint CMessiDecisionNew::chipPredictPos(){
 
 void CMessiDecisionNew::showDebug()
 {
-    std::cout << "leaderNum: " << getLeaderNum() << std::endl;
-    std::cout << "receiverNum: " << getReceiverNum() << std::endl;
-    std::cout << "getTarget: " << getTarget() << std::endl;
-    std::cout << "getPassVel: " << getPassVel() << std::endl;
+    // std::cout << "leaderNum: " << getLeaderNum() << std::endl;
+    // std::cout << "receiverNum: " << getReceiverNum() << std::endl;
+    // std::cout << "getTarget: " << getTarget() << std::endl;
+    // std::cout << "getPassVel: " << getPassVel() << std::endl;
+    std::cout << "GoaliePassPos: " << goaliePassPos().x() <<",  " << goaliePassPos.y() << std::endl;
 }
+
+//wang lijie add , carry from zattack
+CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
+{
+    
+    double leftDist = getPosSafeDist(finalSelfPassPosCandidates[0]);
+    double middleDist = getPosSafeDist(finalSelfPassPosCandidates[1]);
+    double rightDist = getPosSafeDist(finalSelfPassPosCandidates[2]);
+    CGeoPoint finalPos = finalSelfPassPosCandidates[1];
+    double finalSafeDist = middleDist;
+    if (leftDist > finalSafeDist)
+    {
+        finalPos = finalSelfPassPosCandidates[0];
+        finalSafeDist = leftDist;
+    }
+    if (rightDist > finalSafeDist)
+    {
+        finalPos = finalSelfPassPosCandidates[2];
+        finalSafeDist = rightDist;
+    }
+    return finalPos;
+}
+
+double CMessiDecisionNew::getPosSafeDist(CGeoPoint& candidate)
+{
+    int robotNum = task().executor;
+    const auto& me = pVision->ourPlayer(robotNum);
+    static const double minDist = 2000;
+    double safeDist = 1e4;
+    std::vector<int> enemyNumVec;
+    if (WorldModel::Instance()->getEnemyAmountInArea(candidate, minDist, enemyNumVec, 0))
+    {
+        for (auto enemyNum : enemyNumVec)
+        {
+            auto& enemy = pVision->theirPlayer(enemyNum);
+            double theta = (candidate-me.RawPos()).theta(enemy.Pos()-candidate);
+            double dis = (candidate.dist(enemy.Pos()) + 1e-4)/(fabs(sin(theta)) + 1e-4);
+            if (safeDist > dis) safeDist = dis;
+        }
+    }
+    return safeDist;
+}
+

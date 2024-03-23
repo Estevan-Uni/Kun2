@@ -126,21 +126,22 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     // messi interface
     // todo
-    LeaderState leaderState = MessiDecisionNew
+    LeaderState leaderState = MessiDecisionNew::Instance()->getLeaderState();
     CGeoPoint selfpass_NextPos = CGeoPoint(9999,9999);  // 下一次自传的位置
-    CGeoPoint selfpass_FinalPos = FinalSelfPassPos(pVision);  // 最终自传的位置
-    CGeoPoint dribble_Target = Messi
-
-
-    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的调用setNeymar，应该被迁移至newmessi中 <<<<<<<<<<<<<<<<<<<<<<<<<<     
-
-    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的调用getBestSelfPass，应该从newmessi拿点 <<<<<<<<<<<<<<<<<<<<<<<<<<    
+    selfpass_NextPos = MessiDecisionNew::Instance()->getDribbleTarget();
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的调用setNeymar，应该被迁移至newmessi中 <<<<<<<<<<<<<<<<<<<<<<<<<<
+    //wanglijie add not necessary
+    CrossOverPos = MessiDecisionNew::Instance()->getFinalSelfPassPos();
+    ZCUDAModule::instance()->setNeymar(robotNum);
+    ZCUDAModule::instance()->setNeymarPos(CrossOverPos);    
+    
 
     /* ---------------------------------- Step 2. judge task mode ----------------------------------*/
 
     // our ball
     if (!_theirBall || fraredOn > 10) {
         // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的获取分数，应该迁移至newmessi中 <<<<<<<<<<<<<<<<<<<<<<<<<<
+        keep_theirBall = 0;
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "OurBall", COLOR_ORANGE);
         if (ws_verbose)
         {
@@ -170,15 +171,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有对selfpass分数的判断，应该在Messi里做 <<<<<<<<<<<<<<<<<<<<<<<<<<
             bool ForceSelfPass = pVision->getValidNum() <= 1 || SELFPASS_MODE == 1;
             StopSelfPass = false;
-            static bool chooseSelfPass = false;
-            if(selfPass_nextQ > maxQ + 5)
-                chooseSelfPass = true;
-            else if(selfPass_nextQ < maxQ - 5)
-                chooseSelfPass = false;
-            if(ForceSelfPass)
-                chooseSelfPass = true;
-            if(!SELFPASS_MODE)
-                chooseSelfPass = false;
+            static bool chooseSelfPass = MessiDecisionNew::Instance()->canSelfPass();
 
             //zak add: wait for shoot
             if(shootGoal && (needkick || forcekick)){ // canshootgoal but no frared
@@ -403,49 +396,6 @@ CPlayerCommand* CZAttackNew::execute(const CVisionModule* pVision) {
     return nullptr;
 }
 
-double CZAttackNew::PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate)
-{
-    int robotNum = task().executor;
-    const auto& me = pVision->ourPlayer(robotNum);
-    static const double minDist = 2000;
-    double safeDist = 1e4;
-    std::vector<int> enemyNumVec;
-    if (WorldModel::Instance()->getEnemyAmountInArea(candidate, minDist, enemyNumVec, 0))
-    {
-        for (auto enemyNum : enemyNumVec)
-        {
-            auto& enemy = pVision->theirPlayer(enemyNum);
-            double theta = (candidate-me.RawPos()).theta(enemy.Pos()-candidate);
-            double dis = (candidate.dist(enemy.Pos()) + 1e-4)/(fabs(sin(theta)) + 1e-4);
-            if (safeDist > dis) safeDist = dis;
-        }
-    }
-    return safeDist;
-}
-
-CGeoPoint CZAttackNew::FinalSelfPassPos(const CVisionModule* pVision)
-{
-    double buffer = 200;
-    CGeoPoint LeftPenalty(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer);
-    CGeoPoint MiddlePenalty(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0);
-    CGeoPoint RightPenalty(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer);
-    double leftDist = PosSafeDist(pVision, LeftPenalty);
-    double middleDist = PosSafeDist(pVision, MiddlePenalty);
-    double rightDist = PosSafeDist(pVision, RightPenalty);
-    CGeoPoint finalPos = MiddlePenalty;
-    double finalSafeDist = middleDist;
-    if (leftDist > finalSafeDist)
-    {
-        finalPos = LeftPenalty;
-        finalSafeDist = leftDist;
-    }
-    if (rightDist > finalSafeDist)
-    {
-        finalPos = RightPenalty;
-        finalSafeDist = rightDist;
-    }
-    return finalPos;
-}
 
 double CZAttackNew::me2interTimeCal(const CVisionModule* pVision, CGeoPoint interPos)
 {

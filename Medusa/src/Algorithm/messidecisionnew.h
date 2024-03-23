@@ -50,7 +50,7 @@ public:
     MessiState getMessiState() {
         return messiState;
     }
-    LeaderState getLeaderState() {
+    int getLeaderState() {
         return leaderState;
     }
     int getLeaderNum() {
@@ -61,6 +61,9 @@ public:
     }
     CGeoPoint getOtherPos(int i) {
         return otherPos[i - 1];
+    }
+    bool canSelfPass(){
+        return canDribble;
     }
     CGeoPoint getDribbleTarget() {
         return dribbleTarget;
@@ -82,6 +85,10 @@ public:
     CGeoPoint freeKickWaitPos();
     CGeoPoint freeKickPos();
     void showDebug();
+    CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
+    int getSelfPassMode(){
+        return SELF_PASS_MODE;
+    }
 
 private:
     void judgeState();
@@ -94,6 +101,7 @@ private:
     void generateOtherRunPos();
     bool needRunPosUpdate();   
     bool needRunPos();
+    double getPosSafeDist();
     const CVisionModule* pVision;
     CGeoPoint target;
     double passVel;
@@ -144,6 +152,9 @@ private:
     bool depthRunning; //深度跑位
     bool transitionPass;  //wang lijie add，cudamodule need to be modified to fit two passing mode
     bool threateningPass;
+    vector<CGeoPoint> finalSelfPassPosCandidates;
+    double buffer; //wanglijiea add 3.23 for finalselfpasspos
+    int selfPassMode;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;
