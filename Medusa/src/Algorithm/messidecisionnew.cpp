@@ -86,6 +86,8 @@ namespace{
     //射门时其他车的静态跑位点
     const CGeoPoint STATIC_POS[2] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4), 
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4)}; 
+    bool INTER_DEBUG;
+    bool QUICK_PASS = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -508,7 +510,7 @@ void CMessiDecisionNew::generateTarget()
         isFlat = false;
         canPass = true;
     }
-        if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderPos)) && !canKickReceiver){
+        if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canKickReceiver){
             inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;
         }
         else {
@@ -543,18 +545,18 @@ void CMessiDecisionNew::generateTarget()
     // }
 
     //wang lijie change
-    bool forceSelfPass = pVision->getValidNum() <= 1 || SELFPASS_MODE == 1;
+    bool forceSelfPass = pVision->getValidNum() <= 1 || selfPassMode == 1;
     double maxScore = max(SCORE::maxPassScore, SCORE::maxShootScore);
-    if(SCORE:selfPassScore > maxScore + 5){
+    if(SCORE::selfPassScore > maxScore + 5){
         canDribble = true;
     }
-    else if(SCORE:selfPassScore < maxScore - 5){
+    else if(SCORE::selfPassScore < maxScore - 5){
         canDribble = false;
     }
     if(forceSelfPass){
         canDribble = true;
     }
-    if(!SELFPASS_MODE){
+    if(!selfPassMode){
         canDribble = false;
     }
 
@@ -836,7 +838,7 @@ void CMessiDecisionNew::showDebug()
     // std::cout << "receiverNum: " << getReceiverNum() << std::endl;
     // std::cout << "getTarget: " << getTarget() << std::endl;
     // std::cout << "getPassVel: " << getPassVel() << std::endl;
-    std::cout << "GoaliePassPos: " << goaliePassPos().x() <<",  " << goaliePassPos.y() << std::endl;
+    std::cout << "GoaliePassPos: " << goaliePassPos().x() <<",  " << goaliePassPos().y() << std::endl;
 }
 
 //wang lijie add , carry from zattack
@@ -861,9 +863,9 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
     return finalPos;
 }
 
-double CMessiDecisionNew::getPosSafeDist(CGeoPoint& candidate)
+double CMessiDecisionNew::getPosSafeDist(CGeoPoint candidate)
 {
-    int robotNum = task().executor;
+    int robotNum = leaderNum;     //task().executor
     const auto& me = pVision->ourPlayer(robotNum);
     static const double minDist = 2000;
     double safeDist = 1e4;

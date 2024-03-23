@@ -87,7 +87,7 @@ public:
     void showDebug();
     CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
     int getSelfPassMode(){
-        return SELF_PASS_MODE;
+        return selfPassMode;
     }
 
 private:
@@ -101,7 +101,7 @@ private:
     void generateOtherRunPos();
     bool needRunPosUpdate();   
     bool needRunPos();
-    double getPosSafeDist();
+    double getPosSafeDist(CGeoPoint candidate);
     const CVisionModule* pVision;
     CGeoPoint target;
     double passVel;
