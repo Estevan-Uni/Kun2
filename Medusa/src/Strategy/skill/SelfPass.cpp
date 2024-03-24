@@ -27,7 +27,7 @@ namespace  {
 CSelfPass::CSelfPass()
 {
     replan_flag = true;
-    next_pos = ZCUDAModule::instance()->getBestSelfPass(); //evaluated in CUDAModule
+    next_pos = ZCUDAModule::instance()->getBestSelfPass();
     next_q = ZCUDAModule::instance()->getBestSelfPassQ();
     next_angle = task().player.angle;
     last_cycle = 0;
@@ -55,8 +55,10 @@ void::CSelfPass::plan(const CVisionModule* pVision)
         replan_flag = true;
     }
     last_cycle = pVision->getCycle();
-
-    const int robotNum = task().executor; //获取执行者
+//    if (pVision->getCycle()-first_cycle < 5) replan_flag = true;
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-1800),QString("first_cycle: %1").arg(first_cycle).toLatin1());
+//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2000),QString("pVision->getCycle(): %1").arg(pVision->getCycle()).toLatin1());
+    const int robotNum = task().executor;
     ZCUDAModule::instance()->setNeymar(robotNum);
     if (final_pos.dist(task().player.pos) > 1e-4) {
         ZCUDAModule::instance()->setNeymarPos(task().player.pos);
@@ -83,8 +85,14 @@ void::CSelfPass::plan(const CVisionModule* pVision)
     next_angle = (final_pos-next_pos).dir();
 
     //sendtask
+//    next_pos = final_pos;
     myTask.player.style = task().player.style;  //preciseMode
     myTask.player.flag = task().player.flag; 
+//    myTask.player.flag |= PlayerStatus::NOT_AVOID_OUR_VEHICLE;
+////    myTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+//    myTask.player.flag |= PlayerStatus::ALLOW_DSS;
+//    myTask.player.flag |= PlayerStatus::MIN_DSS;
+
     myTask.player.pos = next_pos;
     myTask.player.angle = next_angle;
     myTask.player.kickpower = task().player.kickpower;

@@ -24,12 +24,12 @@ firstState = "init",
 
 ["init"] = {
     switch = function()
-        if player.toPointDist("a", pos[5]) < 500 then
+        if player.toPointDist("Goalie", pos[5]) < 500 then
             return "state0"
         end
     end,
-    a = task.fetchBall(pos[5], 0, true),
-    match = "{a}"
+    Goalie = task.fetchBall(pos[5], 0, true),
+    match = "{G}"
 },
 
 ["state0"] = {
@@ -44,12 +44,12 @@ firstState = "init",
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
 
-        if player.kickBall("a") then
+        if player.kickBall("Goalie") then
             return "state1"
         end
     end,
-    a = task.zget(pos[1], _, power, _flag),
-    match = "{a}"
+    Goalie = task.zget(pos[1], _, power, _flag),
+    match = "{G}"
 },
 
 ["state1"] = {
@@ -63,12 +63,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.toPointDist("a", pos[1]) < 500 then
+        if player.toPointDist("Goalie", pos[1]) < 500 then
             return "state2"
         end
     end,
     a = task.fetchBall(pos[1], 0, true),
-    match = "{a}"
+    match = "{G}"
 },
 
 ["state2"] = {
@@ -82,12 +82,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.kickBall("a") then
+        if player.kickBall("Goalie") then
             return "state3"
         end
     end,
-    a = task.zget(pos[3], _, power, _flag),
-    match = "{a}"
+    Goalie = task.zget(pos[3], _, power, _flag),
+    match = "{G}"
 },
 
 ["state3"] = {
@@ -101,12 +101,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.toPointDist("a", pos[3]) < 500 then
+        if player.toPointDist("Goalie", pos[3]) < 500 then
             return "state4"
         end
     end,
-    a = task.fetchBall(pos[3], 0, true),
-    match = "{a}"
+    Goalie = task.fetchBall(pos[3], 0, true),
+    match = "{G}"
 },
 
 ["state4"] = {
@@ -120,12 +120,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.kickBall("a") then
+        if player.kickBall("Goalie") then
             return "state5"
         end
     end,
-    a = task.zget(pos[4], _, power, _flag),
-    match = "{a}"
+    Goalie = task.zget(pos[4], _, power, _flag),
+    match = "{G}"
 },
 
 ["state5"] = {
@@ -139,12 +139,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.toPointDist("a", pos[4]) < 500 then
+        if player.toPointDist("Goalie", pos[4]) < 500 then
             return "state6"
         end
     end,
-    a = task.fetchBall(pos[4], 0, true),
-    match = "{a}"
+    Goalie = task.fetchBall(pos[4], 0, true),
+    match = "{G}"
 },
 
 ["state6"] = {
@@ -158,12 +158,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.kickBall("a") then
+        if player.kickBall("Goalie") then
             return "state7"
         end
     end,
-    a = task.zget(pos[2], _, power, _flag),
-    match = "{a}"
+    Goalie = task.zget(pos[2], _, power, _flag),
+    match = "{G}"
 },
 
 ["state7"] = {
@@ -177,12 +177,12 @@ firstState = "init",
             debugEngine:gui_debug_arc(pos[5], 150, 0, 360)
             debugEngine:gui_debug_msg(pos[5],string.format("%s","false"),3)
         end
-        if player.toPointDist("a", pos[2]) < 500 then
+        if player.toPointDist("Goalie", pos[2]) < 500 then
             return "state0"
         end
     end,
-    a = task.fetchBall(pos[2], 0, true),
-    match = "{a}"
+    Goalie = task.fetchBall(pos[2], 0, true),
+    match = "{G}"
 },
 
 

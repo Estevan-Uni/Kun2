@@ -38,8 +38,9 @@ firstState = "initState",
 	switch = function()
 		return "fetch"
 	end,
-	Center = task.stop(),
-	match = "{C}"
+	Kicker = task.stop(),
+	--match = "{C}"
+	match = ""
 },
 
 ["fetch"] = {
@@ -49,8 +50,9 @@ firstState = "initState",
 		end
 		drawDebug()
 	end,
-	Center = task.fetchBall(CGeoPoint:new_local(-3000,0),_,true),
-	match = "{C}"
+	Kicker = task.fetchBall(CGeoPoint:new_local(-3000,0),_,true),
+	--match = "{C}"
+	match = ""
 },
 
 ["wait"] = {
@@ -60,8 +62,9 @@ firstState = "initState",
 		end
 		drawDebug()
 	end,
-	Center = task.goCmuRush(CGeoPoint:new_local(-3000,0),testDir[testAxis],_,_,1,_),
-	match = "{C}"
+	Kicker = task.goCmuRush(CGeoPoint:new_local(-3000,0),testDir[testAxis],_,_,1,_),
+	--match = "{C}"
+	match = ""	
 },
 
 ["testv"] = {
@@ -85,8 +88,9 @@ firstState = "initState",
 		end
 		drawDebug()
 	end,
-	Center = task.goCmuRush(CGeoPoint:new_local(3000,0),testDir[testAxis],acc,_,1,_),
-	match = "{C}"
+	Kicker = task.goCmuRush(CGeoPoint:new_local(3000,0),testDir[testAxis],acc,_,1,_),
+    --	match = "{C}"
+	match = ""
 },
 
 ["testw"] = {
@@ -103,8 +107,9 @@ firstState = "initState",
 		end
 		drawDebug()
 	end,
-	Center = task.openSpeed(_,_,getW(),_,_,flag.dribble,_,_),
-	match = "{C}"
+	Kicker = task.openSpeed(_,_,getW(),_,_,flag.dribble,_,_),
+	--match = "{C}"
+	match = ""
 },
 
 ["emergencyStop"] = {
@@ -113,8 +118,9 @@ firstState = "initState",
 			return "initState"
 		end
 	end,
-	Center = task.stop(),
-	match = "{C}"
+	Kicker = task.stop(),
+	--match = "{C}"
+	match = ""
 },
 
 name = "TestHoldBall",

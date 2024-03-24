@@ -217,6 +217,7 @@ void ActionModule::n_recvData(){
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
         GlobalData::instance()->robotInfoMutex.unlock();
+        // qDebug() << "in actionmodule,n_recvdata: team=" << team << ", id=" << id << ", flat=" << GlobalData::instance()->robotInformation[team][id].flat << ", chip=" << GlobalData::instance()->robotInformation[team][id].chip;
         emit receiveRobotInfo(team, id);
     }
 }
@@ -594,24 +595,27 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
     const auto power = cmd.desire_power()*1000; // m -> mm
     const auto kickmode = cmd.kick_mode();
     double discharge_time = 0;
-    if (!USE_LEVEL_OF_KICK) {
-        discharge_time = power*50;
-    } else {
-        switch (kickmode){
-        case ZSS::New::Robot_Command_KickMode_CHIP:
-            discharge_time = kickStandardization(team,cmd.robot_id(),true,true,power,power)*50;// [0-127]*50us;
-            break;
-        case ZSS::New::Robot_Command_KickMode_KICK:
-            discharge_time = kickStandardization(team,cmd.robot_id(),true,false,power,power)*50;// [0-127]*50us;
-            break;
-        default:
-            break;
+    if(power > 0)
+    {
+        if (!USE_LEVEL_OF_KICK) {
+            discharge_time = power*50;
+        } else {
+            switch (kickmode){
+            case ZSS::New::Robot_Command_KickMode_CHIP:
+                discharge_time = kickStandardization(team,cmd.robot_id(),true,true,power,power)*50;// [0-127]*50us;
+                break;
+            case ZSS::New::Robot_Command_KickMode_KICK:
+                discharge_time = kickStandardization(team,cmd.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+                break;
+            default:
+                break;
+            }
         }
+        float dribble_spin = std::clamp(cmd.dribble_spin(),0.0f,3.0f);
+        if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
+        cmd.set_kick_discharge_time(discharge_time);
+        AutoShootFit::instance()->getKickPower(discharge_time, power);
     }
-    float dribble_spin = std::clamp(cmd.dribble_spin(),0.0f,3.0f);
-    if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
-    cmd.set_kick_discharge_time(discharge_time);
-    AutoShootFit::instance()->getKickPower(discharge_time, power);
 //    if(discharge_time>0) qDebug() << power << discharge_time;
 }
 

@@ -1,5 +1,5 @@
-local passer_number = 14
-local kicker_number = 15
+local passer_number = 14	--14
+local kicker_number = 15	--15
 local testPos  = {
 	CGeoPoint:new_local(6050,0),
 	CGeoPoint:new_local(3000,0),

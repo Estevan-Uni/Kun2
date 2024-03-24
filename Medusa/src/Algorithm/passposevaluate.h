@@ -3,6 +3,7 @@
 #include <vector>
 #include "geometry.h"
 #include "singleton.hpp"
+#include "areadividing.h""
 enum EvaluateMode{
     PASS = 1,
     SHOOT = 2,

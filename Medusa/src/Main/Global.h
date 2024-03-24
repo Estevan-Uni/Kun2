@@ -18,7 +18,7 @@
 #include "GetLuaData.h"
 #include "SkillUtils.h"
 #include "messidecision.h"
-#include "messidecisionnew.h"
+#include "messidecisionnew.h""
 #include "defencesquence.h"
 #include "ZJUmotion.h"
 //#include "XBoxControl.h"

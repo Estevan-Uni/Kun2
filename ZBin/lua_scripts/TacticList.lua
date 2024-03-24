@@ -216,4 +216,12 @@ gTestPlayTable = {
     "Test/TestPass",
     "Test/TestMinPower",
     "Test/TestGamepad",
+    "Test/TestNRobotPass",
+    "Test/TestLongShootAndFollowupShoot",
+    "Test/RunMilitaryBoxing",
+    "Test/WardProwseFreeKick",
+    "Test/Freekick",
+    "Test/TestNewMessi",
+    "Test/TestRectangle",
+    "Test/TestGoaliePassPos",
 }

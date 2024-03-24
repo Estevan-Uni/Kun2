@@ -42,6 +42,8 @@ message Robot_Status {
     repeated float wheel_encoder = 9;
     // team
     Team team = 10;
+    //imu_data    wang lijie add 
+    repeated float imu_status = 11;
 }
 
 message Robots_Command {

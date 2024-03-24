@@ -14,6 +14,7 @@ class CMessiDecisionNew {
     CGeoPoint freeKickWaitPos();
     CGeoPoint getOtherPos(int i);
     CGeoPoint chipPredictPos();
+    CGeoPoint getFinalSelfPassPos();
     double getPassVel();
     int getLeaderNum();
     int getReceiverNum();
@@ -21,4 +22,8 @@ class CMessiDecisionNew {
     bool theyCanDirectKick();
     bool chipBallState();
     void showDebug();
+    int getLeaderState();
+    bool canSelfPass();
+    
+
 };

@@ -309,7 +309,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 {
                     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
                     TaskT newTask(getballTask);
-                    double meDirRatio = 0.8;
+                    double meDirRatio = 0.2;//调大了会导致new_rush的时候车用挡板去接球
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
                     CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
@@ -401,6 +401,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             }else{
                 //frared > 3
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rotate", COLOR_RED);
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
@@ -419,8 +420,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.pos = rot_center;
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
                 newTask.player.dribble_power = 3;
-                newTask.player.max_speed = 700;
-                newTask.player.max_rot_speed = 15;
+                newTask.player.max_speed = 670;         // 700
+                newTask.player.max_rot_speed = 4;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
@@ -546,7 +547,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
-        if (me.RawPos().dist(ballLineProjection) < 300/*old 500*/ && me2Ball.mod()<100*10 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
+        if (me.RawPos().dist(ballLineProjection) < 300/*old 500*/ && me2Ball.mod()<200*10/* old 100*10 */ && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
         }

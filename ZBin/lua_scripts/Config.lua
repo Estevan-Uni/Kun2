@@ -9,11 +9,12 @@ IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
-gTestPlay = "TestGoalie"
+-- gTestPlay = "TestRectangle"
+gTestPlay = "TestNewMessi"
 
 gRoleFixNum = {
-        ["Kicker"]   = {},
-        ["Goalie"]   = {10},
+        ["Kicker"]   = {1},
+        ["Goalie"]   = {8},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
