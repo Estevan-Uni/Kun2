@@ -266,10 +266,12 @@ void CMessiDecisionNew::chooseLeader()
                     bestInterPlayer = i;
                     bestInterTime = interTime;
                     bestInterPointDist = newInterPointDist;
+                    std::cout << "bestInterPlayer" << bestInterPlayer << std::endl;
                 }
             }
         }
         if(leaderNum != bestInterPlayer){
+            std::cout << "change leader" << std::endl;
             leaderNum = bestInterPlayer;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
         }

@@ -54,6 +54,7 @@ public:
         return leaderState;
     }
     int getLeaderNum() {
+        std::cout << "LeaderNum" <<leaderNum << std::endl;
         return leaderNum;
     }
     int getReceiverNum() {

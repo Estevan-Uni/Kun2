@@ -19,6 +19,7 @@
 #include "LuaModule.h"
 #include "Semaphore.h"
 #include "messidecision.h"
+#include "messidecisionnew.h"
 #include <CUDAModule/CUDAModule.h>
 extern Semaphore vision_to_decision;
 Semaphore decision_to_action(0);
@@ -164,7 +165,8 @@ void CDecisionModule::calculateModuleRun(){
     DefenceSquence::Instance()->update();
 
     ZSkillUtils::instance()->run(_pVision);
-    if (MessiDecision::Instance()->messiRun())
-        MessiDecision::Instance()->generateAttackDecision(_pVision);
-     runSelfPass.Signal();
+     if (MessiDecision::Instance()->messiRun())
+         MessiDecision::Instance()->generateAttackDecision(_pVision);
+    //MessiDecisionNew::Instance()->generateAttackDecision();
+    runSelfPass.Signal();
 }
