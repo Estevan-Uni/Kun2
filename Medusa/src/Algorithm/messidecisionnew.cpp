@@ -93,12 +93,12 @@ CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
     , target(-9999, -9999)
     , passVel(0)
-    , messiState(MessiStates::Init)
-    , lastMessiState(MessiStates::Init)
-    , leaderState(LeaderStates::None)
-    , attackState(AttackStates::NoAttack)
+    , messiState(MessiState::Init)
+    , lastMessiState(MessiState::Init)
+    , leaderState(LeaderState::None)
+    , attackState(AttckState::NoAttack)
     , leaderNum(-1)
-    , receiverNum(-1)
+    , receiverNum(2)
     , needSubstitute(false)
     , leaderPos(-9999, -9999)
     , receiverPos(STATIC_POS[0])
@@ -122,6 +122,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , inValidShootCnt(0)
     , isFlat(true)
     , selfPassMode(0)
+    , fixedReceiverFlag(false)
     , flatPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
@@ -143,19 +144,22 @@ CMessiDecisionNew::CMessiDecisionNew()
 
 void CMessiDecisionNew::generateAttackDecision()
 {
+    registerVision(vision);
     // 判断攻守状态
     judgeState();
     // 处理GC指令
-    processGCCommand();
+    processGCCommand();  // wang lijie note hang up!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     // 选择leader
     chooseLeader();
     // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
-    judgeAttackState(); 
+    judgeAttackState();  // wang lijie note hang up!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     // 计算射门点、传球点等信息   //wanglijie note 2023.1.21 receiverpos and other's running pos included
     generateTarget();
     // 判断leader状态
     judgeLeaderState();
     // 打印debug
+    std::cout << "LeaderNum   " << leaderNum << endl;
+    std::cout << "leaderState    "<< leaderState <<endl;
     if (DEBUG_SWITCH)
         showDebug();
 }
@@ -166,7 +170,7 @@ void CMessiDecisionNew::judgeState()
     static int fixBuf = 0;
     // 当挑球时，启动fix状态
     if (RobotSensor::Instance()->IsKickerOn(leaderNum) == IS_CHIP_KICK_ON) {
-        messiState = MessiStates::Fix;
+        messiState = MessiState::Fix;
         double fixTime = BallModel::instance()->chipJumpTime(passVel);
         fixBuf = static_cast<int>(fixTime * PARAM::Vision::FRAME_RATE * FIX_RATIO);
         return;
@@ -179,27 +183,27 @@ void CMessiDecisionNew::judgeState()
             fixBuf = 0;
         else {
             fixBuf--;
-            messiState = MessiStates::Fix;
+            messiState = MessiState::Fix;
             return;
         }
     }
     // 非fix情况，按照正常状态处理
     const std::string ballStatus = ZSkillUtils::instance()->getBallStatus();
     static int changeCount = 0;
-    MessiState tempState = MessiStates::Init;
+    MessiState tempState = MessiState::Init;
     if (ballStatus == "OurHolding") { // 我方控球，为进攻
-        messiState = MessiStates::Attack;
+        messiState = MessiState::Attack;
         changeCount = 0;
     } else if (ballStatus == "TheirHolding") { // 对方控球，为防守
-        messiState = MessiStates::Defend;
+        messiState = MessiState::Defend;
         changeCount = 0;
     } else { // 其余情况，根据上一次状态和当前截球状态判断
         if (ballStatus == "Our")
-            tempState = MessiStates::Attack;
+            tempState = MessiState::Attack;
         else if (ballStatus == "Their")
-            tempState = MessiStates::Defend;
+            tempState = MessiState::Defend;
         else if (pVision->ball().Valid() && pVision->ball().Pos().x() < -PARAM::Field::PITCH_LENGTH / 3.0)
-            tempState = MessiStates::Defend;
+            tempState = MessiState::Defend;
         else
             tempState = messiState;
 
@@ -216,14 +220,14 @@ void CMessiDecisionNew::judgeState()
 void CMessiDecisionNew::processGCCommand()
 {
     // zak add: substitution judgement
-    if(messiState == MessiStates::Defend) // trick: if defending, wait for autoref to stop the game
+    if(messiState == MessiState::Defend) // trick: if defending, wait for autoref to stop the game
         needSubstitute = false;
     else if(pVision->getValidNum() + 1 > RefereeBoxInterface::Instance()->getMaxPlayer())
         needSubstitute = true;
     else
         needSubstitute = false;
     // zak add: advantage judgement
-    if(messiState != MessiStates::Defend && pVision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
+    if(messiState != MessiState::Defend && pVision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
         RefereeBoxInterface::Instance()->setAdvantage(true);
     else if(pVision->getCurrentRefereeMsg() == "OurIndirectKick" || pVision->getCurrentRefereeMsg() == "OurDirectKick")
         RefereeBoxInterface::Instance()->setAdvantage(true);
@@ -236,14 +240,14 @@ void CMessiDecisionNew::chooseLeader()
     // 持球，leader不变
 
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble) {
+    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderState::Dribble) {
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT: %1 ").arg(BallStatus::Instance()->IsBallKickedOut(leaderNum)).toLatin1(), COLOR_ORANGE);
     }
     // 否则根据截球判断选择leader
-    else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum)) {
+    else if (messiState != MessiState::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum)) {
         int bestInterPlayer = leaderNum;
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(leaderNum);
         double bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
@@ -266,12 +270,10 @@ void CMessiDecisionNew::chooseLeader()
                     bestInterPlayer = i;
                     bestInterTime = interTime;
                     bestInterPointDist = newInterPointDist;
-                    std::cout << "bestInterPlayer" << bestInterPlayer << std::endl;
                 }
             }
         }
         if(leaderNum != bestInterPlayer){
-            std::cout << "change leader" << std::endl;
             leaderNum = bestInterPlayer;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
         }
@@ -347,13 +349,10 @@ void CMessiDecisionNew::judgeAttackState(){
 void CMessiDecisionNew::generateTarget()
 {    
     //计算能否直接射门
-    #ifdef USING_CUDA_MODULE
     SCORE::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
     // 维护最佳平射点和挑射点
     flatShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestFlatShoot()) ? ZCUDAModule::instance()->getBestFlatShoot() : flatShootPos;
     chipShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestChipShoot()) ? ZCUDAModule::instance()->getBestChipShoot() : chipShootPos;
-    #else
-    #endif
     canShoot = ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot();
     if(canShoot){
         target = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
@@ -362,13 +361,12 @@ void CMessiDecisionNew::generateTarget()
     }
     double tempPower = shootVelLimit;
     CGeoPoint tempTarget;
-    if(RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(pVision, leaderNum, tempPower, tempTarget)){
+    if(RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(vision, leaderNum, tempPower, tempTarget)){
         target = tempTarget;
         isFlat = true;
         canKickNow = true;
         passVel = tempPower;
     }
-    
     //wanglijie note, maybe add functional distant shoot in new shootmodule
     // 计算有无摆脱射门机会(canShoot------>zbreak)
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
@@ -377,10 +375,8 @@ void CMessiDecisionNew::generateTarget()
                         !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
     if(Utils::InTheirPenaltyArea(leaderPos, 1000) && meShoot)
         target = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
-
     // 计算能否直接传球
     canDirectPass = false;   //wang lijie notes 直接传球应当在防守反击，撞墙配合时使用
-    #ifdef USING_CUDA_MODULE    
     SCORE::directPassQ = ZCUDAModule::instance()->getBestDirectQ();
     if(SCORE::directPassQ > SCORE::flatPassQ * SCORE::DIRECT_PASS_THRESHOLD && SCORE::directPassQ > SCORE::chipPassQ * SCORE::DIRECT_PASS_THRESHOLD && !canShoot){
         canDirectPass = true;
@@ -388,13 +384,7 @@ void CMessiDecisionNew::generateTarget()
         isFlat = true;
         canKickNow = true;
         passVel = ZCUDAModule::instance()->getBestDirectVel();
-    } 
-    #else
-    target = ReceivePosModule::Instance()->bestPassPoint();
-    isFlat = true;
-    #endif  
-
-    
+    }
     // 计算传球点信息
     ZCUDAModule::instance()->calculateBestPass();
     SCORE::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
@@ -422,40 +412,41 @@ void CMessiDecisionNew::generateTarget()
         generateOtherRunPos();
         lastUpdateRunPosCycle = cycle;
     }
-    if(!canShoot && !canDribble){
+
         //wanglijie note generate passing target
         //wanglijie note, flat pass
-        if(isFlat && Utils::IsInField(flatPassPoint)){
-            target = flatPassPoint;
-            passVel = BallModel::instance()->flatPassVel(pVision, target, receiverNum, SCORE::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
-            if(Utils::InTheirPenaltyArea(target, 0)){
-                passVel = shootVelLimit;
+    if(isFlat && Utils::IsInField(flatPassPoint)){
+        target = flatPassPoint;
+        passVel = BallModel::instance()->flatPassVel(pVision, target, receiverNum, SCORE::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
+        if(Utils::InTheirPenaltyArea(target, 0)){
+            passVel = shootVelLimit;
+        }
+        inValidPassCnt = 0;
+        inValidShootCnt = 0;
+    }
+
+    //wanglijie note, chip pass
+    else if(!isFlat && Utils::IsInField(chipPassPoint)){
+        target = chipPassPoint;
+        passVel = BallModel::instance()->chipPassVel(pVision, target);
+
+        if(Utils::InTheirPenaltyArea(target, 0)){
+            passVel = shootVelLimit;
             }
-            inValidPassCnt = 0;
-            inValidShootCnt = 0;
-        }
-        //wanglijie note, chip pass
-        else if(!isFlat && Utils::IsInField(chipPassPoint)){
-            target = chipPassPoint;
-            passVel = BallModel::instance()->chipPassVel(pVision, target);
-            if(Utils::InTheirPenaltyArea(target, 0)){
-                passVel = shootVelLimit;
-            }
-            inValidPassCnt = 0;
-            inValidShootCnt = 0;
-        }
-        //wanglijie note not flat or chip pass, so passing to fixed points
-        else{
-            target = leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
-                                                       CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
-        }
+        inValidPassCnt = 0;
+        inValidShootCnt = 0;
+    }
+    //wanglijie note not flat or chip pass, so passing to fixed points
+    else{
+        target = leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
+                                                    CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
+    }
 
         //judge passing
-        
     CGeoPoint leaderPosition = pVision->ourPlayer(leaderNum).Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, pVision->ourPlayer(leaderNum).Dir());
     CGeoPoint ballPosition = pVision->ball().Pos();
     CVector passLine = target - ballPosition;
-    double interTime;
+    double interTime2;
     canPass = false;
     const static double riskPosX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 4*PARAM::Vehicle::V2::PLAYER_SIZE;
     const static double riskPassX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 10*PARAM::Vehicle::V2::PLAYER_SIZE;
@@ -466,7 +457,7 @@ void CMessiDecisionNew::generateTarget()
         canKickReceiver = true;
     }
     //非自传的平射点
-    else if(isFlat && ZSkillUtils::instance()->validShootPos(pVision, leaderPosition, passVel, receiverPos, interTime, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)){
+    else if(isFlat && ZSkillUtils::instance()->validShootPos(pVision, leaderPosition, passVel, receiverPos, interTime2, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)){
         canPass = true;
         canKickReceiver = true;
     }
@@ -525,14 +516,10 @@ void CMessiDecisionNew::generateTarget()
     else {
         inValidShootCnt = 0;
     }
-    }
     //计算能否盘带推进，生成推进的目标点信息
-    #ifdef USING_CUDA_MODULE
     SCORE::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
     dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
-    #else
-    #endif
     canDribble = false;
     //wang lijie change
     // if(attackState == suppressiveAttack){
@@ -561,13 +548,13 @@ void CMessiDecisionNew::generateTarget()
     if(!selfPassMode){
         canDribble = false;
     }
-
-    
-
+    // wang lijie carry from zattack
+    std::cout << "before getFinalSelfPassPos" << std::endl;
     getFinalSelfPassPos();
-
     //计算Receiver跑位点
+    std::cout << "after getFinalSelfPassPos" << std::endl;
     generateReceiverAndPos();
+    std::cout << "after generateReceiverAndPos" << std::endl;
     //计算其他进攻车的跑位点
     if(needRunPos()){
         generateOtherRunPos();
@@ -737,6 +724,13 @@ void CMessiDecisionNew::generateReceiverAndPos() {
     }     
 }
 
+
+
+
+
+
+
+
 //Muller running
 void CMessiDecisionNew::generateOtherRunPos() {
     MullerRunModule::Instance()->generateRunPos(pVision, receiverPos, leaderPos);
@@ -754,15 +748,15 @@ CGeoPoint CMessiDecisionNew::goaliePassPos() {
     CGeoPoint leaderPos = pVision->ourPlayer(leaderNum).Pos();
     // leader在前场时传leader
     if(leaderPos.x() > 0 && Utils::IsInField(leaderPos, 0)){
-        showDebug();
+        //showDebug();
         return leaderPos;
     }
     // 否则传到对方禁区前沿制造混乱, 6000是最大挑球距离
     else if(vision->ball().Y() > 0){
-        showDebug();
+        //showDebug();
         return vision->ball().Pos() + Utils::Polar2Vector(6000, -PARAM::Math::PI /6);}
     else{
-        showDebug();
+        //showDebug();
         return vision->ball().Pos() + Utils::Polar2Vector(6000, PARAM::Math::PI /6);}
 }
 

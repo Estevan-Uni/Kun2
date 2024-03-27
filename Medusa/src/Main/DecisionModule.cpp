@@ -21,6 +21,7 @@
 #include "messidecision.h"
 #include "messidecisionnew.h"
 #include <CUDAModule/CUDAModule.h>
+#include <QDebug>
 extern Semaphore vision_to_decision;
 Semaphore decision_to_action(0);
 Semaphore runSelfPass(0);
@@ -163,10 +164,11 @@ void CDecisionModule::PlanTasks()
 void CDecisionModule::calculateModuleRun(){
     //判断进攻车数量
     DefenceSquence::Instance()->update();
-
+    qDebug() << "decision    kkkkkkkkkkkkkkkkkkkkk" ;
     ZSkillUtils::instance()->run(_pVision);
      if (MessiDecision::Instance()->messiRun())
          MessiDecision::Instance()->generateAttackDecision(_pVision);
-    //MessiDecisionNew::Instance()->generateAttackDecision();
+		 std::cout << "decision    **********" << std::endl;
+   MessiDecisionNew::Instance()->generateAttackDecision();
     runSelfPass.Signal();
 }

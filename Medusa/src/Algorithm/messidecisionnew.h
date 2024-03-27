@@ -20,8 +20,7 @@ public:
         Attack,
         Defend,
         Fix
-    }MessiStates;
-    typedef int MessiState;
+    }MessiState;
 
     typedef enum {
         None = 0,
@@ -29,14 +28,12 @@ public:
         Pass,
         Chip,
         Dribble
-    }LeaderStates;
-    typedef int LeaderState;
+    }LeaderState;
     typedef enum {
         NoAttack = 0,
         suppressiveAttack,//压制性进攻
         counterAttack,//防守反击
-    }AttackStates;
-    typedef int AttackState;
+    }AttckState;
 
     CMessiDecisionNew();
     void registerVision(const CVisionModule* pVision) {
@@ -57,7 +54,7 @@ public:
         return leaderState;
     }
     int getLeaderNum() {
-        std::cout << "LeaderNum" <<leaderNum << std::endl;
+        //std::cout << "LeaderNum" <<leaderNum - 2 << std::endl;
         return leaderNum;
     }
     int getReceiverNum() {
@@ -93,6 +90,10 @@ public:
     int getSelfPassMode(){
         return selfPassMode;
     }
+    // wang lijie add
+    void fixedReceiver(bool flag) {
+        fixedReceiverFlag = flag;
+    }
 
 private:
     void judgeState();
@@ -114,7 +115,7 @@ private:
     LeaderState leaderState;
     LeaderState lastState;
     LeaderState State;
-    AttackState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
+    AttckState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
     int leaderNum;
     int receiverNum;
     CGeoPoint otherPos[11];
@@ -159,6 +160,7 @@ private:
     vector<CGeoPoint> finalSelfPassPosCandidates;
     double buffer; //wanglijiea add 3.23 for finalselfpasspos
     int selfPassMode;
+    bool fixedReceiverFlag;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;
