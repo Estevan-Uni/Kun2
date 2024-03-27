@@ -20,7 +20,8 @@ public:
         Attack,
         Defend,
         Fix
-    }MessiState;
+    }MessiStates;
+    typedef int MessiState;
 
     typedef enum {
         None = 0,
@@ -28,12 +29,14 @@ public:
         Pass,
         Chip,
         Dribble
-    }LeaderState;
+    }LeaderStates;
+    typedef int LeaderState;
     typedef enum {
         NoAttack = 0,
         suppressiveAttack,//压制性进攻
         counterAttack,//防守反击
-    }AttckState;
+    }AttackStates;
+    typedef int AttackState;
 
     CMessiDecisionNew();
     void registerVision(const CVisionModule* pVision) {
@@ -115,7 +118,7 @@ private:
     LeaderState leaderState;
     LeaderState lastState;
     LeaderState State;
-    AttckState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
+    AttackState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
     int leaderNum;
     int receiverNum;
     CGeoPoint otherPos[11];

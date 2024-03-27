@@ -93,10 +93,10 @@ CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
     , target(-9999, -9999)
     , passVel(0)
-    , messiState(MessiState::Init)
-    , lastMessiState(MessiState::Init)
-    , leaderState(LeaderState::None)
-    , attackState(AttckState::NoAttack)
+    , messiState(MessiStates::Init)
+    , lastMessiState(MessiStates::Init)
+    , leaderState(LeaderStates::None)
+    , attackState(AttackStates::NoAttack)
     , leaderNum(-1)
     , receiverNum(2)
     , needSubstitute(false)
@@ -170,7 +170,7 @@ void CMessiDecisionNew::judgeState()
     static int fixBuf = 0;
     // 当挑球时，启动fix状态
     if (RobotSensor::Instance()->IsKickerOn(leaderNum) == IS_CHIP_KICK_ON) {
-        messiState = MessiState::Fix;
+        messiState = MessiStates::Fix;
         double fixTime = BallModel::instance()->chipJumpTime(passVel);
         fixBuf = static_cast<int>(fixTime * PARAM::Vision::FRAME_RATE * FIX_RATIO);
         return;
@@ -183,27 +183,27 @@ void CMessiDecisionNew::judgeState()
             fixBuf = 0;
         else {
             fixBuf--;
-            messiState = MessiState::Fix;
+            messiState = MessiStates::Fix;
             return;
         }
     }
     // 非fix情况，按照正常状态处理
     const std::string ballStatus = ZSkillUtils::instance()->getBallStatus();
     static int changeCount = 0;
-    MessiState tempState = MessiState::Init;
+    MessiState tempState = MessiStates::Init;
     if (ballStatus == "OurHolding") { // 我方控球，为进攻
-        messiState = MessiState::Attack;
+        messiState = MessiStates::Attack;
         changeCount = 0;
     } else if (ballStatus == "TheirHolding") { // 对方控球，为防守
-        messiState = MessiState::Defend;
+        messiState = MessiStates::Defend;
         changeCount = 0;
     } else { // 其余情况，根据上一次状态和当前截球状态判断
         if (ballStatus == "Our")
-            tempState = MessiState::Attack;
+            tempState = MessiStates::Attack;
         else if (ballStatus == "Their")
-            tempState = MessiState::Defend;
+            tempState = MessiStates::Defend;
         else if (pVision->ball().Valid() && pVision->ball().Pos().x() < -PARAM::Field::PITCH_LENGTH / 3.0)
-            tempState = MessiState::Defend;
+            tempState = MessiStates::Defend;
         else
             tempState = messiState;
 
@@ -220,14 +220,14 @@ void CMessiDecisionNew::judgeState()
 void CMessiDecisionNew::processGCCommand()
 {
     // zak add: substitution judgement
-    if(messiState == MessiState::Defend) // trick: if defending, wait for autoref to stop the game
+    if(messiState == MessiStates::Defend) // trick: if defending, wait for autoref to stop the game
         needSubstitute = false;
     else if(pVision->getValidNum() + 1 > RefereeBoxInterface::Instance()->getMaxPlayer())
         needSubstitute = true;
     else
         needSubstitute = false;
     // zak add: advantage judgement
-    if(messiState != MessiState::Defend && pVision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
+    if(messiState != MessiStates::Defend && pVision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
         RefereeBoxInterface::Instance()->setAdvantage(true);
     else if(pVision->getCurrentRefereeMsg() == "OurIndirectKick" || pVision->getCurrentRefereeMsg() == "OurDirectKick")
         RefereeBoxInterface::Instance()->setAdvantage(true);
@@ -240,14 +240,14 @@ void CMessiDecisionNew::chooseLeader()
     // 持球，leader不变
 
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderState::Dribble) {
+    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble) {
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT: %1 ").arg(BallStatus::Instance()->IsBallKickedOut(leaderNum)).toLatin1(), COLOR_ORANGE);
     }
     // 否则根据截球判断选择leader
-    else if (messiState != MessiState::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum)) {
+    else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum)) {
         int bestInterPlayer = leaderNum;
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(leaderNum);
         double bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
