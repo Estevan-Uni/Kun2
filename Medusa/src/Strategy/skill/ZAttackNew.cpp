@@ -338,30 +338,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         MessiDecision::Instance()->fixedReceiver(false);
     }
 
-//     if (taskMode == TaskMode::ZMARKING){
-//         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZMARKING", COLOR_RED);
-
-//         CGeoSegment shootLine = CGeoSegment(enemy.Pos(), enemy.Pos()+Utils::Polar2Vector(1500*10, enemy.Dir()));
-//         CGeoPoint foot = shootLine.projection(me.Pos());
-//         bool intersectant = shootLine.IsPointOnLineOnSegment(foot);
-
-//         CGeoPoint gotoPoint = ball.Pos();
-//         if(intersectant){
-//             CGeoPoint interPoint = CGeoPoint(-9999*10, -999*10);
-//             double interceptTime = 9999;
-//             ZSkillUtils::instance()->predictedInterTimeV2(Utils::Polar2Vector(500*10, enemy.Dir()), enemy.Pos(), me, interPoint, interceptTime, 0);
-//             auto enemy2interPoint = interPoint - enemy.Pos();
-//             gotoPoint = interPoint;
-//             if((enemy.Pos()-foot).mod() < enemy2interPoint.mod()) gotoPoint = foot;
-//             if((foot-me.Pos()).mod() < 30*10) gotoPoint = ball.Pos();
-//             if(!Utils::IsInField(gotoPoint, 9*10)) gotoPoint = ball.Pos();
-//             if(Utils::InTheirPenaltyArea(gotoPoint, 32*10)) gotoPoint = Utils::MakeOutOfTheirPenaltyArea(gotoPoint, 32*10);
-// //            GDebugEngine::Instance()->gui_debug_arc(interPoint, 10, 0.0f, 360.0f, COLOR_ORANGE);
-// //            GDebugEngine::Instance()->gui_debug_line(me.Pos(), foot, COLOR_YELLOW);
-// //            GDebugEngine::Instance()->gui_debug_line(enemy.Pos(), enemy.Pos()+Utils::Polar2Vector(1500, enemy.Dir()), COLOR_RED);
-//         }
-//         setSubTask(PlayerRole::makeItGoto(robotNum, gotoPoint, me2ball.dir(), flag));
-//     }
     if (taskMode == TaskMode::ZCLEAR){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCLEAR", COLOR_RED);
         CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(800,0) : me.Pos().y() > 0 ? CVector(0, 800) : CVector(0, -800);
