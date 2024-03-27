@@ -41,6 +41,7 @@ gSkill = {
     "ZSupport",
     "ZBreak",
     "ZAttack",
+    "ZAttackNew",
     "ZCirclePass",
     "DribbleTurnKick",
     "InterceptTouch",
