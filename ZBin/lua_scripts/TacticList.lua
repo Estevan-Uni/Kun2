@@ -217,4 +217,5 @@ gTestPlayTable = {
     "Test/TestMinPower",
     "Test/TestGamepad",
     "Test/TestZGetNew",
+    "Test/TestVecControl"
 }

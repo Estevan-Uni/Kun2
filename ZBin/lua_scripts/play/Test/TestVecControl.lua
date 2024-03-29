@@ -1,0 +1,141 @@
+local testPos = {
+    CGeoPoint:new_local(0, 0),
+    CGeoPoint:new_local(-3000, 3000),
+    CGeoPoint:new_local(3600, 0),
+    CGeoPoint:new_local(-3000, -3000),
+    CGeoPoint:new_local(3000, 3000)
+}
+local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
+local translate_flag = 0
+local wait_time = 100
+local t = 0
+local t_last = 0
+local t_total = 0
+local count_flag = 0
+local count = 0
+local real_time_rotate = function (w) -- w为圆周运动角频率
+    return function ()
+        local time = t
+        if math.pi * time / w < math.pi * 2 then
+            return math.pi * time / w
+        else
+            time = time % (w * 2)
+            return math.pi * time / w
+        end
+    end
+end
+local translate = function ()
+    return function ()
+        if translate_flag == 1 then
+            return testPos[3]
+        else
+            return testPos[2]
+        end
+    end
+end
+local circle_traj = function (r, w) -- r为圆周运动半径，w为圆周运动角频率
+    return function ()
+        local time = t
+        debugEngine:gui_debug_arc(testPos[1], r, 0, 360, 4)
+        if math.pi * time / w < math.pi * 2 then
+            return CGeoPoint:new_local(r * math.cos(math.pi * time / w), r * math.sin(math.pi * time / w))
+        else
+            time = time % (w * 2)
+            return CGeoPoint:new_local(r * math.cos(math.pi * time / w), r * math.sin(math.pi * time / w))
+        end
+    end
+end
+gPlayTable.CreatePlay{
+    firstState = "translate",
+    ["translate"] = {-- 两点平移
+        switch = function ()
+            t = t + 1
+            debugEngine:gui_debug_msg(CGeoPoint(4000, 3500), string.format("Average Time: %f", t_total / count), 3)
+            debugEngine:gui_debug_msg(CGeoPoint(4000, 3400), string.format("count: %d", count), 3)
+            if player.toTargetDist("Kicker") < 10 then
+                if count_flag == 0 and count < 10 then
+                    t_total = t_total + t - t_last
+                    count = count + 1
+                    count_flag = 1
+                end
+                if bufcnt(true, wait_time) then
+                    translate_flag = 1 - translate_flag
+                    count_flag = 0
+                    t_last = t
+                    return "translate"
+                end
+            end
+        end,
+        Kicker = task.goCmuRush(translate(), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
+        match = "[K]"
+    },
+
+    ["rotate"] = {-- 原地旋转
+        switch  = function ()
+            t = t + 1
+            -- return "rotate"
+        end,
+        Kicker = task.goCmuRush(testPos[1], real_time_rotate(100)),
+        match = "[K]"
+    },
+
+    ["rotateAndTranslate"] = {-- 两点平移+自转
+        switch = function ()
+            t = t + 1
+            if bufcnt(player.toTargetDist("Kicker") < 100, wait_time) then
+                translate_flag = 1 - translate_flag
+                return "rotateAndTranslate"
+            end
+        end,
+        Kicker = task.goCmuRush(translate(), real_time_rotate(100), _, DSS_FLAG),
+        match = "[K]"
+    },
+
+    ["circle"] = {-- 圆圈平移
+        switch = function ()
+            if player.toTargetDist("Kicker") < 100 then
+                t = t + 1
+            end
+        end,
+        Kicker = task.goCmuRush(circle_traj(1000, 5), 0, _, DSS_FLAG),
+        match = "[K]"
+    },
+
+    ["circleAndRotate"] = {-- 圆圈平移+自转
+        switch = function ()
+            if player.toTargetDist("Kicker") < 100 then
+                t = t + 1
+            end
+        end,
+        Kicker = task.goCmuRush(circle_traj(1000, 1000), real_time_rotate(100), _, DSS_FLAG),
+        match = "[K]"
+    },
+
+    ["run1"] = {
+        switch = function ()
+            if bufcnt(player.toTargetDist("Kicker") < 100, wait_time) then
+                return "run2"
+            end
+        end,
+        Kicker = task.goCmuRush(testPos[1], 0, _, DSS_FLAG),
+        match = "[K]"
+    },
+
+    ["run2"] = {
+        switch = function ()
+            if bufcnt(player.toTargetDist("Kicker") < 100, wait_time) then
+                return "run1"
+            end
+        end,
+        Kicker = task.goCmuRush(testPos[2], math.pi, _, DSS_FLAG),
+        match = "[K]"
+    },
+
+    name = "TestVecControl",
+    applicable ={
+	exp = "a",
+	a = true
+    },
+    attribute = "attack",
+    timeout = 99999
+}

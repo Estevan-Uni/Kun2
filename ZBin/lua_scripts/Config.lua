@@ -9,7 +9,11 @@ IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
-gTestPlay = "TestGoalie"
+-- gTestPlay = "TestGoalie"
+gTestPlay = "TestGetballGetball"
+-- gTestPlay = "TestZGetNew"
+-- gTestPlay = "TestRegulation"
+
 
 gRoleFixNum = {
         ["Kicker"]   = {},
