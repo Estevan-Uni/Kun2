@@ -23,10 +23,7 @@
 #include "GuardPosV2.h"
 #include "CMmotion.h"
 #include "kickregulation.h"
-#ifdef USE_CUDA_MODULE
 #include "CUDAModule/CUDAModule.h"
-//Semaphore messi_to_cuda(1); /**********************************************************************************************/
-#endif
 #include "OpenACCModule/OpenACCModule.h"
 //wanglijie add whole namespace 2023 1.23
 namespace{
@@ -138,9 +135,6 @@ CMessiDecisionNew::CMessiDecisionNew()
     
     }
     
-//CMessiDecisionNew::~CMessiDecisionNew()
-//{
-//}
 
 void CMessiDecisionNew::generateAttackDecision()
 {
@@ -157,11 +151,8 @@ void CMessiDecisionNew::generateAttackDecision()
     generateTarget();
     // 判断leader状态
     judgeLeaderState();
-    // 打印debug
-    std::cout << "LeaderNum   " << leaderNum << endl;
-    std::cout << "leaderState    "<< leaderState <<endl;
-    if (DEBUG_SWITCH)
-        showDebug();
+    // 打印debug信息
+    showDebug();
 }
 
 void CMessiDecisionNew::judgeState()
@@ -234,7 +225,8 @@ void CMessiDecisionNew::processGCCommand()
     else
         RefereeBoxInterface::Instance()->setAdvantage(false);
 }
-//选取去Leader以及Leader状态切换
+
+//选取Leader以及Leader状态切换
 void CMessiDecisionNew::chooseLeader()
 {
     // 持球，leader不变
@@ -307,6 +299,7 @@ void CMessiDecisionNew::chooseLeader()
         }
     }
 }
+
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
 void CMessiDecisionNew::judgeAttackState(){
     leaderPos = pVision->ourPlayer(leaderNum).Pos();
@@ -345,6 +338,7 @@ void CMessiDecisionNew::judgeAttackState(){
         }
     }
 }
+
 //计算射门点、传球点等信息
 void CMessiDecisionNew::generateTarget()
 {    
@@ -367,9 +361,10 @@ void CMessiDecisionNew::generateTarget()
         canKickNow = true;
         passVel = tempPower;
     }
+    
     //wanglijie note, maybe add functional distant shoot in new shootmodule
-    // 计算有无摆脱射门机会(canShoot------>zbreak)
-    // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力  zak
+    // 计算有无摆脱射门机会
+    // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力
     double interTime = 0;
     bool meShoot = (SCORE::flatPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD && SCORE::chipPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD) || 
                         !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
@@ -830,11 +825,7 @@ CGeoPoint CMessiDecisionNew::chipPredictPos(){
 
 void CMessiDecisionNew::showDebug()
 {
-    // std::cout << "leaderNum: " << getLeaderNum() << std::endl;
-    // std::cout << "receiverNum: " << getReceiverNum() << std::endl;
-    // std::cout << "getTarget: " << getTarget() << std::endl;
-    // std::cout << "getPassVel: " << getPassVel() << std::endl;
-    std::cout << "GoaliePassPos: " << goaliePassPos().x() <<",  " << goaliePassPos().y() << std::endl;
+ 
 }
 
 //wang lijie add , carry from zattack
