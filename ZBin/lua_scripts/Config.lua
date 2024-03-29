@@ -10,7 +10,8 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 
 -- gTestPlay = "TestRectangle"
-gTestPlay = "TestNewMessi"
+--gTestPlay = "TestNewMessi"
+gTestPlay = "TestNewMessiAndZattackNew"
 
 gRoleFixNum = {
         ["Kicker"]   = {1},
