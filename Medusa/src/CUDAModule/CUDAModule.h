@@ -77,7 +77,7 @@ class CUDAModule {
     int getBestChipShootNum(){ return bestChipShootNum; }
     int getBestFreePassNum(){ return bestFreePassNum; }
     int getBestDirectNum(){ return bestDirectNum; }
-    float getBestFlatPassVel() { return bestFlatPassVel; }
+    float getBestFlatPassVel() { return bestFlatPassVel * 0.78; }
     float getBestFlatShootVel(){ return bestFlatShootVel;}
     float getBestDirectVel(){ return bestDirectVel;}
     std::vector<float> getPassParameters(){return passParameters;}

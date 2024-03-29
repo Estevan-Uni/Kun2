@@ -234,6 +234,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     if (taskMode == TaskMode::ZBREAK) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
         setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
+        MessiDecision::Instance()->fixedReceiver(true); //wang lijie add
     }
     if (taskMode == TaskMode::ZSELFPASS) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSELFPASS", COLOR_RED);
@@ -251,7 +252,10 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
         chaseTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
     }
-
+    //wang lijie add 3.29
+    if(taskMode!=TaskMode::ZSELFPASS||taskMode!=TaskMode::ZBREAK){
+        MessiDecision::Instance()->fixedReceiver(false);
+    }
     // process before return
     lastTaskMode = taskMode;
     lastVec = robotNum;

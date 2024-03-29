@@ -16,14 +16,17 @@ class CMessiDecisionNew {
     CGeoPoint chipPredictPos();
     CGeoPoint getFinalSelfPassPos();
     double getPassVel();
-    int getLeaderNum();
-    int getReceiverNum();
+    bool getNeedSubstitute();
     bool getIsFlat();
     bool theyCanDirectKick();
     bool chipBallState();
-    void showDebug();
-    int getLeaderState();
+    bool getCanKickNow();
+    bool getCanKick();
     bool canSelfPass();
-    
-
+    void showDebug();
+    int getLeaderNum();
+    int getReceiverNum();
+    int getLeaderState();
+    int getMessiState();
+    int getAttackState();
 };

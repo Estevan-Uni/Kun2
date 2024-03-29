@@ -27,36 +27,35 @@ local laststate = "initState"
 local attackerAmount = defenceSquence:attackerAmount()
 
 local leaderNum = function ()
-    return messi:leaderNum()
+    return messinew:getLeaderNum()
 end
 local receiverNum = function ()
-    return messi:receiverNum()
+    return messinew:getReceiverNum()
 end
 
 local function getPassPos()
     local rPos = function ()
-        return messi:passPos()
+        return messinew:getTarget()
     end
     return rPos
 end
 
 local function goaliePassPos()
     local gPos = function ()
-        return messi:goaliePassPos()
+        return messinew:goaliePassPos()
     end
     return gPos
 end
 
 local function getPassVel()
     local vel = function ()
-        if messi:kickNow() then
-            return messi:passVel()
+        if messinew:getCanKickNow() then
+            return messinew:getPassVel()
         end
-        if messi:needChip() then 
-            return messi:passVel() * 1.0  --
+        if not messinew:getIsFlat() then 
+            return messinew:getPassVel() * 0.59  --
         end
-
-        return messi:passVel() * 1.0   --
+        return messinew:getPassVel() * 0.59   --
     end
     return vel
 end
@@ -74,13 +73,13 @@ end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
+        if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messi:needKick() then
+        if messinew:getCanKick() then
             f = f + flag.kick
         end
-        if messi:kickNow() then
+        if messinew:getCanKickNow() then
             f = f + flag.force_kick
         end
         return f
@@ -93,6 +92,22 @@ local function backTask(total, num)
         return task.siuuuBack(total, num)
     else
         return task.zback(total, num)
+    end
+end
+--wang lijie add 
+local function MessiStateToString()
+    local int = messinew:getMessiState()
+    if int == 0 then
+        return "initState"
+    end
+    if int == 1 then
+        return "Pass"
+    end
+    if int == 2 then
+        return "GetBall"
+    end
+    if int == 3 then
+        return "fix"
     end
 end
 
@@ -137,7 +152,7 @@ local generateDefendTask = function()
             receiverMarking = true
         end
         matchStr = matchStr..")("
-    elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messi:nextState() == "GetBall") or DEFEND_TEST then
+    elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messinew:getMessiState() == "GetBall") or DEFEND_TEST then
         table.insert(defendTaskTable, 1, task.zmarking("Zero"))
         attackerAmount = math.max(attackerAmount - 1, dangerAmount)
         receiverMarking = true
@@ -252,7 +267,7 @@ local generateAttackTask = function()
 end 
 
 local function ourBallJumpCond()
-    local state = messi:nextState()
+    local state = MessiStateToString()
     local leader = leaderNum()
     local receiver = receiverNum()
     -- local state = "GetBall"
@@ -272,7 +287,7 @@ local function ourBallJumpCond()
             needchangestate = true
         end
         state = "BusDefense"
-    elseif messi:needSubstitute() then
+    elseif messinew:getNeedSubstitute() then
         if gCurrentState ~= "Substitution" then
             gOurIndirectTable.rotationNum = player.getNextOnCourt()
         end
@@ -345,13 +360,13 @@ end
 
 local function leaderTask (t, w, p, f)
     return function()
-        if messi:nextState() == "fix" then
+        if MessiStateToString() == "fix" then
             return task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,DSS)
         end
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
         elseif ball.inOurPenaltyCheck(0) and ball.velMod() < 100 then
-            return task.zdrag(messi:goaliePassPos())
+            return task.zdrag(messinew:goaliePassPos())
         else
             return task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
         end
@@ -360,12 +375,12 @@ end
 
 local function receiverTask (p,F)
     return function ()
-        if messi:nextState() == "fix" then
+        if MessiStateToString() == "fix" then
             return task.goCmuRush(pos.getOtherPos(6),player.toBallDir,_,DSS)
         end
-        if messi:nextState() == "GetBall" and USE_HELPER and not ATTACK_TEST then
+        if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
-        elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and messi:nextState() == "GetBall" and not ATTACK_TEST then 
+        elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
             return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)

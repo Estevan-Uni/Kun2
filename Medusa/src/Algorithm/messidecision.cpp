@@ -978,27 +978,7 @@ void CMessiDecision::judgeLeaderState() {
         }
     }
     else _canKick = _canKickReceiver;
-//    //传球
-//    else {
-//        const static double riskPosX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 4*PARAM::Vehicle::V2::PLAYER_SIZE;
-//        const static double riskPassX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 10*PARAM::Vehicle::V2::PLAYER_SIZE;
-//        //特殊情况放宽条件:禁区附近
-//        if(!_isFlat && Utils::InTheirPenaltyArea(_passPos, 1000) && _passPos.x() > riskPosX && leaderPosition.x() > riskPassX){
-//            _canKick = true;
-//        }
-//        //非自传的平射点
-//        else if(_isFlat && !PASS::selfPass && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, _passPos, interTime, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)/* && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, abnormalPos1, interTime, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG) && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, abnormalPos2, interTime, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)*/){
-//            _canKick = true;
-//        }
-//        //自传的平射点
-//        else if(_isFlat && PASS::selfPass && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, _passPos, interTime, 0.6, -9999, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)/* && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, abnormalPos1, interTime, 0.6, -9999, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG) && ZSkillUtils::instance()->validShootPos(_pVision, leaderPosition, _passVel, abnormalPos2, interTime, 0.6, -9999, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)*/){
-//            _canKick = true;
-//        }
-//        //挑射点
-//        else if (!_isFlat && ZSkillUtils::instance()->validChipPos(_pVision, leaderPosition, _passVel, _passPos, RECALCULATE::THEIR_CHIP_RESPONSE_TIME, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG) /*&& ZSkillUtils::instance()->validChipPos(_pVision, leaderPosition, _passVel, abnormalPos1, RECALCULATE::THEIR_CHIP_RESPONSE_TIME, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG) && ZSkillUtils::instance()->validChipPos(_pVision, leaderPosition, _passVel, abnormalPos2, RECALCULATE::THEIR_CHIP_RESPONSE_TIME, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)*/) {
-//            _canKick = true;
-//        }
-//    }
+
     //判断传球点是否非法
     if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(_leader)) && !_canKickReceiver){
         inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;

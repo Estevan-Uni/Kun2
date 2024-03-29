@@ -164,11 +164,9 @@ void CDecisionModule::PlanTasks()
 void CDecisionModule::calculateModuleRun(){
     //判断进攻车数量
     DefenceSquence::Instance()->update();
-    qDebug() << "decision    kkkkkkkkkkkkkkkkkkkkk" ;
     ZSkillUtils::instance()->run(_pVision);
      if (MessiDecision::Instance()->messiRun())
          MessiDecision::Instance()->generateAttackDecision(_pVision);
-		 std::cout << "decision    **********" << std::endl;
    MessiDecisionNew::Instance()->generateAttackDecision();
     runSelfPass.Signal();
 }
