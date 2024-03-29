@@ -79,6 +79,9 @@ void CGDebugEngine::gui_debug_arc(const CGeoPoint& p, double r, double start_ang
            msg->set_rgb_value(RGB_value);
        }
     ZSS::Protocol::Debug_Arc* arc = msg->mutable_arc();
+    if ( WorldModel::Instance()->option()->MySide() == PARAM::Field::POS_SIDE_RIGHT ) {
+        start_angle = Utils::Normalize(start_angle / 180.0 * PARAM::Math::PI + PARAM::Math::PI) / PARAM::Math::PI * 180.0;
+    }
 	arc->set_start(start_angle);
     arc->set_span(span_angle);
     ZSS::Protocol::Rectangle* rec = arc->mutable_rect();
