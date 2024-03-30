@@ -150,6 +150,7 @@ void CMessiDecisionNew::generateAttackDecision()
     // 选择leader
     chooseLeader();
     // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
+    
     judgeAttackState();  // wang lijie note hang up!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     // 计算射门点、传球点等信息   //wanglijie note 2023.1.21 receiverpos and other's running pos included
     generateTarget();
@@ -375,6 +376,7 @@ void CMessiDecisionNew::judgeLeaderState()
     if(canShoot){
         leaderState = Shoot;
         target = shootTarget;
+        canKick = true;
         if(canKickNow){
             if(shootVel>shootVelLimit){
                 shootVel = shootVelLimit;
@@ -388,6 +390,7 @@ void CMessiDecisionNew::judgeLeaderState()
         leaderState = Pass;
         target = directPassTarget;
         std::cout << "directPassVel: " << directPassVel <<endl;
+        canKick = true;
         passVel = directPassVel;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2000), "leaderState: DirectPass",COLOR_ORANGE);
     }
@@ -534,6 +537,7 @@ void CMessiDecisionNew::generateReceiverAndPos() {
 }
 
 void CMessiDecisionNew::generateShootInfo(){
+    canKickNow = false;
     ShootModule::Instance()->generateShootInfo(pVision);
     //计算能否直接射门
     SCORE::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
@@ -552,6 +556,7 @@ void CMessiDecisionNew::generateShootInfo(){
         shootTarget = tempTarget;
         isFlat = true;
         canKickNow = true;
+        canKick = true;
         shootVel = tempPower;
     }
     //wanglijie note, maybe add functional distant shoot in new shootmodule
@@ -575,6 +580,7 @@ void CMessiDecisionNew::generatePassInfo(){
         directPassTarget = ZCUDAModule::instance()->getBestDirectPoint();
         isFlat = true;
         canKickNow = true;
+        canKick = true;
         directPassVel = ZCUDAModule::instance()->getBestDirectVel() * 0.78;
         receiverNum = ZCUDAModule::instance()->getBestDirectNum();
         receiverPos = directPassTarget;
@@ -659,6 +665,12 @@ void CMessiDecisionNew::generatePassInfo(){
             canPass = true;
             canKickReceiver = true;
         }
+        if(Utils::InTheirPenaltyArea(passTarget, 0)||canShoot){
+            canKick = true;
+        }
+        else{
+            canKick = canKickReceiver;
+        }
         //判断传球点是否非法
         if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canKickReceiver){
             inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;
@@ -675,10 +687,14 @@ void CMessiDecisionNew::generatePassInfo(){
         }
         // 当receiver离挑球点比较近的时候踢出
         //can't pass cases
-        if(!isFlat &&  pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 2000)
+        if(!isFlat &&  pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 2000){
             canPass = false;
-        if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 0) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget)))
+            canKick = false;
+        }
+        if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 0) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget))){
             canPass = false;
+            canKick = false;
+        }
         // NO KICK计数
         if ((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canPass) SCORE::NO_KICK_CNT = SCORE::NO_KICK_CNT < static_cast<int>(PARAM::Vision::FRAME_RATE * SCORE::MAX_NO_KICK) ? SCORE::NO_KICK_CNT + 1 : static_cast<int>(PARAM::Vision::FRAME_RATE * SCORE::MAX_NO_KICK);
         else SCORE::NO_KICK_CNT = 0;
@@ -694,6 +710,7 @@ void CMessiDecisionNew::generatePassInfo(){
             normalPassVel = BallModel::instance()->chipPassVel(pVision, passTarget);
             isFlat = false;
             canPass = true;
+            canKick = true;
         }
         if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canKickReceiver){
             inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;

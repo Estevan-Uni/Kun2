@@ -70,6 +70,22 @@ local function getOurNum()
     return vision:getValidNum()
 end
 
+-- local function getFlag()
+--     local flag = function ()
+--         local f = flag.dribble + flag.safe + flag.rush
+--         if not messinew:getIsFlat() then
+--             f = f + flag.chip
+--         end
+--         if messinew:getCanKick() then
+--             f = f + flag.kick
+--         end
+--         if messinew:getCanKickNow() then
+--             f = f + flag.force_kick
+--         end
+--         return f
+--     end
+--     return flag
+-- end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
