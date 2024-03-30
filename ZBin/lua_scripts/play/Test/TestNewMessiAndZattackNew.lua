@@ -53,9 +53,9 @@ local function getPassVel()
             return messinew:getPassVel()
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.59  --
+            return messinew:getPassVel()  --
         end
-        return messinew:getPassVel() * 0.59   --
+        return messinew:getPassVel()   --
     end
     return vel
 end
@@ -368,7 +368,7 @@ local function leaderTask (t, w, p, f)
         elseif ball.inOurPenaltyCheck(0) and ball.velMod() < 100 then
             return task.zdrag(messinew:goaliePassPos())
         else
-            return task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
+            return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())  --task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
         end
     end
 end

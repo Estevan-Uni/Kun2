@@ -38,7 +38,9 @@ public:
     }AttackStates;
 
     CMessiDecisionNew();
-    double getPassVel() {return passVel;}
+    double getPassVel() {
+        std::cout << "passVel: " << passVel << std::endl;
+        return passVel;}
     void registerVision(const CVisionModule* pVision) {this->pVision = pVision;}
     void generateAttackDecision();
     void showDebug();
