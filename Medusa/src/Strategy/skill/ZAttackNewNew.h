@@ -27,7 +27,7 @@ protected:
 private:
     int _lastCycle;
     int fraredOn;
-    int SelfPass_firstCycle;
+    int selfpassLastCycle;
     int keep_theirBall;
     double Q_thread;
     CGeoPoint CrossOverPos;

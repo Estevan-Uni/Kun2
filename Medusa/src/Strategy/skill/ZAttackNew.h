@@ -23,7 +23,7 @@ public:
     double enemy2interTimeCal(CGeoPoint enemyPos, CVector enemyVel, CGeoPoint interPos);
     double closeOffsetTime(const CVisionModule* pVision, int robotNum, int bestEnemyNum);
 protected:
-    virtual void toStream(std::ostream& os) const { os << "Skill: ZAttack\n" << std::endl; }
+    virtual void toStream(std::ostream& os) const { os << "Skill: ZAttackNew\n" << std::endl; }
 private:
     int _lastCycle;
     int fraredOn;

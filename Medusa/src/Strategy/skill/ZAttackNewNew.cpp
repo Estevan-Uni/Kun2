@@ -23,7 +23,9 @@ namespace {
     enum class TaskMode{
         ZGET,
         ZPASS,
-        ZBREAK,
+        ZBREAK_FOR_SHOOT,
+        ZBREAK_FOR_PASS,
+        ZBREAK_FOR_SELFPASS,
         ZCIRCLE_PASS,
         ZBLOCKING,
         ZMARKING,
@@ -38,7 +40,7 @@ namespace {
     const double DEBUG_TEXT_DIR = -PARAM::Math::PI/2.5;
     double FRICTION = 135;
     const int maxFrared = 100;
-    double IGNORE_CLOSE_ENEMY_DIST = 800;
+    double IGNORE_CLOSE_ENEMY_DIST = 500;
     bool ws_verbose = false;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
@@ -51,7 +53,7 @@ namespace {
     const double passAvoidDist = 2000;
     const double passAvoidAngle = PARAM::Math::PI/6.5;
     const double selfpassAvoidDist = 1400;
-    const double selfpassAvoidAngle = PARAM::Math::PI/2.5;
+    const double selfpassAvoidAngle = PARAM::Math::PI/1.8;
 }
 
 CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
@@ -156,7 +158,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
                 else {
-                    taskMode = TaskMode::ZBREAK;
+                    taskMode = TaskMode::ZBREAK_FOR_SHOOT;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare for Shoot", COLOR_PURPLE);
                 }
             } break;
@@ -176,7 +178,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                 }
                 if (needAvoidEnemy) {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Avoid Enemy for Pass", COLOR_ORANGE);
-                    taskMode = TaskMode::ZBREAK;
+                    taskMode = TaskMode::ZBREAK_FOR_PASS;
                 }
                 else {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
@@ -207,15 +209,17 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                 }
                 if (needAvoidEnemy || ball.Vel().mod() > 2000) {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Avoid Enemy for Selfpass", COLOR_ORANGE);
-                    taskMode = TaskMode::ZBREAK;
+                    selfpassLastCycle = 0;
+                    taskMode = TaskMode::ZBREAK_FOR_SELFPASS;
                 }
                 else {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
+                    if (selfpassLastCycle == 0) selfpassLastCycle = pVision->getCycle();
                     taskMode = TaskMode::ZSELFPASS;
                 }
                 if(verbose) {
                     // enemyInFront detect area
-                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), selfpassAvoidDist, Utils::Normalize(me.Dir() - selfpassAvoidAngle) / PARAM::Math::PI * 180, Utils::Normalize(2*selfpassAvoidAngle) / PARAM::Math::PI * 180, COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), selfpassAvoidDist, Utils::Normalize(me.Dir() - selfpassAvoidAngle) / PARAM::Math::PI * 180, 2*selfpassAvoidAngle / PARAM::Math::PI * 180, COLOR_ORANGE);
                     GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() - selfpassAvoidAngle), COLOR_ORANGE);
                     GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() + selfpassAvoidAngle), COLOR_ORANGE); 
                     // enemyTooClose detect area
@@ -246,15 +250,21 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     }
     /* ---------------------------------- Step 4. set subtask ----------------------------------*/
 
+    // default: don't fix receiver
+    MessiDecision::Instance()->fixedReceiver(false);
+
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
         setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
     }
-
-    if (taskMode == TaskMode::ZBREAK) {
+    if (taskMode == TaskMode::ZBREAK_FOR_SHOOT) {
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK_FOR_SHOOT", COLOR_RED);
+        setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
+    }
+    if (taskMode == TaskMode::ZBREAK_FOR_PASS || taskMode == TaskMode::ZBREAK_FOR_SELFPASS){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
         setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
-        MessiDecision::Instance()->fixedReceiver(true); //wang lijie add
+        MessiDecision::Instance()->fixedReceiver(true); //wang lijie add    这里暂时用的messidecision的接口，后续应该迁移到newmessi中
     }
     if (taskMode == TaskMode::ZSELFPASS) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSELFPASS", COLOR_RED);
@@ -272,9 +282,9 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
         chaseTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
     }
-    //wang lijie add 3.29
-    if(taskMode!=TaskMode::ZSELFPASS||taskMode!=TaskMode::ZBREAK){
-        MessiDecision::Instance()->fixedReceiver(false);
+
+    if(pVision->getCycle() - selfpassLastCycle < 40){
+        MessiDecision::Instance()->fixedReceiver(true);
     }
     // process before return
     lastTaskMode = taskMode;
