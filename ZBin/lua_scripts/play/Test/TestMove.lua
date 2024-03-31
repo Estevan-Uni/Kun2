@@ -92,8 +92,8 @@ local get_poses = function()
 	local gap = (height-edgeY*2) / (all_num)
 	local posY = edgeY
 	for i = 1,all_num do
-		table.insert(start_poses, CGeoPoint:new_local(edgeX-length/2,edgeY-height/2+gap*(i-0.5)))
-		table.insert(end_poses, CGeoPoint:new_local(length/2-edgeX,edgeY-height/2+gap*(i-0.5)))
+		table.insert(start_poses, CGeoPoint:new_local(edgeX-length/2-1000,edgeY-height/2+gap*(i-0.5)+1000)) --wjack -1000
+		table.insert(end_poses, CGeoPoint:new_local(length/2-edgeX + 1000,edgeY-height/2+gap*(i-0.5)+1000))
 	end
 end
 

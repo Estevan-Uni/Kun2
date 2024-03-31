@@ -50,6 +50,7 @@
 #include "FetchBall.h"
 #include "ZSupport.h"
 #include "ZAttack.h"
+#include "ZAttackNewNew.h"
 // #include "XBox.h"
 #include "ZCirclePass.h"
 #include "HoldBall.h"
@@ -268,6 +269,9 @@ CPlayerTask* CTaskFactoryV2::ZAttack(const TaskT& task){
     return MakeTask<CZAttack>(task);
 }
 
+CPlayerTask* CTaskFactoryV2::ZAttackNew(const TaskT& task){
+    return MakeTask<CZAttackNewNew>(task);
+}
 // CPlayerTask* CTaskFactoryV2::XBox(const TaskT& task){
 //     return MakeTask<CXBox>(task);
 // }
@@ -758,6 +762,18 @@ namespace PlayerRole {
         playerTask.player.kick_flag = kick_flag;
         playerTask.player.kickprecision = precision;
         return TaskFactoryV2::Instance()->ZAttack(playerTask);
+    }
+
+    CPlayerTask* makeItZAttackNew(const int num, const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int kick_flag, const double precision) {
+        static TaskT playerTask;
+        playerTask.executor = num;
+        playerTask.player.pos = target;
+        playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir = power;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.kickprecision = precision;
+        return TaskFactoryV2::Instance()->ZAttackNew(playerTask);
     }
 
     CPlayerTask* makeItZCirclePass(const int num, CGeoPoint target, const double power, const int kick_flag) {

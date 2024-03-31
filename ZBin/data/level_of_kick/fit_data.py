@@ -14,17 +14,17 @@ def read_data_flat(filename):
     """Read data from file: y, x, id: send_power, ball_speed, id"""
     data = np.loadtxt(filename)
     # if data[3] == 1, is new car, add 16 to data[0] to distinguish
-    # data[data[:,3] == 1, 2] += 16
+    data[data[:,3] == 1, 2] += 16
     return data[:,0], data[:,1], data[:,2]
 
 def read_data_chip(filename):
     """Read data from file: y, x, id: send_power, dist, id"""
     data = np.loadtxt(filename)
     # discard data with nearly zero ball speed
-    data = data[data[:,2] > 1000]
+    data = data[data[:,1] > 1000]
     # if data[3] == 1, is new car, add 16 to data[0] to distinguish
-    # data[data[:,3] == 1, 2] += 16
-    return data[:,1], data[:,2], data[:,0]
+    data[data[:,3] == 1, 2] += 16
+    return data[:,0], data[:,1], data[:,2]
 
 def read_data_speed(filename):
     """Read data from file: id, send_speed, car_speed"""

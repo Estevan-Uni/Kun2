@@ -1,0 +1,32 @@
+$#include "VisionModule.h"
+$#include "singleton.h"
+$#include "WorldModel.h"
+$#include "runpos.h"
+$#include "messidecisionnew.h"
+
+class CMessiDecisionNew {
+    CMessiDecisionNew();
+    CGeoPoint getTarget();
+    CGeoPoint getDribbleTarget();
+    CGeoPoint goaliePassPos();
+    CGeoPoint getDribbleTarget();
+    CGeoPoint freeKickPos();
+    CGeoPoint freeKickWaitPos();
+    CGeoPoint getOtherPos(int i);
+    CGeoPoint chipPredictPos();
+    CGeoPoint getFinalSelfPassPos();
+    double getPassVel();
+    bool getNeedSubstitute();
+    bool getIsFlat();
+    bool theyCanDirectKick();
+    bool chipBallState();
+    bool getCanKickNow();
+    bool getCanKick();
+    bool canSelfPass();
+    void showDebug();
+    int getLeaderNum();
+    int getReceiverNum();
+    int getLeaderState();
+    int getMessiState();
+    int getAttackState();
+};

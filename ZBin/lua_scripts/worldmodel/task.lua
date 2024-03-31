@@ -257,6 +257,47 @@ function zattack(target, waitpos, p, flag, precision)
 	return {mexe, mpos}
 end
 
+function zattackNew(target, waitpos, p, flag, precision)
+	local itarget
+	local iwaitpos
+	local ipower = p
+	local iflag = flag
+	local iprecision
+
+	if target ~= nil then
+		if type(target) == "string" then
+			itarget = function()
+				return player.pos(target)
+			end
+		else
+			itarget = target
+		end
+	else
+		itarget = CGeoPoint:new_local(param.pitchLength/2.0,0)
+	end
+
+	if type(waitpos) == "function" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "userdata" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "string" then
+		iwaitpos = function()
+			return player.pos(waitpos)
+		end
+	else
+		iwaitpos = CGeoPoint:new_local(9999*10,9999*10)
+	end
+
+	if precision ~= nil then
+		iprecision = precision
+	else
+		iprecision = -1
+	end
+
+	local mexe, mpos = ZAttackNew{target = itarget, waitpos = iwaitpos, power = ipower, flag = iflag, precision = iprecision}
+	return {mexe, mpos}
+end
+
 function holdball(t)
 	local mexe, mpos = HoldBall{target = t}
 	return {mexe, mpos}

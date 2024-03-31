@@ -3,6 +3,7 @@
 #include <vector>
 #include "geometry.h"
 #include "singleton.hpp"
+#include "areadividing.h""
 enum EvaluateMode{
     PASS = 1,
     SHOOT = 2,
@@ -13,6 +14,7 @@ enum EvaluateMode{
     BACK_CHIP = 7,
     SHOOT_CHIP = 8,
     SELF_PASS = 9,
+    TRANSITION = 10,
 };
 class CPassPosEvaluate {
 public:

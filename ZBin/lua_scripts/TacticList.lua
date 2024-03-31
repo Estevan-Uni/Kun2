@@ -41,6 +41,7 @@ gSkill = {
     "ZSupport",
     "ZBreak",
     "ZAttack",
+    "ZAttackNew",
     "ZCirclePass",
     "DribbleTurnKick",
     "InterceptTouch",
@@ -216,6 +217,15 @@ gTestPlayTable = {
     "Test/TestPass",
     "Test/TestMinPower",
     "Test/TestGamepad",
+    "Test/TestNRobotPass",
+    "Test/TestLongShootAndFollowupShoot",
+    "Test/RunMilitaryBoxing",
+    "Test/WardProwseFreeKick",
+    "Test/Freekick",
+    "Test/TestNewMessi",
+    "Test/TestRectangle",
+    "Test/TestGoaliePassPos",
+    "Test/TestNewMessiAndZattackNew",
     "Test/TestZGetNew",
     "Test/TestVecControl"
 }

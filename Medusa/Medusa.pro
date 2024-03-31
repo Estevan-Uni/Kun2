@@ -283,6 +283,8 @@ INCLUDEPATH += \
     share/proto/cpp
 
 SOURCES += \
+    src/Algorithm/areadividing.cpp \
+    src/Algorithm/messidecisionnew.cpp \
     src/Algorithm/pid_controller.cpp \
     src/Algorithm/BallSpeedModel.cpp \
     src/Algorithm/BallStatus.cpp \
@@ -416,6 +418,7 @@ SOURCES += \
     src/Strategy/skill/StopRobot.cpp \
     src/Strategy/skill/TouchKick.cpp \
     src/Strategy/skill/XBox.cpp \
+    src/Strategy/skill/ZAttackNewNew.cpp \
     src/Strategy/skill/zback.cpp \
     src/Strategy/skill/SiuuuBack.cpp \
     src/Strategy/skill/zdrag.cpp \
@@ -478,6 +481,8 @@ SOURCES += \
     src/OpenACCModule/OpenACCCore.cpp
 
 HEADERS += \
+    src/Algorithm/areadividing.h \
+    src/Algorithm/messidecisionnew.h \
     src/Algorithm/pid_controller.h \
     src/Algorithm/BallSpeedModel.h \
     src/Algorithm/BallStatus.h \
@@ -633,6 +638,7 @@ HEADERS += \
     src/Strategy/skill/StopRobot.h \
     src/Strategy/skill/TouchKick.h \
     src/Strategy/skill/XBox.h \
+    src/Strategy/skill/ZAttackNewNew.h \
     src/Strategy/skill/zback.h \
     src/Strategy/skill/SiuuuBack.h \
     src/Strategy/skill/zdrag.h \
@@ -727,3 +733,6 @@ unix:!macx{
 
 #LD_LIBRARY_PATH=dir：$LD_LIBRARY_PATH
 #export LD_LIBRARY_PATH
+
+DISTFILES += \
+    src/LuaModule/messinew.pkg
