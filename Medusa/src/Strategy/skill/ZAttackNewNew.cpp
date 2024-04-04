@@ -40,7 +40,7 @@ namespace {
     const double DEBUG_TEXT_DIR = -PARAM::Math::PI/2.5;
     double FRICTION = 135;
     const int maxFrared = 100;
-    double IGNORE_CLOSE_ENEMY_DIST = 500;
+    double IGNORE_CLOSE_ENEMY_DIST = 300;
     bool ws_verbose = false;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
@@ -51,9 +51,9 @@ namespace {
     double DRIBBLE_DIST;
     int lastVec = -1;
     const double passAvoidDist = 2000;
-    const double passAvoidAngle = PARAM::Math::PI/6.5;
+    const double passAvoidAngle = PARAM::Math::PI/10.0;
     const double selfpassAvoidDist = 1400;
-    const double selfpassAvoidAngle = PARAM::Math::PI/1.8;
+    const double selfpassAvoidAngle = PARAM::Math::PI/6;
 }
 
 CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
@@ -165,19 +165,19 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
 
             // decide to pass to teammate
             case CMessiDecisionNew::LeaderStates::Pass: {
-                bool needAvoidEnemy = false;
-                std::vector<int> enemyNumVec;
-                if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), passAvoidDist, enemyNumVec, 0)) {
-                    for (auto enemyNum : enemyNumVec) {
-                        if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
-                        bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < passAvoidAngle;
-                        bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
-                        needAvoidEnemy = enemyInFront || enemyTooClose;
-                        if (needAvoidEnemy) break;
-                    }
-                }
-                if (needAvoidEnemy) {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Avoid Enemy for Pass", COLOR_ORANGE);
+                // bool needAvoidEnemy = false;
+                // std::vector<int> enemyNumVec;
+                // if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), passAvoidDist, enemyNumVec, 0)) {
+                //     for (auto enemyNum : enemyNumVec) {
+                //         if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+                //         bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < passAvoidAngle;
+                //         bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
+                //         needAvoidEnemy = enemyInFront || enemyTooClose;
+                //         if (needAvoidEnemy) break;
+                //     }
+                // }
+                if (theirInterTime < 0.50 /* || needAvoidEnemy */) {
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Pass", COLOR_ORANGE);
                     taskMode = TaskMode::ZBREAK_FOR_PASS;
                 }
                 else {
@@ -208,7 +208,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                     }
                 }
                 if (needAvoidEnemy || ball.Vel().mod() > 2000) {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Avoid Enemy for Selfpass", COLOR_ORANGE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
                     selfpassLastCycle = 0;
                     taskMode = TaskMode::ZBREAK_FOR_SELFPASS;
                 }
