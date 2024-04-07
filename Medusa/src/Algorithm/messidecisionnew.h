@@ -86,6 +86,7 @@ private:
     bool needRunPos();
     double getPosSafeDist(CGeoPoint candidate);
     bool canShootGuard();
+    string getLeaderStateStr();
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
