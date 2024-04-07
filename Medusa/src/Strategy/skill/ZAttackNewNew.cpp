@@ -51,9 +51,9 @@ namespace {
     double DRIBBLE_DIST;
     int lastVec = -1;
     const double passAvoidDist = 2000;
-    const double passAvoidAngle = PARAM::Math::PI/10.0;
-    const double selfpassAvoidDist = 1400;
-    const double selfpassAvoidAngle = PARAM::Math::PI/6;
+    const double passAvoidAngle = PARAM::Math::PI/12.0;
+    const double selfpassAvoidDist = 500;
+    const double selfpassAvoidAngle = PARAM::Math::PI/3.5;
 }
 
 CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
@@ -202,7 +202,8 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                     for (auto enemyNum : enemyNumVec) {
                         if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
                         bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < selfpassAvoidAngle;
-                        bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
+                        // bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
+                        bool enemyTooClose = false;
                         needAvoidEnemy = enemyInFront || enemyTooClose;
                         if (needAvoidEnemy) break;
                     }
@@ -251,7 +252,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     /* ---------------------------------- Step 4. set subtask ----------------------------------*/
 
     // default: don't fix receiver
-    MessiDecision::Instance()->fixedReceiver(false);
+    MessiDecisionNew::Instance()->fixedReceiver(false);
 
     if (taskMode == TaskMode::ZGET){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
@@ -261,16 +262,20 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK_FOR_SHOOT", COLOR_RED);
         setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
     }
-    if (taskMode == TaskMode::ZBREAK_FOR_PASS || taskMode == TaskMode::ZBREAK_FOR_SELFPASS){
+    if (taskMode == TaskMode::ZBREAK_FOR_PASS){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
         setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
-        MessiDecision::Instance()->fixedReceiver(true); //wang lijie add    这里暂时用的messidecision的接口，后续应该迁移到newmessi中
+    }
+    if (taskMode == TaskMode::ZBREAK_FOR_SELFPASS){
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
+        setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
+        MessiDecisionNew::Instance()->fixedReceiver(true); //wang lijie add
     }
     if (taskMode == TaskMode::ZSELFPASS) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSELFPASS", COLOR_RED);
         double selfpass_angle = (theirGoal-CrossOverPos).dir();
         setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, 0));
-        MessiDecision::Instance()->fixedReceiver(true);
+        MessiDecisionNew::Instance()->fixedReceiver(true);
     }
     if (taskMode == TaskMode::ZCHASE){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_ORANGE);
@@ -284,7 +289,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     }
 
     if(pVision->getCycle() - selfpassLastCycle < 40){
-        MessiDecision::Instance()->fixedReceiver(true);
+        MessiDecisionNew::Instance()->fixedReceiver(true);
     }
     // process before return
     lastTaskMode = taskMode;
