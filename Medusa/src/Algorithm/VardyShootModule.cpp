@@ -11,10 +11,11 @@
 #include "kickregulation.h"
 #include "SkillUtils.h"
 #include "staticparams.h"
-#include "TaskMediator.h"
+#include "TaskMediator.h"                                   
 #include "areadividing.h"
 #include "geometry.h"
 #include<vector>
+#include "messidecisionnew.h"
 namespace {
     bool FORCE_SHOOT;
     bool AGGRESSIVE_SHOOT;   //zak add: ignore backs and goalkeeper
@@ -22,13 +23,11 @@ namespace {
     bool SHOWALLINFOR = false;
 }
 //下载相关参数，在控制面板中显示
-CShootModule::CShootModule():keepedCanShoot(false),_leaderCanShoot(false),keepedBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),_leaderBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),
+VShootModule::VShootModule():keepedCanShoot(false),_leaderCanShoot(false),keepedBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),_leaderBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),
 keepedTimeDiff(-9999), _leaderTimeDiff(-9999),FunctionalLongShoot(false),FollowupShoot(false)
 {
-//    reset();
     ZSS::ZParamManager::instance()->loadParam(FORCE_SHOOT, "Messi/FORCE_SHOOT", false);
     ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_SHOOT, "Messi/AGGRESSIVE_SHOOT", false);
-    // ZSS::ZParamManager::instance()->loadParam(_needBallVel, "Shoot/FlatKickMax", 6300.0);
     ZSS::ZParamManager::instance()->loadParam(minAngle, "Shoot/MinAngle", 4);
     ZSS::ZParamManager::instance()->loadParam(tolerance, "Shoot/Tolerance", 4);    //zak modify: now represent angle tolerance
     ZSS::ZParamManager::instance()->loadParam(stepSize, "Shoot/StepSize", 1);
@@ -41,7 +40,7 @@ keepedTimeDiff(-9999), _leaderTimeDiff(-9999),FunctionalLongShoot(false),Followu
     minAngle = minAngle / 180 * PARAM::Math::PI;
 }
 
-bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer)
+bool VShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer)
 {
     CGeoPoint startPos;
     if (std::abs(shootPos.x()) < -16000) {
@@ -94,7 +93,7 @@ bool CShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &s
     }
 }
 
-void CShootModule::generateShootInfo(const CVisionModule *pVision)
+void VShootModule::generateShootInfo(const CVisionModule *pVision)
 {
     //球与对方球门中心点的距离超过半场长度时，不选择射门
     if(pVision->ball().Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
@@ -104,7 +103,7 @@ void CShootModule::generateShootInfo(const CVisionModule *pVision)
     }
     else
         calculateTime(pVision, false);
-    if(MessiDecision::Instance()->leaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
+    if(MessiDecisionNew::Instance()->getLeaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
         _leaderCanShoot = false;
         _leaderBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
         _leaderTimeDiff = -9999;
@@ -117,17 +116,17 @@ void CShootModule::generateShootInfo(const CVisionModule *pVision)
         keepedCanShoot = _leaderCanShoot = true;
 }
 
-bool CShootModule::canShootFrom(const CVisionModule *pVision, const CGeoPoint &shootPos, double &interTime)
+bool VShootModule::canShootFrom(const CVisionModule *pVision, const CGeoPoint &shootPos, double &interTime)
 {
     interTime = calculateTime(pVision, false, shootPos);
     return interTime > 0;
 }
 
-double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos)
+double VShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos)
 {
     bool fromPos = false;
-    CGeoPoint startPos = isLeader ? MessiDecision::Instance()->leaderPos() : pVision->ball().Valid() ? 
-            pVision->ball().Pos() : MessiDecision::Instance()->leaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir());
+    CGeoPoint startPos = isLeader ? MessiDecisionNew::Instance()->getLeaderPos() : pVision->ball().Valid() ? 
+            pVision->ball().Pos() : MessiDecisionNew::Instance()->getLeaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir());
     if(Utils::IsInField(shootPos))  //to reuse the function for calculation from a given shootPos
     {
         startPos = shootPos;
@@ -243,7 +242,7 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
 }
 
 //wanglijie modify 2023/12/9
-CGeoPoint CShootModule::getCurrentShootPos(const CVisionModule *pVision, const CGeoPoint &pos, const int playerNum)
+CGeoPoint VShootModule::getCurrentShootPos(const CVisionModule *pVision, const CGeoPoint &pos, const int playerNum)
 {
     // check if the player can shoot at current angle
     if(playerNum != -1)
@@ -295,7 +294,7 @@ CGeoPoint CShootModule::getCurrentShootPos(const CVisionModule *pVision, const C
     return bestTarget;
 }
 
-bool CShootModule::canShootNow(const CVisionModule *pVision, const int &playerNum, double &power, CGeoPoint &target)
+bool VShootModule::canShootNow(const CVisionModule *pVision, const int &playerNum, double &power, CGeoPoint &target)
 {
     double ballDir = 0.0;
     power = KickRegulation::instance()->predict(playerNum, power, false, ballDir);
@@ -325,7 +324,7 @@ bool CShootModule::canShootNow(const CVisionModule *pVision, const int &playerNu
     return false;
 }
 
-bool CShootModule::isBlocked(const CVisionModule *pVision, const CGeoPoint &shootPos, const CGeoPoint &target, double &buffer)
+bool VShootModule::isBlocked(const CVisionModule *pVision, const CGeoPoint &shootPos, const CGeoPoint &target, double &buffer)
 {
     CGeoSegment shootLine(shootPos, target);
     double bufferTime = 9999;
@@ -362,7 +361,7 @@ bool CShootModule::isBlocked(const CVisionModule *pVision, const CGeoPoint &shoo
 //判断是否在圆心角为某值的一段圆弧中
 
 
-bool CShootModule::inHalfCirque(double roundedAngle, double maxRadius, double minRadius, CGeoPoint center, CGeoPoint PointToCheck){
+bool VShootModule::inHalfCirque(double roundedAngle, double maxRadius, double minRadius, CGeoPoint center, CGeoPoint PointToCheck){
     double distance = center.dist(PointToCheck);
     if(distance >= minRadius && distance <= maxRadius){
         double angle = (PointToCheck - center).dir();
@@ -378,52 +377,52 @@ bool CShootModule::inHalfCirque(double roundedAngle, double maxRadius, double mi
     }
 }
 //得到功能性远射的目标点
-CGeoPoint CShootModule::generateLongShootTarget(const CVisionModule *pVision, double &buffer){
-    int EnemyNum = CShootModule::chooseShotEnemy(const CVisionModule *pVision, double &buffer);
+CGeoPoint VShootModule::generateLongShootTarget(const CVisionModule *pVision, double &buffer){
+    int EnemyNum = VShootModule::chooseShotEnemy(const CVisionModule *pVision, double &buffer);
     CGeoPoint TargetEnemy = pVision->theirPlayer(EnemyNum).Pos();
-    double dx = (TargetEnemy.x() - MessiDecision::Instance()->leaderPos().x());
-    double dy = (TargetEnemy.y() - MessiDecision::Instance()->leaderPos().y());
-    double dist = TargetEnemy.dist(MessiDecision::Instance()->leaderPos());
+    double dx = (TargetEnemy.x() - MessiDecisionNew::Instance()->getLeaderPos().x());
+    double dy = (TargetEnemy.y() - MessiDecisionNew::Instance()->getLeaderPos().y());
+    double dist = TargetEnemy.dist(MessiDecisionNew::Instance()->getLeaderPos());
     double unitX = dx / dist;
     double unitY = dy / dist;
-    CShootModule::LongShootTarget = (TargetEnemy.x() + CShootModule::step * unitX, TargetEnemy.y() + CShootModule::step * unitY)
-    return CShootModule::LongShootTarget;
+    VShootModule::LongShootTarget = (TargetEnemy.x() + VShootModule::step * unitX, TargetEnemy.y() + VShootModule::step * unitY)
+    return VShootModule::LongShootTarget;
 }
 
 //判断是否可以进行远射
-bool CShootModule::canLongshoot(const CVisionModule *pVision){
+bool VShootModule::canLongshoot(const CVisionModule *pVision){
     int FollowUpNum = 0;
     const PlayerVisionT& theirFirstToucher;
     int theirFirstToucherNum;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         if(pVision->ourPlayer(i).Valid()){
-            if(inSectorCirque(PARAM::Math::PI / 2, PouncedMaxRadius, PouncedMinRadius, pVision->ourPlayer(i).Pos(), CShootModule::LongShootTarget)){
+            if(inSectorCirque(PARAM::Math::PI / 2, PouncedMaxRadius, PouncedMinRadius, pVision->ourPlayer(i).Pos(), VShootModule::LongShootTarget)){
                 FollowUpNum++;
             }
         }
     }
     if(FollowUpNum >= 2){
-        CShootModule::FollowupShoot = true;
-        CShootModule::FunctionalLongShoot = true;
+        VShootModule::FollowupShoot = true;
+        VShootModule::FunctionalLongShoot = true;
     }
     else{
-        CShootModule::FollowupShoot = false;
-        CShootModule::FunctionalLongShoot = false;
+        VShootModule::FollowupShoot = false;
+        VShootModule::FunctionalLongShoot = false;
     }
 }
 
-bool CShootmodule::executeFollowupShoot(const CVisionModule *pVision){
-    return CShootModule::FollowupShoot;
+bool VShootModule::executeFollowupShoot(const CVisionModule *pVision){
+    return VShootModule::FollowupShoot;
 }
 
 
 //产生远射的敌方车号
-int CShootmodule::chooseShotEnemy(const CVisionModule *pVision, double &buffer){
+int VShootModule::chooseShotEnemy(const CVisionModule *pVision, double &buffer){
     vector<int> ShotNum;
     int Num = 0;
     for(int i = 0; PARAM::Field::MAX_PLAYER; i++){
         if(pVision->theirPlayer(i).Valid()){
-           if(!isBlocked(&pVision, MessiDecision::Instance()->leaderPos(), pVision->theirPlayer(i).Pos()), buffer){
+           if(!isBlocked(&pVision, MessiDecisionNew::Instance()->getLeaderPos(), pVision->theirPlayer(i).Pos()), buffer){
               ShotNum.push_back(i);
            }
         }
@@ -432,7 +431,7 @@ int CShootmodule::chooseShotEnemy(const CVisionModule *pVision, double &buffer){
     double dist = 99999;
     double distance = 0;
     for(int j = 0; j < ShotNum.size(); j++){
-        distance = pVision->theirPlayer(i).dist(MessiDecision::Instance()->leaderPos()) + pVision->theirPlayer(i).dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0));
+        distance = pVision->theirPlayer(i).dist(MessiDecisionNew::Instance()->getLeaderPos()) + pVision->theirPlayer(i).dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0));
         if(distance <= dist){
             dist = distance;
             Num = j;

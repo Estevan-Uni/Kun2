@@ -320,8 +320,8 @@ void CUDAModule::calculateBestPass() {
                         bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                         flatPassInfo = passScores;
                     }
-                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir) 
-                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir) 
+                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
                         if (passScore > bestDirectQ) {
                             bestDirectQ = passScore;
                             bestDirectPoint = candidate;
@@ -340,8 +340,8 @@ void CUDAModule::calculateBestPass() {
                         bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                         flatPassInfo = passScores;
                     }
-                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
-                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                    if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
+                        && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
                         if (passScore > bestDirectQ) {
                             bestDirectQ = passScore;
                             bestDirectPoint = candidate;
@@ -362,8 +362,8 @@ void CUDAModule::calculateBestPass() {
                     bestFlatPassVel = result[i *  PLAYER_NUM].Vel;
                     flatPassInfo = passScores;
                 }
-                if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
-                    && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
+                    && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
                     if (passScore > bestDirectQ) {
                         bestDirectQ = passScore;
                         bestDirectPoint = candidate;
@@ -381,8 +381,8 @@ void CUDAModule::calculateBestPass() {
                 bestFlatShootVel = result[i * PLAYER_NUM].Vel;
                 flatShootInfo = shootScores;
             }
-            if (shootScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecision::Instance()->leaderNum(), vel, dir)
-                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+            if (shootScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
                 if (shootScore > bestDirectQ) {
                     bestDirectQ = shootScore;
                     bestDirectPoint = candidate;

@@ -45,5 +45,5 @@ for _, value in ipairs(gPlay) do
 end
 
 if gRoleFixNum["Goalie"] ~= nil and gRoleFixNum["Goalie"][1] ~= nil then
-	messi:setKeeper(gRoleFixNum["Goalie"][1])
+	messinew:setKeeper(gRoleFixNum["Goalie"][1])
 end

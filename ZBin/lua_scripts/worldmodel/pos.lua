@@ -331,28 +331,28 @@ end
 
 function getReceivePos()
 	local rPos = function ()
-		return messi:receiverPos()
+		return messinew:getReceiverPos()
 	end
 	return rPos
 end
 
 function getLeaderWaitPos()
 	local lPos = function ()
-		return messi:leaderWaitPos()
+		return messinew:getLeaderWaitPos()
 	end
 	return lPos
 end
 
 function getOtherPos(i)
 	local oPos = function ()
-		return messi:otherPos(i)
+		return messinew:getOtherPos(i)
 	end
 	return oPos
 end
 
 function getPassPos()
 	local rPos = function ()
-		return messi:passPos()
+		return messinew:getTarget()
 	end
 	return rPos
 end

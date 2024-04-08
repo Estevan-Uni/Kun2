@@ -235,7 +235,7 @@ void CShootModule::generateShootInfo(const CVisionModule *pVision)
     }
     else
         calculateTime(pVision, false);
-    if(MessiDecision::Instance()->leaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
+    if(MessiDecisionNew::Instance()->getLeaderPos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) > PARAM::Field::PITCH_LENGTH / 2.0){
         _leaderCanShoot = false;
         _leaderBestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
         _leaderTimeDiff = -9999;
@@ -257,8 +257,8 @@ bool CShootModule::canShootFrom(const CVisionModule *pVision, const CGeoPoint &s
 double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos)
 {
     bool fromPos = false;
-    CGeoPoint startPos = isLeader ? MessiDecision::Instance()->leaderPos() : pVision->ball().Valid() ? 
-            pVision->ball().Pos() : MessiDecision::Instance()->leaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir());
+    CGeoPoint startPos = isLeader ? MessiDecisionNew::Instance()->getLeaderPos() : pVision->ball().Valid() ? 
+            pVision->ball().Pos() : MessiDecisionNew::Instance()->getLeaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir());
     if(Utils::IsInField(shootPos))  //to reuse the function for calculation from a given shootPos
     {
         startPos = shootPos;

@@ -38,13 +38,14 @@ public:
     }AttackStates;
 
     CMessiDecisionNew();
-    double getPassVel() {
-        std::cout << "passVel: " << passVel << std::endl;
-        return passVel;}
+    double getPassVel() {return passVel;}
     void registerVision(const CVisionModule* pVision) {this->pVision = pVision;}
+    void updateCycle() {cycle = pVision->getCycle();}
     void generateAttackDecision();
     void showDebug();
     void fixedReceiver(bool flag) {fixedReceiverFlag = flag;}
+    void reset();
+    void setKeeper(const int& keeperNum) {RefereeBoxInterface::Instance()->setKeeper(keeperNum);}
     bool getNeedSubstitute(){return needSubstitute;};
     bool getIsFlat(){return isFlat;}
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
@@ -57,13 +58,15 @@ public:
     bool canSelfPass(){return canDribble;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
-    int getSelfPassMode(){return selfPassMode;}
     int getLeaderState() {return leaderState;}
     int getMessiState() {return messiState;}
     int getAttackState(){return attackState;}
     CGeoPoint getTarget() {return target;}
     CGeoPoint getOtherPos(int i) {return otherPos[i - 1];}
     CGeoPoint getDribbleTarget() {return dribbleTarget;}
+    CGeoPoint getLeaderPos() {return leaderPos;}
+    CGeoPoint getReceiverPos() {return receiverPos;}
+    CGeoPoint getLeaderWaitPos() {return leaderWaitPos;}
     CGeoPoint chipPredictPos();
     CGeoPoint goaliePassPos();
     CGeoPoint freeKickWaitPos();
@@ -99,7 +102,6 @@ private:
     int inValidPassCnt;
     int inValidShootCnt;
     int lastReceiverNum;
-    int selfPassMode;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -139,6 +141,7 @@ private:
     CGeoPoint target;
     CGeoPoint otherPos[11];  
     CGeoPoint leaderPos;
+    CGeoPoint leaderWaitPos;
     CGeoPoint receiverPos;
     CGeoPoint flatPassPos;   //wang lijie add normally pass
     CGeoPoint chipPassPos;

@@ -14,8 +14,8 @@ gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 gTestPlay = "TestNewMessiAndZattackNew"
 
 gRoleFixNum = {
-        ["Kicker"]   = {1},
-        ["Goalie"]   = {15},
+        ["Kicker"]   = {},
+        ["Goalie"]   = {10},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 

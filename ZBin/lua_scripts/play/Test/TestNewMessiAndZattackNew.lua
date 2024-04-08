@@ -92,7 +92,7 @@ local function getFlag()
         if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messinew:getCanKick() then
+        if messinew:getCanKick() then    --messinew:getCanKick()
             f = f + flag.kick
         end
         if messinew:getCanKickNow() then

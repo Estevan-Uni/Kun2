@@ -118,7 +118,7 @@ end
 -- 	messi:setMessiRun(false)
 -- end
 if gCurrentPlay ~= gLastPlay then
-	messi:reset()
+	messinew:reset()
 end
 
 gLastPlay = gCurrentPlay

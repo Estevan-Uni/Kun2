@@ -80,7 +80,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     /* ---------------------------------- Step 1. preprocess vision and lua information ----------------------------------*/
     qDebug() << "zattacknew plan 1";
     const auto& ball = pVision->ball();
-    const CGeoPoint passTarget = task().player.pos;
+    const CGeoPoint passTarget = MessiDecisionNew::Instance()->getTarget();
     const CGeoPoint waitPos(task().player.kickpower, task().player.chipkickpower);  // 这里的kickpower和chipkickpower为复用的老接口，实际上是用来存放waitPos的x和y坐标的
     int robotNum = task().executor;
     const auto& me = pVision->ourPlayer(robotNum);
@@ -139,6 +139,8 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     CrossOverPos = FinalSelfPassPos(pVision);
     ZCUDAModule::instance()->setNeymar(robotNum);
     ZCUDAModule::instance()->setNeymarPos(CrossOverPos);    
+
+    GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("passTarget in zattack").toLatin1(), COLOR_GREEN);
     
     /* ---------------------------------- Step 2. judge task mode ----------------------------------*/
 

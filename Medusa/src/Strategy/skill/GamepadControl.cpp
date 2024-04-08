@@ -1,5 +1,5 @@
 #include "GamepadControl.h"
-
+#include "messidecisionnew.h"
 #include "messidecision.h"
 #include "skill/Factory.h"
 #include "RobotSensor.h"
@@ -123,7 +123,7 @@ void CGamepadControl::ControlStateMachine(const CVisionModule *pVision)
     switch (controlState)
     {
         case Move: {
-            if (robotNum == MessiDecision::Instance()->leaderNum()) {
+            if (robotNum == MessiDecisionNew::Instance()->getLeaderNum()) {
                 controlState = Getball;
             } else if (kickCmd.first != gamepadInput::Nothing) {
                 switch (kickCmd.first) {
@@ -152,7 +152,7 @@ void CGamepadControl::ControlStateMachine(const CVisionModule *pVision)
         case Dribble: {
             if (moveCmd.first == gamepadInput::TechnicalMove) {
                 controlState = controlState::Break;
-            } else if (MessiDecision::Instance()->nextState() == "GetBall") {
+            } else if (MessiDecisionNew::Instance()->getMessiState() == 2) {
                 controlState = controlState::Getball;
             } else {
                 switch (kickCmd.first) {
@@ -170,7 +170,7 @@ void CGamepadControl::ControlStateMachine(const CVisionModule *pVision)
             break;
         }
         case Break: {
-            if (MessiDecision::Instance()->nextState() == "GetBall" && !RobotSensor::Instance()->IsInfraredOn(robotNum)) {
+            if (MessiDecisionNew::Instance()->getMessiState() == 2 && !RobotSensor::Instance()->IsInfraredOn(robotNum)) {
                 controlState = controlState::Getball;
             } else if (moveCmd.first != gamepadInput::TechnicalMove) {
                 controlState = controlState::Dribble;

@@ -190,14 +190,14 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     CVector leaderToBall = ballPos - leaderPos;
     CVector leaderToPassPos = p0 - leaderPos;
     CVector passPosToSelfPassDest = ZCUDAModule::instance()->getSelfPassFinalPos() - p0;
-    float selfPassAngleDiff = leaderToPassPos.dir() - vision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir();
+    float selfPassAngleDiff = leaderToPassPos.dir() - vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir();
     float turnAngle = fabs(leaderToBall.dir() - leaderToPassPos.dir());
     float turnAngle4SelfPass = fabs(selfPassAngleDiff);
     turnAngle = turnAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle : turnAngle;
     turnAngle4SelfPass = turnAngle4SelfPass > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle4SelfPass : turnAngle4SelfPass;
     if(ballPos.x() < leaderPos.x()) turnAngle = PARAM::Math::PI;
-    float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel() > 0 ?  
-                        0 : fabs(vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel());
+    float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).RotVel() > 0 ?  
+                        0 : fabs(vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).RotVel());
     float nextTurnAngle = fabs(leaderToPassPos.dir() - passPosToSelfPassDest.dir());
     float passDist = leaderToPassPos.mod();
     // zak add: for supporter, calculate a score considering making next pass
@@ -207,7 +207,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(!vision->ourPlayer(i).Valid())
             continue;
-        if(i == MessiDecision::Instance()->leaderNum()) continue;
+        if(i == MessiDecisionNew::Instance()->getLeaderNum()) continue;
         CVector candidateToTeammate = vision->ourPlayer(i).Pos() - p0;
         float angle = fabs(candidateToTeammate.dir() - leaderToPassPos.dir());
         angle = angle > PARAM::Math::PI ? 2*PARAM::Math::PI - angle : angle;

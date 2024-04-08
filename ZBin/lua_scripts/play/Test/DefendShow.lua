@@ -1,23 +1,23 @@
 local threeBack = true
 
 local leaderNum = function ()
-    return messi:leaderNum()
+    return messinew:getLeaderNum()
 end
 
 local receiverNum = function ()
-    return messi:receiverNum()
+    return messinew:getReceiverNum()
 end
 
 function getPassPos()
     local rPos = function ()
-        return messi:passPos()
+        return messinew:getTarget()
     end
     return rPos
 end
 
 function goaliePassPos()
     local gPos = function ()
-        return messi:goaliePassPos()
+        return messinew:goaliePassPos()
     end
     return gPos
 end
@@ -31,10 +31,10 @@ end
 function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
+        if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messi:needKick() then
+        if messinew:getCanKick() then
             f = f + flag.kick
         end
         return f
@@ -43,22 +43,26 @@ function getFlag()
 end
 
 local function ourBallJumpCond()
-    local state = messi:nextState()
+    local state = messinew:getMessiState()
 
-    if state == "Pass" then 
+    if state == 1 then 
         gRoleNum["Leader"] = leaderNum()
         return "Passout"
 
     elseif threeBack then
         return "ThreeBack"
     else
-        return state
+        if state == 2 then
+            return "GetBall"
+        elseif state == 3  then
+            return "fix"
+        end
     end
 end
 
 function leaderTask (t, w, p, f)
     return function()
-        return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())
+        return task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
     end
 end
 
