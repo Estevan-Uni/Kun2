@@ -140,7 +140,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     ZCUDAModule::instance()->setNeymar(robotNum);
     ZCUDAModule::instance()->setNeymarPos(CrossOverPos);    
 
-    GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("passTarget in zattack").toLatin1(), COLOR_GREEN);
+    //GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("passTarget in zattack").toLatin1(), COLOR_GREEN);
     
     /* ---------------------------------- Step 2. judge task mode ----------------------------------*/
 

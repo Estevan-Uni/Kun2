@@ -962,7 +962,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(chipPassPos, QString("ChipPassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(target, QString("final target").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(target, QString("T").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, -2500), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
     
 }
