@@ -1,18 +1,49 @@
+-- 新写了一个penalty Kick的脚本，整体思想是球员利用自传快速将球带到预备射门点，然后利用zbreak射门
+-- 如果守门员过来抢球，立刻挑射射门。
+-- 主要是解决之前带球速度过慢导致超时的问题和射门前摇太长易被抢球的问题
+-- 如果要启用注意在Other.lua中进行修改，同时在Tacticlist.lua中添加"Ref/PenaltyKick/Ref_PenaltyKickNew"
+-- added by Wang Jiaxuan, 2024.4
 local defender = 0
 local targetPos = CGeoPoint:new_local(param.pitchLength/2,0)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
-local pushTime = 60
+local pushTime =  60
 local function chipPos()
     return function()
         return CGeoPoint:new_local(param.pitchLength/2, 0)
     end
 end
+local PASS_REMOTE = 1000
+local PASS_MIDDLE = 600
+local PASS_CLOSE  = 400
+-- 自传球的力度的参数，根据球的位置进行更改git
 
 local shootTarget = function()
 	if enemy.posY(defender) > 0 then
 		return CGeoPoint:new_local(param.pitchLength/2, -800)
 	end
 	return CGeoPoint:new_local(param.pitchLength/2, 800)
+end
+
+function passPow()
+    return function()
+        if ball.posX() < -500 then
+            return PASS_REMOTE
+        else
+            if ball.posX() < 1500 then
+                return PASS_MIDDLE
+            else
+                return PASS_CLOSE
+            end
+        end
+    end
+end
+
+local function enemyclose()
+	if enemy.pos(defender):dist(ball.pos()) < 800 then 
+		return true
+	else
+		return false
+	end
 end
 
 local function chipPow()
@@ -30,6 +61,8 @@ local function passPos(dx)
 	end
 end
 
+
+
 local function backPos(dx)
 	return function()
 		return CGeoPoint:new_local(ball.posX() + dx, ball.posY())
@@ -45,12 +78,15 @@ local linePos = function(num)
 end
 
 local function keeperComeOut()
-    if enemy.posX(defender) + enemy.velMod(defender) * math.cos(enemy.velDir(defender)) < param.pitchLength / 2 - param.penaltyDepth - 2000 
-        and enemy.pos(defender):dist(ball.pos()) < 1500 then  
+    -- if enemy.posX(defender) + enemy.velMod(defender) * math.cos(enemy.velDir(defender)) < param.pitchLength / 2 - param.penaltyDepth - 2000 
+	-- if enemy.posX(defender) + enemy.velMod(defender) * math.cos(enemy.velDir(defender)) < param.pitchLength / 2 - param.penaltyDepth + 500 
+    --     or enemy.pos(defender):dist(ball.pos()) < 2000 then
+	if   enemy.pos(defender):dist(ball.pos()) < 2000 and ball.posX()<2800 then
         return true
     else
         return false
     end
+	-- if enemy.posX(defender) + enemy.velMod(defender) * math.cos(enemy.velDir(defender)) < param.pitchLength / 2 - param.penaltyDepth 
 end
 
 gPlayTable.CreatePlay{
@@ -76,6 +112,7 @@ firstState = "Prepare",
 	Defender = task.goCmuRush(linePos(9), 0, _, DSS_FLAG),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
     match    = "{L}{RAFMCTBSD}"
+
 },
 
 ["Selfpass"] = {
@@ -92,7 +129,8 @@ firstState = "Prepare",
 	end,
 	-- Leader   = task.goChaseBall(passPos(200)),
 	-- Leader   = task.zget(passPos(200), _, kp.toTarget(passPos(100)), flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-	Leader   = task.goCmuRush(backPos(-150), movedir),
+	-- Leader   = task.goCmuRush(backPos(-200), movedir),--original -150
+	Leader   = task.zget(passPos(200), _, passPow(), flag.kick + flag.safe + flag.rush + flag.min_dss),
 	-- Leader   = task.zget(ball.pos, _, _, flag.safe+flag.norush),
 	Receiver = task.stop(),
 	Assister = task.stop(),
@@ -110,12 +148,13 @@ firstState = "Prepare",
 ["Judge"] = {
     switch = function ()
         if keeperComeOut() then
+		-- if true then
             return "Chip"
         end
         if ball.posX() > 0  then
             pushTime = 40
         end
-        if ball.posX() > 3500  then
+        if ball.posX() > 3000  then
             return "PrepareShoot"
         end
         if bufcnt(true,pushTime) then
@@ -138,11 +177,13 @@ firstState = "Prepare",
 
 ["Chip"] = {
 	switch = function ()
-        if bufcnt(player.kickBall("Leader"), 1 ,9999) then
+        -- if bufcnt(player.kickBall("Leader"), 1 ,9999) then
+		if bufcnt(player.kickBall("Leader"), 1 ,100) then
             return "Judge"
         end
 	end,
 	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
+	-- Leader   = task.zpass(),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -179,6 +220,10 @@ firstState = "Prepare",
         -- if bufcnt(not player.infraredOn("Leader"), 3, 9999) then
         --     return "PrepareShoot"
         -- end
+		-- if enemyclose()  then 
+		if keeperComeOut() then
+			return "Chip"
+		end
 	end,
     Leader   = task.zbreak(shootTarget, kp.full(), _, _, 1),
     Receiver = task.stop(),

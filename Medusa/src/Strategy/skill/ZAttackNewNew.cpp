@@ -147,7 +147,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
 
     // ourball
     if (!_theirBall || fraredOn > 10) {
-        if(verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000), QString("leaderState:%1").arg(leaderState).toLatin1(), COLOR_ORANGE);
+        //if(verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000), QString("leaderState:%1").arg(leaderState).toLatin1(), COLOR_ORANGE);
         switch (leaderState) {
             // decide to shoot goal
             case CMessiDecisionNew::LeaderStates::Shoot: {
