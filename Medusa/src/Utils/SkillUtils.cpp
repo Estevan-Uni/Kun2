@@ -242,6 +242,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             interTime = new_interTime;
             interceptPoint = new_interceptPoint;
             if (DEBUG_PLOT){
+                GDebugEngine::Instance()->gui_debug_msg(interceptPoint, "Mark Enemy", COLOR_WHITE);
                 GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
                 GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
             }

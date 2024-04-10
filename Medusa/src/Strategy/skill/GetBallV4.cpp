@@ -843,12 +843,21 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     CVector interPoint2target = targetPoint - interPoint;
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+    int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    auto enemy = pVision->theirPlayer(bestEnemyNum);
+    auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+    auto theirInterTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
     if(fraredOn < 4 && ballAngleDiff < (NORMAL_TOUCH_DIR+10) * PARAM::Math::PI / 180) { // May touch
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("%1").arg(ballAngleDiff / PARAM::Math::PI * 180).toLatin1(),COLOR_GREEN);
         if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
             getBallMode = lastGetBallMode;
-        }else{
+        }
+        else{
             getBallMode = INTER_TOUCH;
+        }
+        if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 1.1 * (me.Pos()-ball.Pos()).mod()) && ball.Vel().mod() < 2000 && Utils::InTheirPenaltyArea(me.Pos(),400)) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+Utils::Polar2Vector(200,PARAM::Math::PI/2), "robbery", COLOR_WHITE);
+            getBallMode = ROBBERY;
         }
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;

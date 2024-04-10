@@ -52,7 +52,7 @@ namespace {
     int lastVec = -1;
     const double passAvoidDist = 2000;
     const double passAvoidAngle = PARAM::Math::PI/12.0;
-    const double selfpassAvoidDist = 500;
+    const double selfpassAvoidDist = 2000;
     const double selfpassAvoidAngle = PARAM::Math::PI/3.5;
 }
 
@@ -155,10 +155,12 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                 bool isShootingGoal = Utils::InTheirPenaltyArea(passTarget, 0); // 目标点发在对方禁区内，说明是射门
                 bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000); // 在对方禁区附近
 
-                if (isShootingGoal && (needkick || forcekick) && inTheirPenalty && frared) {
+                // can shoot goal
+                if (isShootingGoal && (needkick || forcekick) && frared || !inTheirPenalty) {
                     taskMode = TaskMode::ZGET;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
+                // cannot shoot goal
                 else {
                     taskMode = TaskMode::ZBREAK_FOR_SHOOT;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare for Shoot", COLOR_PURPLE);
@@ -178,21 +180,23 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                 //         if (needAvoidEnemy) break;
                 //     }
                 // }
-                if (theirInterTime < 0.50 /* || needAvoidEnemy */) {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Pass", COLOR_ORANGE);
-                    taskMode = TaskMode::ZBREAK_FOR_PASS;
-                }
-                else {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
-                    taskMode = TaskMode::ZGET;
-                }
+                // if (theirInterTime < 0.50 /* || needAvoidEnemy */) {
+                //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Pass", COLOR_ORANGE);
+                //     taskMode = TaskMode::ZBREAK_FOR_PASS;
+                // }
+                // else {
+                //     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
+                //     taskMode = TaskMode::ZGET;
+                // }
+                taskMode = TaskMode::ZBREAK_FOR_PASS;
                 if(verbose) {
-                    // enemyInFront detect area
-                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), passAvoidDist, Utils::Normalize(me.Dir() - passAvoidAngle) / PARAM::Math::PI * 180, Utils::Normalize(2*passAvoidAngle) / PARAM::Math::PI * 180, COLOR_ORANGE);
-                    GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(passAvoidDist, me.Dir() - passAvoidAngle), COLOR_ORANGE);
-                    GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(passAvoidDist, me.Dir() + passAvoidAngle), COLOR_ORANGE); 
-                    // enemyTooClose detect area
-                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), IGNORE_CLOSE_ENEMY_DIST, 0, 360, COLOR_ORANGE);
+                    // // enemyInFront detect area
+                    // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), passAvoidDist, Utils::Normalize(me.Dir() - passAvoidAngle) / PARAM::Math::PI * 180, Utils::Normalize(2*passAvoidAngle) / PARAM::Math::PI * 180, COLOR_ORANGE);
+                    // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(passAvoidDist, me.Dir() - passAvoidAngle), COLOR_ORANGE);
+                    // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(passAvoidDist, me.Dir() + passAvoidAngle), COLOR_ORANGE); 
+                    // // enemyTooClose detect area
+                    // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), IGNORE_CLOSE_ENEMY_DIST, 0, 360, COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
                 }
             } break;
 
@@ -200,7 +204,8 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
             case CMessiDecisionNew::LeaderStates::Dribble: {
                 bool needAvoidEnemy = false;
                 std::vector<int> enemyNumVec;
-                if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), selfpassAvoidDist, enemyNumVec, 0)) {
+                const double enemyCloseThres = fmin(2*me.Pos().dist(CrossOverPos), selfpassAvoidDist);
+                if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), enemyCloseThres, enemyNumVec, 0)) {
                     for (auto enemyNum : enemyNumVec) {
                         if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
                         bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < selfpassAvoidAngle;
@@ -270,7 +275,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     }
     if (taskMode == TaskMode::ZBREAK_FOR_SELFPASS){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
-        setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
+        setSubTask(PlayerRole::makeItZBreak(robotNum, CrossOverPos, power, 0, precision));
         MessiDecisionNew::Instance()->fixedReceiver(true); //wang lijie add
     }
     if (taskMode == TaskMode::ZSELFPASS) {
