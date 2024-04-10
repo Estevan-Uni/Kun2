@@ -434,6 +434,21 @@ class CGeoCirlce : public CGeoShape {
     double _radius;
     CGeoPoint _center;
 };
+//wang lijie add
+/*********************************************************************/
+/*                     CGeoSector                */
+/********************************************************************/
+class CGeoSector{
+  public:
+    CGeoSector(CGeoPoint c, double r, double a, double b): center(c), radius(r), angle(a), bisectorDirection(b){}
+    bool inSector(const CGeoPoint point);
+
+  private:
+    CGeoPoint center;
+    double radius;
+    double angle;
+    double bisectorDirection;
+};
 
 /************************************************************************/
 /*                      CGeoLineCircleIntersection                      */
@@ -526,4 +541,6 @@ class CGeoSegmentCircleIntersection {
     CGeoPoint _point1;
     CGeoPoint _point2;
 };
+
 #endif
+
