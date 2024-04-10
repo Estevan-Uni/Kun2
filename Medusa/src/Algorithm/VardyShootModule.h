@@ -16,22 +16,31 @@ public:
     VShootModule();
     ~VShootModule();
     CGeoPoint getShootTarget(){return shootTarget;}
-    void generateShootDecision(const CVisionModule *pVision, CGeoPoint leaderPos);
-    void showDebug();
     bool theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer=0.0);
     bool getCanShoot(){return canShoot;}
     bool getCanShootNow(){return canShootNow;};
+    void generateShootDecision(const CVisionModule *pVision, CGeoPoint leaderPos);
+    void showDebug();
+   
 
 private:  
-    void generateCenterAndRadius(const CVisionModule *pVision, const CGeoPoint &leaderPos);     
-    CGeoSector generateShootSector();  
-    void JudgeCanShoot(const CVisionModule * pVision);
+    CGeoSector generateShootSector(const CVisionModule *pVision, const CGeoPoint &leaderPos);
+    void JudgeShooting(const CVisionModule * pVision, CGeoPoint leaderPos);
+    void JudgeLongShoot(const CVisionModule * pVision, CGeoPoint leaderPos);
+    void JudgeTargetShoot(const CVisionModule * pVision, CGeoPoint leaderPos);
+    void JudgeEnemyShoot(const CVisionModule * pVision, CGeoPoint leaderPos);
+    void generateShootInfo(const CVisionModule *pVision, CGeoPoint leaderPos);
+    void reset();
     CGeoPoint shootTarget;//射门的目标点         
     double MaxLongShootDistance;  
     double MinLongShootDistance;
     double LongShootBuffer;
+    double enemyShootBuffer;
     bool canShoot;
     bool canShootNow;
+    bool canLongShoot;
+    bool canTargetShoot;
+    bool canEnemyShoot;
     ShootStates leaderShootState;
     
 };

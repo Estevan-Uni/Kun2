@@ -20,15 +20,30 @@
 VShootModule::VShootModule()
     :canShoot(false)
     ,canShootNow(false)
-    ,LongShootBuffer(500)
+    ,canLongShoot(false)
+    ,canTargetShoot(false)
+    ,canEnemyShoot(false)
+    ,LongShootBuffer(200)
+    ,enemyShootBuffer(500)
     ,shootTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0))
-    ,leaderShootState(longShoot)
+    ,leaderShootState(None)
     ,MaxLongShootDistance(5500)
     ,MinLongShootDistance(4500)
 {}
 
 VShootModule::~VShootModule()
 {}
+
+void VShootModule::reset()
+{
+    canShoot = false;
+    canShootNow = false;
+    canLongShoot = false;
+    canTargetShoot = false;
+    canEnemyShoot = false;
+    shootTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+    leaderShootState = None;
+}
 
 bool VShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer)
 {
@@ -83,13 +98,59 @@ bool VShootModule::theyCanShoot(const CVisionModule *pVision, const CGeoPoint &s
 
 void VShootModule::generateShootDecision(const CVisionModule *pVision, CGeoPoint leaderPos){
 
-    generateShootInfo(pVision);
+    reset();
 
-    judgeCanShoot(pVision);
+    generateShootInfo(pVision, leaderPos);
+
+    judgeShooting(pVision, leaderPos);
 
 }
 
-void VShootModule::generateCenterAndRadius(const CVisionModule *pVision, const CGeoPoint &leaderPos){
+void VShootModule::generateShootInfo(const CVisionModule *pVision, CGeoPoint leaderPos){
+    
+    //JudgeLongShoot
+
+    //JudgeTargetShoot
+
+    //JudgeEnemyShoot
+
+    // Judge shoot state
+
+    // generate shoot target
+
+}
+
+
+void VShootModule::JudgeShooting(const CVisionModule * pVision, CGeoPoint leaderPos){
+
+}
+
+void VShootModule::JudgeLongShoot(const CVisionModule * pVision, CGeoPoint leaderPos){
+    if(leaderPos.x() < = 0 || leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 || fabs(leaderPos.y()) <= PARAM::Field::GOAL_WIDTH / 2 || fabs(leaderPos.y()) >= PARAM::Field::PITCH_WIDTH / 2  - 200){
+        canLongShoot = false;
+        return;
+    }
+    CGeoPoint target1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+    CGeoPoint target2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2);
+    double dist1;
+    double dist2;   
+    dist1 = (leaderPos - target1).mod();
+    dist2 = (leaderPos - target2).mod();
+    CGeoLine line1 = CGeoLine(leaderPos, target1);
+    CGeoLine line2 = CGeoLine(leaderPos, target2);
+    if(dist1 > MaxLongShootDistance && dist2 > MaxLongShootDistance){
+        canLongShoot = false;
+        return;
+    }
+    double dist = 600;
+
+}
+
+void VShootModule::JudgeTargetShoot(const CVisionModule * pVision, CGeoPoint leaderPos){
+
+}
+
+void VShootModule::JudgeEnemyShoot(const CVisionModule * pVision, CGeoPoint leaderPos){
 
 }
 
@@ -97,4 +158,6 @@ void VShootModule::showDebug(){
 
 }
 
-CGeoSector generateShootSector();
+CGeoSector VShootModule::generateShootSector(const CVisionModule *pVision, const CGeoPoint &leaderPos){
+
+}
