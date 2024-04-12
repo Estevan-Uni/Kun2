@@ -12,7 +12,7 @@ class ActionModule : public QObject {
 public:
     ActionModule(QObject *parent = 0);
     ~ActionModule();
-    void sendLegacy(int t, const ZSS::New::Robots_Command&);
+    void sendLegacy(int t, ZSS::New::Robots_Command&);
     bool connectRadio(int, int);
     bool disconnectRadio(int);
     void setSimulation(bool);
