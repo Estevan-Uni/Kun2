@@ -159,7 +159,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     //    int power = task().player.rotdir;
     double power = task().player.rotdir;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2800),QString("zget_power:%1").arg(power).toLatin1());
+    //wang lijie correct
+    //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2800),QString("zget_power:%1").arg(power).toLatin1());
     const CVector me2Ball = ball.RawPos() - me.RawPos();
     const CVector ball2Me = me.RawPos() - ball.RawPos();
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
@@ -511,7 +512,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_CYAN);
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
-        if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && (ball.RawPos() - me.RawPos()).mod() < 30*10 + ball.Vel().mod() * 0.25 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
+        if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && (ball.RawPos() - me.RawPos()).mod() < 50*10 + ball.Vel().mod() * 0.25 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
             getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
         }
         if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
@@ -843,12 +844,21 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     CVector interPoint2target = targetPoint - interPoint;
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+    int bestEnemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    auto enemy = pVision->theirPlayer(bestEnemyNum);
+    auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+    auto theirInterTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
     if(fraredOn < 4 && ballAngleDiff < (NORMAL_TOUCH_DIR+10) * PARAM::Math::PI / 180) { // May touch
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("%1").arg(ballAngleDiff / PARAM::Math::PI * 180).toLatin1(),COLOR_GREEN);
         if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
             getBallMode = lastGetBallMode;
-        }else{
+        }
+        else{
             getBallMode = INTER_TOUCH;
+        }
+        if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 1.1 * (me.Pos()-ball.Pos()).mod()) && ball.Vel().mod() < 2000 && Utils::InTheirPenaltyArea(me.Pos(),400)) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+Utils::Polar2Vector(200,PARAM::Math::PI/2), "robbery", COLOR_WHITE);
+            getBallMode = ROBBERY;
         }
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;

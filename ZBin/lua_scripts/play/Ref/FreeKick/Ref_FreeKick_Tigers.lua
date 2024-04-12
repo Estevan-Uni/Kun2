@@ -125,7 +125,7 @@ local chooseTarget = function()
     local offset = math.random(0, RAND_RANGE)
     target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
     if BACK_KICK then
-        target_pos = messi:freeKickPos()
+        target_pos = messinew:freeKickPos()
         BREAK = false
     end
     kickPower = cp.toTarget(target_pos, 0.85)
@@ -370,7 +370,7 @@ firstState = "initState",
 
 ["Break"] = {
     switch = function()
-        if bufcnt(messi:nextState() == "GetBall",30,1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then
+        if bufcnt(messinew:getMessiState() == 2,30,1000) or player.kickBall("Leader") or ball.toTheirGoalDist() > 500 or bufcnt(player.toBallDist("Receiver") < 1000,10) or bufcnt(true,2000) then
             return "finish"
         end
     end,
@@ -387,6 +387,7 @@ firstState = "initState",
     Goalie   = task.zgoalie(),
     match    = "{LRDFCBSAMT}"
 },
+
 
 name = "Ref_FreeKick_Tigers",
 applicable ={

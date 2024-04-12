@@ -2,6 +2,7 @@
 #include "gamepad_cmd.pb.h"
 
 #include "messidecision.h"
+#include "messidecisionnew.h"
 #include "parammanager.h"
 
 namespace {
@@ -34,7 +35,7 @@ void CGamepadMonitor::receiveCmd()
     while (true) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
         if (Leader == -1) {
-            Leader = MessiDecision::Instance()->leaderNum();
+            Leader = MessiDecisionNew::Instance()->getLeaderNum();
         }
         if (receiveSocket.hasPendingDatagrams()) {
             rx.resize(receiveSocket.pendingDatagramSize());
@@ -77,7 +78,7 @@ void CGamepadMonitor::receiveCmd()
                             // TODO: add other buttons and combinations
                         } // end if kickInput[i].first != Nothing
                         if (cmd.buttons(j).button() == ButtonLB && cmd.buttons(j).pressed() == false) {
-                            Leader = MessiDecision::Instance()->leaderNum();
+                            Leader = MessiDecisionNew::Instance()->getLeaderNum();
                         }
                         // TODO: add other buttons and combinations
                     } // end for

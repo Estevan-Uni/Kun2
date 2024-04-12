@@ -602,7 +602,7 @@ end
 
 -- role为传球车
 function goPassPos(role, f)
-	local mexe, mpos = SmartGoto{ pos = messi:receiverPos(), dir = player.toShootOrRobot(role), flag = f}
+	local mexe, mpos = SmartGoto{ pos = messinew:getReceiverPos(), dir = player.toShootOrRobot(role), flag = f}
 	return {mexe, mpos}
 end
 

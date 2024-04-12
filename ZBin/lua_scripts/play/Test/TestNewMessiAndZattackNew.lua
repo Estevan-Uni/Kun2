@@ -92,7 +92,7 @@ local function getFlag()
         if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messinew:getCanKick() then
+        if messinew:getCanKick() then    --messinew:getCanKick()
             f = f + flag.kick
         end
         if messinew:getCanKickNow() then
@@ -384,7 +384,7 @@ local function leaderTask (t, w, p, f)
         elseif ball.inOurPenaltyCheck(0) and ball.velMod() < 100 then
             return task.zdrag(messinew:goaliePassPos())
         else
-            return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())  --task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
+            return task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())  --task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
         end
     end
 end

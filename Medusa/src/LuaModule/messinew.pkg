@@ -15,6 +15,9 @@ class CMessiDecisionNew {
     CGeoPoint getOtherPos(int i);
     CGeoPoint chipPredictPos();
     CGeoPoint getFinalSelfPassPos();
+    CGeoPoint getLeaderPos();
+    CGeoPoint getReceiverPos();
+    CGeoPoint getLeaderWaitPos();
     double getPassVel();
     bool getNeedSubstitute();
     bool getIsFlat();
@@ -24,6 +27,8 @@ class CMessiDecisionNew {
     bool getCanKick();
     bool canSelfPass();
     void showDebug();
+    void reset();
+    void setKeeper(const int& keeper);
     int getLeaderNum();
     int getReceiverNum();
     int getLeaderState();

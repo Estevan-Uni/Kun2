@@ -33,8 +33,6 @@ void initializeSingleton()
     defenceInfo = DefenceInfo::Instance();
     messi = MessiDecision::Instance();
 //	getluadata = GetLuaData::Instance();
-    messi = MessiDecision::Instance();
-    messinew = MessiDecisionNew::Instance();
     messinew = MessiDecisionNew::Instance();
     guardpos = GuardPos::Instance();
     guardposV2 = GuardPosV2::Instance();

@@ -13,6 +13,7 @@
 #include "ShootModule.h"
 #include "CUDAModule/CUDAModule.h"
 #include "kickregulation.h"
+#include "messidecisionnew.h"
 namespace {
     const int verbose = true;
     double deltaTime = -1.0;//0.0;
@@ -246,7 +247,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Clearance", COLOR_GRAY);
                 taskMode = TaskMode::ZCLEAR;
             }
-            else if (!chooseSelfPass || MessiDecision::Instance()->leaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
+            else if (!chooseSelfPass || MessiDecisionNew::Instance()->getLeaderPos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2,0)) < PARAM::Field::PITCH_WIDTH / 4 /* || SelfPass_score_check*/)
             {
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_CYAN);
                 // flag_shift = theirTime < 0.50 ? true : false;
@@ -447,7 +448,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         else
         {
             setSubTask(PlayerRole::makeItZBreak(robotNum, selfPass_nextPos, power, 0, precision));
-            MessiDecision::Instance()->fixedReceiver(true);
+            MessiDecisionNew::Instance()->fixedReceiver(true);
         }
     }
     if (taskMode == TaskMode::ZSELFPASS) {
@@ -459,14 +460,14 @@ void CZAttack::plan(const CVisionModule* pVision) {
             double selfpass_angle = (GoalPos-CrossOverPos).dir();
             setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, /*precision*/ 0));
         }
-        MessiDecision::Instance()->fixedReceiver(true);
+        MessiDecisionNew::Instance()->fixedReceiver(true);
     }
     else SelfPass_firstCycle = 0;
 
     // if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !ZSelfPass_ZGet)
-    if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !(RobotSensor::Instance()->IsKickerOn(MessiDecision::Instance()->leaderNum()) > 0))
+    if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !(RobotSensor::Instance()->IsKickerOn(MessiDecisionNew::Instance()->getLeaderNum()) > 0))
     {
-        MessiDecision::Instance()->fixedReceiver(false);
+        MessiDecisionNew::Instance()->fixedReceiver(false);
     }
 
     // if (taskMode == TaskMode::ZBLOCKING){

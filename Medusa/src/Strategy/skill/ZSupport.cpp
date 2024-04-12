@@ -9,6 +9,7 @@
 #include <ControlModel.h>
 #include "TaskMediator.h"
 #include "SkillUtils.h"
+#include "messidecisionnew.h"
 
 namespace {
     const int verbose = true;
@@ -62,7 +63,8 @@ void CZSupport::plan(const CVisionModule* pVision) {
     int robotNum = task().executor;
     oppNum = ZSkillUtils::instance()->getTheirBestPlayer();
     int supportNum = -999;
-    int leaderNum = MessiDecision::Instance()->messiRun() ? (MessiDecision::Instance()->leaderNum()) : ZSkillUtils::instance()->getOurBestPlayer();
+    //int leaderNum = MessiDecision::Instance()->messiRun() ? (MessiDecision::Instance()->leaderNum()) : ZSkillUtils::instance()->getOurBestPlayer();
+    int leaderNum = MessiDecisionNew::Instance()->getLeaderNum();
 
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     const PlayerVisionT& enemy = pVision->theirPlayer(oppNum);
