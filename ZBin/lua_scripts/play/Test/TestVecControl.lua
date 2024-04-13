@@ -1,7 +1,7 @@
 local testPos = {
     CGeoPoint:new_local(0, 0),
     CGeoPoint:new_local(-3000, 3000),
-    CGeoPoint:new_local(3600, 0),
+    CGeoPoint:new_local(3000, -3000),
     CGeoPoint:new_local(-3000, -3000),
     CGeoPoint:new_local(3000, 3000)
 }
@@ -24,12 +24,14 @@ local real_time_rotate = function (w) -- w为圆周运动角频率
         end
     end
 end
-local translate = function ()
+local translate = function (m, n)
+    
     return function ()
+        debugEngine:gui_debug_line(testPos[m],testPos[n],4)
         if translate_flag == 1 then
-            return testPos[3]
+            return testPos[m]
         else
-            return testPos[2]
+            return testPos[n]
         end
     end
 end
@@ -45,8 +47,21 @@ local circle_traj = function (r, w) -- r为圆周运动半径，w为圆周运动
         end
     end
 end
+local openspeed_move = function (role, vx, vy, vr)
+    return function ()
+        if math.abs(player.posX(role)) > 4200 or player.vel(role):x() < 0 then
+        --     return task.openSpeed(0, 0, 0, 0)
+        -- elseif player.posX(role) > 0 then
+            return task.goCmuRush(testPos[4], 0, _, DSS_FLAG)
+        else
+            return task.openSpeed(vx, vy, vr)
+        end
+    end
+end
+
 gPlayTable.CreatePlay{
-    firstState = "translate",
+    -- firstState = "translate",
+    firstState = "move",
     ["translate"] = {-- 两点平移
         switch = function ()
             t = t + 1
@@ -66,7 +81,7 @@ gPlayTable.CreatePlay{
                 end
             end
         end,
-        Kicker = task.goCmuRush(translate(), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
+        Kicker = task.goCmuRush(translate(2, 3), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
         match = "[K]"
     },
 
@@ -87,7 +102,7 @@ gPlayTable.CreatePlay{
                 return "rotateAndTranslate"
             end
         end,
-        Kicker = task.goCmuRush(translate(), real_time_rotate(100), _, DSS_FLAG),
+        Kicker = task.goCmuRush(translate(2, 3), real_time_rotate(100), _, DSS_FLAG),
         match = "[K]"
     },
 
@@ -129,6 +144,16 @@ gPlayTable.CreatePlay{
         end,
         Kicker = task.goCmuRush(testPos[2], math.pi, _, DSS_FLAG),
         match = "[K]"
+    },
+
+    ["move"] = {
+        switch = function ()
+            
+        end,
+        -- Kicker = openspeed_move("Kicker", 1000, 0, 0),
+        Kicker = task.openSpeed(0, 0, 10),
+        match = "[K]"
+        -- match = ""
     },
 
     name = "TestVecControl",

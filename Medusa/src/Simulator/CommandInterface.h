@@ -21,8 +21,12 @@ struct RobotCommand{
     double flat_kick;
     double chip_kick;
     double dribble_spin;
+    double *Kp;
+    double *Kd;
+    double *Ki;
 //    RobotCommand():velocity_x(0),velocity_y(0),velocity_r(0),flat_kick(0),chip_kick(0),dribble_spin(0) {}
     bool use_dir;
+    bool use_pid;
     RobotCommand():velocity_x(0),velocity_y(0),velocity_r(0),flat_kick(0),chip_kick(0),dribble_spin(0),use_dir(false) {}
 };
 
@@ -37,6 +41,7 @@ public:
     static void destruct();
 //    void setSpeed(int num, double dribble, double vx, double vy, double vr);
     void setSpeed(int num, double dribble, double vx, double vy, double vr, bool use_dir);
+    void setPIDSpeed(int num, double dribble, double vx, double vy, double vr,double* Kp, double* Ki, double* Kd, bool use_dir);
     void setKick(int num, double kp, double cp);
     void setRawKick(int num, double kp, double cp);
     void sendCommands();

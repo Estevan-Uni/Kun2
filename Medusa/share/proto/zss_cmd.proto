@@ -89,4 +89,8 @@ message Robot_Command {
         UDP_WIFI = 3;
     }
     CommType comm_type = 12;
+    repeated float Kp = 13;
+    repeated float Ki = 14;
+    repeated float Kd = 15;
+    bool use_pid = 16;
 }
