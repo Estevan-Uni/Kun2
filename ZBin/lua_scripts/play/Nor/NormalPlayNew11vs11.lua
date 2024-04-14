@@ -50,12 +50,12 @@ end
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
-            return messinew:getPassVel() * 0.95 --1.1
+            return messinew:getPassVel() --1.1
         end
         if not messinew:getIsFlat() then 
             return messinew:getPassVel() * 0.95 -- 1.1  --
         end
-        return messinew:getPassVel() * 0.95 --1.1  --
+        return messinew:getPassVel()  --
     end
     return vel
 end

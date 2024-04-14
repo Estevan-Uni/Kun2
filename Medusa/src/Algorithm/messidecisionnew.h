@@ -129,6 +129,7 @@ private:
     double shootVel;
     double normalPassVel;
     double directPassVel;
+    double chipLine;
     MessiState messiState;
     MessiState lastMessiState;
     LeaderState leaderState;
