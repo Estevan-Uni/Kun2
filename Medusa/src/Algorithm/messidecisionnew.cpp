@@ -163,6 +163,7 @@ void CMessiDecisionNew::generateAttackDecision()
     judgeLeaderState();
     // 打印debug信息
     showDebug();
+    
 }
 
 void CMessiDecisionNew::judgeState()
@@ -574,7 +575,7 @@ void CMessiDecisionNew::generateShootInfo(){
     flatShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestFlatShoot()) ? ZCUDAModule::instance()->getBestFlatShoot() : flatShootPos;
     chipShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestChipShoot()) ? ZCUDAModule::instance()->getBestChipShoot() : chipShootPos;
     canShoot = (ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot())&&(leaderPos.x() > 0);
-    if(canShoot){
+    if(canShoo&&!NO_SHOOT){
         shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
         isFlat = true;
         shootVel = shootVelLimit;
@@ -582,7 +583,7 @@ void CMessiDecisionNew::generateShootInfo(){
     }
     double tempPower = shootVelLimit;
     CGeoPoint tempTarget;
-    if(RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(vision, leaderNum, tempPower, tempTarget)){
+    if(!NO_SHOOT&&RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(vision, leaderNum, tempPower, tempTarget)){
         shootTarget = tempTarget;
         canShoot = true;
         isFlat = true;
@@ -596,7 +597,7 @@ void CMessiDecisionNew::generateShootInfo(){
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力
     double interTime = 0;
     bool meShoot = (SCORE::flatPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD && SCORE::chipPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD) || !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
-    if(canShoot&&!canKickNow){
+    if(!NO_SHOOT&&canShoot&&!canKickNow){
         if(Utils::InTheirPenaltyArea(leaderPos, 1000) && meShoot){
             shootTarget = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
         }
@@ -971,7 +972,8 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(target, QString("T").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, -PARAM::Field::PITCH_WIDTH/2+200) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
-    
+    if(REF_DEBUG)
+        RefereeBoxInterface::Instance()->showDebug();
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
