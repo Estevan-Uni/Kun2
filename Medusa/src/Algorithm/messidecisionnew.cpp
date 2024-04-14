@@ -452,6 +452,7 @@ bool CMessiDecisionNew::needRunPos() {
     else if (cycle - lastUpdateRunPosCycle > 25) {
         needRunPos = true;
     }
+    
     return needRunPos;
 }
 
@@ -658,6 +659,7 @@ void CMessiDecisionNew::generatePassInfo(){
         //wanglijie note, flat pass
         if(isFlat && Utils::IsInField(flatPassPoint)){
             passTarget = flatPassPoint;
+            receiverPos = passTarget;
             normalPassVel = BallModel::instance()->flatPassVel(pVision, passTarget, receiverNum, SCORE::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
             receiverNum = ZCUDAModule::instance()->getBestFlatPassNum();
             if(Utils::InTheirPenaltyArea(passTarget, 0)){
@@ -974,6 +976,8 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, -PARAM::Field::PITCH_WIDTH/2+200) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();
+    if(leaderPos.x()==receiverPos.x()&&leaderPos.y()==receiverPos.y())
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("LeaderPos=ReceiverPos!!!!").toLatin1(), COLOR_GREEN);
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
