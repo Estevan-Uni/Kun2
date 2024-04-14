@@ -21,14 +21,15 @@ const double maxAcc = 3000;
 double SHOOT_ACCURACY;
 
 const bool WRITE_DATA_TO_FILE = false;
-const std::string TO_FILE_PATH = "/home/zjunlict/chh/kun_latast/temp/example.txt";
+const std::string TO_FILE_PATH = "../example.txt";
 int last_v = 0;
 int last_v1 = 0;
-
+bool testPID = false;
 }
 COpenSpeed::COpenSpeed() {
     ZSS::ZParamManager::instance()->loadParam(SAVE_DATA, "ZAutoFit/TestSpeedConstant", false);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_ACCURACY, "GetBall/ShootAccuracy", 5.0);
+    ZSS::ZParamManager::instance()->loadParam(testPID, "CGotoPositionV2/testPID", false);
 }
 
 std::string openspeed_get_time () {
@@ -40,7 +41,11 @@ std::string openspeed_get_time () {
 }
 
 CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
+    double Kp[4] = {61, 62, 63, 64}; // 60
+    double Ki[4] = {55, 56, 57, 58}; // 50
+    double Kd[4] = {0, 0, 0, 0};    // 不使用
     int num = task().executor;
+    const PlayerVisionT& me = pVision->ourPlayer(num);
 	double speedX = task().player.speed_x; // x方向平动速度
 	double speedY = task().player.speed_y; // y方向平动速度
     double speedR = task().player.rotate_speed; // 转动速度
@@ -64,6 +69,7 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
         }
     }
     CVector localcommand = localVelocity + Acc;
+//    localcommand = localcommand.rotate(-me.RawDir());
     speedX = localcommand.x();
     speedY = localcommand.y();
     if(task().player.flag & PlayerStatus::KICK){
@@ -85,7 +91,7 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
     }
 
     if(WRITE_DATA_TO_FILE){
-        const PlayerVisionT& me = pVision->ourPlayer(num);
+//        const PlayerVisionT& me = pVision->ourPlayer(num);
 //        double frame_time = 1.0f / PARAM::Vision::FRAME_RATE;
         std::string time_string = openspeed_get_time();
         std::ofstream myfile;
@@ -103,5 +109,11 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
 //        std::cout << time_string << " num " << num << " speedX " << speedX << " speedY " << speedY << " speedR " << speedR << " acc " << acc;
     }
 
-    return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(num, speedX, speedY, speedR, task().player.use_dir, dribblePower));
+    if (testPID == false){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("No Test PID").toLatin1(), 4);
+        return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(num, speedX, speedY, speedR, task().player.use_dir, dribblePower));
+    }else {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("Test PID").toLatin1(), 4);
+        return CmdFactory::Instance()->newCommand(CPlayerSpeedV2(num, speedX, speedY, speedR, task().player.use_dir, dribblePower, 0, Kp, Ki, Kd, true));
+    }
 }

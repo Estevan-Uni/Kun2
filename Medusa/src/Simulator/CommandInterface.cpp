@@ -92,6 +92,24 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, (num-8)*150), fmt::format("CommandInterface.cpp {}: CMDvx: {:4.2f}, CMDvy: {:4.2f}, CMDvr: {:4.2f}",num,vx,vy,vr).c_str(), COLOR_GREEN);
 
 }
+// 用于调试车轮PID参数 added by lhc Apr. 13 2024
+void CCommandInterface::setPIDSpeed(int num, double dribble, double vx, double vy, double vr,double* Kp, double* Ki, double* Kd, bool use_dir) {
+    int number = num;
+    if (number < 0 || number > PARAM::Field::MAX_PLAYER - 1) {
+        //std::cout << "Robot Number Error in Simulator setSpeed" << number<< std::endl;
+        return;
+    }
+    commands[number].dribble_spin = dribble;
+    commands[number].velocity_x = vx/1000.0;
+    commands[number].velocity_y = vy/1000.0;
+    commands[number].velocity_r = vr;
+    commands[number].use_dir = use_dir;
+    commands[number].Kd = Kd;
+    commands[number].Ki = Ki;
+    commands[number].Kp = Kp;
+    commands[number].use_pid = true;
+}
+
 void CCommandInterface::setKick(int num, double kp, double cp) {
     int number = num;
     if (number < 0 || number > PARAM::Field::MAX_PLAYER - 1) {
@@ -118,6 +136,14 @@ void CCommandInterface::sendCommands() {
         robot_cmd_vel->set_velocity_y(commands[i].velocity_y);
         robot_cmd_vel->set_velocity_r(commands[i].velocity_r);
         robot_command->set_dribble_spin(commands[i].dribble_spin);
+        if (commands[i].use_pid) {
+            for (int j = 0; j < 4; j++) {
+                robot_command->add_kp(commands[i].Kp[j]);
+                robot_command->add_ki(commands[i].Ki[j]);
+                robot_command->add_kd(commands[i].Kd[j]);
+            }
+        }
+        robot_command->set_use_pid(commands[i].use_pid);
         if(/*USEIMU && */commands[i].use_dir){
             robot_cmd_vel->set_use_imu(true);
             if(side){

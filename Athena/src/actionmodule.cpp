@@ -202,6 +202,10 @@ void ActionModule::n_recvData(){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
         }
+        short wheel_vel[4];
+        for (int j = 0; j < pb_status.wheel_encoder_size(); j++) {
+            wheel_vel[j] = pb_status.wheel_encoder(j);
+        }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
         QDateTime UTC(QDateTime::currentDateTimeUtc());
         GlobalData::instance()->robotInfoMutex.lock();
@@ -216,6 +220,9 @@ void ActionModule::n_recvData(){
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
+        if(NEED_SAVE_DATA && RobotSensor::instance()->MedusaOn){
+            saveData(team, id, last_receive_time[team][id], wheel_vel);
+        }
         GlobalData::instance()->robotInfoMutex.unlock();
         // qDebug() << "in actionmodule,n_recvdata: team=" << team << ", id=" << id << ", flat=" << GlobalData::instance()->robotInformation[team][id].flat << ", chip=" << GlobalData::instance()->robotInformation[team][id].chip;
         emit receiveRobotInfo(team, id);
@@ -469,9 +476,9 @@ void ActionModule::changeAddress(int team, int index){
 }
 
 void ActionModule::saveData(int team, int id, qint64 time, short *wheelVel){
-    std::ofstream file ("__temp__Receivedata",std::ios::app);
+    std::ofstream file ("__temp__Receivedata.txt",std::ios::app);
     if(file.is_open()){
-        file<<" "<<id<<" "<<" "<<time<<" "<<wheelVel[0]<<" "<<wheelVel[1]<<" "<<wheelVel[2]<<" "<<wheelVel[3]<<" "<<std::endl;
+        file<<" "<<team<<" "<<id<<" "<<" "<<time<<" "<<wheelVel[0]<<" "<<wheelVel[1]<<" "<<wheelVel[2]<<" "<<wheelVel[3]<<" "<<std::endl;
         file.close();
     }
     else {

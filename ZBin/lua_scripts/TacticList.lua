@@ -228,5 +228,5 @@ gTestPlayTable = {
     "Test/TestGoaliePassPos",
     "Test/TestNewMessiAndZattackNew",
     "Test/TestZGetNew",
-    "Test/TestFlatBallOut",
+    "Test/TestVecControl"
 }
