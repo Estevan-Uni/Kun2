@@ -50,12 +50,12 @@ end
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
-            return messinew:getPassVel() * 1.1
+            return messinew:getPassVel() * 0.95 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 1.1  --
+            return messinew:getPassVel() * 0.95 -- 1.1  --
         end
-        return messinew:getPassVel() * 1.1  --
+        return messinew:getPassVel() * 0.95 --1.1  --
     end
     return vel
 end
@@ -70,22 +70,6 @@ local function getOurNum()
     return vision:getValidNum()
 end
 
--- local function getFlag()
---     local flag = function ()
---         local f = flag.dribble + flag.safe + flag.rush
---         if not messinew:getIsFlat() then
---             f = f + flag.chip
---         end
---         if messinew:getCanKick() then
---             f = f + flag.kick
---         end
---         if messinew:getCanKickNow() then
---             f = f + flag.force_kick
---         end
---         return f
---     end
---     return flag
--- end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
