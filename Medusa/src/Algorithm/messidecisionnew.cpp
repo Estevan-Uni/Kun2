@@ -85,6 +85,9 @@ namespace{
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4)};
     bool INTER_DEBUG;
     bool QUICK_PASS = false;
+    bool NO_SHOOT = false;
+    bool MESSI_DEBUG = true;
+    bool REF_DEBUG = true;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -135,6 +138,9 @@ CMessiDecisionNew::CMessiDecisionNew()
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
+        ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/MessiDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(REF_DEBUG, "Messi/RefDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "Messi/NoShoot", false);
 
     }
 
