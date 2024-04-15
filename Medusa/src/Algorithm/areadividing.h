@@ -16,16 +16,7 @@
 #define frontMidWayArea 6
 //wanglijie add 2023/11/20
 const double length = PARAM::Field::PITCH_LENGTH / 2;                 // 场地长
-const double width = PARAM::Field::PITCH_WIDTH / 2;
-//区域划分枚举
-// enum Area{
-//     backSideWayArea = 1,
-//     middleSideWayArea = 2,
-//     frontSideWayArea = 3,
-//     backMidWayArea = 4,
-//     middleMidWayArea = 5,
-//     frontMidWayArea = 6,
-// };
+const double width = PARAM::Field::PITCH_WIDTH / 2;                   // 场地宽
 //区域匹配的枚举
 enum AreaMatchResult{
     matchFailure = 0,
@@ -50,10 +41,7 @@ enum AreaMatchResult{
 double calculateAngle(CGeoPoint leaderPos, CGeoPoint p0);//计算leader位置与p0候选点之间的连线与水平方向的夹角
 int divideArea(CGeoPoint leaderPos);//区域划分
 int areaMatch(CGeoPoint leaderpos, CGeoPoint p);//leader位置与候选点之间位置的匹配
-
 double calculateAreaMatchWeight(int matchNum); //根据区域匹配的结果进行权重划分，以表示我们鼓励哪些区域之间的传球
-
 int calculateAreaEnemyNum(int AreaNum); //计算某个区域内敌方车辆个数
-// double calculateSideWeight(CGeoPoint leaderPos, CGeoPoint p0);//考虑计算球在边路之间传递与向边路发展的潜力
-// double calculateBackWeight(CGeoPoint leaderPos, CGeoPoint p0);//考虑计算球向后传递过渡的潜力
+
 #endif

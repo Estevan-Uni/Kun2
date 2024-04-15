@@ -246,7 +246,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
         last_dirError = dirError;
         if(in_tolerance){ 
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
+            //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
             std::cout << "dirError:" << dirError << "\n" << "last_dirError" << last_dirError << " \ntolerance:" << tolerance << endl ;
             if(kickVel.mod() > 1.2 * needBallVel)
                 return 1.2 * needBallVel;

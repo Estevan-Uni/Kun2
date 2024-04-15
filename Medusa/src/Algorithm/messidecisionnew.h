@@ -22,7 +22,8 @@ public:
         Init = 0,
         Attack,
         Defend,
-        Fix
+        Fix,
+        Mess
     }MessiStates;
     typedef enum {
         None = 0,
@@ -46,6 +47,7 @@ public:
     void fixedReceiver(bool flag) {fixedReceiverFlag = flag;}
     void reset();
     void setKeeper(const int& keeperNum) {RefereeBoxInterface::Instance()->setKeeper(keeperNum);}
+    void judgeChaoticSituation(); //wanglijie add
     bool getNeedSubstitute(){return needSubstitute;};
     bool getIsFlat(){return isFlat;}
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
@@ -72,6 +74,8 @@ public:
     CGeoPoint freeKickWaitPos();
     CGeoPoint freeKickPos();
     CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
+    CGeoPoint getMessCenter(){return messCenter;}
+    CGeoPoint getPickupPos(){return pickupPos;}
     
 private:
     void judgeState();
@@ -90,6 +94,7 @@ private:
     double getPosSafeDist(CGeoPoint candidate);
     bool canShootGuard();
     string getLeaderStateStr();
+    string getMessiStateStr();
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
@@ -99,6 +104,9 @@ private:
     int lastChangeReceiverCycle;
     int lastChangeLeaderCycle;
     int lastUpdateRunPosCycle;
+    int lastMessTime; //wang lijie add 2023.1.5
+    int messTime; //wang lijie add 2023.1.5
+    int messCycle;
     int inValidPassCnt;
     int inValidShootCnt;
     int lastReceiverNum;
@@ -149,6 +157,10 @@ private:
     CGeoPoint flatShootPos;  //wang lijie add shoot
     CGeoPoint chipShootPos;
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
+    CGeoPoint messCenter; //wang lijie add 2024.4.15
+    CGeoPoint pickupPos;
+    CGeoRound bigBallRound;
+    CGeoRound smallBallRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
 };
 

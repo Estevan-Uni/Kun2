@@ -27,22 +27,22 @@ double calculateAngle(CGeoPoint leaderPos, CGeoPoint p0){
 int divideArea(CGeoPoint leaderPos){
     double x = leaderPos.x();
     double y = leaderPos.y();
-    if(fabs(y) >= width * 2 / 3 && x <= -length * 2 / 3){
+    if(fabs(y) >= width * 4 / 9 && x <= -length * 2 / 3){
         return backSideWayArea;
     }
-    if(fabs(y) >= width * 2 / 3 && x > -length * 2 / 3 && x <= length * 5 / 12){
+    if(fabs(y) >= width * 4 / 9 && x > -length * 2 / 3 && x <= length * 5 / 12){
         return middleSideWayArea;
     }
-    if(fabs(y) >= width * 2 / 3 && x > length * 5 / 12){
+    if(fabs(y) >= width * 4 / 9 && x > length * 5 / 12){
         return frontSideWayArea;
     }
-    if(fabs(y) < width * 2 / 3 && x <= -length * 2 / 3){
+    if(fabs(y) < width * 4 / 9 && x <= -length * 2 / 3){
         return backMidWayArea;
     }
-    if(fabs(y) < width * 2 / 3 && x > -length * 2 / 3 && x <= -length / 6){
+    if(fabs(y) < width * 4 / 9 && x > -length * 2 / 3 && x <= -length / 6){
         return middleMidWayArea;
     }
-    if(fabs(y) < width * 2 / 3 && x > -length / 6){
+    if(fabs(y) < width * 4 / 9 && x > -length / 6){
         return frontMidWayArea;
     }  
 }
