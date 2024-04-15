@@ -18,7 +18,7 @@
 #include <fmt/format.h>
 #include <algorithm>
 namespace ZSS {
-void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team);
+void encodeVelLegacy(ZSS::New::Robot_Command&, QByteArray& tx, int num, int team);
 void encodeWifiCmd(ZSS::New::Robot_Command&, int);
 namespace {
 const int TRANSMIT_PACKET_SIZE = 25;const int TRANS_FEEDBACK_SIZE = 26;
@@ -298,7 +298,7 @@ void ActionModule::sendStartPacket(int t, int frequency) {
     qDebug() << "Frequency:" << frequency << " Send IP:" << radioSendAddress[t] << " Receive IP:" << radioReceiveAddress[t];
 }
 
-void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
+void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     // this 't' is color
     auto& socket = sendSocket;
     int id = -1;
@@ -325,7 +325,7 @@ void ActionModule::sendLegacy(int t, const ZSS::New::Robots_Command& commands) {
                     tx[0] = 0x40;
                     count = 0;
                 }
-                auto& command = commands.command(i);
+                auto command = commands.command(i);
                 encodeVelLegacy(command, this->tx, count++, id);
                 break;
             }
@@ -496,7 +496,7 @@ void ActionModule::saveCommand(int id, qint64 time, double vx, double vy, double
         qDebug() << "file write error";
     }
 }
-void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team) {
+void encodeVelLegacy(ZSS::New::Robot_Command& command, QByteArray& tx, int num, int team) {
 //    qDebug() << QString::fromStdString(command.DebugString());
 //    const static qint16 V_MAX = (1 << 9) - 1;
 //    const static qint16 VR_MAX = (1 << 11) - 1;
@@ -551,28 +551,62 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     qint16 abs_vx = std::abs(vx);
     qint16 abs_vy = std::abs(vy);
     qint16 abs_vr = std::abs(vr);
+
+    // old verision, bugs found when testing level of kick for old car
+
     // flat&chip m/s -> cm/s
-    quint16 speed = command.desire_power()*1000; //m -> mm
-    quint8 power = 0;
-    double send_power = 0;
-    bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
-    if(speed > 100) {
-        //    qDebug() << "getAllAddress------";
-        send_power = speed;
-        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
-        if (!USE_LEVEL_OF_KICK) {
-            power = (quint8)speed;
-        } else {
-            if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
-                power = quint8(std::clamp(int(kickStandardization(team, id, isNew, kick, speed, vel_hope)),0,126));
-            }
-//            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
-        }
-        if(power>127)power = 127;
-        AutoShootFit::instance()->getKickPower(power, send_power);
-    }
+    // quint16 speed = command.desire_power()*1000; //m -> mm
+    // quint8 power = 0;
+    // double send_power = 0;
+    // bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
+
+//     if(speed > 100) {
+//         //    qDebug() << "getAllAddress------";
+//         send_power = speed;
+//         // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
+//         if (!USE_LEVEL_OF_KICK) {
+//             power = (quint8)speed;
+//         } else {
+//             if(command.kick_mode() != ZSS::New::Robot_Command_KickMode_NONE){
+//                 power = quint8(std::clamp(int(kickStandardization(team, id, isNew, kick, speed, vel_hope)),0,126));
+//             }
+// //            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("standarlized!").toLatin1());
+//         }
+//         if(power>127)power = 127;
+//         AutoShootFit::instance()->getKickPower(power, send_power);
+//     }
 //    if(power>0)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1").arg(power).toLatin1());
 //     dribble -1 ~ +1 -> -3 ~ +3
+
+    // new version
+    const qint16 power = command.desire_power()*1000; // m -> mm
+    const auto kickmode = command.kick_mode();
+    bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
+    double discharge_time = 0;
+    qint8 power_temp = 0;
+    if(power > 0)
+    {
+        if (!USE_LEVEL_OF_KICK) {
+            discharge_time = power;
+        } else {
+            switch (kickmode){
+            case ZSS::New::Robot_Command_KickMode_CHIP:
+                discharge_time = kickStandardization(team,command.robot_id(),true,true,power,power)*50;// [0-127]*50us;
+                break;
+            case ZSS::New::Robot_Command_KickMode_KICK:
+                discharge_time = kickStandardization(team,command.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+                break;
+            default:
+                break;
+            }
+        }
+        AutoShootFit::instance()->getKickPower(discharge_time, power);
+        command.set_kick_discharge_time(discharge_time);
+    }
+    GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1,discharge_time:%2").arg(power).arg(discharge_time).toLatin1());
+    power_temp = quint8(std::clamp(int(discharge_time),0,126));
+
+
     qint8 dribble = command.dribble_spin() > 0.5 ? 2 : 0;
     tx[0] = (tx[0]) | (1 << (3 - num));
     tx[num * 4 + 1] = ((quint8)report << 7) | ((quint8)kick << 6) | dribble << 4 | id;
@@ -580,7 +614,7 @@ void encodeVelLegacy(const ZSS::New::Robot_Command& command, QByteArray& tx, int
     tx[num * 4 + 3] = (vy >> 8 & 0x80) | (abs_vy & 0x7f);
     tx[num * 4 + 4] = (vr >> 8 & 0x80) | (abs_vr & 0x7f);
     tx[num  + 17] = (abs_vx >> 1 & 0xc0) | (abs_vy >> 3 & 0x30) | (abs_vr >> 7 & 0x0f);
-    tx[num  + 21] = 0x7f & power;
+    tx[num  + 21] = 0x7f & power_temp;
     tx[num  + 21] = use_dir? (tx[num + 21] | 0x80) : tx[num  + 21];
     if (SHOW_FIT_RESULT){
         double DEBUG_X = 0;
