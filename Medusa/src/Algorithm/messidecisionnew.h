@@ -74,6 +74,8 @@ public:
     CGeoPoint freeKickWaitPos();
     CGeoPoint freeKickPos();
     CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
+    CGeoPoint getMessCenter(){return messCenter;}
+    CGeoPoint getPickupPos(){return pickupPos;}
     
 private:
     void judgeState();
@@ -155,6 +157,8 @@ private:
     CGeoPoint flatShootPos;  //wang lijie add shoot
     CGeoPoint chipShootPos;
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
+    CGeoPoint messCenter; //wang lijie add 2024.4.15
+    CGeoPoint pickupPos;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 

@@ -113,8 +113,16 @@ local function MessiStateToString()
         return "fix"
     end
     if int == 4 then
-        return "Pass"
+        return "Mess"
     end
+end
+--wang lijie add
+
+local function MessPickupPos()
+    local gPos = function ()
+        return messinew:getPickupPos()
+    end
+    return gPos
 end
 
 local generateDefendTask = function()
@@ -555,6 +563,62 @@ firstState = "GetBall",
     Center   = attackTask(8),
     Goalie   = task.zgoalie(goaliePassPos()),
     match    = getMatch,
+},
+
+["Mess"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    Tier     = attackTask(1),
+    Middle   = attackTask(2),
+    Defender = attackTask(3),
+    Assister = task.goCmuRush(MessPickupPos(),player.toBallDir,_,DSS),
+    Special  = attackTask(5),
+    Breaker  = attackTask(6),
+    Fronter  = attackTask(7),
+    Center   = attackTask(8),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "{L}[BFCTMD]{RAS}",
+},
+
+["fix"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    Tier     = attackTask(1),
+    Middle   = attackTask(2),
+    Defender = attackTask(3),
+    Assister = attackTask(4),
+    Special  = attackTask(5),
+    Breaker  = attackTask(6),
+    Fronter  = attackTask(7),
+    Center   = attackTask(8),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = getMatch,
+},
+
+["BusDefense"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = leaderTask(),
+    Receiver = receiverTask(),
+    Assister = task.zmarking("First",_,getAttackerNum(1)),
+    Special  = task.zmarking("Second",_,getAttackerNum(2)),
+    Breaker  = task.zback(6,6),
+    Fronter  = task.zback(6,5),
+    Center   = task.zback(6,4),
+    Tier     = task.zback(6,3),
+    Middle   = task.zback(6,2),
+    Defender = task.zback(6,1),
+    Goalie   = task.zgoalie(goaliePassPos()),
+    match    = "{L}[BFCTMD][RAS]"
+
+
 },
 
 ["BusDefense"] = {

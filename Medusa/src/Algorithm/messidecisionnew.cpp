@@ -107,6 +107,8 @@ CMessiDecisionNew::CMessiDecisionNew()
     , chipLine(-4000)
     , needSubstitute(false)
     , leaderPos(-9999, -9999)
+    , messCenter(0, 0)
+    , pickupPos(0, 0)
     , receiverPos(STATIC_POS[0])
     , DEBUG_SWITCH(false)
     , USE_CHIP_SOLVER(false)
@@ -238,6 +240,10 @@ void CMessiDecisionNew::judgeState()
     if(messCycle>=10){
         messTime = 0;
         messCycle = 0;
+    }
+    if(messiState == MessiStates::Mess){
+        messCenter = pVision->ball().Pos();
+        pickupPos = CGeoPoint(messCenter.x(), 0);
     }
     lastMessTime = messTime;
     lastMessiState = messiState;
@@ -1042,6 +1048,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(target, QString("T").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();
