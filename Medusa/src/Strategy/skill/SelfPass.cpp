@@ -35,7 +35,7 @@ namespace  {
     const int maxFrared = 100;
 
     // rainbow kick param
-    bool USE_RAINBOW_KICK = true;   //switch for rainbow kick
+    bool USE_RAINBOW_KICK = false;   //switch for rainbow kick
     const double rainbowRadius = 500;
     const int candiPosNum = 6;
     const double candiPosDist = 300;
