@@ -340,6 +340,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     newTask.player.max_speed = RUSH_MAX_SPEED;
                     newTask.player.dribble_power = 3;
                     newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+//                    newTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
                     if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
                         Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                     }
@@ -422,7 +423,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
                 newTask.player.dribble_power = 3;
                 newTask.player.max_speed = 670;         // 700
-                newTask.player.max_rot_speed = 4;      // 15
+                newTask.player.max_rot_speed = 20;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));

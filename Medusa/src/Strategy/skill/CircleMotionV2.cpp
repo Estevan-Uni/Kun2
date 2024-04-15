@@ -45,6 +45,7 @@ namespace  {
     const int OnlyTrackLine = 3;
     double rawRotVelRatio;
 }
+bool isCloseSide(CGeoPoint pos);
 
 CCircleMotionV2::CCircleMotionV2()
 {
@@ -564,7 +565,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     const double linewmax = 8;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     //calculate rotVel
-    double target_angle_l = angle_l;
+    double target_angle_l = isCloseSide(contact_l) ? (contact_l - me.RawPos()).dir() : angle_l;//抵消靠近边线时getball发点跳动的干扰 added by lhc 2024.03.29
     CVector me_dir = Utils::Polar2Vector(1,me.Dir());
     CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
     double theta_me2target = (contact_l-me.RawPos()).theta(target_dir);
@@ -579,6 +580,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // calculate vy compensate
     CGeoLine targetline_l(contact_l,target_angle_l);
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
+    if (isCloseSide(contact_l)) {mepro_l = me.RawPos();}   //抵消靠近边线时getball发点跳动的干扰 added by lhc 2024.03.29
     CVector vn1_vec = mepro_l-me.RawPos();
     CVector D_vn = vn1_vec - vn0_vec;
     if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
@@ -599,8 +601,14 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //temp
     if (nextSpeed.y() > vnmax) nextSpeed.setVector(nextSpeed.x(), vnmax);
     else if (nextSpeed.y() < -vnmax) nextSpeed.setVector(nextSpeed.x(), -vnmax);
-
     //debug
+    if (show_CircleMotionV2_plot)
+    {
+        GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);
+        GDebugEngine::Instance()->gui_debug_msg(mepro_l + CVector(100, 100),"Target_Line_l");
+        GDebugEngine::Instance()->gui_debug_msg(contact_l + CVector(100, 100),"contact_l");
+        GDebugEngine::Instance()->gui_debug_x(mepro_l, 2);
+    }
     if (show_CircleMotionV2_state)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2800),"Track Line!!!");
@@ -612,4 +620,12 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("target_angle_l: %1").arg(target_angle_l).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2200),QString("deltheta_l: %1").arg(deltheta_l).toLatin1());
     }
+}
+// 判断点是否在边线门线上
+bool isCloseSide(CGeoPoint pos)//added by lhc 2024.03.29
+{
+    if (abs(abs(pos.x()) - PARAM::Field::PITCH_LENGTH / 2) < 100 || abs(abs(pos.y()) - PARAM::Field::PITCH_WIDTH / 2) < 100) {
+        return true;
+    }
+    return false;
 }

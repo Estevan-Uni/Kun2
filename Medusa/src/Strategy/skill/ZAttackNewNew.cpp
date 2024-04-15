@@ -106,9 +106,12 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     if(frared) fraredOn = fraredOn > maxFrared ? maxFrared : fraredOn + 1;
     else fraredOn = 0;
     // preprocess flag
-    bool needkick = kick_flag & PlayerStatus::KICK;
-    bool needchip = kick_flag & PlayerStatus::CHIP;
-    bool forcekick = kick_flag & PlayerStatus::FORCE_KICK;
+    // bool needkick = kick_flag & PlayerStatus::KICK;
+    // bool needchip = kick_flag & PlayerStatus::CHIP;
+    // bool forcekick = kick_flag & PlayerStatus::FORCE_KICK;
+    bool needkick = MessiDecisionNew::Instance()->getCanKick();
+    bool needchip = MessiDecisionNew::Instance()->getIsFlat();
+    bool forcekick = MessiDecisionNew::Instance()->getCanKickNow();
 
     // get inter time
     auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);

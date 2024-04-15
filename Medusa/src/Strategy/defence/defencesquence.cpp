@@ -33,7 +33,8 @@ const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
-const double MarkingLineMax = 1000;
+//wang lijie corrects
+const double MarkingLineMax = -PARAM::Field::PITCH_LENGTH/12.0; //1000 tigers
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
 }
@@ -383,36 +384,3 @@ void CDefenceSquence::confirmBestEnemy() {
         theirLeaderNum = bestInterPlayer;
     }
 }
-
-
-
-
-//    if (ourmark > 0) {//在考虑射门时，去除我防最近的盯人车
-//        vector<int>::iterator defender = find(ourPenaltyDefender.begin(),ourPenaltyDefender.end(),outmark);
-//        if (defender!=ourPenaltyDefender.end()&&
-//        (num!=theirLeaderNum||(num==theirLeaderNum and ourmark!= MessiDecision::Instance()->leaderNum())
-//                )
-//            )//对于对方的leader，不删除我方leader
-//        {
-//            deleteCar =1;
-//            CShootRangeList shootRangeList(vision,1,outmark,enemyPos);
-//            const CValueRangeList& shootRange = shootRangeList.getShootRange();
-//            if (shootRange.size() > 0) {
-//                auto bestRange = shootRange.getMaxRangeWidth();
-//                if(bestRange) {
-//                    shootAngle = bestRange->getWidth();
-//                }
-//            }
-//        }
-//    }
-//    if(!deleteCar){
-//        CShootRangeList shootRangeList(vision,1,0,enemyPos);
-//        const CValueRangeList& shootRange = shootRangeList.getShootRange();
-//        if (shootRange.size() > 0) {
-//            auto bestRange = shootRange.getMaxRangeWidth();
-//            if(bestRange) {
-//                shootAngle = bestRange->getWidth();
-//            }
-//        }
-//    }
-
