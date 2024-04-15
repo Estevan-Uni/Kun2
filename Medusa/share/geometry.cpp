@@ -257,3 +257,11 @@ bool CGeoSector::inSector(const CGeoPoint point){
         return startAngle <= pointAngle || pointAngle <= endAngle;
     }
 }
+
+//wang lijie add 
+bool CGeoRound::inRound(const CGeoPoint point){
+	double dx = point.x() - center.x();
+	double dy = point.y() - center.y();
+	double distance = sqrt(dx * dx + dy * dy);
+	return distance <= radius;
+}

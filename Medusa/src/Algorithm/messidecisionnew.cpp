@@ -25,6 +25,7 @@
 #include "kickregulation.h"
 #include "CUDAModule/CUDAModule.h"
 #include "OpenACCModule/OpenACCModule.h"
+#include "areadividing.h"
 //wanglijie add whole namespace 2023 1.23
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
@@ -87,6 +88,7 @@ namespace{
     bool NO_SHOOT = false;
     bool MESSI_DEBUG = true;
     bool REF_DEBUG = true;
+    bool AREA_DEBUG = true;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -125,7 +127,12 @@ CMessiDecisionNew::CMessiDecisionNew()
     , inValidPassCnt(0)
     , inValidShootCnt(0)
     , isFlat(true)
+    , messTime(0)
+    , lastMessTime(0)
+    , messCycle(0)
     , fixedReceiverFlag(false)
+    , smallBallRound(CGeoPoint(0, 0), 500)
+    , bigBallRound(CGeoPoint(0, 0), 800)
     , flatPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
@@ -141,6 +148,8 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/MessiDebug", true);
         ZSS::ZParamManager::instance()->loadParam(REF_DEBUG, "Messi/RefDebug", true);
         ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "Messi/NoShoot", false);
+        ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "Messi/areaDebug", true);
+
 
     }
 
@@ -217,7 +226,68 @@ void CMessiDecisionNew::judgeState()
             }
         }
     }
+    //wang lijie add, new messistate: Mess
+    
+    judgeChaoticSituation();
+    if(messTime>=5&&(messTime - lastMessTime)==1){
+        messiState = MessiStates::Mess;
+    }
+    else if(messTime>=5&&(messTime - lastMessTime)==0){
+        messCycle++;
+    }
+    if(messCycle>=10){
+        messTime = 0;
+        messCycle = 0;
+    }
+    lastMessTime = messTime;
     lastMessiState = messiState;
+}
+
+//wang lijie add, new messi state mess
+void CMessiDecisionNew::judgeChaoticSituation(){
+    CGeoPoint ballPosition = pVision->ball().Pos();
+    smallBallRound.setCenter(ballPosition);
+    bigBallRound.setCenter(ballPosition);
+    int smallMessNum = 0;
+    int bigMessNum = 0;
+    int ourBigMessNum = 0;
+    int ourSmallMessNum = 0;
+    int theriSmallMessNum = 0;
+    int theriBigMessNum = 0;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+        if(pVision->ourPlayer(i).Valid()){
+            CGeoPoint ourPlayerPos = pVision->ourPlayer(i).Pos();
+            if(smallBallRound.inRound(ourPlayerPos)){
+                ourSmallMessNum++;
+            }
+            if(bigBallRound.inRound(ourPlayerPos)){
+                ourBigMessNum++;
+            }
+        }
+        if(pVision->theirPlayer(i).Valid()){
+            CGeoPoint theirPlayerPos = pVision->theirPlayer(i).Pos();
+            if(smallBallRound.inRound(theirPlayerPos)){
+                theriSmallMessNum++;
+            }
+            if(bigBallRound.inRound(theirPlayerPos)){
+                theriBigMessNum++;
+            }
+        }
+    }
+    smallMessNum = ourSmallMessNum + theriSmallMessNum;
+    bigMessNum = ourBigMessNum + theriBigMessNum;
+    bool suitableBallPos = false;
+    if(divideArea(ballPosition)==middleSideWayArea||divideArea(ballPosition)==frontSideWayArea){
+        suitableBallPos = true;
+    }
+    if(suitableBallPos){
+        if(smallMessNum>=4&&ourSmallMessNum>=2&&theriSmallMessNum>=2){
+            messTime++;
+        }
+        else if(bigMessNum>=5&&ourBigMessNum>=2&&theriBigMessNum>=2){
+            messTime++;
+        }
+    }
 }
 
 void CMessiDecisionNew::processGCCommand()
@@ -961,6 +1031,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("SelfPassScore: %1 PassScore: %2 ShootScore: %3 DirectScore: %4").arg(SCORE::selfPassScore).arg(SCORE::maxPassScore).arg(SCORE::maxShootScore).arg(SCORE::directPassQ).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2  Flat: %3  Chip: %4").arg(isFlat).arg(canKick).arg(SCORE::flatPassQ).arg(SCORE::chipPassQ).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), QString("leaderState: ").toLatin1() + getLeaderStateStr().c_str(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000) * (IS_RIGHT ? -1 : 1), QString("MessiState: ").toLatin1() + getMessiStateStr().c_str(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1200) * (IS_RIGHT ? -1 : 1), QString("passVel: %1").arg(passVel).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(receiverPos, QString("ReceiverPos").toLatin1(), COLOR_CYAN);
@@ -976,6 +1047,28 @@ void CMessiDecisionNew::showDebug()
         RefereeBoxInterface::Instance()->showDebug();
     if(leaderPos.x()==receiverPos.x()&&leaderPos.y()==receiverPos.y())
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("LeaderPos=ReceiverPos!!!!").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 800, 0, 360, 4, 0);
+    CGeoPoint p1 = CGeoPoint(-6000, 2000);
+    CGeoPoint p2 = CGeoPoint(6000, 2000);
+    CGeoPoint p3 = CGeoPoint(-6000, -2000);
+    CGeoPoint p4 = CGeoPoint(6000, -2000);
+    CGeoPoint p5 = CGeoPoint(3000, 2000);
+    CGeoPoint p6 = CGeoPoint(3000, -2000);
+    CGeoPoint p7 = CGeoPoint(-1000, 2000);
+    CGeoPoint p8 = CGeoPoint(-1000, -2000);
+    CGeoPoint p9 = CGeoPoint(-4000, 4500);
+    CGeoPoint p10 = CGeoPoint(-4000, -4500);
+    CGeoPoint p11 = CGeoPoint(3000, 4500);
+    CGeoPoint p12 = CGeoPoint(3000, -4500);
+    if(AREA_DEBUG){
+        GDebugEngine::Instance()->gui_debug_line(p1, p2, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(p3, p4, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(p7, p8, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(p9, p10, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(p5, p11, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(p6, p12, COLOR_GREEN);
+    }
+    
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
@@ -999,6 +1092,29 @@ string CMessiDecisionNew::getLeaderStateStr()
         break;
     case Dribble:
         state = "Dribble";
+        break;
+    default:
+        state = "none";
+        break;
+    }
+    return state;
+}
+
+string CMessiDecisionNew::getMessiStateStr()
+{
+    string state;
+    switch (messiState) {
+    case MessiStates::Fix:
+        state = "Fix";
+        break;
+    case MessiStates::Attack:
+        state = "Attack";
+        break;
+    case MessiStates::Defend:
+        state = "Defend";
+        break;
+    case MessiStates::Mess:
+        state = "Mess";
         break;
     default:
         state = "none";

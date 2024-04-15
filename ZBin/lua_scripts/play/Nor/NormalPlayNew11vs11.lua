@@ -23,6 +23,9 @@ local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 local ATTACK_TEST = false
 local DEFEND_TEST = false
 
+-- pick-up runpos button  wang lijie add
+local pickUpRun = false
+
 local laststate = "initState"
 local attackerAmount = defenceSquence:attackerAmount()
 
@@ -108,6 +111,9 @@ local function MessiStateToString()
     end
     if int == 3 then
         return "fix"
+    end
+    if int == 4 then
+        return "Pass"
     end
 end
 

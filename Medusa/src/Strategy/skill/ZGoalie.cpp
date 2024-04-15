@@ -190,13 +190,13 @@ void CZGoalie::plan(const CVisionModule* pVision){
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-300*10,-200*10),QString("can_inter : %1, %2, %3, %4, %5")
+    /*GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-300*10,-200*10),QString("can_inter : %1, %2, %3, %4, %5")
                                             .arg(danger_intersection.Intersectant())
                                             .arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()))
                                             .arg(time_ball_point)
                                             .arg(time_player_point)
                                             .arg(self.Pos().dist(target_pos))
-                                            .toLatin1(),0);
+                                            .toLatin1(),0); */
 
 //    CVector target_vel;
 //    predictRushSpeed(self,target_pos,time_ball_point+0.04,GOALIE_CAPABILITY,target_vel);

@@ -542,5 +542,18 @@ class CGeoSegmentCircleIntersection {
     CGeoPoint _point2;
 };
 
+/*********************************************************************/
+/*                     CGeoRound                 */
+/********************************************************************/
+class CGeoRound{
+  public:
+    CGeoRound(CGeoPoint c, double r): center(c), radius(r){}
+    bool inRound(const CGeoPoint point);
+    void setCenter(CGeoPoint c) {center = c;}
+  private:
+    CGeoPoint center;
+    double radius;
+};
+
 #endif
 
