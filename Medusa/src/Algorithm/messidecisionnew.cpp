@@ -151,6 +151,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(REF_DEBUG, "Messi/RefDebug", true);
         ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "Messi/NoShoot", false);
         ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "Messi/areaDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
 
 
     }
