@@ -113,7 +113,6 @@ private:
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
-    bool IS_RIGHT;
     bool needSubstitute;
     bool canShoot; //wang lijie add 2023.1.5
     bool canPass;
