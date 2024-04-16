@@ -36,7 +36,7 @@ namespace{
         double flatPassQ = -9999;
         double chipPassQ = -9999;
         double directPassQ = -9999;
-        double DIRECT_PASS_THRESHOLD = 0.95;
+        double DIRECT_PASS_THRESHOLD = 0.98;
         int CHOOSE_FLAT_DIFF = 25;
         int CHOOSE_SHOOT_THRESHOLD = 50;//60
         int CHOOSE_SHOOT_DIFF = 20; //zak add
@@ -178,15 +178,21 @@ void CMessiDecisionNew::generateAttackDecision()
 }
 
 void CMessiDecisionNew::judgeState()
-{
+{   //wang lijie add
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+    bool theirBall = (ballStatus == "Their" || ballStatus == "TheirHolding");
+    bool both = (ballStatus == "Both" || ballStatus == "BothHolding");
+    // 解决传球失败时错误的匹配 wang lijie add
+    if ((messiState == MessiStates::Attack) && ZSkillUtils::instance()->getOurInterTime(leaderNum) - ZSkillUtils::instance()->getOurBestInterTime() > WRONG_LEADER_INTERTIME
+             && !Utils::InOurPenaltyArea(pVision->ourPlayer(ZSkillUtils::instance()->getOurBestPlayer()).Pos(), 500) ) {
+        messiState = MessiStates::Defend;
+        return;
+    }
     // fix状态，用于挑球时避免错误判断，优先级最高
     static int fixBuf = 0;
-    // 当挑球时，启动fix状态
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) == IS_CHIP_KICK_ON) {
-        messiState = MessiStates::Fix;
-        double fixTime = BallModel::instance()->chipJumpTime(passVel);
-        fixBuf = static_cast<int>(fixTime * PARAM::Vision::FRAME_RATE * FIX_RATIO);
-        return;
+    if(messiState!=MessiStates::Fix){
+        fixBuf = 0;
     }
     // 球在飞行中
     if (fixBuf > 0)
@@ -200,52 +206,81 @@ void CMessiDecisionNew::judgeState()
             return;
         }
     }
-    // 非fix情况，按照正常状态处理
-    const std::string ballStatus = ZSkillUtils::instance()->getBallStatus();
-    static int changeCount = 0;
-    MessiState tempState = MessiStates::Init;
-    if (ballStatus == "OurHolding") { // 我方控球，为进攻
-        messiState = MessiStates::Attack;
-        changeCount = 0;
-    } else if (ballStatus == "TheirHolding") { // 对方控球，为防守
-        messiState = MessiStates::Defend;
-        changeCount = 0;
-    } else { // 其余情况，根据上一次状态和当前截球状态判断
-        if (ballStatus == "Our")
-            tempState = MessiStates::Attack;
-        else if (ballStatus == "Their")
-            tempState = MessiStates::Defend;
-        else if (pVision->ball().Valid() && pVision->ball().Pos().x() < -PARAM::Field::PITCH_LENGTH / 3.0)
-            tempState = MessiStates::Defend;
-        else
-            tempState = messiState;
-
-        if (tempState != messiState) {
-            changeCount++;
-            if (changeCount > 15) {
-                messiState = tempState;
-                changeCount = 0;
-            }
+    // 当挑球时，启动fix状态
+    else if (RobotSensor::Instance()->IsKickerOn(leaderNum) == IS_CHIP_KICK_ON && leaderState != LeaderStates::Dribble) {
+        messiState = MessiStates::Fix;
+        double fixTime = BallModel::instance()->chipJumpTime(passVel);
+        fixBuf = static_cast<int>(fixTime * PARAM::Vision::FRAME_RATE * FIX_RATIO);
+    }
+    // 非fix情况，按照正常状态处理 wang lijie corrects
+    else{
+        static int changeCount = 0;
+        static MessiState lastTemp = MessiStates::Defend;
+        static MessiState temp = MessiStates::Defend;
+        //所有状态机的判断
+        const PlayerVisionT& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
+        bool enemyHoldBall = (enemy.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, enemy.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
+        const PlayerVisionT& leader = pVision->ourPlayer(leaderNum);
+        bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
+        bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(leaderNum);
+        bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
+        if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState) {
+            temp = MessiStates::Attack;
+        } 
+        else if(theirBall || enemyHoldBall) {
+            temp = MessiStates::Defend;
+        } 
+        else {
+            if(pVision->ball().X() > ATTACK_X)
+                temp = MessiStates::Attack;
+            else if(pVision->ball().X() < DEFEND_X)
+                temp = MessiStates::Defend;
+            else
+                temp = messiState;
         }
+        //状态机持续时间大于5帧，跳转
+        if (lastTemp != temp) {
+            changeCount = 0;
+        } 
+        else {
+            changeCount++;
+        }
+
+        if(!pVision->ball().Valid()){
+            changeCount = 0;
+        }
+
+        if(messiState == MessiStates::Fix){
+            messiState = ourBall ? MessiStates::Attack : MessiStates::Defend;
+            changeCount = 0;
+        }
+        //测试时候出现状态跳转过慢情况，此处减小PASS状态跳转持续时间
+        else if (temp == MessiStates::Attack && changeCount >= 15) {
+            messiState = MessiStates::Attack;
+            changeCount = 0;
+        } 
+        else if (temp == MessiStates::Defend && changeCount > 5 && leaderState != LeaderStates::Dribble) {
+            messiState = MessiStates::Defend;
+            changeCount = 0;
+        }
+        lastTemp = temp;
     }
+    // wang lijie add: substitution judgement
+    if(messiState == MessiStates::Defend) // trick: if defending, wait for autoref to stop the game
+        needSubstitute = false;
+    else if(pVision->getValidNum() + 1 > RefereeBoxInterface::Instance()->getMaxPlayer())
+        needSubstitute = true;
+    else
+        needSubstitute = false;
+    // wang lijie add: advantage judgement
+    if(messiState != MessiStates::Defend && vision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
+        RefereeBoxInterface::Instance()->setAdvantage(true);
+    else if(vision->getCurrentRefereeMsg() == "OurIndirectKick" || vision->getCurrentRefereeMsg() == "OurDirectKick")
+        RefereeBoxInterface::Instance()->setAdvantage(true);
+    else
+        RefereeBoxInterface::Instance()->setAdvantage(false);
     //wang lijie add, new messistate: Mess
-    
     judgeChaoticSituation();
-    if(messTime>=5&&(messTime - lastMessTime)==1){
-        messiState = MessiStates::Mess;
-    }
-    else if(messTime>=5&&(messTime - lastMessTime)==0){
-        messCycle++;
-    }
-    if(messCycle>=10){
-        messTime = 0;
-        messCycle = 0;
-    }
-    if(messiState == MessiStates::Mess){
-        messCenter = pVision->ball().Pos();
-        pickupPos = CGeoPoint(messCenter.x(), 0);
-    }
-    lastMessTime = messTime;
     lastMessiState = messiState;
 }
 
@@ -294,6 +329,21 @@ void CMessiDecisionNew::judgeChaoticSituation(){
             messTime++;
         }
     }
+    if(messTime>=5&&(messTime - lastMessTime)==1){
+        messiState = MessiStates::Mess;
+    }
+    else if(messTime>=5&&(messTime - lastMessTime)==0){
+        messCycle++;
+    }
+    if(messCycle>=10){
+        messTime = 0;
+        messCycle = 0;
+    }
+    if(messiState == MessiStates::Mess){
+        messCenter = pVision->ball().Pos();
+        pickupPos = CGeoPoint(messCenter.x(), 0);
+    }
+    lastMessTime = messTime;
 }
 
 void CMessiDecisionNew::processGCCommand()
@@ -703,7 +753,7 @@ void CMessiDecisionNew::generatePassInfo(){
         directPassTarget = ZCUDAModule::instance()->getBestDirectPoint();
         isFlat = true;
         canKickNow = true;
-        directPassVel = ZCUDAModule::instance()->getBestDirectVel();
+        directPassVel = ZCUDAModule::instance()->getBestDirectVel() * 0.78;
         receiverNum = ZCUDAModule::instance()->getBestDirectNum();
         receiverPos = directPassTarget;
     }
