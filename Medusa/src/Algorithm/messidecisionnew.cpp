@@ -89,6 +89,7 @@ namespace{
     bool MESSI_DEBUG = true;
     bool REF_DEBUG = true;
     bool AREA_DEBUG = true;
+    bool IS_RIGHT = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -113,7 +114,6 @@ CMessiDecisionNew::CMessiDecisionNew()
     , DEBUG_SWITCH(false)
     , USE_CHIP_SOLVER(false)
     , CHIP_SOLVER_DEBUG(false)
-    , IS_RIGHT(false)
     , FIX_RATIO(1.0)
     , canPass(false)
     , canShoot(false)
@@ -514,7 +514,7 @@ void CMessiDecisionNew::generateTarget()
 
 void CMessiDecisionNew::judgeLeaderState()
 {
-    if(canShoot&&leaderPos.x()>0){
+    if(canShoot){
         leaderState = Shoot;
         target = shootTarget;
         canKick = true;
