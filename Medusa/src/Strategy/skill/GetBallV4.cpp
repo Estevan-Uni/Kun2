@@ -513,7 +513,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
 
-        if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && (ball.RawPos() - me.RawPos()).mod() < 50*10 + ball.Vel().mod() * 0.25 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && (ball.RawPos() - me.RawPos()).mod() < /* 30*10 */ 50*10 + ball.Vel().mod() * 0.25 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
             getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
         }
@@ -852,13 +851,21 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     auto theirInterTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
     if(fraredOn < 4 && ballAngleDiff < (NORMAL_TOUCH_DIR+10) * PARAM::Math::PI / 180) { // May touch
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("%1").arg(ballAngleDiff / PARAM::Math::PI * 180).toLatin1(),COLOR_GREEN);
-        if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180){
+        // wzf added: if ballAngleDiff no longer satisfy touch or ball is close enough, then maintain lastGetBallMode
+        if((lastGetBallMode == INTER_TOUCH || lastGetBallMode == INTER) && 
+            ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 && 
+            me.Pos().dist(ball.Pos()) < 40*10
+            ){
             getBallMode = lastGetBallMode;
         }
         else{
             getBallMode = INTER_TOUCH;
         }
-        if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 1.1 * (me.Pos()-ball.Pos()).mod()) && ball.Vel().mod() < 2000 && Utils::InTheirPenaltyArea(me.Pos(),400)) {
+        // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
+        if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 1.1 * (me.Pos()-ball.Pos()).mod()) &&    // enemy can get ball faster
+        ball.Vel().mod() < 2000 &&  // ball is not too fast
+        !Utils::InTheirPenaltyArea(me.Pos(),400)    // not close to their penalty area
+        ) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+Utils::Polar2Vector(200,PARAM::Math::PI/2), "robbery", COLOR_WHITE);
             getBallMode = ROBBERY;
         }
