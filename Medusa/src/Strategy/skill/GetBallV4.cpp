@@ -40,6 +40,7 @@ double RUSH_MAX_SPEED = 3500;
 double RUSH_ROTATE_ACC = 100;
 double STATIC_ROTATE_ACC = 10;
 bool FORCE_AVOID = true;
+bool USE_INTER_TOUCH = true;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
 const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
@@ -421,7 +422,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.style = 2; //Xavi turn
                 newTask.player.pos = rot_center;
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
-                newTask.player.dribble_power = 3;
+                newTask.player.dribble_power = 1;
                 newTask.player.max_speed = 670;         // 700
                 newTask.player.max_rot_speed = 20;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
@@ -513,8 +514,18 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
 
+        // wzf modified: add a static point to avoid fluctuation
+        static CGeoPoint lastBallLineProjection = ballLineProjection;
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && (ball.RawPos() - me.RawPos()).mod() < /* 30*10 */ 50*10 + ball.Vel().mod() * 0.25 && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
-            getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+            if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
+                getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+                lastBallLineProjection = ballLineProjection;
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_GREEN);
+            }
+            else {
+                getballTask.player.pos = lastBallLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_YELLOW);
+            }
         }
         if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                 (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10)){//追在球屁股后面，且可能撞上球
@@ -548,6 +559,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     /************inter get ball************/
     if (getBallMode == INTER) {
         CVector projection2Me = me.RawPos() - ballLineProjection;
+        CVector interPoint2Ball = ball.RawPos() - interPoint;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
         if (me.RawPos().dist(ballLineProjection) < 300/*old 500*/ && me2Ball.mod()<200*10/* old 100*10 */ && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1) {
@@ -557,7 +569,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         //普通情况，计算接球点
         else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
-            CVector interPoint2Ball = ball.RawPos() - interPoint;
+
             double dirDiff = Utils::Normalize(abs(me2Ball.dir() - interPoint2Ball.dir()));
             if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
             else getballTask.player.angle = me2Ball.dir();//面向球截球
@@ -573,6 +585,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
         if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE))
             getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
+
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
@@ -858,7 +871,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             ){
             getBallMode = lastGetBallMode;
         }
-        else{
+        else if(USE_INTER_TOUCH){
             getBallMode = INTER_TOUCH;
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
