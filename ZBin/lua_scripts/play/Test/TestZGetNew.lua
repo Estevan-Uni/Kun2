@@ -7,7 +7,7 @@ local INTER_TOUCH = 2
 local DRIBBLE   = 3
 local zget_mode = CHASE
 
-local mode_fixed = false
+local mode_fixed = true
 
 
 local get_assister_pos = function()
@@ -68,13 +68,13 @@ end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        -- if messi:needChip() then
+        -- if messinew:needChip() then
         --     f = f + flag.chip
         -- end
-        if messi:needKick() then
+        if messinew:getCanKick() then
             f = f + flag.kick
         end
-        if messi:kickNow() then
+        if messinew:getCanKickNow() then
             f = f + flag.force_kick
         end
         return f
@@ -85,13 +85,13 @@ end
 local function getPassVel()
     local vel = function ()
         if zget_mode == STATIC then
-            return messi:passVel()
+            return messinew:getPassVel()
         elseif zget_mode == CHASE then
-            return messi:passVel()
+            return messinew:getPassVel()
         elseif zget_mode == INTER_TOUCH then
-            return messi:passVel() * 1.2
+            return messinew:getPassVel() * 1.2
         elseif zget_mode == DRIBBLE then
-            return messi:passVel() * 0.8
+            return messinew:getPassVel() * 0.8
         end
     end
     return vel
