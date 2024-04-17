@@ -3,7 +3,7 @@
 // header files
 #include <skill/PlayerTask.h>
 #include <iostream>
-
+// #include <map>
 
 /* 
  * ZAttackNew：进攻Skill
@@ -29,12 +29,17 @@ private:
     int fraredOn;
     int selfpassLastCycle;
     int keep_theirBall;
+    int lastRobotNum;
     double Q_thread;
     CGeoPoint CrossOverPos;
     CGeoPoint testPosLeftDown;
     CGeoPoint testPosRightUp;
+    CGeoPoint bestStepPos;
+    CGeoPoint lastBestStepPos;
     CGeoPoint miniSelfPassPos;
+    bool haveStepped;
     bool StopSelfPass;
+    // std::map<CGeoPoint, int> stepCanditates;
     bool teammateBlock(const CVisionModule* pVision, const CGeoPoint &start, const CGeoPoint &target, const float &threshold) const;
     int needBlockEnemy(const CVisionModule* pVision, const int &num) const;
     CGeoPoint FinalSelfPassPos(const CVisionModule* pVision);

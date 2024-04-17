@@ -1,4 +1,4 @@
-#include "ZAttackNewNew.h"
+﻿#include "ZAttackNewNew.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -32,6 +32,7 @@ namespace {
         ZSELFPASS,
         ZCLEAR,
         ZCHASE,
+        ZSTEP,
         NO_TASK
     };
     auto taskMode = TaskMode::NO_TASK;
@@ -44,16 +45,21 @@ namespace {
     bool ws_verbose = false;
     bool ws_debug = false;
     bool Aggressive_Mode = false;
+    bool USE_STEP = true;
     int SELFPASS_MODE;
     double SELFPASS_Q_THREAD = -2100;
     double shoot_limit = 0;
     double CHASE_DIR = 45;
     double DRIBBLE_DIST;
-    int lastVec = -1;
     const double passAvoidDist = 2000;
     const double passAvoidAngle = PARAM::Math::PI/12.0;
     const double selfpassAvoidDist = 2000;
     const double selfpassAvoidAngle = PARAM::Math::PI/3.5;
+
+    // step touch
+    const double NORMAL_TOUCH_DIR = 70.0;   //根据球踢出后偏移的角度判断是否要touch
+    const int STEP_POS_NUM = 7;
+    const double STEP_DIST = 600;
 }
 
 CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
@@ -67,6 +73,8 @@ CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
     ZSS::ZParamManager::instance()->loadParam(IGNORE_CLOSE_ENEMY_DIST,"Messi/IGNORE_CLOSE_ENEMY_DIST",700);
     keep_theirBall = 0;
     miniSelfPassPos.fill(9999, 9999);
+    haveStepped = false;
+    lastRobotNum = -1;
     CrossOverPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-500, 0);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_MODE, "Messi/SELFPASS_MODE", 0);
     ZSS::ZParamManager::instance()->loadParam(shoot_limit, "Shoot/FlatKickMax", 6300);
@@ -78,7 +86,6 @@ CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
 
 void CZAttackNewNew::plan(const CVisionModule* pVision) {
     /* ---------------------------------- Step 1. preprocess vision and lua information ----------------------------------*/
-    qDebug() << "zattacknew plan 1";
     const auto& ball = pVision->ball();
     const CGeoPoint passTarget = MessiDecisionNew::Instance()->getTarget();
     const CGeoPoint waitPos(task().player.kickpower, task().player.chipkickpower);  // 这里的kickpower和chipkickpower为复用的老接口，实际上是用来存放waitPos的x和y坐标的
@@ -90,7 +97,6 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     const int kick_flag = task().player.kick_flag;
     const int flag = PlayerStatus::ALLOW_DSS;
     double precision = task().player.kickprecision > 0 ? task().player.kickprecision : -1; //传球精度控制,-1表示使用默认精度
-    qDebug() << "zattacknew plan 1.1";
     // initialize goal
     CGeoPoint ourGoal = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2, 0);
     CGeoPoint theirGoal = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 0);   //temp note:这个变量的原名是GoalPos，注意代码迁移时的变量名修改
@@ -98,6 +104,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     // preprocess important vectors
     CVector me2ball = ball.Pos() - me.Pos();
     CVector me2enemy = enemy.Pos() - me.Pos();
+    CVector me2target = passTarget - me.Pos();
     CVector enemy2ball = ball.Pos() - enemy.Pos();
     CVector enemy2ourGoal = ourGoal - enemy.Pos();
 
@@ -115,7 +122,9 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
 
     // get inter time
     auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+    CGeoPoint ourInterPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
     auto theirInterTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
+    CGeoPoint theirInterPoint = ZSkillUtils::instance()->getTheirInterPoint(bestEnemyNum);
 
     // preprocess ball status
     string ballStatus = ZSkillUtils::instance()->getBallStatus();
@@ -131,26 +140,22 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir())); 
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
+
     // messi interface
-    // todo
     CMessiDecisionNew::LeaderState leaderState = MessiDecisionNew::Instance()->getLeaderState();
     CGeoPoint selfpass_NextPos = CGeoPoint(9999,9999);  // 下一次自传的位置
     selfpass_NextPos = MessiDecisionNew::Instance()->getDribbleTarget();
-    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 注意：这里有cudamodule的调用setNeymar，应该被迁移至newmessi中 <<<<<<<<<<<<<<<<<<<<<<<<<<
+
     //wanglijie add not necessary
-    // CrossOverPos = MessiDecisionNew::Instance()->getFinalSelfPassPos();
-    CrossOverPos = FinalSelfPassPos(pVision);
+    CrossOverPos = MessiDecisionNew::Instance()->getFinalSelfPassPos();
     ZCUDAModule::instance()->setNeymar(robotNum);
     ZCUDAModule::instance()->setNeymarPos(CrossOverPos);    
-
-    //GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("passTarget in zattack").toLatin1(), COLOR_GREEN);
     
-    /* ---------------------------------- Step 2. judge task mode ----------------------------------*/
+    /* ---------------------------------- Step 2. judge basic task mode ----------------------------------*/
 
 
     // ourball
     if (!_theirBall || fraredOn > 10) {
-        //if(verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000), QString("leaderState:%1").arg(leaderState).toLatin1(), COLOR_ORANGE);
         switch (leaderState) {
             // decide to shoot goal
             case CMessiDecisionNew::LeaderStates::Shoot: {
@@ -259,6 +264,139 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "TheirBall", COLOR_ORANGE);
         }
     }
+
+    /* ---------------------------------- Step 3. judge advanced task mode ----------------------------------*/
+
+    // holding ball
+    if(fraredOn > 10) {
+
+    }
+
+    // not holding ball
+    else {
+
+        // judge step
+        CVector interPoint2target = passTarget - ourInterPoint;
+        double touchDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+        std::vector<int> enemyNumVecTemp;
+        WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 3000, enemyNumVecTemp, 0);
+        if(USE_STEP && 
+        leaderState != CMessiDecisionNew::LeaderStates::Shoot &&   // do not use step touch when shooting
+        // touchDiff > 45.0 / 180.0 * PARAM::Math::PI &&  // do not use step touch when can inter touch directly to target
+        // enemyNumVecTemp.size() > 0 &&  // do not use step touch when no enemy around
+        // enemyNumVecTemp.size() <= 3 &&  // do not use step touch when too many enemies around
+        ball.X() > -1000     // do not use step touch when ball is near our goal
+        ) {
+            // if(me2ball.mod() > 240) {
+            CVector interPoint2target = passTarget - ourInterPoint;
+            CVector interPoint2ball = ball.Pos() - ourInterPoint;
+            double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - me.Dir()));
+            double touch_dir = NORMAL_TOUCH_DIR / 180.0 * PARAM::Math::PI;
+            if (ballAngleDiff < touch_dir * 1.8 && ball.Vel().mod() > 800 && 
+                me2target.mod() > STEP_DIST * 2.5
+            ) { // May touch
+                double bestScore = -9999;
+                for(int i=0;i<STEP_POS_NUM;i++) {
+                    double step_dir = Utils::Normalize(/* me.Dir() */interPoint2ball.dir() + touch_dir / STEP_POS_NUM * i*2 - touch_dir );
+                    CGeoPoint step_pos = me.Pos() + Utils::Polar2Vector(STEP_DIST, step_dir);
+                    double score = 0;
+
+                    // for debug
+                    double enemy2projscore = 0;
+                    double enemy2stepscore = 0;
+                    double target2stepscore = 0;
+                    double dirDiffScore = 0;
+
+                    // calculate score by enemy around
+                    CGeoLine step_line(me.Pos(),me.Pos() + Utils::Polar2Vector(9999, step_dir));
+                    std::vector<int> enemyNumVec;
+                    if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 3000, enemyNumVec, 0)) {
+                        for (auto enemyNum : enemyNumVec) {
+                            CGeoPoint enemyPos = pVision->theirPlayer(enemyNum).Pos();
+                            CGeoPoint proj = step_line.projection(enemyPos);
+
+                            if(Utils::InTheirPenaltyArea(enemyPos, 0)) continue;
+
+                            double enemy2proj = (enemyPos-proj).mod() * 0.35;
+                            // double enemy2me = (enemyPos-me.Pos()).mod() * 0.33;
+                            double enemy2step = (enemyPos-step_pos).mod() * 0.35;
+
+                            if((enemyPos - me.Pos()).theta(Utils::Polar2Vector(100,me.Dir())) > PARAM::Math::PI / 2.0) {
+                                // enemy behind me
+                                enemy2proj /= 6;
+                                enemy2step /= 6;
+                            }
+                            
+
+                            // method 1: use maximum distance
+                            // score = fmax(score, enemy2proj + enemy2step/*  + enemy2me + target2step */);
+
+                            // method 2: use sum of distance
+                            score += enemy2proj + enemy2step;
+
+                            // for debug
+                            enemy2projscore += enemy2proj;
+                            enemy2stepscore += enemy2step;
+
+                        }
+                    }
+
+                    // calculate score
+
+                    // double target2step = (3000 - (passTarget-step_pos).mod()) * 0.15;
+                    double target2step = (-fabs(Utils::Normalize(me2target.dir() - step_dir))) * 700;
+                    double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (step_pos - me.RawPos()).dir());
+                    double dirDiff = (-fabs(Utils::Normalize(step_dir - me.Dir()+beta/2))) * (3000 - me2ball.mod()) * 0.15;
+
+                    score += target2step + dirDiff;
+
+                    // out of legal area
+                    if(Utils::InTheirPenaltyArea(step_pos, 80) ||
+                        Utils::InOurPenaltyArea(step_pos, 80) ||
+                        !Utils::IsInField(step_pos, 80)
+                    ) {
+                        score = -9999;
+                    }
+
+                    // for debug
+                    target2stepscore = target2step;
+                    dirDiffScore = dirDiff;
+
+                    // select the pos with highest score
+                    if(score > bestScore) {
+                        bestStepPos = step_pos;
+                        bestScore = score;
+                    }
+
+
+                    if(verbose) {
+                        GDebugEngine::Instance()->gui_debug_x(step_pos, COLOR_WHITE);
+                        GDebugEngine::Instance()->gui_debug_msg(step_pos,QString("%1").arg(int(score)).toLatin1(), COLOR_WHITE, 0, 50);
+                        GDebugEngine::Instance()->gui_debug_msg(step_pos+Utils::Polar2Vector(200, step_dir),QString("%1").arg(int(enemy2projscore)).toLatin1(), COLOR_YELLOW, 0, 50);
+                        GDebugEngine::Instance()->gui_debug_msg(step_pos+Utils::Polar2Vector(400, step_dir),QString("%1").arg(int(enemy2stepscore)).toLatin1(), COLOR_CYAN, 0, 50);
+                        GDebugEngine::Instance()->gui_debug_msg(step_pos+Utils::Polar2Vector(600, step_dir),QString("%1").arg(int(target2stepscore)).toLatin1(), COLOR_GREEN, 0, 50);
+                        GDebugEngine::Instance()->gui_debug_msg(step_pos+Utils::Polar2Vector(800, step_dir),QString("%1").arg(int(dirDiffScore)).toLatin1(), COLOR_RED, 0, 50);
+                    }
+                }
+
+                if(bestScore > -8888) {
+                        taskMode = TaskMode::ZSTEP;
+                }
+            }
+            // }
+            // else {  // ball is too close, cannot change step touch pos
+            //     taskMode = TaskMode::ZSTEP;
+
+            //     if(verbose) {
+            //         GDebugEngine::Instance()->gui_debug_x(bestStepPos, COLOR_WHITE);
+            //     }
+            // }
+        }
+    }
+
+    // if(WorldModel::Instance()->IsBallKicked(robotNum)) haveStepped = true;
+    // if(lastRobotNum != robotNum) haveStepped = false;
+
     /* ---------------------------------- Step 4. set subtask ----------------------------------*/
 
     // default: don't fix receiver
@@ -278,7 +416,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     }
     if (taskMode == TaskMode::ZBREAK_FOR_SELFPASS){
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZBREAK", COLOR_RED);
-        setSubTask(PlayerRole::makeItZBreak(robotNum, CrossOverPos, power, 0, precision));
+        setSubTask(PlayerRole::makeItZBreak(robotNum, selfpass_NextPos, power, 0, precision));
         MessiDecisionNew::Instance()->fixedReceiver(true); //wang lijie add
     }
     if (taskMode == TaskMode::ZSELFPASS) {
@@ -297,13 +435,20 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
         chaseTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
     }
+    if(taskMode == TaskMode::ZSTEP) {
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSTEP", COLOR_RED);
+        double step_power = 1500;
+        setSubTask(PlayerRole::makeItGetBallV4(robotNum, PlayerStatus::KICK, bestStepPos, waitPos, step_power, precision));
+        // setSubTask(PlayerRole::makeItChaseBall(robotNum, bestStepPos, me.Dir()));
+    }
 
     if(pVision->getCycle() - selfpassLastCycle < 40){
         MessiDecisionNew::Instance()->fixedReceiver(true);
     }
     // process before return
     lastTaskMode = taskMode;
-    lastVec = robotNum;
+    lastRobotNum = robotNum;
+    lastBestStepPos = bestStepPos;
     DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
     _lastCycle = pVision->getCycle();
 
