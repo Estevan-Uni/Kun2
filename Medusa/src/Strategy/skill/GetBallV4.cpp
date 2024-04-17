@@ -875,13 +875,13 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             getBallMode = INTER_TOUCH;
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
-        if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 1.1 * (me.Pos()-ball.Pos()).mod()) &&    // enemy can get ball faster
-        ball.Vel().mod() < 2000 &&  // ball is not too fast
-        !Utils::InTheirPenaltyArea(me.Pos(),400)    // not close to their penalty area
-        ) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+Utils::Polar2Vector(200,PARAM::Math::PI/2), "robbery", COLOR_WHITE);
-            getBallMode = ROBBERY;
-        }
+        // if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 0.9 * (me.Pos()-ball.Pos()).mod()) &&    // enemy can get ball faster
+        // ball.Vel().mod() < 2000 &&  // ball is not too fast
+        // !Utils::InTheirPenaltyArea(me.Pos(),400)    // not close to their penalty area
+        // ) {
+        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+Utils::Polar2Vector(200,PARAM::Math::PI/2), "robbery", COLOR_WHITE);
+        //     getBallMode = ROBBERY;
+        // }
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;
     }
