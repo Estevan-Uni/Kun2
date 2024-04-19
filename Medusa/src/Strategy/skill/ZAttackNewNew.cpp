@@ -63,7 +63,7 @@ namespace {
 }
 
 CZAttackNewNew::CZAttackNewNew() : fraredOn(0) {
-    bool IS_SIMULATION;
+    
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     if (IS_SIMULATION)
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
@@ -278,16 +278,18 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
         // judge step
         CVector interPoint2target = passTarget - ourInterPoint;
         double touchDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
-        std::vector<int> enemyNumVecTemp;
-        WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 3000, enemyNumVecTemp, 0);
+        std::vector<int> enemyNumVec500;
+        std::vector<int> enemyNumVec700;
+        WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 500, enemyNumVec500, 0);
+        WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 700, enemyNumVec700, 0);
         if(USE_STEP && 
         leaderState != CMessiDecisionNew::LeaderStates::Shoot &&   // do not use step touch when shooting
         // touchDiff > 45.0 / 180.0 * PARAM::Math::PI &&  // do not use step touch when can inter touch directly to target
-        // enemyNumVecTemp.size() > 0 &&  // do not use step touch when no enemy around
-        // enemyNumVecTemp.size() <= 3 &&  // do not use step touch when too many enemies around
+        enemyNumVec500.size() == 0 &&  // do not use step touch when enemy too close
+        enemyNumVec700.size() <= 1 &&  // do not use step touch when too many enemy around
         ball.X() > -1000     // do not use step touch when ball is near our goal
         ) {
-            // if(me2ball.mod() > 240) {
+            // if(me2ball.mod() > 240) {    
             CVector interPoint2target = passTarget - ourInterPoint;
             CVector interPoint2ball = ball.Pos() - ourInterPoint;
             double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - me.Dir()));
@@ -304,6 +306,7 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
                     // for debug
                     double enemy2projscore = 0;
                     double enemy2stepscore = 0;
+                    double enemypredict2stepscore = 0;
                     double target2stepscore = 0;
                     double dirDiffScore = 0;
 
@@ -317,9 +320,9 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
 
                             if(Utils::InTheirPenaltyArea(enemyPos, 0)) continue;
 
-                            double enemy2proj = (enemyPos-proj).mod() * 0.35;
+                            double enemy2proj = (enemyPos-proj).mod();
                             // double enemy2me = (enemyPos-me.Pos()).mod() * 0.33;
-                            double enemy2step = (enemyPos-step_pos).mod() * 0.35;
+                            double enemy2step = (enemyPos-step_pos).mod();
 
                             if((enemyPos - me.Pos()).theta(Utils::Polar2Vector(100,me.Dir())) > PARAM::Math::PI / 2.0) {
                                 // enemy behind me
@@ -340,8 +343,9 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
 
                         }
                     }
-
-                    // calculate score
+                    score /= (enemyNumVec.size() + 1);
+                    enemy2projscore /= (enemyNumVec.size() + 1);
+                    enemy2stepscore /= (enemyNumVec.size() + 1);
 
                     // double target2step = (3000 - (passTarget-step_pos).mod()) * 0.15;
                     double target2step = (-fabs(Utils::Normalize(me2target.dir() - step_dir))) * 700;
@@ -437,9 +441,10 @@ void CZAttackNewNew::plan(const CVisionModule* pVision) {
     }
     if(taskMode == TaskMode::ZSTEP) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSTEP", COLOR_RED);
-        double step_power = 1500;
+        double step_power = IS_SIMULATION ? 1500 : 1000;
         setSubTask(PlayerRole::makeItGetBallV4(robotNum, PlayerStatus::KICK, bestStepPos, waitPos, step_power, precision));
         // setSubTask(PlayerRole::makeItChaseBall(robotNum, bestStepPos, me.Dir()));
+        MessiDecisionNew::Instance()->fixedReceiver(true);
     }
 
     if(pVision->getCycle() - selfpassLastCycle < 40){

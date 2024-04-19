@@ -37,6 +37,7 @@ private:
     CGeoPoint bestStepPos;
     CGeoPoint lastBestStepPos;
     CGeoPoint miniSelfPassPos;
+    bool IS_SIMULATION;
     bool haveStepped;
     bool StopSelfPass;
     // std::map<CGeoPoint, int> stepCanditates;

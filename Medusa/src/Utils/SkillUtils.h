@@ -1,4 +1,4 @@
-/**************************************
+﻿/**************************************
 * Skill 通用函数模块
 * Author: Wang
 * Created Date: 2018/5/2
@@ -27,6 +27,8 @@ class SkillUtils {
   public:
     SkillUtils();
     ~SkillUtils();
+
+    bool isSimulation;
 
     //摩擦
     double FRICTION;
@@ -116,6 +118,8 @@ class SkillUtils {
         return theirInterSequence[pri].first;
     }
 
+    CGeoPoint getTheirPredictPos(int robotNum) { return theirPredictPos[robotNum]; }
+
     //计算immortalRush时间
     double getImmortalRushTime(const CVisionModule* pVision, int robotNum, CGeoPoint targetPos, double targetDir = 0);
 
@@ -133,6 +137,9 @@ class SkillUtils {
     //粗糙判断运动是否经过障碍物（我方车，敌方车，禁区）估算添加的时间
     double ObsTimeOffset(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate);
 
+
+    bool predictTheirPos(const CVisionModule* pVision, int robotNum, CGeoPoint& predictPos, double predictTime);
+
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 
@@ -141,6 +148,8 @@ class SkillUtils {
 
     //生成预测截球的有关信息
     void generatePredictInformation(const CVisionModule* pVision);
+
+    void generatePredictPos(const CVisionModule* pVision);
 
     // check their goalie
     void updateTheirGoalie(const CVisionModule* pVision);
@@ -172,6 +181,12 @@ class SkillUtils {
 
     // chip inter time
     double chipInterTime[PARAM::Field::MAX_PLAYER];
+
+    // preditcted position
+    CGeoPoint theirPredictPos[PARAM::Field::MAX_PLAYER];
+
+    // record enemies' acceleration, for the calculation of jerk
+    CVector theirLastAcc[PARAM::Field::MAX_PLAYER];
 
     // whether ball is in chip fly, include first chip fly and second chip fly
     bool _isInFlyTime;

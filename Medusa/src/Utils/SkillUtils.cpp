@@ -38,7 +38,6 @@ namespace {
     bool twoSegFric;
 }
 SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipState(false) {
-    bool isSimulation;
     ZSS::ZParamManager::instance()->loadParam(isSimulation, "Alert/IsSimulation", false);
     if(isSimulation)
         ZSS::ZParamManager::instance()->loadParam(FRICTION, "AlertParam/Friction4Sim", 1520.0);
@@ -915,6 +914,7 @@ void SkillUtils::run(const CVisionModule* pVision) {
     }
     calculateBallBelongs(pVision);
     updateTheirGoalie(pVision);
+    generatePredictPos(pVision);
     if(DEBUG) {
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
             GDebugEngine::Instance()->gui_debug_x(theirInterPoint[i]);
@@ -1431,4 +1431,58 @@ CGeoPoint SkillUtils::getZMarkingPos(const CVisionModule* pVision, const int rob
     }
 
     return markingPos;
+}
+
+
+void SkillUtils::generatePredictPos(const CVisionModule* pVision) {
+    double maxPredictTime = 0.5;
+    for(int idx = 0; idx < PARAM::Field::MAX_PLAYER; idx++) {
+        if(pVision->theirPlayer(idx).Valid()) {
+            CGeoPoint predictPos;
+            double predictTime = theirInterTime[idx] < maxPredictTime ? theirInterTime[idx] : maxPredictTime;
+            predictTheirPos(pVision, idx, predictPos, predictTime);
+            theirPredictPos[idx] = predictPos;
+
+            // record acceleration
+            theirLastAcc[idx] = pVision->theirPlayer(idx).Acc();
+        }
+    }
+}
+
+// roughly predict their pos, assume that their acceleration remains constant
+bool SkillUtils::predictTheirPos(const CVisionModule* pVision, int robotNum, CGeoPoint& predictPos, double predictTime) {
+    const PlayerVisionT& enemy = pVision->theirPlayer(robotNum);
+    if (!enemy.Valid()) return false;
+    const CVector enemyVel = enemy.Vel();
+    const CGeoPoint enemyPos = enemy.Pos();
+    const double enemyDir = enemy.Dir();
+    const CVector enemyAcc = enemy.Acc();
+
+    // calculate jerk
+    const double frameRate = 73;
+    const CVector enemyJerk = (enemyAcc - theirLastAcc[robotNum]) * frameRate;
+
+    double v0t_x = enemyVel.x() * predictTime * (isSimulation ? 1000 : 1);
+    double v0t_y = enemyVel.y() * predictTime * (isSimulation ? 1000 : 1);
+    double at2_x = enemyAcc.x() * predictTime * predictTime * (isSimulation ? 1000 : 1);
+    double at2_y = enemyAcc.y() * predictTime * predictTime * (isSimulation ? 1000 : 1);
+
+    // physical formula: x = x0 + v0 * t + 0.5 * a * t^2
+    // double predict_x = enemyPos.x() + enemyVel.x() * predictTime + 0.5 * enemyAcc.x() * predictTime * predictTime/*  + 1.0 / 6.0 * enemyJerk.x()*1000 * predictTime * predictTime * predictTime */;
+    // double predict_y = enemyPos.y() + enemyVel.y() * predictTime + 0.5 * enemyAcc.y() * predictTime * predictTime/*  + 1.0 / 6.0 * enemyJerk.y()*1000 * predictTime * predictTime * predictTime */;
+    double predict_x = enemyPos.x() + v0t_x + 0.5 * at2_x;
+    double predict_y = enemyPos.y() + v0t_y + 0.5 * at2_y;
+
+
+    predictPos = CGeoPoint(predict_x, predict_y);
+
+    // debug
+    if(true) {
+        GDebugEngine::Instance()->gui_debug_line(enemyPos, predictPos, COLOR_YELLOW);
+        // GDebugEngine::Instance()->gui_debug_arc(predictPos, 10, 0.0f, 360.0f, COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_x(predictPos, COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_msg(predictPos, QString("vel:%1, acc:%2").arg(enemyVel.mod()).arg(enemyAcc.mod()).toLatin1(), COLOR_YELLOW);
+    }
+
+    return true;
 }

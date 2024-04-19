@@ -49,6 +49,7 @@ private:
 	CGeoPoint targetPoint;
 	CGeoPoint waitPoint;
     CGeoPoint ballLineProjection;
+    CGeoPoint lastBallLineProjection;
     //double meArriveTime = 9999;
     CGeoPoint interPoint;
     CGeoPoint chipInterPoint;
