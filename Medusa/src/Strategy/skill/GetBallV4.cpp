@@ -314,7 +314,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     double meDirRatio = 0.2;//调大了会导致new_rush的时候车用挡板去接球
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
-                    CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+                    CVector ballVel = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
                     CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                     double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
                     CGeoLine target_line(ballPos, target_angle);
@@ -408,7 +408,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                double radius = PARAM::Vehicle::V2::PLAYER_SIZE * 2.0;
+                double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
                     vecDir = ball.Vel().dir();
@@ -422,9 +422,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.style = 2; //Xavi turn
                 newTask.player.pos = rot_center;
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
-                newTask.player.dribble_power = 1;
+                newTask.player.dribble_power = 3;
                 newTask.player.max_speed = 670;         // 700
-                newTask.player.max_rot_speed = 20;      // 15
+                newTask.player.max_rot_speed = 6;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
@@ -511,6 +511,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos((targetPoint - me.RawPos()).dir()), me.RawPos().y() + 600*sin((targetPoint - me.RawPos()).dir())), 10, 255255255);
 
         CVector projection2Me = me.RawPos() - ballLineProjection;
+        getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // wzf modified: add a static point to avoid fluctuation
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
@@ -546,7 +547,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(me2Ball.mod() < 100*10){
             setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
                                               CVector(0,0),0,
-                                              450*10, 30,
+                                              /*450*10*/500*10, 30,
                                               300*10, 15,
                                               getballTask.player.flag));
         }
