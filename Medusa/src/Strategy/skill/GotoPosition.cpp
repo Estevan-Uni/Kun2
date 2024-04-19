@@ -330,7 +330,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // 靠近系数调整，用于解决到点晃动的问题 [7/2/2011 cliffyin]
     double alpha = 1.0;
     if (dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
-        alpha *= sqrt(dist / DIST_REACH_CRITICAL);
+        alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
     }
 
     CVector localVel = (globalVel*alpha).rotate(-self.Dir());		// 车自己坐标系里面的速度
