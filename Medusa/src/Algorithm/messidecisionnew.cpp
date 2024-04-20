@@ -147,10 +147,11 @@ CMessiDecisionNew::CMessiDecisionNew()
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
-        ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "Messi/MessiDebug", true);
-        ZSS::ZParamManager::instance()->loadParam(REF_DEBUG, "Messi/RefDebug", true);
-        ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "Messi/NoShoot", false);
-        ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "Messi/areaDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(MESSI_DEBUG, "MessiNew/MessiDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(REF_DEBUG, "MessiNew/RefDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "MessiNew/NoShoot", false);
+        ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "MessiNew/areaDebug", true);
+        ZSS::ZParamManager::instance()->loadParam(SCORE::DIRECT_PASS_THRESHOLD, "MessiNew/directThreshold", 0.95);
         ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
 
 
