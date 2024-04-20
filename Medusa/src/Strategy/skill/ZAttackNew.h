@@ -3,7 +3,7 @@
 // header files
 #include <skill/PlayerTask.h>
 #include <iostream>
-
+// #include <map>
 
 /* 
  * ZAttackNew：进攻Skill
@@ -23,20 +23,28 @@ public:
     double enemy2interTimeCal(CGeoPoint enemyPos, CVector enemyVel, CGeoPoint interPos);
     double closeOffsetTime(const CVisionModule* pVision, int robotNum, int bestEnemyNum);
 protected:
-    virtual void toStream(std::ostream& os) const { os << "Skill: ZAttackNew\n" << std::endl; }
+    virtual void toStream(std::ostream& os) const { os << "Skill: ZAttack\n" << std::endl; }
 private:
     int _lastCycle;
     int fraredOn;
-    int SelfPass_firstCycle;
+    int selfpassLastCycle;
     int keep_theirBall;
+    int lastRobotNum;
     double Q_thread;
     CGeoPoint CrossOverPos;
     CGeoPoint testPosLeftDown;
     CGeoPoint testPosRightUp;
+    CGeoPoint bestStepPos;
+    CGeoPoint lastBestStepPos;
     CGeoPoint miniSelfPassPos;
+    bool IS_SIMULATION;
+    bool haveStepped;
     bool StopSelfPass;
+    // std::map<CGeoPoint, int> stepCanditates;
     bool teammateBlock(const CVisionModule* pVision, const CGeoPoint &start, const CGeoPoint &target, const float &threshold) const;
     int needBlockEnemy(const CVisionModule* pVision, const int &num) const;
+    CGeoPoint FinalSelfPassPos(const CVisionModule* pVision);
+    double PosSafeDist(const CVisionModule* pVision, CGeoPoint& candidate);
 };
 
 #endif // CZATTACKNEW_H

@@ -50,7 +50,7 @@
 #include "FetchBall.h"
 #include "ZSupport.h"
 #include "ZAttack.h"
-#include "ZAttackNewNew.h"
+#include "ZAttackNew.h"
 // #include "XBox.h"
 #include "ZCirclePass.h"
 #include "HoldBall.h"
@@ -270,7 +270,7 @@ CPlayerTask* CTaskFactoryV2::ZAttack(const TaskT& task){
 }
 
 CPlayerTask* CTaskFactoryV2::ZAttackNew(const TaskT& task){
-    return MakeTask<CZAttackNewNew>(task);
+    return MakeTask<CZAttackNew>(task);
 }
 // CPlayerTask* CTaskFactoryV2::XBox(const TaskT& task){
 //     return MakeTask<CXBox>(task);
