@@ -95,6 +95,9 @@ private:
     bool canShootGuard();
     string getLeaderStateStr();
     string getMessiStateStr();
+    CGeoPoint judgeSideChipPos();
+    CGeoPoint judgePickUpPos();
+    CGeoPoint judgeMessPickUpPos();
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
@@ -110,6 +113,7 @@ private:
     int inValidPassCnt;
     int inValidShootCnt;
     int lastReceiverNum;
+    int leftFlag; //wang lijie 
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -147,7 +151,8 @@ private:
     CGeoPoint passTarget;
     CGeoPoint directPassTarget;
     CGeoPoint target;
-    CGeoPoint otherPos[11];  
+    CGeoPoint otherPos[11];
+    CGeoPoint sideChipPos[5];  //wang lijie add
     CGeoPoint leaderPos;
     CGeoPoint leaderWaitPos;
     CGeoPoint receiverPos;
