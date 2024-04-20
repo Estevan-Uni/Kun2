@@ -1477,7 +1477,7 @@ bool SkillUtils::predictTheirPos(const CVisionModule* pVision, int robotNum, CGe
     predictPos = CGeoPoint(predict_x, predict_y);
 
     // debug
-    if(true) {
+    if(false) {
         GDebugEngine::Instance()->gui_debug_line(enemyPos, predictPos, COLOR_YELLOW);
         // GDebugEngine::Instance()->gui_debug_arc(predictPos, 10, 0.0f, 360.0f, COLOR_YELLOW);
         GDebugEngine::Instance()->gui_debug_x(predictPos, COLOR_YELLOW);

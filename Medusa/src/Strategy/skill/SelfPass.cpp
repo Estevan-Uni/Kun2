@@ -31,7 +31,7 @@ namespace  {
     };
     double selfpassAvoidDist = 1400;
     double selfpassAvoidAngle = PARAM::Math::PI/3;
-    bool verbose = true;
+    bool verbose = false;
     const int maxFrared = 100;
 
     // rainbow kick param
