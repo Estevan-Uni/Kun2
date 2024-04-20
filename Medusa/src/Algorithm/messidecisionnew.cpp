@@ -145,11 +145,11 @@ CMessiDecisionNew::CMessiDecisionNew()
         otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
         otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
         otherPos[3] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, -PARAM::Field::PITCH_WIDTH / 4);
-        sideChipPos[0] = CGeoPoint(3500 * leftFlag, 1800);
-        sideChipPos[1] = CGeoPoint(3500 * leftFlag, 0);
+        sideChipPos[4] = CGeoPoint(3500 * leftFlag, 1800);
+        sideChipPos[3] = CGeoPoint(3500 * leftFlag, 0);
         sideChipPos[2] = CGeoPoint(3500 * leftFlag, -1800);
-        sideChipPos[3] = CGeoPoint(4500 * leftFlag, -2400);
-        sideChipPos[4] = CGeoPoint(5000 * leftFlag, -2400);
+        sideChipPos[1] = CGeoPoint(4500 * leftFlag, -2400);
+        sideChipPos[0] = CGeoPoint(5000 * leftFlag, -2400);
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -542,12 +542,12 @@ void CMessiDecisionNew::judgeLeaderState()
     }
     //wang lijie add, special case in corner, encourage chip
     else if(messiState == MessiStates::Mess && !canShoot){
-        passTarget = judgeSideChipPos();
+        passTarget = judgePickUpPos();
         receiverPos = passTarget;
         isFlat = false;
         leaderState = Pass;
         target = passTarget;
-        passVel = pVision->ourPlayer(leaderNum).Pos().dist(passTarget) * 0.7;
+        passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
         canDirectPass = false;
         canKick = true;
     }
@@ -578,6 +578,7 @@ void CMessiDecisionNew::judgeLeaderState()
         target = passTarget;
         passVel = normalPassVel;
         canPass = true;
+        canKick = true;
         leaderState = Pass;
     }
     //change lastState
@@ -773,9 +774,9 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
             enemyNum.clear();
             return chipPickPos;
         }
-        if(chipPickOK){
-            return CGeoPoint(3800, 0);
-        }
+    }
+    if(chipPickOK){
+        return CGeoPoint(3800, 0);
     }
 }
 
@@ -1224,10 +1225,10 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_line(p6, p12, COLOR_GREEN);
     }
     GDebugEngine::Instance()->gui_debug_arc(sideChipPos[0] , 800, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[1] , 750, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[2] , 700, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[3] , 650, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[4] , 600, 0, 360, 4, 0);
+    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[1] , 730, 0, 360, 4, 0);
+    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[2] , 660, 0, 360, 4, 0);
+    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[3] , 490, 0, 360, 4, 0);
+    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[4] , 420, 0, 360, 4, 0);
     GDebugEngine::Instance()->gui_debug_msg(sideChipPos[0], QString("p1").toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(sideChipPos[1], QString("p2").toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(sideChipPos[2], QString("p3").toLatin1(), 2);

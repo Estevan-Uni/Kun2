@@ -20,6 +20,7 @@ class CMessiDecisionNew {
     CGeoPoint getLeaderWaitPos();
     CGeoPoint getMessCenter();
     CGeoPoint getPickupPos();
+    CGeoPoint getSideChipPos(int i);
     double getPassVel();
     bool getNeedSubstitute();
     bool getIsFlat();

@@ -76,6 +76,7 @@ public:
     CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
     CGeoPoint getMessCenter(){return messCenter;}
     CGeoPoint getPickupPos(){return pickupPos;}
+    CGeoPoint getSideChipPos(int i){return sideChipPos[i - 1];}
     
 private:
     void judgeState();
