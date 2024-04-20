@@ -11,7 +11,7 @@ local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1
 local FixPos = {threat1, threat2} 
 
 --大巴防守开关
-local BUSDEFENSE = flase      --IS_YELLOW and true
+local BUSDEFENSE = IS_YELLOW and true       --IS_YELLOW and true
 
 --使用helper的开关
 local USE_HELPER = true
@@ -570,11 +570,11 @@ firstState = "GetBall",
         return ourBallJumpCond()
     end,
     Leader   = leaderTask(),
-    Receiver = task.goCmuRush(MessPickupPos(),player.toBallDir,_,DSS),
+    Receiver = receiverTask(),
     Tier     = attackTask(1),
     Middle   = attackTask(2),
     Defender = attackTask(3),
-    Assister = attackTask(4),
+    Assister = task.goCmuRush(MessPickupPos(),player.toBallDir,_,DSS),
     Special  = attackTask(5),
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
