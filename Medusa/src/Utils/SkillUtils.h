@@ -137,8 +137,20 @@ class SkillUtils {
     //粗糙判断运动是否经过障碍物（我方车，敌方车，禁区）估算添加的时间
     double ObsTimeOffset(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate);
 
-
+    // predict their pos
     bool predictTheirPos(const CVisionModule* pVision, int robotNum, CGeoPoint& predictPos, double predictTime);
+
+    //
+    void generateChaseInformation(const CVisionModule* pVision);
+
+    //
+    bool predictedChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& chasePoint, double& chaseTime);
+
+    //
+    bool predictedTheirChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime);
+
+    //
+    double detourCost(const CVisionModule* pVision, int robotNum, double detourFactor=1);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
@@ -167,6 +179,18 @@ class SkillUtils {
 
     //所有敌方截球时间
     double theirInterTime[PARAM::Field::MAX_PLAYER];
+
+    //
+    CGeoPoint ourChasePoint[PARAM::Field::MAX_PLAYER];
+
+    //
+    double ourChaseTime[PARAM::Field::MAX_PLAYER];
+
+    //
+    CGeoPoint theirChasePoint[PARAM::Field::MAX_PLAYER];
+
+    //
+    double theirChaseTime[PARAM::Field::MAX_PLAYER];
 
     std::pair<int, double> theirInterSequence[PARAM::Field::MAX_PLAYER];
 
@@ -198,7 +222,8 @@ class SkillUtils {
 
     void judgeChipResult(const CVisionModule* pVision);
 
-    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy;
+    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
+    double ourBestTime, theirBestTime;
 
     BallStateVar ballState;
 };

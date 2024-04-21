@@ -319,7 +319,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
                     CGeoLine target_line(ballPos, target_angle);
                     CGeoPoint meProPoint = target_line.projection(me.Pos());
-                    double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+                    double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
                     double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
                     compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,

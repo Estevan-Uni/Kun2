@@ -10,6 +10,8 @@
 #include <locale>
 #include "TaskMediator.h"
 #include "Global.h"
+#include "CMmotion.h"
+#include "messidecisionnew.h"
 using namespace std;
 namespace {
     bool DEBUG = false;
@@ -19,6 +21,8 @@ namespace {
     double SHOOT_AVOID_DIST = 180.0;
     double AGRESSIVE_SHOOT_AVOID_DIST = 90.0;
     double SHOOT_INTER_TOLERANCE = 0;   //zak add: increase the number for more agressive shoot decision
+    double RUSH_ACC = 3000.0;
+    double RUSH_MAX_SPEED = 4500.0;
     constexpr double TIME_FOR_OUR = 0.3;
     constexpr double TIME_FOR_OUR_BOTH_KEEP = 0.1;
     constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
@@ -35,6 +39,7 @@ namespace {
     double ourObsOffsetT;
     double oppObsOffsetT;
     double penaltyOffsetT;
+
     bool twoSegFric;
 }
 SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipState(false) {
@@ -61,6 +66,8 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(oppObsOffsetT, "GetBall/oppObsOffsetT", 0.5);
     ZSS::ZParamManager::instance()->loadParam(penaltyOffsetT, "GetBall/penaltyOffsetT", 0.5);
     ZSS::ZParamManager::instance()->loadParam(twoSegFric, "GetBall/twoSegFric", false);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_ACC, "CircleMotion/ACC", 2000.0);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CGotoPositionV2/MNormalSpeed",450*10);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -170,7 +177,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
+            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir())) + detourCost(pVision, robotNum, -1);//我到截球点的时间
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
             meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
@@ -248,6 +255,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
 
+    // if(robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
+    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 300), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_YELLOW);
+    // }
+
     return true;
 }
 
@@ -280,7 +291,7 @@ bool SkillUtils::predictedTheirInterTime(const CVisionModule* pVision, int robot
         }
     }
     interceptPoint = testPoint;//截球点
-    interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint));//截球时间
+    interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint)) + detourCost(pVision, robotNum, -1);//截球时间
     return true;
 }
 
@@ -911,6 +922,7 @@ void SkillUtils::run(const CVisionModule* pVision) {
             judgeChipResult(pVision);
         generateInterInformation(pVision);
         generatePredictInformation(pVision);
+        generateChaseInformation(pVision);
     }
     calculateBallBelongs(pVision);
     updateTheirGoalie(pVision);
@@ -922,8 +934,8 @@ void SkillUtils::run(const CVisionModule* pVision) {
             GDebugEngine::Instance()->gui_debug_x(ourInterPoint[i], COLOR_WHITE);
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, 3000 - i * 300), QString("%1 %2").arg(i).arg(ourInterTime[i]).toLatin1(), COLOR_WHITE);
         }
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, -2000), QString("OurBest : %1").arg(ourBestInterRobot).toLatin1(), COLOR_WHITE);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, -2000), QString("TheirBest : %1").arg(theirBestInterRobot).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, -2000), QString("OurBest : %1").arg(ourBestRobot).toLatin1(), COLOR_WHITE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, -2000), QString("TheirBest : %1").arg(theirBestRobot).toLatin1());
     }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, PARAM::Field::PITCH_WIDTH / 2), ZBallState::toStr[ballState].c_str(), COLOR_CYAN);
     if (twoSegFric){
@@ -931,15 +943,53 @@ void SkillUtils::run(const CVisionModule* pVision) {
     }
 }
 void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(CGeoPoint(pVision->ourPlayer(i).Pos().x(), pVision->ourPlayer(i).Pos().y()), 200))
+    // old: only use inter time to judge
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     if(pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(CGeoPoint(pVision->ourPlayer(i).Pos().x(), pVision->ourPlayer(i).Pos().y()), 200))
+    //         continue; //排除我方后卫
+    //     if(ourInterTime[i] < ourInterTime[ourBestInterRobot])
+    //         ourBestInterRobot = i;
+    //     if(theirInterTime[i] < theirInterTime[theirBestInterRobot])
+    //         theirBestInterRobot = i;
+    // }
+    // double ourTimeAdvantage = (theirInterTime[theirBestInterRobot] - ourInterTime[ourBestInterRobot]);
+
+    // new: use both inter and chase time to judge
+    ourBestTime = 9999;
+    theirBestTime = 9999;
+    double RUSH_BALL_DIR = 24;
+    const MobileVisionT ball = pVision->ball();
+    for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
+        if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
             continue; //排除我方后卫
-        if(ourInterTime[i] < ourInterTime[ourBestInterRobot])
-            ourBestInterRobot = i;
-        if(theirInterTime[i] < theirInterTime[theirBestInterRobot])
-            theirBestInterRobot = i;
+
+        double ourTime, theirTime;
+        
+        // get our time using the same condition in getballv4 when judging rush
+        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
+        if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0) {
+            ourTime = ourChaseTime[i];
+        } else {
+            ourTime = ourInterTime[i];
+        }
+
+        if(ourTime < ourBestTime) {
+            ourBestTime = ourTime;
+            ourBestRobot = i;
+        }
+
+        // get their time
+        // method 1: use min time
+        theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
+
+        if(theirTime < theirBestTime) {
+            theirBestTime = theirTime;
+            theirBestRobot = i;
+        }
     }
-    double ourTimeAdvantage = (theirInterTime[theirBestInterRobot] - ourInterTime[ourBestInterRobot]);
+
+    double ourTimeAdvantage = theirBestTime - ourBestTime;
+
     bool our = ourTimeAdvantage > TIME_FOR_OUR;
     bool their = ourTimeAdvantage < TIME_FOR_THEIR;
     bool ourKeep = !our && ourTimeAdvantage > TIME_FOR_OUR_BOTH_KEEP;
@@ -951,12 +1001,11 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         if (RobotSensor::Instance()->IsInfraredOn(i)){
             ourBestInterRobot = i;
             ballState = ZBallState::Our;
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("dhz 222 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("dhz 222 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2), "Leader have ball", COLOR_CYAN);
             return;
         }
     }
-    const MobileVisionT ball = pVision->ball();
     auto ourBestDist = 9999;
     auto ourBestDirErr = PARAM::Math::PI;
     auto theirBestDist = 9999;
@@ -980,7 +1029,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 ourDist /= 150;
                 if(ourDist < ourBestDist){
                     ourBestDist = ourDist;
-                    ourBestInterRobot = i;
+                    ourBestRobot = i;
                 }
             }
             if (pVision->theirPlayer(i).Valid() && dist < 150){
@@ -989,25 +1038,25 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 dist /= 150;
                 if(dist < theirBestDist){
                     theirBestDist = dist;
-                    theirBestInterRobot = i;
+                    theirBestRobot = i;
                 }
             }
             if(closeFlag){
                 if(theirBestDist < PARAM::Vehicle::V2::PLAYER_SIZE){
                     ballState = ZBallState::Their;
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"They held ball",COLOR_ORANGE);
                     return;
                 }
                 if(ourBestDist < theirBestDist - ourDiff){
                     ballState = ZBallState::Our;
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
                     return;
                 }
                 else{
                     ballState = ZBallState::Their;
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
                     return;
                 }
@@ -1120,15 +1169,15 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     else
         ballState = ZBallState::Both;
 
-    if(ballState == ZBallState::Our && ourInterTime[ourBestInterRobot] < TIME_FOR_JUDGE_HOLDING)
+    if(ballState == ZBallState::Our && ourBestTime < TIME_FOR_JUDGE_HOLDING)
         ballState = ZBallState::OurHolding;
-    if(ballState == ZBallState::Their && theirInterTime[theirBestInterRobot] < TIME_FOR_JUDGE_HOLDING)
+    if(ballState == ZBallState::Their && theirBestTime < TIME_FOR_JUDGE_HOLDING)
         ballState = ZBallState::TheirHolding;
-    if(ballState == ZBallState::Both && (ourInterTime[ourBestInterRobot] < TIME_FOR_JUDGE_HOLDING || theirInterTime[theirBestInterRobot] < TIME_FOR_JUDGE_HOLDING))
+    if(ballState == ZBallState::Both && (ourBestTime < TIME_FOR_JUDGE_HOLDING || theirBestTime < TIME_FOR_JUDGE_HOLDING))
         ballState = ZBallState::BothHolding;
 
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
 //    if(bothHolding)
 //        ballState = ZBallState::BothHolding;
 //    else if(ourHolding)
@@ -1484,5 +1533,125 @@ bool SkillUtils::predictTheirPos(const CVisionModule* pVision, int robotNum, CGe
         GDebugEngine::Instance()->gui_debug_msg(predictPos, QString("vel:%1, acc:%2").arg(enemyVel.mod()).arg(enemyAcc.mod()).toLatin1(), COLOR_YELLOW);
     }
 
+    return true;
+}
+
+
+/* --------------------------- chase ball prediction --------------------------- */
+
+void SkillUtils::generateChaseInformation(const CVisionModule* pVision) {
+    for(int robotNum = 0; robotNum < PARAM::Field::MAX_PLAYER; robotNum++) {
+        // predictedTheirChaseTime(pVision, robotNum, theirChasePoint[robotNum], theirChaseTime[robotNum]);
+        predictedChaseTime(pVision, robotNum, theirChasePoint[robotNum], theirChaseTime[robotNum]);
+    }
+    for(int robotNum = 0; robotNum < PARAM::Field::MAX_PLAYER; robotNum++) {
+        predictedChaseTime(pVision, robotNum, ourChasePoint[robotNum], ourChaseTime[robotNum]);
+    }
+    return;
+}
+
+bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& chasePoint, double& chaseTime) {
+    const MobileVisionT ball = pVision->ball();//获得球
+    const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
+    static const double ballAcc = FRICTION;//球减速度
+
+    const bool DEBUG = false;
+
+    CVector me2ball = ball.RawPos() - me.Pos();//车到球的向量
+
+    if (!me.Valid()) {//车不存在
+        chaseTime = 99999;
+        chasePoint = CGeoPoint(99999, 99999);
+        return false;
+    }
+
+    if(ball.Vel().mod() < 300 || me2ball.mod() < 100) {
+        chasePoint = ball.RawPos();//截球点
+        chaseTime = predictedTime(me, chasePoint);//截球时间
+        return true;
+    }
+
+    double chase_t = me2ball.mod() / 800;  // init chase time
+    int iterate_time = 4;   // for test: 10
+    CGeoPoint predictPoint;
+
+    for(int i=0;i < iterate_time;i++) {
+        // compute ball position after chase_t using ball model
+        double ball_run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), chase_t);
+        double ball_vel = BallModel::instance()->flatMoveVel(ball.Vel().mod(), chase_t);
+        CVector ballVelVec = Utils::Polar2Vector(ball_vel, ball.Vel().dir());
+        predictPoint = ball.RawPos() + Utils::Polar2Vector(ball_run_dist, ball.Vel().dir());
+
+        chase_t = predictedTime(me, predictPoint, ballVelVec) + detourCost(pVision, robotNum);
+
+        if(ball_run_dist < 100 && ball.Vel().mod() > 300 && me2ball.mod() > 300) {
+            chase_t = me2ball.mod() / 800;
+            ball_run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), chase_t);
+            predictPoint = ball.RawPos() + Utils::Polar2Vector(ball_run_dist, ball.Vel().dir());
+            break;
+        }
+
+        // debug
+        if(DEBUG && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
+            GDebugEngine::Instance()->gui_debug_msg(predictPoint, QString("%1").arg(i).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,200) + CVector(0, 200*i), QString("chase_t: %1").arg(chase_t).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200) + CVector(0, 200*i), QString("ball_run_dist: %1").arg(ball_run_dist).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,200) + CVector(0, 200*i), QString("%1").arg(i).toLatin1(), COLOR_YELLOW);
+        }
+    }
+
+    chasePoint = predictPoint;
+    chaseTime = chase_t;
+
+    if(DEBUG && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("chaseTime: %1").arg(chaseTime).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 500), QString("me.vel: %1").arg(me.Vel().mod()).toLatin1(), COLOR_YELLOW);
+    }
+
+    return true;
+}
+
+double SkillUtils::detourCost(const CVisionModule* pVision, int robotNum, double detourFactor) {
+    auto me = pVision->ourPlayer(robotNum);
+    auto ball = pVision->ball();
+    CVector me2ball = ball.RawPos() - me.Pos();
+    double angleDiff = fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir()));
+
+    // mapping function: 1 - cosx
+    double cost = (1 - cos(angleDiff)) * detourFactor;
+
+    return cost;
+}
+
+bool SkillUtils::predictedTheirChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime) {
+    const MobileVisionT& ball = pVision->ball();//获得球
+    const PlayerVisionT& me = pVision->theirPlayer(robotNum);//获得车
+    static const double AVOID_DIST = PARAM::Vehicle::V2::PLAYER_SIZE;
+    static const double ballAcc = FRICTION / 2;//球减速度
+    if (!me.Valid()) {//车不存在
+        interTime = 99999;
+        interceptPoint = CGeoPoint(99999, 99999);
+        return false;
+    }
+    //double maxArriveTime = 5;//车最多移动时间
+    double ballArriveTime = 0;
+    double meArriveTime = 999999;
+    double testBallLength = 0;//球移动距离
+    CGeoPoint testPoint = ball.Pos();
+    double testVel = ball.Vel().mod();
+    double max_time = ball.Vel().mod() / ballAcc;
+    for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
+        testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
+        testBallLength = (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
+        testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir()) + Utils::Polar2Vector(AVOID_DIST, (me.Pos() - testPoint).dir());
+        meArriveTime = predictedTheirTime(me, testPoint);//我到截球点的时间
+        CVector me2testPoint = testPoint - me.RawPos();
+        if(me.Vel().mod() < 1500 && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
+        if (!Utils::IsInField(testPoint) || (meArriveTime) < ballArriveTime) {
+            break;
+        }
+    }
+    interceptPoint = testPoint;//截球点
+    interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint)) + detourCost(pVision, robotNum);//截球时间
     return true;
 }
