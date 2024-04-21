@@ -311,7 +311,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 {
                     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
                     TaskT newTask(getballTask);
-                    double meDirRatio = 0.2;//调大了会导致new_rush的时候车用挡板去接球
+                    double meDirRatio = fmin(500, me2Ball.mod())/500;
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
                     CVector ballVel = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();

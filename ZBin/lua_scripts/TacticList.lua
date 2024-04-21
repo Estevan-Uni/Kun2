@@ -230,5 +230,6 @@ gTestPlayTable = {
     "Test/TestZGetNew",
     "Test/TestVecControl",
     "Test/TestChip",
-    "Test/TestFlatBallOut"
+    "Test/TestFlatBallOut",
+    "Test/TestLineUp",
 }
