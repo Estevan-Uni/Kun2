@@ -775,8 +775,8 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
             return chipPickPos;
         }
     }
-    if(chipPickOK){
-        return CGeoPoint(3800, 0);
+    if(!chipPickOK){
+        return CGeoPoint(3800 * leftFlag, 0);
     }
 }
 
