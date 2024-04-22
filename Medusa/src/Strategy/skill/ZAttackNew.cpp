@@ -137,6 +137,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     // preprocess ball status
     string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    // string ballStatus = ZSkillUtils::instance()->getFilteredBallStatus();
     bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
     bool _theirBall = (ballStatus == "Their" || ballStatus == "TheirHolding");
 

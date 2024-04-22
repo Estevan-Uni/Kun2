@@ -114,6 +114,10 @@ class SkillUtils {
         return ZBallState::toStr[ballState];
     }
 
+    std::string getFilteredBallStatus() {
+        return ZBallState::toStr[filteredBallState];
+    }
+
     int getTheirInterSequence(int pri){
         return theirInterSequence[pri].first;
     }
@@ -150,7 +154,7 @@ class SkillUtils {
     bool predictedTheirChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime);
 
     //
-    double detourCost(const CVisionModule* pVision, int robotNum, double detourFactor=1);
+    double detourCost(const CVisionModule* pVision, int robotNum, bool reverse=false);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
@@ -224,8 +228,9 @@ class SkillUtils {
 
     int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
     double ourBestTime, theirBestTime;
+    int ourBestMode, theirBestMode;
 
-    BallStateVar ballState;
+    BallStateVar ballState, lastBallState, filteredBallState;
 };
 typedef Singleton<SkillUtils> ZSkillUtils;
 #endif
