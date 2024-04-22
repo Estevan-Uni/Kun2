@@ -300,8 +300,8 @@ void CMessiDecisionNew::judgeChaoticSituation(){
     int bigMessNum = 0;
     int ourBigMessNum = 0;
     int ourSmallMessNum = 0;
-    int theriSmallMessNum = 0;
-    int theriBigMessNum = 0;
+    int theirSmallMessNum = 0;
+    int theirBigMessNum = 0;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         if(pVision->ourPlayer(i).Valid()){
             CGeoPoint ourPlayerPos = pVision->ourPlayer(i).Pos();
@@ -315,27 +315,27 @@ void CMessiDecisionNew::judgeChaoticSituation(){
         if(pVision->theirPlayer(i).Valid()){
             CGeoPoint theirPlayerPos = pVision->theirPlayer(i).Pos();
             if(smallBallRound.inRound(theirPlayerPos)){
-                theriSmallMessNum++;
+                theirSmallMessNum++;
             }
             if(bigBallRound.inRound(theirPlayerPos)){
-                theriBigMessNum++;
+                theirBigMessNum++;
             }
         }
     }
-    smallMessNum = ourSmallMessNum + theriSmallMessNum;
-    bigMessNum = ourBigMessNum + theriBigMessNum;
+    smallMessNum = ourSmallMessNum + theirSmallMessNum;
+    bigMessNum = ourBigMessNum + theirBigMessNum;
     bool suitableBallPos = false;
     if(divideArea(ballPosition)==middleSideWayArea||divideArea(ballPosition)==frontSideWayArea){
         suitableBallPos = true;
     }
     if(suitableBallPos){
-        if(smallMessNum>=4&&ourSmallMessNum>=2&&theriSmallMessNum>=2){
+        if(smallMessNum>=4&&ourSmallMessNum>=2&&theirSmallMessNum>=2){
             messTime++;
         }
-        else if(bigMessNum>=5&&ourBigMessNum>=2&&theriBigMessNum>=2){
+        else if(bigMessNum>=5&&ourBigMessNum>=2&&theirBigMessNum>=2){
             messTime++;
         }
-        else if(pVision->ball().Pos().x()  * leftFlag >= 4200 && pVision->ourPlayer(leaderNum).Pos().x() * leftFlag >= 4200 && !canShoot){
+        else if(pVision->ball().Pos().x()  * leftFlag >= 4200 && pVision->ourPlayer(leaderNum).Pos().x() * leftFlag >= 4200 && !canShoot && ourBigMessNum>=1&&theirBigMessNum>=1){
             messTime++;
         }
     }
