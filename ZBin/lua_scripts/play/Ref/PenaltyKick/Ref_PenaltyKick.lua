@@ -12,9 +12,9 @@ local function chipPos()
         return CGeoPoint:new_local(param.pitchLength/2, 0)
     end
 end
-local PASS_REMOTE = 1000
-local PASS_MIDDLE = 600
-local PASS_CLOSE  = 400
+local PASS_REMOTE = 1500
+local PASS_MIDDLE = 1000
+local PASS_CLOSE  = 250
 -- 自传球的力度的参数，根据球的位置进行更改git
 
 local shootTarget = function()
@@ -38,6 +38,23 @@ function passPow()
     end
 end
 
+local function getFlag()
+    local flag = function ()
+        local f = flag.dribble + flag.safe + flag.rush
+        if not messinew:getIsFlat() then
+            f = f + flag.chip
+        end
+        if messinew:getCanKick() then    --messinew:getCanKick()
+            f = f + flag.kick
+        end
+        if messinew:getCanKickNow() then
+            f = f + flag.force_kick
+        end
+        return f
+    end
+    return flag
+end
+
 local function enemyclose()
 	if enemy.pos(defender):dist(ball.pos()) < 800 then 
 		return true
@@ -54,14 +71,25 @@ local function passPos(dx)
 	return function()
 		-- return CGeoPoint:new_local(ball.posX() + dx, ball.posY())
 		if enemy.posY(defender) <= ball.posY() then
-			return CGeoPoint:new_local(ball.posX() + dx, math.min(ball.posY() + 10, param.penaltyWidth/4.0))
+			return CGeoPoint:new_local(ball.posX() + dx + 500,  param.penaltyWidth/5.0) --CGeoPoint:new_local(ball.posX() + dx, math.min(ball.posY() + 10, param.penaltyWidth/4.0))
 		else
-			return CGeoPoint:new_local(ball.posX() + dx, math.max(ball.posY() - 10, -param.penaltyWidth/4.0))
+			return CGeoPoint:new_local(ball.posX() + dx + 500, param.penaltyWidth/5.0)
 		end
 	end
 end
 
-
+local function getPassVel()
+    local vel = function ()
+        if messinew:getCanKickNow() then
+            return messinew:getPassVel() --1.1
+        end
+        if not messinew:getIsFlat() then 
+            return messinew:getPassVel() * 0.95 -- 1.1  --
+        end
+        return messinew:getPassVel()  --
+    end
+    return vel
+end
 
 local function backPos(dx)
 	return function()
@@ -120,7 +148,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 3500  then
+        if ball.posX() > 2500  then
             return "Judge"
         end
         if bufcnt(true,pushTime) then
@@ -131,6 +159,7 @@ firstState = "Prepare",
 	-- Leader   = task.zget(passPos(200), _, kp.toTarget(passPos(100)), flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
 	-- Leader   = task.goCmuRush(backPos(-200), movedir),--original -150
 	Leader   = task.zget(passPos(200), _, passPow(), flag.kick + flag.safe + flag.rush + flag.min_dss),
+	--Leader   = task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag()),
 	-- Leader   = task.zget(ball.pos, _, _, flag.safe+flag.norush),
 	Receiver = task.stop(),
 	Assister = task.stop(),
@@ -154,7 +183,7 @@ firstState = "Prepare",
         if ball.posX() > 0  then
             pushTime = 40
         end
-        if ball.posX() > 3000  then
+        if ball.posX() > 2700  then
             return "PrepareShoot"
         end
         if bufcnt(true,pushTime) then
@@ -225,7 +254,7 @@ firstState = "Prepare",
 			return "Chip"
 		end
 	end,
-    Leader   = task.zbreak(shootTarget, kp.full(), _, _, 1),
+    Leader   = task.zget(shootTarget,_,6300,flag.kick,_, 0.5),-- task.zbreak(shootTarget, kp.full(), _, _, 1),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

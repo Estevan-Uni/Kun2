@@ -24,17 +24,20 @@ namespace {
     double SHOOT_INTER_TOLERANCE = 0;   //zak add: increase the number for more agressive shoot decision
     double RUSH_ACC = 3000.0;
     double RUSH_MAX_SPEED = 4500.0;
-    constexpr double TIME_FOR_OUR = 0.3;
-    constexpr double TIME_FOR_OUR_BOTH_KEEP = 0.1;
-    constexpr double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
-    constexpr double TIME_FOR_THEIR = -0.3;
-    constexpr double TIME_FOR_JUDGE_HOLDING = 0.5;
+    double TIME_FOR_OUR = 0.3;
+    double TIME_FOR_OUR_BOTH_KEEP = 0.1;
+    double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
+    double TIME_FOR_THEIR = -0.3;
+    double TIME_FOR_JUDGE_HOLDING = 0.5;
     const double DELTA_T = 5.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
     double ourResponseTime = 0.1;//used to be 0.25
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
     bool CHIP_GETBALL_DEBUG;
     bool CHIP_INTER_DEBUG;
+    bool NEW_BALLBELONGS = true;
+    bool IS_RIGHT;
+    double markingLineMax;
     double waittime_coef;
     double secpos_coef;
     double ourObsOffsetT;
@@ -76,6 +79,8 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(twoSegFric, "GetBall/twoSegFric", false);
     ZSS::ZParamManager::instance()->loadParam(RUSH_ACC, "CircleMotion/ACC", 2000.0);
     ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CGotoPositionV2/MNormalSpeed",450*10);
+    ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
+    ZSS::ZParamManager::instance()->loadParam(markingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -299,7 +304,7 @@ bool SkillUtils::predictedTheirInterTime(const CVisionModule* pVision, int robot
         }
     }
     interceptPoint = testPoint;//截球点
-    interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint)) + detourCost(pVision, robotNum, true);//截球时间
+    interTime = std::max(ballArriveTime,predictedTheirTime(me, interceptPoint));//截球时间
     return true;
 }
 
@@ -951,7 +956,7 @@ void SkillUtils::run(const CVisionModule* pVision) {
     }
 }
 void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
-    // old: only use inter time to judge
+    
     // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
     //     if(pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(CGeoPoint(pVision->ourPlayer(i).Pos().x(), pVision->ourPlayer(i).Pos().y()), 200))
     //         continue; //排除我方后卫
@@ -962,44 +967,78 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     // }
     // double ourTimeAdvantage = (theirInterTime[theirBestInterRobot] - ourInterTime[ourBestInterRobot]);
 
-    // new: use both inter and chase time to judge
-    ourBestTime = 9999;
-    theirBestTime = 9999;
-    double RUSH_BALL_DIR = 24;
+    
+
     const MobileVisionT ball = pVision->ball();
-    for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
-        if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
-            continue; //排除我方后卫
 
-        double ourTime, theirTime;
-        int ourMode, theirMode;
-        
-        // get our time using the same condition in getballv4 when judging rush
-        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
-        if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0) {
-            ourTime = ourChaseTime[i];
-            ourMode = GETBALL_MODE::CHASE;
-        } else {
-            ourTime = ourInterTime[i];
-            ourMode = GETBALL_MODE::INTER;
+    // new: use both inter and chase time to judge
+    if(NEW_BALLBELONGS) {
+        ourBestTime = 9999;
+        theirBestTime = 9999;
+        double RUSH_BALL_DIR = 24;
+        for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
+            if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
+                continue; //排除我方后卫
+
+            double ourTime, theirTime;
+            int ourMode, theirMode;
+            
+            // get our time using the same condition in getballv4 when judging rush
+            const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
+            if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0 ||
+                (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300)
+            ) {
+                ourTime = ourChaseTime[i];
+                ourMode = GETBALL_MODE::CHASE;
+            } else {
+                ourTime = ourInterTime[i];
+                ourMode = GETBALL_MODE::INTER;
+            }
+
+            if(ourTime < ourBestTime) {
+                ourBestTime = ourTime;
+                ourBestRobot = i;
+                ourBestMode = ourMode;
+            }
+
+            // get their time
+            // method 1: use min time
+            theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
+            theirMode = theirInterTime[i] < theirChaseTime[i] ? GETBALL_MODE::INTER : GETBALL_MODE::CHASE;
+
+            if(theirTime < theirBestTime) {
+                theirBestTime = theirTime;
+                theirBestRobot = i;
+                theirBestMode = theirMode;
+            }
         }
-
-        if(ourTime < ourBestTime) {
-            ourBestTime = ourTime;
-            ourBestRobot = i;
-            ourBestMode = ourMode;
+    }
+    // old: only use inter time to judge
+    else {
+        ourBestTime = 9999;
+        theirBestTime = 9999;
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
+                continue; //排除我方后卫
+            if(ourInterTime[i] < ourBestTime) {
+                ourBestTime = ourInterTime[i];
+                ourBestRobot = i;
+            }
+            if(theirInterTime[i] < theirBestTime) {
+                theirBestTime = theirInterTime[i];
+                theirBestRobot = i;
+            }
         }
+    }
 
-        // get their time
-        // method 1: use min time
-        theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
-        theirMode = theirInterTime[i] < theirChaseTime[i] ? GETBALL_MODE::INTER : GETBALL_MODE::CHASE;
-
-        if(theirTime < theirBestTime) {
-            theirBestTime = theirTime;
-            theirBestRobot = i;
-            theirBestMode = theirMode;
-        }
+    // temp add: change threshold when ball is near our goal
+    if(ball.Pos().x() < markingLineMax * (IS_RIGHT ? -1 : 1)) {
+        TIME_FOR_OUR = 0.4;
+        TIME_FOR_THEIR = -0.2;
+    }
+    else {
+        TIME_FOR_OUR = 0.3;
+        TIME_FOR_THEIR = -0.3;
     }
 
     double ourTimeAdvantage = theirBestTime - ourBestTime;
@@ -1214,37 +1253,37 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
 
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-600), QString("Poccession Rate %1").arg(poccessionRate).toLatin1());
 
-    // ballstate filter
-    static int theirCount = 0;
-    static int ourCount = 0;
+    // ballstate filter, currently useless
+    // static int theirCount = 0;
+    // static int ourCount = 0;
 
-    const int MAX_COUNT = 10;
+    // const int MAX_COUNT = 10;
 
-    if(ballState == ZBallState::Their || ballState == ZBallState::TheirHolding) {
-        theirCount++;
-        ourCount = 0;
-    }
-    else if(ballState == ZBallState::Our || ballState == ZBallState::OurHolding) {
-        ourCount++;
-        theirCount = 0;
-    }
-    else {
-        ourCount = 0;
-        theirCount = 0;
-    }
+    // if(ballState == ZBallState::Their || ballState == ZBallState::TheirHolding) {
+    //     theirCount++;
+    //     ourCount = 0;
+    // }
+    // else if(ballState == ZBallState::Our || ballState == ZBallState::OurHolding) {
+    //     ourCount++;
+    //     theirCount = 0;
+    // }
+    // else {
+    //     ourCount = 0;
+    //     theirCount = 0;
+    // }
 
-    if(theirCount > MAX_COUNT) {
-        ballState = ballState == ZBallState::Their ? ZBallState::Their : ZBallState::TheirHolding;
-    }
-    else if(ourCount > MAX_COUNT) {
-        ballState = ballState == ZBallState::Our ? ZBallState::Our : ZBallState::OurHolding;
-    }
-    else {
-        ballState = ballState == ZBallState::Both ? ZBallState::Both : ZBallState::BothHolding;
-    }
+    // if(theirCount > MAX_COUNT) {
+    //     ballState = ballState == ZBallState::Their ? ZBallState::Their : ZBallState::TheirHolding;
+    // }
+    // else if(ourCount > MAX_COUNT) {
+    //     ballState = ballState == ZBallState::Our ? ZBallState::Our : ZBallState::OurHolding;
+    // }
+    // else {
+    //     ballState = ballState == ZBallState::Both ? ZBallState::Both : ZBallState::BothHolding;
+    // }
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-800), QString("theirCount %1").arg(theirCount).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-1000), QString("ourCount %1").arg(ourCount).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-800), QString("theirCount %1").arg(theirCount).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-1000), QString("ourCount %1").arg(ourCount).toLatin1());
 
 }
 
@@ -1618,7 +1657,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
 
     CVector me2ball = ball.RawPos() - me.Pos();//车到球的向量
 
-    if (!me.Valid() || Utils::InOurPenaltyArea(ball.Pos(),0) || Utils::InTheirPenaltyArea(ball.Pos(),0)) {//车不存在
+    if (!me.Valid()) {//车不存在
         chaseTime = 99999;
         chasePoint = CGeoPoint(99999, 99999);
         return false;
@@ -1631,6 +1670,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     }
 
     double chase_t = me2ball.mod() / 800;  // init chase time
+    double init_ball_run_dist = 0;
     int iterate_time = 4;   // for test: 10
     CGeoPoint predictPoint;
 
@@ -1641,9 +1681,11 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
         CVector ballVelVec = Utils::Polar2Vector(ball_vel, ball.Vel().dir());
         predictPoint = ball.RawPos() + Utils::Polar2Vector(ball_run_dist, ball.Vel().dir());
 
+        if(i == 0) init_ball_run_dist = ball_run_dist;
+
         chase_t = predictedTime(me, predictPoint, ballVelVec) + detourCost(pVision, robotNum);
 
-        if(ball_run_dist < 100 && ball.Vel().mod() > 300 && me2ball.mod() > 300) {
+        if((ball_run_dist / init_ball_run_dist < 1.0 / 3.0 || ball_run_dist < 100) && ball.Vel().mod() > 300 && me2ball.mod() > 300) {
             chase_t = me2ball.mod() / 800;
             ball_run_dist = BallModel::instance()->flatMoveDist(ball.Vel(), chase_t);
             predictPoint = ball.RawPos() + Utils::Polar2Vector(ball_run_dist, ball.Vel().dir());
@@ -1660,7 +1702,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     }
 
     chasePoint = predictPoint;
-    chaseTime = chase_t;
+    chaseTime = chase_t*1.3 + ObsTimeOffset(pVision, robotNum, me.Pos(), chasePoint, 200, true);
 
     if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("chaseTime: %1").arg(chaseTime).toLatin1(), COLOR_YELLOW);
@@ -1678,8 +1720,8 @@ double SkillUtils::detourCost(const CVisionModule* pVision, int robotNum, bool r
 
     // mapping function: e^-r * (1-cosx)
     double cost;
-    if(reverse) cost = exp(-me2ball.mod() / 1000) * (1 + cos(angleDiff));
-    else cost = exp(-me2ball.mod() / 1000) * (1 - cos(angleDiff));
+    if(reverse) cost = exp(-me2ball.mod() / 600) * (1 + cos(angleDiff));
+    else cost = exp(-me2ball.mod() / 600) * (1 - cos(angleDiff));
 
     return cost * 2;
 }
