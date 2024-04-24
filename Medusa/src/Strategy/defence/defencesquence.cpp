@@ -22,8 +22,10 @@ namespace FUTURE_CONSIDER {//采用类似zblock的预测方式，考虑对方sto
     const float WfutureTotal = 0.5;
 }
 bool debug = false;
-const double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
+bool IS_RIGHT = false;
+double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
 const int defenceAreaNum = 7;
+int leftFlag = 1;
 const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
     CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
@@ -34,7 +36,7 @@ const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
 //wang lijie corrects
-const double MarkingLineMax = -PARAM::Field::PITCH_LENGTH/12.0; //1000 tigers
+double MarkingLineMax = -PARAM::Field::PITCH_LENGTH/12.0; //1000 tigers
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
 }
@@ -50,6 +52,11 @@ CGeoPoint pointRegulate(CGeoPoint p0) {
 CDefenceSquence::CDefenceSquence()
 {
     ZSS::ZParamManager::instance()->loadParam(debug,"Debug/defenceSquence", false);
+    ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
+    ZSS::ZParamManager::instance()->loadParam(MarkingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
+    leftFlag = IS_RIGHT ? -1 : 1;
+    MarkingLine *= leftFlag;
+    MarkingLineMax *= leftFlag;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         enemyThreat[i].num = i;
     }

@@ -238,9 +238,9 @@ void CMessiDecisionNew::judgeState()
             temp = MessiStates::Defend;
         } 
         else {
-            if(pVision->ball().X() > ATTACK_X)
+            if(pVision->ball().X() > ATTACK_X * leftFlag)
                 temp = MessiStates::Attack;
-            else if(pVision->ball().X() < DEFEND_X)
+            else if(pVision->ball().X() < DEFEND_X * leftFlag)
                 temp = MessiStates::Defend;
             else
                 temp = messiState;
@@ -293,6 +293,10 @@ void CMessiDecisionNew::judgeState()
 
 //wang lijie add, new messi state mess
 void CMessiDecisionNew::judgeChaoticSituation(){
+    // ball in the air
+    if(messiState == MessiStates::Fix){
+        return;
+    }
     CGeoPoint ballPosition = pVision->ball().Pos();
     smallBallRound.setCenter(ballPosition);
     bigBallRound.setCenter(ballPosition);
@@ -329,13 +333,13 @@ void CMessiDecisionNew::judgeChaoticSituation(){
         suitableBallPos = true;
     }
     if(suitableBallPos){
-        if(smallMessNum>=4&&ourSmallMessNum>=2&&theirSmallMessNum>=2){
+        if(ourSmallMessNum>=2&&theirSmallMessNum>=2){
             messTime++;
         }
         else if(bigMessNum>=5&&ourBigMessNum>=2&&theirBigMessNum>=2){
             messTime++;
         }
-        else if(pVision->ball().Pos().x()  * leftFlag >= 4200 && pVision->ourPlayer(leaderNum).Pos().x() * leftFlag >= 4200 && !canShoot && ourBigMessNum>=1&&theirBigMessNum>=1){
+        else if(pVision->ball().Pos().x()  * leftFlag >= 3800 && pVision->ourPlayer(leaderNum).Pos().x() * leftFlag >= 3800 && !canShoot && ourBigMessNum>=1&&theirBigMessNum>=1){
             messTime++;
         }
     }
@@ -345,7 +349,7 @@ void CMessiDecisionNew::judgeChaoticSituation(){
     else if(messTime>=5&&(messTime - lastMessTime)==0){
         messCycle++;
     }
-    if(messCycle>=10){
+    if(messCycle>=5){
         messTime = 0;
         messCycle = 0;
     }
@@ -751,7 +755,7 @@ void CMessiDecisionNew::generateShootInfo(){
 }
 
 CGeoPoint CMessiDecisionNew::judgePickUpPos(){
-    if(pVision->ball().Pos().x()  * leftFlag >= 4200 && leaderPos.x() * leftFlag >= 4200 && !canShoot){
+    if(pVision->ball().Pos().x()  * leftFlag >= 3800 && leaderPos.x() * leftFlag >= 3800 && !canShoot){
         pickupPos = judgeSideChipPos();
     }
     else{

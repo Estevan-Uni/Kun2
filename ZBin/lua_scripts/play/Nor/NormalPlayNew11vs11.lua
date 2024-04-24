@@ -11,7 +11,7 @@ local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1
 local FixPos = {threat1, threat2} 
 
 --大巴防守开关
-local BUSDEFENSE = IS_YELLOW and true       --IS_YELLOW and true
+local BUSDEFENSE = false       --IS_YELLOW and true
 
 --使用helper的开关
 local USE_HELPER = true
