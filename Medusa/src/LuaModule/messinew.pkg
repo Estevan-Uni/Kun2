@@ -23,6 +23,7 @@ class CMessiDecisionNew {
     CGeoPoint getSideChipPos(int i);
     double getPassVel();
     bool getNeedSubstitute();
+    bool canDirectKick();
     bool getIsFlat();
     bool theyCanDirectKick();
     bool chipBallState();
