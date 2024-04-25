@@ -1,6 +1,6 @@
 local function moveTask(num)
     factor = IS_YELLOW and -1 or 1
-    return task.goCmuRush(CGeoPoint:new_local(300 + 300 * num, -4200*factor), 0, _ ,DSS)
+    return task.goCmuRush(CGeoPoint:new_local(300 + 300 * num, -4200*factor), 0, _ ,flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle)
 end
 
 gPlayTable.CreatePlay{
