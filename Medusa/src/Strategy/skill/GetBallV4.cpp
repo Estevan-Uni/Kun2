@@ -405,7 +405,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                double radius = PARAM::Vehicle::V2::PLAYER_SIZE * 2.0;
+                double radius = PARAM::Vehicle::V2::PLAYER_SIZE  + PARAM::Field::BALL_SIZE;  //PARAM::Vehicle::V2::PLAYER_SIZE * 2.0;
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
                     vecDir = ball.Vel().dir();
@@ -421,7 +421,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
                 newTask.player.dribble_power = 3;
                 newTask.player.max_speed = 670;         // 700
-                newTask.player.max_rot_speed = 4;      // 15
+                newTask.player.max_rot_speed = 6;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
