@@ -192,7 +192,7 @@ void compute_motion_1d(double x0, double v0, double v1,
         traj_accel = 0;
     }
     else if (traj_time_acc < vel_factor * period && traj_time_flat <  period && traj_time_dec > 0.0) {                                         // 加速接近结束且需减速
-        traj_time += traj_accel + traj_time_flat +  traj_time_dec;
+        traj_time += traj_time_acc + traj_time_flat +  traj_time_dec;
         traj_accel =  copysign(d_max * a_factor, -v0);
     }
     else {

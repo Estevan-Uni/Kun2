@@ -90,6 +90,7 @@ namespace{
     bool REF_DEBUG = true;
     bool AREA_DEBUG = true;
     bool IS_RIGHT = false;
+    bool CICLE_DEBUG = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -159,7 +160,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "MessiNew/areaDebug", true);
         ZSS::ZParamManager::instance()->loadParam(SCORE::DIRECT_PASS_THRESHOLD, "MessiNew/directThreshold", 0.95);
         ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
-        
+        ZSS::ZParamManager::instance()->loadParam(CICLE_DEBUG, "MessiNew/cicleDebug", false);
     }
 
 
@@ -771,7 +772,7 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
     for(int i = 0; i < 5; i++){
         CGeoPoint chipPickPos = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
         sideChipPos[i] = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
-        WorldModel::Instance()->getEnemyAmountInArea(chipPickPos, 800 - i * 70, enemyNum, 0);
+        WorldModel::Instance()->getEnemyAmountInArea(chipPickPos, 400 + i * 50, enemyNum, 0);
         GDebugEngine::Instance()->gui_debug_msg(chipPickPos, QString("num: %1").arg(enemyNum.size()).toLatin1(), 2);
         if(enemyNum.size() == 0){
             chipPickOK = true;
@@ -1228,16 +1229,19 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_line(p5, p11, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(p6, p12, COLOR_GREEN);
     }
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[0] , 800, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[1] , 730, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[2] , 660, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[3] , 490, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_arc(sideChipPos[4] , 420, 0, 360, 4, 0);
-    GDebugEngine::Instance()->gui_debug_msg(sideChipPos[0], QString("p1").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(sideChipPos[1], QString("p2").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(sideChipPos[2], QString("p3").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
+    if(CICLE_DEBUG){
+        GDebugEngine::Instance()->gui_debug_arc(sideChipPos[0] , 400, 0, 360, 4, 0);
+        GDebugEngine::Instance()->gui_debug_arc(sideChipPos[1] , 460, 0, 360, 4, 0);
+        GDebugEngine::Instance()->gui_debug_arc(sideChipPos[2] , 520, 0, 360, 4, 0);
+        GDebugEngine::Instance()->gui_debug_arc(sideChipPos[3] , 580, 0, 360, 4, 0);
+        GDebugEngine::Instance()->gui_debug_arc(sideChipPos[4] , 640, 0, 360, 4, 0);
+        GDebugEngine::Instance()->gui_debug_msg(sideChipPos[0], QString("p1").toLatin1(), 2);
+        GDebugEngine::Instance()->gui_debug_msg(sideChipPos[1], QString("p2").toLatin1(), 2);
+        GDebugEngine::Instance()->gui_debug_msg(sideChipPos[2], QString("p3").toLatin1(), 2);
+        GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
+        GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
+    }
+    
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
