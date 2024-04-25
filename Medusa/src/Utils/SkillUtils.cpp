@@ -975,30 +975,33 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     if(NEW_BALLBELONGS) {
         ourBestTime = 9999;
         theirBestTime = 9999;
-        double RUSH_BALL_DIR = 24;
+        double RUSH_BALL_DIR = 45;
         for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
+            bool skipDefender = false;
             if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
-                continue; //排除我方后卫
+                skipDefender = true; //排除我方后卫
 
             double ourTime, theirTime;
             int ourMode, theirMode;
             
-            // get our time using the same condition in getballv4 when judging rush
-            const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
-            if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0 ||
-                (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300)
-            ) {
-                ourTime = ourChaseTime[i];
-                ourMode = GETBALL_MODE::CHASE;
-            } else {
-                ourTime = ourInterTime[i];
-                ourMode = GETBALL_MODE::INTER;
-            }
+            if(!skipDefender) {
+                // get our time using the same condition in getballv4 when judging rush
+                const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
+                if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0 ||
+                    (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300)
+                ) {
+                    ourTime = ourChaseTime[i];
+                    ourMode = GETBALL_MODE::CHASE;
+                } else {
+                    ourTime = ourInterTime[i];
+                    ourMode = GETBALL_MODE::INTER;
+                }
 
-            if(ourTime < ourBestTime) {
-                ourBestTime = ourTime;
-                ourBestRobot = i;
-                ourBestMode = ourMode;
+                if(ourTime < ourBestTime) {
+                    ourBestTime = ourTime;
+                    ourBestRobot = i;
+                    ourBestMode = ourMode;
+                }
             }
 
             // get their time
@@ -1018,9 +1021,10 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         ourBestTime = 9999;
         theirBestTime = 9999;
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            bool skipDefender = false;
             if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
-                continue; //排除我方后卫
-            if(ourInterTime[i] < ourBestTime) {
+                skipDefender = true; //排除我方后卫
+            if(ourInterTime[i] < ourBestTime && !skipDefender) {
                 ourBestTime = ourInterTime[i];
                 ourBestRobot = i;
             }
