@@ -18,7 +18,7 @@
 
 namespace  {
     const double close_thread = 200;
-    double RUSH_BALL_DIR = 45;
+    double RUSH_BALL_DIR = 30;
     const bool selfpass_verbose = true;
     const int upgrade_cycle = 20;  //!!!
     // bool sim_game;
@@ -280,11 +280,8 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
             taskMode = lastTaskMode;
         }
     }
-    else if (diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || fraredon > 10) {
-        taskMode = CHASEBALL;
-    }
     else {
-        taskMode = INTERCEPT;
+        taskMode = CHASEBALL;
     }
 
 

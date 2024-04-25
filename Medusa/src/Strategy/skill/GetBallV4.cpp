@@ -515,8 +515,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // wzf modified: add a static point to avoid fluctuation
+        double stableDist = 50*10 + (4500 - ball.Vel().mod()) * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
+        bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
+        GDebugEngine::Instance()->gui_debug_arc(me.Pos(), stableDist, 0.0f, 360.0f, COLOR_YELLOW);
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
-            (ball.RawPos() - me.RawPos()).mod() < /* 30*10 */ 50*10 + ball.Vel().mod() * 0.25 && 
+            (ball.RawPos() - me.RawPos()).mod() < stableDist  && 
+            interBehindProjection &&
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
             if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
                 getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);

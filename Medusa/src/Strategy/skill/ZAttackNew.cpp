@@ -131,6 +131,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     // get inter time
     auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+    auto ourChaseTime = ZSkillUtils::instance()->getOurChaseTime(robotNum);
     CGeoPoint ourInterPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
     auto theirInterTime = ZSkillUtils::instance()->getTheirInterTime(bestEnemyNum);
     CGeoPoint theirInterPoint = ZSkillUtils::instance()->getTheirInterPoint(bestEnemyNum);
@@ -206,6 +207,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
             // deceide to dribble to target point
             case CMessiDecisionNew::LeaderStates::Dribble: {
+                // judge enemy around
                 bool needAvoidEnemy = false;
                 std::vector<int> enemyNumVec;
                 const double enemyCloseThres = fmin(2*me.Pos().dist(CrossOverPos), selfpassAvoidDist);
@@ -219,7 +221,9 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                         if (needAvoidEnemy) break;
                     }
                 }
-                if (needAvoidEnemy || ball.Vel().mod() > 2000 || ballBias < PARAM::Math::PI/2) {
+
+                // judge anglediff to selfpass next pos
+                if (needAvoidEnemy) {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
                     selfpassLastCycle = 0;
                     nextTaskMode = TaskMode::ZBREAK;
@@ -327,6 +331,11 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 currentTaskMode = TaskMode::ZCHASE;
             }
         }
+
+        // judge touch for selfpass
+        if(ballBias < PARAM::Math::PI/3 && nextTaskMode == TaskMode::ZSELFPASS) {
+            currentTaskMode = TaskMode::ZGET;
+        }
     }
 
     // default current task mode
@@ -344,7 +353,13 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     {
         case TaskMode::ZGET: {
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZGET", COLOR_RED);
-            setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
+            if(nextTaskMode == TaskMode::ZSELFPASS) {
+                double selfpass_power = (me.Pos() - selfpass_NextPos).mod();
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, selfpass_NextPos, waitPos, selfpass_power, precision));
+            }
+            else {
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
+            }
         }break;
 
         case TaskMode::ZBREAK: {

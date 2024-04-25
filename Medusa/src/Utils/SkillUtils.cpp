@@ -94,6 +94,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1800),QString("ball vel pre: %1").arg(ball.PassVel()).toLatin1(),COLOR_WHITE);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1600),QString("fric: %1").arg(ball.Fric()).toLatin1(),COLOR_WHITE);
 
+    CVector me2ball = ball.RawPos() - me.Pos();
+    double angleDiff = fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir()));
+
+    responseTime = 1 + cos(angleDiff) * responseTime;
+
     if (!me.Valid()) {//车不存在
         interTime = 99999;
         interceptPoint = CGeoPoint(99999, 99999);
@@ -159,8 +164,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double ballLength1, ballLength2;
     double t1,t2;
     double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
+    int cnt = 0;
     if(!useLastPoint){
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
+            cnt++;
             if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
             {
                 acc = ballAcc;
@@ -190,7 +197,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir())) + detourCost(pVision, robotNum, true);//我到截球点的时间
+            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
             meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
@@ -212,10 +219,18 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 continue;
             }
             if ((meArriveTime + responseTime) < ballArriveTime) {
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,500),QString("jack").toLatin1(),0);
                 break;
             }
             testPointLast = testPoint;
             meArriveTimeLast = meArriveTime;
+
+            if(DEBUG_PLOT) {
+                GDebugEngine::Instance()->gui_debug_x(testPoint,0);
+                if(cnt % 10 == 0) {
+                    GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),10,0,30);
+                }
+            }
         }
         interceptPoint = testPoint;
         interTime = meArriveTime + responseTime;//截球时间
@@ -225,14 +240,14 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
     // 避免快接到球的时候截球点突然往后跳
-    // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-    //     interceptPoint = ballLineProjection;
-    //     interTime = predictedTime(me, interceptPoint);//截球时间
-    //     if(DEBUG_DETAIL){
-    //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-    //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-    //     }
-    // }
+    if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
+        interceptPoint = ballLineProjection;
+        interTime = predictedTime(me, interceptPoint);//截球时间
+        if(DEBUG_DETAIL){
+            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+        }
+    }
 
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;

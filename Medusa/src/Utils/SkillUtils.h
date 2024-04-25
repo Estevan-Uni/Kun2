@@ -48,6 +48,18 @@ class SkillUtils {
     //获得敌方车的截球点
     CGeoPoint getTheirInterPoint(int);
 
+    //
+    double getOurChaseTime(int num) { return ourChaseTime[num]; }
+
+    //
+    double getTheirChaseTime(int num) { return theirChaseTime[num]; }
+
+    //
+    CGeoPoint getOurChasePoint(int num) { return ourChasePoint[num]; }
+
+    //
+    CGeoPoint getTheirChasePoint(int num) { return theirChasePoint[num]; }
+
     // whether ball is in fly time(chipsolver must calculate the result first!)
     bool isInFlyTime();
 
