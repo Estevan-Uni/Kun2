@@ -23,6 +23,7 @@ double coef4RealVel = 0.3;
 double coef4RealRotVel = 0.5;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 double CHIP_POWER_PRECISION = 50;
+double last_dirError = PARAM::Math::PI / 2;
 }
 
 CKickRegulation::CKickRegulation()
@@ -48,14 +49,41 @@ CKickRegulation::CKickRegulation()
 }
 CVector CKickRegulation::getRobotSupportVel(int player){
     auto& me = vision->ourPlayer(player);
-    const auto meDir = me.Dir();
-    const auto ballVel = vision->ball().Vel();
+    const auto meDir = me.Dir();//my direction
+    const auto ballVel = vision->ball().Vel();// ball velocity from vision
+    const auto raw_ballVel = vision->ball().RawVel();
+    //??? PLAYER_CENTER_TO_BALL_CENTER is not constant value 
     const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
+    //calculate ball rotate velocity contribute to robot, coeficent: coef4RealRotVel
+
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
+    //calculate ball flat velocity plus rotate velocity contribute to robot, coeficent: coef4RealVel
+    
     const auto temp_meSupportVel = meSupportVel.rotate(-meDir);
-    const auto temp_ballVel = ballVel.rotate(-meDir);
-    return CVector(temp_meSupportVel.x()*coef4Robot,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+    const auto ball_vel = vision->ball().Valid() ? ballVel : meSupportVel;
+    const auto temp_ballVel = ball_vel.rotate(-meDir);
+    if(DEBUG_PRINT){
+        const auto drawStart1 = me.Pos()+CVector(-300,300);
+        GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*ballVel,COLOR_BLUE);
+        GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*rotateSupport,COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*meSupportVel,COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2400),QString("coef4RealRotVel:%1").arg(coef4RealRotVel).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2200),QString("coef4RealVel:%1").arg(coef4RealVel).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2000),QString("meRotVel:%1").arg(me.RotVel()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1800),QString("meRawRotVel:%1").arg(me.RawRotVel()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1600),QString("meVel:%1").arg(me.Vel().mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1400),QString("meRawVel:%1").arg(me.RawVel().mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("ballvel:%1").arg(ballVel.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1000),QString("rawballvel:%1").arg(raw_ballVel.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,800),QString("meDir:%1").arg(meDir).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,600),QString("ball valid:%1").arg(vision->ball().Valid()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,100),QString("imurotatevel:%1").arg(me.ImuRotateVel()).toLatin1());
+    }
+    //??? temp_ballVel.x() is not used in the following code
+    // return CVector(temp_meSupportVel.x()*coef4Robot,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+    return CVector(temp_meSupportVel.x()*coef4Robot+temp_ballVel.x()*coef4Ball,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
 }
 
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
@@ -198,18 +226,28 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         const auto meDir = me.RawDir();
+        //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
         // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
-        CVector kickVel = originBallVelNeed + (-meSupportVel);
-        const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
+        const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+
+        const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
+        const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
+        const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
+        // const double dirError = Utils::Normalize(meDir - kickVel.dir());
+        // const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
         if(DEBUG_PRINT){
             const auto drawStart = me.Pos()+CVector(300,300);
-            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
-            GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.0f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
-        if(dirError<tolerance){
+        const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
+        last_dirError = dirError;
+        if(in_tolerance){ 
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
+            std::cout << "dirError:" << dirError << "\n" << "last_dirError" << last_dirError << " \ntolerance:" << tolerance << endl ;
             if(kickVel.mod() > 1.2 * needBallVel)
                 return 1.2 * needBallVel;
             else if(kickVel.mod() < 0.8 * needBallVel)
