@@ -148,6 +148,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     bool ZSelfPass_ZBreak = false;
     bool MINI_SELFPASS = false;
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir()));
+    const auto ballBias = fabs(Utils::Normalize(ball.Vel().dir() - (me.RawPos() - ball.RawPos()).dir()));
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
     nextTaskMode = TaskMode::NO_TASK;
@@ -218,7 +219,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                         if (needAvoidEnemy) break;
                     }
                 }
-                if (needAvoidEnemy || ball.Vel().mod() > 2000) {
+                if (needAvoidEnemy || ball.Vel().mod() > 2000 || ballBias < PARAM::Math::PI/2) {
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
                     selfpassLastCycle = 0;
                     nextTaskMode = TaskMode::ZBREAK;

@@ -18,6 +18,7 @@
 
 namespace  {
     const double close_thread = 200;
+    double RUSH_BALL_DIR = 45;
     const bool selfpass_verbose = true;
     const int upgrade_cycle = 20;  //!!!
     // bool sim_game;
@@ -26,6 +27,7 @@ namespace  {
     // taskMode
     enum selfPassMode {
         CHASEBALL,
+        INTERCEPT,
         RAINBOWKICK,
         SIDEMOVE,
     };
@@ -240,6 +242,7 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
     double meDir = me.Dir();
     double me2FinalDir = (final_pos - me.Pos()).dir();
     bool towardsFinal = fabs(Utils::Normalize(me2FinalDir - meDir)) < PARAM::Math::PI/2.5;
+    const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
 
     // geometry value
     CVector me2ball = ball.RawPos() - me.Pos();
@@ -277,8 +280,11 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
             taskMode = lastTaskMode;
         }
     }
-    else {
+    else if (diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || fraredon > 10) {
         taskMode = CHASEBALL;
+    }
+    else {
+        taskMode = INTERCEPT;
     }
 
 
@@ -335,6 +341,13 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         setSubTask(TaskFactoryV2::Instance()->ChaseBall(myTask));
         if(verbose) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "CHASEBALL");
+        }
+    }
+    else if(taskMode == INTERCEPT) {
+        double power = (me.Pos() - ball.RawPos()).mod();
+        setSubTask(PlayerRole::makeItGetBallV4(robotNum, PlayerStatus::KICK, next_pos, CGeoPoint(9999,9999), power, -1));
+        if(verbose) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "INTERCEPT");
         }
     }
     else if(taskMode == RAINBOWKICK) {
