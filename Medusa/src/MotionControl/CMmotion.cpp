@@ -520,6 +520,26 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     return time*1.25;
 }
 
+double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint & Target, const CVector& targetVel) {
+    CVector x = start - Target;
+    CVector v = vel.mod() < 2.5*10 ? CVector(0, 0) : vel;
+    double time;
+    CVector a;
+    double time_acc, time_dec, time_flat;
+    double accel_factor = pre_acc_factor;
+    if(IS_SIMULATION) {
+        accel_factor = 1.5;
+    }
+    compute_motion_2d(x, v, targetVel,
+                      OUR_MAX_ACC,
+                      OUR_MAX_DEC,
+                      OUR_MAX_SPEED,
+                      accel_factor,
+                      a, time, time_acc, time_dec, time_flat);
+
+    return time*1.25;
+}
+
 double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Target, const CVector& targetVel) {
     CVector x = start.Pos() - Target;
     CVector v = (start.RawVel().mod() < 2.5*10) ? CVector(0, 0) : start.RawVel();
