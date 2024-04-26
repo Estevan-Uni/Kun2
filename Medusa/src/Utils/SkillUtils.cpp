@@ -36,6 +36,7 @@ namespace {
     bool CHIP_GETBALL_DEBUG;
     bool CHIP_INTER_DEBUG;
     bool NEW_BALLBELONGS = true;
+    bool ORIGIN_PREDICT = false;
     bool IS_RIGHT;
     double markingLineMax;
     double waittime_coef;
@@ -81,6 +82,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CGotoPositionV2/MNormalSpeed",450*10);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(markingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
+    ZSS::ZParamManager::instance()->loadParam(ORIGIN_PREDICT, "GetBall/OriginPredict", false);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -97,7 +99,9 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     CVector me2ball = ball.RawPos() - me.Pos();
     double angleDiff = fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir()));
 
-    responseTime = 1 + cos(angleDiff) * responseTime;
+    // responseTime = (1 + cos(angleDiff)) / 2 * responseTime;
+    if(!ORIGIN_PREDICT)
+        responseTime = 0;   // currently useless
 
     if (!me.Valid()) {//车不存在
         interTime = 99999;
@@ -137,7 +141,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         auto arrTime = predictedTime(me, lastInterceptPoint);
         if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 0.8*DELTA_T && diffTime > -2.0*DELTA_T){
+        if(diffTime < 2.0*DELTA_T && diffTime > -2.0*DELTA_T){  // the first used to be 0.8
             useLastPoint = true;
             interceptPoint = last_point_ballLineProjection;
             interTime = std::max(arrTime,res_time);
@@ -197,7 +201,15 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
+            if(ORIGIN_PREDICT) {
+                meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
+            }
+            else {
+                double me2projection = (me.Pos() - ballLineProjection).mod();
+                CGeoPoint myPos = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? ballLineProjection : me.Pos();
+                CVector myVel = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? CVector(0,0) : me.Vel();
+                meArriveTime = predictedTime(myPos, myVel, testPoint);
+            }
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
             meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
@@ -219,24 +231,27 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 continue;
             }
             if ((meArriveTime + responseTime) < ballArriveTime) {
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,500),QString("jack").toLatin1(),0);
                 break;
             }
             testPointLast = testPoint;
             meArriveTimeLast = meArriveTime;
 
-            if(DEBUG_PLOT) {
+            if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum) {
                 if(cnt % 15 == 0) {
                     GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                    GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),10,0,30);
+                    GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
                 }
             }
         }
         interceptPoint = testPoint;
         interTime = meArriveTime + responseTime;//截球时间
-        if(DEBUG_PLOT){
+        if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum){
             GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_CYAN);
             GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_CYAN);
+            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),COLOR_ORANGE);
+            auto arrTime = predictedTime(me, lastInterceptPoint);
+
+            GDebugEngine::Instance()->gui_debug_msg(lastInterceptPoint,QString("t: %1").arg(arrTime,0,'f',2).toLatin1(),COLOR_GREEN);
         }
     }
     // 避免快接到球的时候截球点突然往后跳
