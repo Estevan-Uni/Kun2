@@ -90,7 +90,10 @@ namespace{
     bool REF_DEBUG = true;
     bool AREA_DEBUG = true;
     bool IS_RIGHT = false;
-    bool CICLE_DEBUG = false;
+    bool CIRCLE_DEBUG = false;
+    bool USE_MESS = true;
+    bool ONLY_CHIP = false;
+    bool NO_SELFPASS = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -160,7 +163,12 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "MessiNew/areaDebug", true);
         ZSS::ZParamManager::instance()->loadParam(SCORE::DIRECT_PASS_THRESHOLD, "MessiNew/directThreshold", 0.95);
         ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
-        ZSS::ZParamManager::instance()->loadParam(CICLE_DEBUG, "MessiNew/cicleDebug", false);
+        ZSS::ZParamManager::instance()->loadParam(CIRCLE_DEBUG, "MessiNew/circleDebug", false);
+        ZSS::ZParamManager::instance()->loadParam(USE_MESS, "MessiNew/useMess", true);
+        ZSS::ZParamManager::instance()->loadParam(ONLY_CHIP, "MessiNew/onlyChip", false);
+        ZSS::ZParamManager::instance()->loadParam(NO_SELFPASS, "MessiNew/noSelfPass", false);
+        
+
     }
 
 
@@ -288,7 +296,9 @@ void CMessiDecisionNew::judgeState()
     else
         RefereeBoxInterface::Instance()->setAdvantage(false);
     //wang lijie add, new messistate: Mess
-    judgeChaoticSituation();
+    if(USE_MESS){
+        judgeChaoticSituation();
+    }
     lastMessiState = messiState;
 }
 
@@ -527,7 +537,7 @@ void CMessiDecisionNew::generateTarget()
 
 void CMessiDecisionNew::judgeLeaderState()
 {
-    if(canShoot){
+    if(canShoot && !NO_SHOOT){
         leaderState = Shoot;
         target = shootTarget;
         canKick = true;
@@ -557,25 +567,28 @@ void CMessiDecisionNew::judgeLeaderState()
         canKick = true;
     }
     // 能直接传球
-    else if(canDirectPass){
+    else if(canDirectPass && !ONLY_CHIP){
         leaderState = Pass;
         target = directPassTarget;
         passVel = directPassVel;
         
     }
     //能盘带
-    else if(canDribble){
+    else if(canDribble && !NO_SELFPASS){
 
         leaderState = Dribble;
         canKick = false;
     }
     // 普通传球
     else if(canPass){
- 
+        
         leaderState = Pass;
         target = passTarget;
         passVel = normalPassVel;
         canKick = true;
+        if(ONLY_CHIP){
+            isFlat = false;
+        }
         //1.传给威胁点
         //2.给接应点
     }
@@ -585,6 +598,9 @@ void CMessiDecisionNew::judgeLeaderState()
         canPass = true;
         canKick = true;
         leaderState = Pass;
+        if(ONLY_CHIP){
+            isFlat = false;
+        }
     }
     //change lastState
     lastState = State;
@@ -973,7 +989,7 @@ void CMessiDecisionNew::generatePassInfo(){
             directSafe = false;
         }
     }
-    else if(leaderPosition.dist(directPassTarget) >= 4000 || leaderPosition.dist(directPassTarget) <= 1000){
+    else if(leaderPosition.dist(directPassTarget) >= 5000 || leaderPosition.dist(directPassTarget) <= 2000){
         directSafe = false;
     }
     else if(receiverPosition.dist(directPassTarget) >= 3000){
@@ -982,7 +998,7 @@ void CMessiDecisionNew::generatePassInfo(){
     else if(fabs(leaderPosition.x() - directPassTarget.x()) <= 1000){
         directSafe = false;
     }
-    else if(divideArea(CGeoPoint(ballPosition.x() * leftFlag, ballPosition.y())) == 3 && leaderPosition.x() * leftFlag >= 4200){
+    else if(divideArea(CGeoPoint(ballPosition.x() * leftFlag, ballPosition.y())) == frontSideWayArea && leaderPosition.x() * leftFlag >= 4200){
         directSafe = false;
     }
     else{
@@ -1023,7 +1039,9 @@ void CMessiDecisionNew::generateDribbleInfo(){
         canPass = false;
     }
     getFinalSelfPassPos();
-    pickupPos = judgePickUpPos();
+    if(USE_MESS){
+        pickupPos = judgePickUpPos();
+    }
 }
 
 //Muller running
@@ -1208,7 +1226,7 @@ void CMessiDecisionNew::showDebug()
         RefereeBoxInterface::Instance()->showDebug();
     if(leaderPos.x()==receiverPos.x()&&leaderPos.y()==receiverPos.y())
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("LeaderPos=ReceiverPos!!!!").toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 800, 0, 360, 4, 0);
+    // GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 800, 0, 360, 4, 0);
     CGeoPoint p1 = CGeoPoint(-6000, 2000);
     CGeoPoint p2 = CGeoPoint(6000, 2000);
     CGeoPoint p3 = CGeoPoint(-6000, -2000);
@@ -1229,7 +1247,7 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_line(p5, p11, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(p6, p12, COLOR_GREEN);
     }
-    if(CICLE_DEBUG){
+    if(CIRCLE_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(sideChipPos[0] , 400, 0, 360, 4, 0);
         GDebugEngine::Instance()->gui_debug_arc(sideChipPos[1] , 460, 0, 360, 4, 0);
         GDebugEngine::Instance()->gui_debug_arc(sideChipPos[2] , 520, 0, 360, 4, 0);

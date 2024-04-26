@@ -226,8 +226,8 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             meArriveTimeLast = meArriveTime;
 
             if(DEBUG_PLOT) {
-                GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                if(cnt % 10 == 0) {
+                if(cnt % 15 == 0) {
+                    GDebugEngine::Instance()->gui_debug_x(testPoint,0);
                     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),10,0,30);
                 }
             }

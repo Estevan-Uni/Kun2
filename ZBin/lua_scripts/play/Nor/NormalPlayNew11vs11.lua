@@ -19,8 +19,8 @@ local USE_HELPER = true
 local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
---进攻防守测试开关，比赛不！！！要！！！开！！！
-local ATTACK_TEST = false
+--进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+local ATTACK_TEST = true
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -255,7 +255,11 @@ local generateAttackTask = function()
         else
             matchStr = matchStr..subStr[curindex]
             curindex = curindex + 1
-            table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+            if MessiStateToString() == "Mess" then
+                table.insert(attackTaskTable, task.zdrag(MessPickupPos()))
+            else
+                table.insert(attackTaskTable, task.zdrag(pos.getOtherPos(1)))
+            end
         end
     end
     -- Marking
@@ -330,7 +334,7 @@ local function ourBallJumpCond()
         if DEFEND_TEST then
             state = "GetBall"
         end
-        if state == "Pass" then
+        if state == "Pass" or state == "Mess" then
             generateAttackTask()
             if matchStr ~= lastmatchStr then
                 lastmatchStr = matchStr
@@ -574,13 +578,13 @@ firstState = "GetBall",
     Tier     = attackTask(1),
     Middle   = attackTask(2),
     Defender = attackTask(3),
-    Assister = task.goCmuRush(MessPickupPos(),player.toBallDir,_,DSS),
+    Assister = attackTask(4),
     Special  = attackTask(5),
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
     Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "{L}[BFCTMD]{RAS}",
+    match    = getMatch,
 },
 
 ["fix"] = {
@@ -619,24 +623,6 @@ firstState = "GetBall",
     match    = "{L}[BFCTMD][RAS]"
 
 
-},
-
-["BusDefense"] = {
-    switch = function ()
-        return ourBallJumpCond()
-    end,
-    Leader   = leaderTask(),
-    Receiver = receiverTask(),
-    Assister = task.zmarking("First",_,getAttackerNum(1)),
-    Special  = task.zmarking("Second",_,getAttackerNum(2)),
-    Breaker  = task.zback(6,6),
-    Fronter  = task.zback(6,5),
-    Center   = task.zback(6,4),
-    Tier     = task.zback(6,3),
-    Middle   = task.zback(6,2),
-    Defender = task.zback(6,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
-    match    = "{L}[BFCTMD][RAS]"
 },
 
 name = "NormalPlayNew11vs11",
