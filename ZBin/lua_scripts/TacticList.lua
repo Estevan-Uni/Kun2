@@ -96,6 +96,8 @@ gRefPlayTable = {
     "Ref/KickOff/Ref_KickOff_6vs6",
     "Ref/KickOff/Ref_KickOff_8vs8",
     "Ref/KickOff/Ref_KickOff_11vs11",
+    "Ref/KickOff/Ref_KickOff_offensive",
+    "Ref/KickOff/Ref_KickOff_Direct",
 -- FreeKickDef
     "Ref/CornerDef/Ref_CornerDefV1",
     "Ref/CornerDef/Ref_CornerDefV2",
@@ -142,6 +144,7 @@ gRefPlayTable = {
     "Ref/FreeKick/Ref_FreeKick_8vs8",
     "Ref/FreeKick/Ref_FreeKick_11vs11",
     "Ref/FreeKick/Ref_FreeKick_Tigers",
+    "Ref/FreeKick/Ref_FreeKick_Flat",
 }
 
 gBayesPlayTable = {

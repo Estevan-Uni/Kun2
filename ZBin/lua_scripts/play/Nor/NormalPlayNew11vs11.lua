@@ -20,7 +20,7 @@ local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = true
+local ATTACK_TEST = false
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -53,12 +53,12 @@ end
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
-            return messinew:getPassVel() --1.1
+            return messinew:getPassVel() * 0.95 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.95 -- 1.1  --
+            return messinew:getPassVel() * (IS_SIMULATION and 1.5 or 0.95)
         end
-        return messinew:getPassVel()  --
+        return messinew:getPassVel() * 0.9 --
     end
     return vel
 end

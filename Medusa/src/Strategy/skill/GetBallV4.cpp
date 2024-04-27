@@ -306,7 +306,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= !PlayerStatus::ALLOW_DSS;
             needdribble = true;
 
-            if(fraredOn < 10){
+            if(fraredOn < 40){  // 10
                 if (NEW_RUSH)
                 {
                     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
@@ -425,7 +425,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
                 newTask.player.dribble_power = 3;
                 newTask.player.max_speed = 670;         // 700
-                newTask.player.max_rot_speed = 6;      // 15
+                newTask.player.max_rot_speed = 4;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
@@ -515,7 +515,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // wzf modified: add a static point to avoid fluctuation
-        double stableDist = 50*10 + ball.Vel().mod() * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
+        // double stableDist = 50*10 + ball.Vel().mod() * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
+        double stableDist = 50*10 + ball.Vel().mod() * 0.35;
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
         // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), stableDist, 0.0f, 360.0f, COLOR_YELLOW);
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 

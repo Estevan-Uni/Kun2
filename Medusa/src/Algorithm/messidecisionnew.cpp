@@ -1,4 +1,4 @@
-#include "messidecisionnew.h"
+﻿#include "messidecisionnew.h"
 #include "SkillUtils.h"
 #include "RobotSensor.h"
 #include "ballmodel.h"
@@ -94,6 +94,7 @@ namespace{
     bool USE_MESS = true;
     bool ONLY_CHIP = false;
     bool NO_SELFPASS = false;
+    bool NO_DIRECT = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -154,6 +155,11 @@ CMessiDecisionNew::CMessiDecisionNew()
         sideChipPos[2] = CGeoPoint(3500 * leftFlag, -1800);
         sideChipPos[1] = CGeoPoint(4500 * leftFlag, -2400);
         sideChipPos[0] = CGeoPoint(5000 * leftFlag, -2400);
+        freeKickFlatPos[0] = CGeoPoint(3600, 2700);
+        freeKickFlatPos[1] = CGeoPoint(3600, -2700);
+        freeKickFlatPos[2] = CGeoPoint(3600, 0);
+        freeKickFlatPos[3] = CGeoPoint(2700, 1000);
+        freeKickFlatPos[4] = CGeoPoint(2700, -1000);
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -167,6 +173,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(USE_MESS, "MessiNew/useMess", true);
         ZSS::ZParamManager::instance()->loadParam(ONLY_CHIP, "MessiNew/onlyChip", false);
         ZSS::ZParamManager::instance()->loadParam(NO_SELFPASS, "MessiNew/noSelfPass", false);
+        ZSS::ZParamManager::instance()->loadParam(NO_DIRECT, "MessiNew/noDirect", false);
         
 
     }
@@ -567,7 +574,7 @@ void CMessiDecisionNew::judgeLeaderState()
         canKick = true;
     }
     // 能直接传球
-    else if(canDirectPass && !ONLY_CHIP){
+    else if(canDirectPass && !ONLY_CHIP && !NO_DIRECT){
         leaderState = Pass;
         target = directPassTarget;
         passVel = directPassVel;
@@ -827,10 +834,10 @@ void CMessiDecisionNew::generatePassInfo(){
     SCORE::flatPassQ = ZCUDAModule::instance()->getBestFlatPassQ();
     SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ();
     if(pVision->ball().X() * leftFlag < chipLine){
-        SCORE::flatPassQ = SCORE::chipPassQ  * 1.06;
+        SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
     else if(divideArea(CGeoPoint((ballPosition.x() - 1000) * leftFlag, ballPosition.y())) == 3){
-        SCORE::flatPassQ = SCORE::chipPassQ  * 1.06;
+        SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
     // 维护最佳平射点和挑射点
     flatPassPos = Utils::IsInField(ZCUDAModule::instance()->getBestFlatPass()) ? ZCUDAModule::instance()->getBestFlatPass() : flatPassPos;
@@ -1317,4 +1324,20 @@ string CMessiDecisionNew::getMessiStateStr()
 void CMessiDecisionNew::reset(){
     lastMessiState = MessiStates::Defend;
     messiState = MessiStates::Defend;
+}
+
+bool CMessiDecisionNew::freeKickFlatPass(){
+    for(int i = 1; i < 5; i++){
+        for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
+            if(pVision->theirPlayer(j).Valid()){
+                double dist = pVision->ball().Pos().dist(CGeoLine(pVision->ball().Pos(), freeKickFlatPos[i]).projection(pVision->theirPlayer(j).Pos()));
+                if(dist <= 1000){
+                    return false;
+                }
+            }
+        }
+        freeKickFlatPosChosen = freeKickFlatPos[i];
+        return true;
+    }
+    return false;
 }

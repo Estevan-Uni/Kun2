@@ -56,7 +56,7 @@ firstState = "initial",
 		    return "exit"
         end
 	end,
-	Leader   = task.staticGetBall(CGeoPoint:new_local(200, 0), false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+	Leader   = task.staticGetBall(Shoot_Pos[1], false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
 	Assister = task.goCmuRush(Init_Pos[1],player.toBallDir,_,DSS_FLAG),
 	Special  = task.goCmuRush(Init_Pos[2],player.toBallDir,_,DSS_FLAG),
 	Center   = task.goCmuRush(Init_Pos[3],player.toBallDir,_,DSS_FLAG),
@@ -74,10 +74,10 @@ firstState = "initial",
 ["Pass"] = {
 	switch = function ()
 		if player.kickBall("Leader") or (cond.ballMoved() and not cond.isGameStop()) then
-			return "Fix"
+			return "exit"
 		end
 	end,
-	Leader   = task.zget(Shoot_Pos[1],_,cp.toTarget(Shoot_Pos[1]),flag.kick+flag.chip),
+	Leader   = task.zget(Shoot_Pos[1],_,6300,flag.kick + flag.force_kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -92,25 +92,25 @@ firstState = "initial",
 },
 
 
-["Fix"] = {
-	switch = function ()
-		if bufcnt(true, fixTime) then
-			return "exit"
-		end
-	end,
-	Leader   = task.goCmuRush(Run_Pos,player.toBallDir,_,flag.allow_dss),
-	Assister = ASSISTER_TASK,
-	Special  = SPECIAL_TASK,
-	Center   = task.zdrag(pos.getOtherPos(4)),
-	Fronter  = task.zdrag(pos.getOtherPos(3)),
-	Middle   = task.zdrag(pos.getOtherPos(2)),
-	Defender = task.zdrag(pos.getOtherPos(1)),
-	Receiver = task.zback(3,3),
-	Breaker  = task.zback(3,2),
-	Tier     = task.zback(3,1),
-	Goalie   = task.zgoalie(),
-	match    = "{LASCFMD}"
-},
+-- ["Fix"] = {
+-- 	switch = function ()
+-- 		if bufcnt(true, fixTime) then
+-- 			return "exit"
+-- 		end
+-- 	end,
+-- 	Leader   = task.goCmuRush(Run_Pos,player.toBallDir,_,flag.allow_dss),
+-- 	Assister = ASSISTER_TASK,
+-- 	Special  = SPECIAL_TASK,
+-- 	Center   = task.zdrag(pos.getOtherPos(4)),
+-- 	Fronter  = task.zdrag(pos.getOtherPos(3)),
+-- 	Middle   = task.zdrag(pos.getOtherPos(2)),
+-- 	Defender = task.zdrag(pos.getOtherPos(1)),
+-- 	Receiver = task.zback(3,3),
+-- 	Breaker  = task.zback(3,2),
+-- 	Tier     = task.zback(3,1),
+-- 	Goalie   = task.zgoalie(),
+-- 	match    = "{LASCFMD}"
+-- },
 
 name = "Ref_KickOff_Direct",
 applicable ={

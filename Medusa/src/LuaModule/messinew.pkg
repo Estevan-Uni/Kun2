@@ -21,6 +21,7 @@ class CMessiDecisionNew {
     CGeoPoint getMessCenter();
     CGeoPoint getPickupPos();
     CGeoPoint getSideChipPos(int i);
+    CGeoPoint getFreeKickFlatPassPos();
     double getPassVel();
     bool getNeedSubstitute();
     bool canDirectKick();
@@ -30,6 +31,7 @@ class CMessiDecisionNew {
     bool getCanKickNow();
     bool getCanKick();
     bool canSelfPass();
+    bool freeKickFlatPass();
     void showDebug();
     void reset();
     void setKeeper(const int& keeper);
