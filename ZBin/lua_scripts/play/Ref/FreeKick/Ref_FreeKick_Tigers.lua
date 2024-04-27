@@ -370,7 +370,8 @@ firstState = "initState",
 
 ["Break"] = {
     switch = function()
-        if bufcnt(messinew:nextState() == "GetBall", 30, 1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then
+        -- if bufcnt(messinew:getMessiState() == 2,30,1000) or player.kickBall("Leader") or ball.toTheirGoalDist() > 500 or bufcnt(player.toBallDist("Receiver") < 1000,10) or bufcnt(true,2000) then
+        if bufcnt(messinew:getMessiState() == 2, 30, 1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then -- defend state
             return "finish"
         end
     end,

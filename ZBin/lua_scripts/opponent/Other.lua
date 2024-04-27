@@ -53,11 +53,12 @@ elseif playerNum == 11 then
 	gOppoConfig = {
 		--KickOff     = "Ref_KickOff_11vs11",
 		KickOff = "Ref_KickOff_offensive",     --wang lijie add
-
+		-- KickOff = "Ref_KickOff_Direct",
 		KickOffDef  = "Ref_KickOffDef_11vs11",	
 
-		FreeKick    = "Ref_FreeKick_11vs11",
-		-- FreeKick    = "Ref_FreeKick_Tigers",		
+		-- FreeKick    = "Ref_FreeKick_11vs11",
+		FreeKick    = "Ref_FreeKick_Tigers",		
+		-- FreeKick = "Ref_FreeKick_Flat",
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
 		-- PenaltyKick = "Ref_PenaltyKick_11V11",

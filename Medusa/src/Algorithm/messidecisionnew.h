@@ -58,6 +58,7 @@ public:
     bool theyCanDirectKick();
     bool chipBallState();
     bool canSelfPass(){return canDribble;}
+    bool freeKickFlatPass();
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -77,6 +78,7 @@ public:
     CGeoPoint getMessCenter(){return messCenter;}
     CGeoPoint getPickupPos(){return pickupPos;}
     CGeoPoint getSideChipPos(int i){return sideChipPos[i - 1];}
+    CGeoPoint getFreeKickFlatPassPos(){return freeKickFlatPosChosen;}
     
 private:
     void judgeState();
@@ -92,8 +94,8 @@ private:
     void generateOtherRunPos();
     bool needRunPosUpdate();   
     bool needRunPos();
-    double getPosSafeDist(CGeoPoint candidate);
     bool canShootGuard();
+    double getPosSafeDist(CGeoPoint candidate);
     string getLeaderStateStr();
     string getMessiStateStr();
     CGeoPoint judgeSideChipPos();
@@ -164,6 +166,8 @@ private:
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
     CGeoPoint messCenter; //wang lijie add 2024.4.15
     CGeoPoint pickupPos;
+    CGeoPoint freeKickFlatPos[5];
+    CGeoPoint freeKickFlatPosChosen;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 

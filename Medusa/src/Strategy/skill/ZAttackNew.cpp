@@ -40,6 +40,7 @@ namespace {
     auto lastTaskMode = TaskMode::NO_TASK;
     auto nextTaskMode = TaskMode::NO_TASK;
     const double DEBUG_TEXT_MOD = -50*10;
+    const double DEBUG_TEXT_STEP = -200;
     const double DEBUG_TEXT_DIR = -PARAM::Math::PI/2.5;
     double FRICTION = 135;
     const int maxFrared = 100;
@@ -188,12 +189,12 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 // can shoot goal
                 if (isShootingGoal && (needkick || forcekick) && frared || !inTheirPenalty) {
                     nextTaskMode = TaskMode::ZGET;
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
                 // cannot shoot goal
                 else {
                     nextTaskMode = TaskMode::ZBREAK;
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Prepare for Shoot", COLOR_PURPLE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Prepare for Shoot", COLOR_PURPLE);
                 }
             } break;
 
@@ -224,12 +225,12 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
                 // judge anglediff to selfpass next pos
                 if (needAvoidEnemy) {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
                     selfpassLastCycle = 0;
                     nextTaskMode = TaskMode::ZBREAK;
                 }
                 else {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
+                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
                     if (selfpassLastCycle == 0) selfpassLastCycle = pVision->getCycle();
                     nextTaskMode = TaskMode::ZSELFPASS;
                 }
@@ -274,9 +275,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     // holding ball
     if(fraredOn > 10) {
         // judge clearance
-        if (leaderState != CMessiDecisionNew::LeaderStates::Shoot &&
-            needClearance
-            ) {
+        if (leaderState != CMessiDecisionNew::LeaderStates::Shoot && needClearance) {
             // needclearance
             currentTaskMode = TaskMode::ZCLEAR;
         }

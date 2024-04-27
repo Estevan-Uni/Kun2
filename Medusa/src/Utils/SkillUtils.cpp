@@ -39,6 +39,7 @@ namespace {
     bool ORIGIN_PREDICT = false;
     bool IS_RIGHT;
     double markingLineMax;
+    double directInterBallVel = 300;
     double waittime_coef;
     double secpos_coef;
     double ourObsOffsetT;
@@ -83,6 +84,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(markingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
     ZSS::ZParamManager::instance()->loadParam(ORIGIN_PREDICT, "GetBall/OriginPredict", false);
+    ZSS::ZParamManager::instance()->loadParam(directInterBallVel, "GetBall/directInterBallVel", 500);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -113,12 +115,17 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         interTime = predictedTime(me, interceptPoint);//截球时间
         return true;
     }
+    else if(ball.Vel().mod() < directInterBallVel) {
+        interceptPoint = ball.RawPos() + Utils::Polar2Vector(ball.Vel().mod() / 2, ball.Vel().dir());//截球点
+        interTime = predictedTime(me, interceptPoint);//截球时间
+        return true;
+    }
     double ballArriveTime = 0;
     double meArriveTime = 9999;
     double testBallLength = 0;//球移动距离
     CGeoPoint testPoint = ball.Pos();
     double testVel = ball.Vel().mod();
-    double max_time = ball.Vel().mod() / ballAcc;
+    double max_time = (ball.Vel().mod() - directInterBallVel) / ballAcc;
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
 
     CGeoPoint ballLineProjection = ballLine.projection(me.Pos());
@@ -1034,10 +1041,17 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 }
             }
 
+
+            bool skipGoalie = false;
+            if((pVision->theirPlayer(i).Valid() && Utils::InTheirPenaltyArea(pVision->theirPlayer(i).Pos(), 0)) || !pVision->ourPlayer(i).Valid())
+                skipGoalie = true;
+
             // get their time
             // method 1: use min time
-            theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
-            theirMode = theirInterTime[i] < theirChaseTime[i] ? GETBALL_MODE::INTER : GETBALL_MODE::CHASE;
+            // theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
+            // theirMode = theirInterTime[i] < theirChaseTime[i] ? GETBALL_MODE::INTER : GETBALL_MODE::CHASE;
+            theirTime = theirInterTime[i];
+            theirMode = GETBALL_MODE::INTER;
 
             if(theirTime < theirBestTime) {
                 theirBestTime = theirTime;
@@ -1348,11 +1362,13 @@ double SkillUtils::getTheirBestInterTime() {
 }
 
 int SkillUtils::getOurBestPlayer() {
-    return ourBestInterRobot;
+    // return ourBestInterRobot;
+    return ourBestRobot;
 }
 
 int SkillUtils::getTheirBestPlayer() {
-    return theirBestInterRobot;
+    // return theirBestInterRobot;
+    return theirBestRobot;
 }
 int SkillUtils::getTheirGoalie(){
     return theirGoalie;

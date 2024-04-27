@@ -39,11 +39,11 @@ local generateDefendTask = function()
     local blockAmount = 0
     local supportNum = defenceSquence:supportAmount()
     local ball2goal = ball.inOurPenaltyCheck(param.freeKickAvoidBallDist + param.playerRadius * 4)
-	if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
-		blockAmount = 2
-	else
-		blockAmount = 0
-	end
+	-- if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
+	-- 	blockAmount = 2
+	-- else
+	-- 	blockAmount = 0
+	-- end
     -- Leader
     if cond.ballPlaceFinish() then
 		BP_FINISH = true
