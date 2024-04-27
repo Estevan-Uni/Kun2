@@ -1,7 +1,7 @@
 local testPos = {
     CGeoPoint:new_local(0, 0),
     CGeoPoint:new_local(-3000, 3000),
-    CGeoPoint:new_local(3000, -3000),
+    CGeoPoint:new_local(3000, -3000),  -- CGeoPoint:new_local(-2000, 3000),   
     CGeoPoint:new_local(-3000, -3000),
     CGeoPoint:new_local(3000, 3000)
 }
@@ -16,11 +16,26 @@ local count = 0
 local real_time_rotate = function (w) -- w为圆周运动角频率
     return function ()
         local time = t
-        if math.pi * time / w < math.pi * 2 then
-            return math.pi * time / w
+        if math.pi * time / w < math.pi / 2 then
+            return math.pi / 2 -- time / w
+        elseif math.pi * time / w < math.pi  then   
+            return math.pi
+        elseif math.pi * time / w < math.pi * 3 / 2 then      
+            return math.pi * 3 / 2
+        elseif math.pi * time / w < math.pi * 2 then
+            return 0
         else
             time = time % (w * 2)
-            return math.pi * time / w
+            -- math.pi * time / w
+            if math.pi * time / w < math.pi / 2 then
+                return math.pi / 2 -- time / w
+            elseif math.pi * time / w < math.pi  then   
+                return math.pi
+            elseif math.pi * time / w < math.pi * 3 / 2 then      
+                return math.pi * 3 / 2
+            elseif math.pi * time / w < math.pi * 2 then
+                return 0
+            end
         end
     end
 end
@@ -58,10 +73,19 @@ local openspeed_move = function (role, vx, vy, vr)
         end
     end
 end
+local backPos = function (role)
+    return function ()
+        return player.pos(role) + CVector(math.cos(player.rawDir(role)), math.sin(player.rawDir(role))) * (-1000)
+    end
+end
 
 gPlayTable.CreatePlay{
     -- firstState = "translate",
-    firstState = "move",
+    -- firstState = "rotate",
+    -- firstState = "move",
+    firstState = "GetBall",
+    -- firstState = "passBall1",
+    -- firstState = "goBack",
     ["translate"] = {-- 两点平移
         switch = function ()
             t = t + 1
@@ -83,6 +107,7 @@ gPlayTable.CreatePlay{
         end,
         Kicker = task.goCmuRush(translate(2, 3), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
         match = "[K]"
+        -- match = ""
     },
 
     ["rotate"] = {-- 原地旋转
@@ -90,7 +115,7 @@ gPlayTable.CreatePlay{
             t = t + 1
             -- return "rotate"
         end,
-        Kicker = task.goCmuRush(testPos[1], real_time_rotate(100)),
+        Kicker = task.goCmuRush(testPos[2], real_time_rotate(300), _, flag.use_dir),
         match = "[K]"
     },
 
@@ -146,7 +171,7 @@ gPlayTable.CreatePlay{
         match = "[K]"
     },
 
-    ["move"] = {
+    ["move"] = { -- 调用openSpeed
         switch = function ()
             
         end,
@@ -154,6 +179,51 @@ gPlayTable.CreatePlay{
         Kicker = task.openSpeed(0, 0, 10),
         match = "[K]"
         -- match = ""
+    },
+
+    ["GetBall"] = { 
+        switch = function ()
+            -- if bufcnt(player.infraredOn("Kicker"), 50) then
+            --     return "goBack"
+            -- end
+        end,
+        -- Kicker = task.zget(ball.pos(), _, getPassVel(), 0),
+        Kicker = task.zget(backPos("Kicker"), _, getPassVel(), 0),
+        -- Kicker = task.zget(getPassPos(), _, getPassVel(), flag.kick),
+        -- match = "[K]"
+        match = ""
+    },
+
+    ["passBall1"] = {
+        switch = function ()
+            if ball.pos():dist(testPos[2]) < 100 then
+                return "passBall2"
+            end
+        end,
+
+        Kicker = task.zget(testPos[2], _, getPassVel(), flag.kick),
+        match = "[K]"
+    },
+
+    ["passBall2"] = {
+        switch = function ()
+            if ball.pos():dist(testPos[4]) < 100 then
+                return "passBall1"
+            end
+        end,
+
+        Kicker = task.zget(testPos[4], _, getPassVel(), flag.kick),
+        match = "[K]"
+    },
+
+    ["goBack"] = {
+        switch = function ()
+            if bufcnt(player.infraredOn("Kicker") == false, 10) then
+                return "GetBall"
+            end
+        end,
+        Kicker = task.goCmuRush(backPos("Kicker"), math.pi, _, DSS_FLAG, 1),
+        match = "[K]"
     },
 
     name = "TestVecControl",
