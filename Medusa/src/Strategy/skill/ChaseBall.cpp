@@ -148,7 +148,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             {
                 myTask.player.rotate_radius = rotate_radius;
                 myTask.player.style = 0; //Xavi turn
-                myTask.player.dribble_power = 3;
+                myTask.player.dribble_power = 2;    // 3 before japan
                 myTask.player.rotdir = rot_dir;
                 myTask.player.max_rot_speed = wmax;
                 if (chaseball_verbose)
@@ -207,7 +207,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
         myTask.player.style = 3; //onlytrackline
         myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
         myTask.player.max_speed = CHASE_SPEED;
-        myTask.player.dribble_power = isSim ? 2 : 3;
+        myTask.player.dribble_power = isSim ? 2 : 2;    // 3 before japan
         if (chaseball_verbose)
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
     }

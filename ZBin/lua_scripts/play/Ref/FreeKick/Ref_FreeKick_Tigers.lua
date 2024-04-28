@@ -100,8 +100,8 @@ local computeTime = function()
     if TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 100 then    --ensure basic holding time
-        HOLDING_CNT = 100
+    if HOLDING_CNT < 200 then    --ensure basic holding time
+        HOLDING_CNT = 200
     end
 end
 
@@ -128,7 +128,7 @@ local chooseTarget = function()
         target_pos = messinew:freeKickPos()
         BREAK = false
     end
-    kickPower = cp.toTarget(target_pos, 0.85)
+    kickPower = cp.toTarget(target_pos, 0.83)
 end
 
 local KICKER_TASK = function()
@@ -176,7 +176,7 @@ end
 
 local Debug = function()
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
-    debugEngine:gui_debug_msg(TARGET_POS(), "Target")
+    --debugEngine:gui_debug_msg(TARGET_POS(), "Target")
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), BREAK and "BREAK" or "TOUCH", 3)

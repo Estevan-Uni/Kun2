@@ -156,6 +156,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         if(Utils::InTheirPenaltyArea(grabTask.player.pos, 40*10) || Utils::InTheirPenaltyArea(me.Pos(), 40*10)) {
             grabTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(grabTask.player.pos, 40*10);
         }
+        //wang lijie find: bug!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         // force BREAK_THROUGH
         if((shootGoal && canShootGoal)){
             grabTask.player.flag = PlayerStatus::DRIBBLING;

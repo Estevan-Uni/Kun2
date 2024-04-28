@@ -16,8 +16,8 @@ local Pass_Pos = {
 }
 
 local Shoot_Pos = {
-    CGeoPoint:new_local(6000,1000),
-    CGeoPoint:new_local(6000,-1000),
+    CGeoPoint:new_local(6000,700),
+    CGeoPoint:new_local(6000,-700),
 }
 
 local Run_Pos = CGeoPoint:new_local(3300,0)
@@ -77,7 +77,7 @@ firstState = "initial",
 			return "exit"
 		end
 	end,
-	Leader   = task.zget(Shoot_Pos[1],_,6300,flag.kick + flag.force_kick),
+	Leader   = task.zget(Shoot_Pos[1],_,5500,flag.kick + flag.force_kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),

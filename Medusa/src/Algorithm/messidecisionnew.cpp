@@ -61,7 +61,7 @@ namespace{
         //无效传球点保持的最大帧数
         const int MAX_INVALID_CNT = 30;
         //保持传球点的最大帧数
-        const int MAX_KEEP_PASS_CNT = 30;
+        const int MAX_KEEP_PASS_CNT = 60;
     }
     bool CHIP_GETBALL_DEBUG;
     bool SIGNAL_TO_CUDA = false;
@@ -563,15 +563,17 @@ void CMessiDecisionNew::judgeLeaderState()
 
     }
     //wang lijie add, special case in corner, encourage chip
-    else if(messiState == MessiStates::Mess && !canShoot){
+    else if((messiState == MessiStates::Mess) && !canShoot){  //wang lijie
         passTarget = judgePickUpPos();
         receiverPos = passTarget;
         isFlat = false;
-        leaderState = Pass;
-        target = passTarget;
-        passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
-        canDirectPass = false;
-        canKick = true;
+        if(messTime >= 60){
+            leaderState = Pass;
+            target = passTarget;
+            passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
+            canDirectPass = false;
+            canKick = true;
+        } 
     }
     // 能直接传球
     else if(canDirectPass && !ONLY_CHIP && !NO_DIRECT){
@@ -690,7 +692,6 @@ void CMessiDecisionNew::generateReceiverAndPos() {
         else{
             ZCUDAModule::instance()->setReceiver(receiverNum);
         }
-        ZCUDAModule::instance()->calculateBestPass();
     }
     // 意外情况处理:拿不到点时leader还在上一个receiverPos
     static int inValidPosCnt = 0;
@@ -829,10 +830,11 @@ void CMessiDecisionNew::generatePassInfo(){
     const static double riskPassX = PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 10*PARAM::Vehicle::V2::PLAYER_SIZE;
     canKickReceiver = false;
     // 计算传球点信息
-    ZCUDAModule::instance()->calculateBestPass();
+    if(needRunPosUpdate())
+        ZCUDAModule::instance()->calculateBestPass();
     SCORE::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
     SCORE::flatPassQ = ZCUDAModule::instance()->getBestFlatPassQ();
-    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ();
+    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ() * 1.05;
     if(pVision->ball().X() * leftFlag < chipLine){
         SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }

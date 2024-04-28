@@ -83,7 +83,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
     if(!Utils::IsInField(ballPos, -1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
-        if(fraredOn < 2*BPFraredOn){//not have ball
+        if(fraredOn < BPFraredOn && fraredOff > 20){//not have ball
             if(goBackBall){
                 CGeoPoint gotoPoint = Utils::MakeInField(ballPos, 2*PARAM::Vehicle::V2::PLAYER_SIZE);
                 if((me.RawPos() - gotoPoint).mod() < 2 * 10){
@@ -100,7 +100,8 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         }
         else{//have ball
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "MakeInField", COLOR_WHITE);
-            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 500, 2, 500, 2, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+            // setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 500, 2, 500, 2, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));  //before japan
+            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 400, 1.5, 400, 1.5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
         }
     }
     else{
@@ -152,10 +153,11 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                         notDribble = true;
                     }
 //                    setSubTask(PlayerRole::makeItStop(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    // setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 300, 3, 100, 3, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
 //                    setSubTask(PlayerRole::makeItOpenRun(vecNumber, ))
                 }
-                else if ((me_to_target_anglediff > M_PI / 5 && !inDubins) || (inDubins && me_to_target_anglediff > M_PI / 2) ){
+                else if ((me_to_target_anglediff > M_PI / 5 && !inDubins) || (inDubins && me_to_target_anglediff > M_PI / 5/* 2 before japan */) ){
                     if (inDubins){
                         inDubins = false;
                     }
@@ -210,7 +212,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     /****************** other ***************/
     //    if (cnt < 30 && (me2ball.mod() < 50 || frared)) {
     if ((me2ball.mod() < 500 || frared) && cnt<= 50 && !notDribble) {
-        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
+        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 2); //3 before japan
     }
     else {
         DribbleStatus::Instance()->setDribbleCommand(vecNumber, 0);

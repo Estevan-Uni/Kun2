@@ -123,7 +123,7 @@ gPlayTable.CreatePlay{
 firstState = "beginning",
 
 switch = function()
-	if cond.ballMoved() and not cond.isGameStop() then
+	if cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop" then
 		exit_flag = true
 	end
     if cond.isGameOn() then

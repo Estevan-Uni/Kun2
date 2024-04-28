@@ -306,7 +306,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= !PlayerStatus::ALLOW_DSS;
             needdribble = true;
 
-            if(fraredOn < 40){  // 10
+            if(fraredOn < 30){  // 10
                 if (NEW_RUSH)
                 {
                     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
@@ -423,7 +423,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.style = 2; //Xavi turn
                 newTask.player.pos = rot_center;
                 newTask.player.angle = (targetPoint - me.RawPos()).dir();
-                newTask.player.dribble_power = 3;
+                newTask.player.dribble_power = 2;   // 3 before japan
                 newTask.player.max_speed = 670;         // 700
                 newTask.player.max_rot_speed = 4;      // 15
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
@@ -766,7 +766,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     //是否吸球
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
-        DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
+        DribbleStatus::Instance()->setDribbleCommand(robotNum, 2);  //3 before japan
     }
     //    GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_BLACK);
     //是否射门
