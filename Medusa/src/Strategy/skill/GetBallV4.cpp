@@ -41,6 +41,7 @@ double RUSH_ROTATE_ACC = 100;
 double STATIC_ROTATE_ACC = 10;
 bool FORCE_AVOID = true;
 bool USE_INTER_TOUCH = true;
+bool USE_RUSH = false;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
 const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
@@ -683,7 +684,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 if (robotNum != goalieNumber &&  !ballplacement &&Utils::InOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY))
                     getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),AVOID_PENALTY);
-                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
+                double gotoDir = Utils::Normalize(finalDir + staticDir * PARAM::Math::PI * 3.5 / 5);
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos+ Utils::Polar2Vector(20, gotoDir), getballTask.player.angle, getballTask.player.flag));
             }
         }
         else{
@@ -844,10 +846,10 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         return;
     }
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
-        if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared){
+        if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && USE_RUSH){
             getBallMode = RUSH;
         }
-        getBallMode = rushMode ? RUSH : STATIC;
+        getBallMode = (rushMode && USE_RUSH) ? RUSH : STATIC;
 //        getBallMode = STATIC;
         return;
     }
@@ -897,17 +899,19 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;
     }
-    const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
-    if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
-        getBallMode = RUSH;
-        return;
-    }
-    if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
-        getBallMode = RUSH;
-        return;
-    }
-    if(lastGetBallMode==RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
-        getBallMode = RUSH;
+    if(USE_RUSH) {
+        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
+        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+            getBallMode = RUSH;
+            return;
+        }
+        if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
+            getBallMode = RUSH;
+            return;
+        }
+        if(lastGetBallMode==RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+            getBallMode = RUSH;
+        }
     }
     return;
 }
