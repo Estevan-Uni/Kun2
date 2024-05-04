@@ -18,7 +18,7 @@ gTestPlay = "TestForFrictionAuto"
 
 gRoleFixNum = {
         ["Kicker"]   = {13},
-        ["Goalie"]   = {1},
+        ["Goalie"]   = {14},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 

@@ -631,7 +631,7 @@ firstState = "Prepare",
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 2300  then
+        if ball.posX() > 2700  then
             return "Judge"
         end
         if bufcnt(true,pushTime) then
@@ -640,7 +640,7 @@ firstState = "Prepare",
 	end,
 	-- Leader   = task.goChaseBall(passPos(200)),
 	-- Leader   = task.zget(passPos(200), _, kp.toTarget(passPos(100)), flag.kick + flag.safe + flag.dribble + flag.rush + flag.min_dss),
-	Leader   = task.goCmuRush(backPos(-200), movedir),
+	Leader   = task.goCmuRush(backPos(-50), movedir),
 	-- Leader   = task.zget(ball.pos, _, _, flag.safe+flag.norush),
 	Receiver = task.stop(),
 	Assister = task.stop(),

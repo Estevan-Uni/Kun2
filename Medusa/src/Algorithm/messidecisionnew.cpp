@@ -160,6 +160,11 @@ CMessiDecisionNew::CMessiDecisionNew()
         freeKickFlatPos[2] = CGeoPoint(3600, 0);
         freeKickFlatPos[3] = CGeoPoint(2700, 1000);
         freeKickFlatPos[4] = CGeoPoint(2700, -1000);
+        freeKickFlatPos[5] = CGeoPoint(4000, -3000);
+        freeKickFlatPos[6] = CGeoPoint(4000, 3000);
+        freeKickFlatPos[7] = CGeoPoint(3600, 1000);
+        freeKickFlatPos[8] = CGeoPoint(3600, -1000);
+        freeKickFlatPos[9] = CGeoPoint(2700, 0);
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -834,7 +839,7 @@ void CMessiDecisionNew::generatePassInfo(){
         ZCUDAModule::instance()->calculateBestPass();
     SCORE::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
     SCORE::flatPassQ = ZCUDAModule::instance()->getBestFlatPassQ();
-    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ() * 1.05;
+    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ();
     if(pVision->ball().X() * leftFlag < chipLine){
         SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
@@ -1268,6 +1273,19 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
     }
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[0], QString("F1").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[1], QString("F2").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[2], QString("F3").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[3], QString("F4").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[4], QString("F5").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[5], QString("F6").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[6], QString("F7").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[7], QString("F8").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[8], QString("F9").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[9], QString("F10").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
+
+
     
 }
 
@@ -1329,7 +1347,7 @@ void CMessiDecisionNew::reset(){
 }
 
 bool CMessiDecisionNew::freeKickFlatPass(){
-    for(int i = 1; i < 5; i++){
+    for(int i = 1; i < 10; i++){
         for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
             if(pVision->theirPlayer(j).Valid()){
                 double dist = pVision->ball().Pos().dist(CGeoLine(pVision->ball().Pos(), freeKickFlatPos[i]).projection(pVision->theirPlayer(j).Pos()));

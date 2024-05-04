@@ -41,7 +41,6 @@ double RUSH_ROTATE_ACC = 100;
 double STATIC_ROTATE_ACC = 10;
 bool FORCE_AVOID = true;
 bool USE_INTER_TOUCH = true;
-bool USE_RUSH = false;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
 const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
@@ -846,10 +845,10 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         return;
     }
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
-        if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && USE_RUSH){
+        if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && needdribble){
             getBallMode = RUSH;
         }
-        getBallMode = (rushMode && USE_RUSH) ? RUSH : STATIC;
+        getBallMode = (rushMode && needdribble) ? RUSH : STATIC;
 //        getBallMode = STATIC;
         return;
     }
@@ -899,7 +898,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     } else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = CHASE;
     }
-    if(USE_RUSH) {
+    if(needdribble) {
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
         if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
             getBallMode = RUSH;

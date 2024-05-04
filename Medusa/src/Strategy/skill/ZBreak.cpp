@@ -173,18 +173,18 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
         grabTask.player.use_dir = false;
         grabTask.player.need_rot_to_angle = canShoot && setKick;
-        if(staticMode) {
-            double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-            grabTask.player.pos = ball.Pos();
-            grabTask.player.rotate_radius = radius;
-            grabTask.player.style = 2; //ronaldo turn
-            grabTask.player.dribble_power = 1; //dribble_power
-            grabTask.player.angle = (final_target-me.RawPos()).dir(); //circle_out_angle
-            grabTask.player.max_rot_speed = 15; //wmax
+        // if(staticMode) {
+        //     double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+        //     grabTask.player.pos = ball.Pos();
+        //     grabTask.player.rotate_radius = radius;
+        //     grabTask.player.style = 2; //ronaldo turn
+        //     grabTask.player.dribble_power = 1; //dribble_power
+        //     grabTask.player.angle = (final_target-me.RawPos()).dir(); //circle_out_angle
+        //     grabTask.player.max_rot_speed = 15; //wmax
 
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "SideMode", COLOR_CYAN);
-            grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-        }
+        //     if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "SideMode", COLOR_CYAN);
+        //     grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+        // }
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
 //        setSubTask(TaskFactoryV2::Instance()->StopRobot(grabTask));
         GDebugEngine::Instance()->gui_debug_arc(dribblePoint,100*10,0,360,COLOR_BLACK);

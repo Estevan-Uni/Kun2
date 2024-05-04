@@ -166,7 +166,7 @@ private:
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
     CGeoPoint messCenter; //wang lijie add 2024.4.15
     CGeoPoint pickupPos;
-    CGeoPoint freeKickFlatPos[5];
+    CGeoPoint freeKickFlatPos[10];
     CGeoPoint freeKickFlatPosChosen;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;

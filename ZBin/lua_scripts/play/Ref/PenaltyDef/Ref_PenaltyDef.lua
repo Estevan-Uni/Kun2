@@ -39,7 +39,7 @@ firstState = "Prepare",
 
 ["Defend"] = {
     switch = function ()
-        if ball.posX() < -param.pitchLength / 4 or enemy.posX(kicker) < -param.pitchLength / 4 then
+        if ball.posX() < -param.pitchLength / 6 or enemy.posX(kicker) < -param.pitchLength / 6 then
             return "ComeOut"
         end
     end,
