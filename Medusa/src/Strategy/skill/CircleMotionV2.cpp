@@ -43,6 +43,7 @@ namespace  {
     const int TrackLine = 1;
     const int Cristiano_Ronaldo_dos_Santos_Aveiro_Turn = 2;       //rot around the center
     const int OnlyTrackLine = 3;
+    const int AroundTurn = 4;
     double rawRotVelRatio;
 }
 
@@ -119,7 +120,8 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
     if (task().player.max_rot_speed!=0) wmax = task().player.max_rot_speed;
     if (style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) circleMode = Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
-    else circleMode = XaviTurn;
+    else if (circleMode = XaviTurn) circleMode = XaviTurn;
+    else circleMode = AroundTurn;
 
     _predictedTargetPos = task().player.pos;
     _predictedTargetVel = task().player.vel;
@@ -475,7 +477,67 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
     double dotv2 = 0;
     double angle_dist = 0;
     double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
-
+    if (circleMode == AroundTurn)
+    {
+        if (inverse)
+        {
+            CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
+            double vt2 = me.Vel()*new_me_dir;
+            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            vt0 = nextSpeed.y();
+            double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
+            double vt1;
+            if (isAntiCircle == 1)
+                vt1 = vt0 - delt*dotv;
+            else if(isAntiCircle == -1)
+                vt1 = vt0 + delt*dotv;
+            //vlim
+            if (fabs(vt1) >= vmax)
+            {
+                vt1 = vt1 >0 ? vmax : -vmax;
+            }
+            vt0 = vt1;
+            CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
+            mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
+            CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
+            vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec.setVector(vn1_vec.x(),0);
+            rotVel = -1*vt1/radius;
+            CVector me2center = center-me.RawPos();
+            CVector me_dir_target = me2center.rotate(0);
+            angle_dist = me_dir_target.theta(1*me_dir);
+            rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            nextSpeed = CVector(0,vt1) + vn1_vec; 
+        }
+        else
+        {
+            CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
+            double vt2 = me.Vel()*new_me_dir;
+            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            vt0 = nextSpeed.y();
+            double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
+            double vt1 = vt0 - delt*dotv;
+            //vlim
+            if (fabs(vt1) >= vmax)
+            {
+                vt1 = vt1 >0 ? vmax : -vmax;
+            }
+            vt0 = vt1;
+            CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
+            mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
+            CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
+            vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec.setVector(vn1_vec.x(),0);
+            rotVel = -1*vt1/radius;
+            CVector me2center = center-me.RawPos();
+            CVector me_dir_target = me2center.rotate(0);
+            angle_dist = me_dir_target.theta(1*me_dir);
+            rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            nextSpeed = CVector(0,vt1) + vn1_vec; 
+        }   
+    }
     if (circleMode == XaviTurn)
     {
         if (inverse)
