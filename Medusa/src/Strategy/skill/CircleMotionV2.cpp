@@ -144,7 +144,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
     CGeoPoint contact_l;
-    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn)  //circle track
+    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
         const double radius_c = task().player.rotate_radius;
