@@ -55,10 +55,9 @@ public:
     bool getTransitionPass(){return transitionPass;}
     bool getThreateningPass(){return threateningPass;}
     bool canDirectKick();
-    bool theyCanDirectKick();
-    bool chipBallState();
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
+    //bool kickOffDirect(); // wang lijie add
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -70,9 +69,7 @@ public:
     CGeoPoint getLeaderPos() {return leaderPos;}
     CGeoPoint getReceiverPos() {return receiverPos;}
     CGeoPoint getLeaderWaitPos() {return leaderWaitPos;}
-    CGeoPoint chipPredictPos();
     CGeoPoint goaliePassPos();
-    CGeoPoint freeKickWaitPos();
     CGeoPoint freeKickPos();
     CGeoPoint getFinalSelfPassPos(); //wanglijie add used by zattacknew
     CGeoPoint getMessCenter(){return messCenter;}
@@ -94,7 +91,6 @@ private:
     void generateOtherRunPos();
     bool needRunPosUpdate();   
     bool needRunPos();
-    bool canShootGuard();
     double getPosSafeDist(CGeoPoint candidate);
     string getLeaderStateStr();
     string getMessiStateStr();
@@ -166,7 +162,7 @@ private:
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
     CGeoPoint messCenter; //wang lijie add 2024.4.15
     CGeoPoint pickupPos;
-    CGeoPoint freeKickFlatPos[10];
+    CGeoPoint freeKickFlatPos[132];
     CGeoPoint freeKickFlatPosChosen;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;

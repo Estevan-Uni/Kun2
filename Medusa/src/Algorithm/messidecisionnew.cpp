@@ -155,16 +155,38 @@ CMessiDecisionNew::CMessiDecisionNew()
         sideChipPos[2] = CGeoPoint(3500 * leftFlag, -1800);
         sideChipPos[1] = CGeoPoint(4500 * leftFlag, -2400);
         sideChipPos[0] = CGeoPoint(5000 * leftFlag, -2400);
-        freeKickFlatPos[0] = CGeoPoint(3600, 2700);
-        freeKickFlatPos[1] = CGeoPoint(3600, -2700);
-        freeKickFlatPos[2] = CGeoPoint(3600, 0);
-        freeKickFlatPos[3] = CGeoPoint(2700, 1000);
-        freeKickFlatPos[4] = CGeoPoint(2700, -1000);
-        freeKickFlatPos[5] = CGeoPoint(4000, -3000);
-        freeKickFlatPos[6] = CGeoPoint(4000, 3000);
-        freeKickFlatPos[7] = CGeoPoint(3600, 1000);
-        freeKickFlatPos[8] = CGeoPoint(3600, -1000);
-        freeKickFlatPos[9] = CGeoPoint(2700, 0);
+        for(int i = 0; i < 28; i++){
+            freeKickFlatPos[i] = CGeoPoint(3600, 4200 - i * 300);
+        }
+        for(int i = 0; i < 24; i++){
+            freeKickFlatPos[i + 28] = CGeoPoint(3000, 3600 - i * 300);
+        }
+        for(int i = 0; i < 10 ; i++){
+            freeKickFlatPos[i + 52] = CGeoPoint(4200, 4000 - i * 200);
+        }
+        for(int i = 0; i < 10; i++){
+            freeKickFlatPos[i + 62] = CGeoPoint(4200, -4000 + i * 200);
+        }
+        for(int i = 0; i < 10 ; i++){
+            freeKickFlatPos[i + 72] = CGeoPoint(4300, 4000 - i * 200);
+        }
+        for(int i = 0; i < 10; i++){
+            freeKickFlatPos[i + 82] = CGeoPoint(4300, -4000 + i * 200);
+        }
+        for(int i = 0; i < 10 ; i++){
+            freeKickFlatPos[i + 92] = CGeoPoint(4100, 4000 - i * 200);
+        }
+        for(int i = 0; i < 10; i++){
+            freeKickFlatPos[i + 102] = CGeoPoint(4100, -4000 + i * 200);
+        }
+        for(int i = 0; i < 10 ; i++){
+            freeKickFlatPos[i + 112] = CGeoPoint(4400, 4000 - i * 200);
+        }
+        for(int i = 0; i < 10; i++){
+            freeKickFlatPos[i + 122] = CGeoPoint(4400, -4000 + i * 200);
+        }
+
+    
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -621,8 +643,6 @@ void CMessiDecisionNew::judgeLeaderState()
     
 }
 
-
-
 bool CMessiDecisionNew::needRunPos() {
     bool needRunPos = false;
     //GetBall
@@ -843,7 +863,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if(pVision->ball().X() * leftFlag < chipLine){
         SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
-    else if(divideArea(CGeoPoint((ballPosition.x() - 1000) * leftFlag, ballPosition.y())) == 3){
+    else if(divideArea(CGeoPoint((ballPosition.x() - 1000) * leftFlag, ballPosition.y())) == frontSideWayArea){
         SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
     // 维护最佳平射点和挑射点
@@ -985,7 +1005,6 @@ void CMessiDecisionNew::generatePassInfo(){
     else {
         inValidShootCnt = 0;
     }
-    
     // 计算能否直接传球
     canDirectPass = false;   //wang lijie notes 直接传球应当在防守反击，撞墙配合时使用
     SCORE::directPassQ = ZCUDAModule::instance()->getBestDirectQ();
@@ -1027,6 +1046,9 @@ void CMessiDecisionNew::generatePassInfo(){
         receiverNum = ZCUDAModule::instance()->getBestDirectNum();
         receiverPos = directPassTarget;
     }
+    if(USE_MESS){
+        pickupPos = judgePickUpPos();
+    }
 }
 
 void CMessiDecisionNew::generateDribbleInfo(){
@@ -1053,9 +1075,6 @@ void CMessiDecisionNew::generateDribbleInfo(){
         canPass = false;
     }
     getFinalSelfPassPos();
-    if(USE_MESS){
-        pickupPos = judgePickUpPos();
-    }
 }
 
 //Muller running
@@ -1092,24 +1111,6 @@ CGeoPoint CMessiDecisionNew::freeKickPos() {
     return ZCUDAModule::instance()->getBestFreeKickPos();
 }
 
-CGeoPoint CMessiDecisionNew::freeKickWaitPos() {
-    CGeoPoint waitPos;
-    CGeoPoint ballPos;
-    if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
-        ballPos.fill(RefereeBoxInterface::Instance()->getBallPlacementPosX(), RefereeBoxInterface::Instance()->getBallPlacementPosY());
-    }
-    else {
-        ballPos = vision->ball().Pos();
-    }
-    waitPos.fill(ballPos.x() > PARAM::Field::PITCH_LENGTH / 3 ? (ballPos.x() - PARAM::Field::PITCH_LENGTH / 12) : ballPos.x() / 2 + PARAM::Field::PITCH_LENGTH / 4, //(ballPos.x() * 3.0 / 4.0 + PARAM::Field::PITCH_LENGTH / 8)
-                 std::fabs(ballPos.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 ? 0 :
-                 ballPos.y() > 0 ? PARAM::Field::PITCH_WIDTH / 4 : -PARAM::Field::PITCH_WIDTH / 4);
-
-    MullerRunModule::Instance()->generateRunPos(vision, waitPos, leaderPos);
-    return waitPos;
-}
-
-
 bool CMessiDecisionNew::canDirectKick() {
     CGeoPoint ballPos;
     if(vision->getCurrentRefereeMsg() == "OurBallPlacement") {
@@ -1121,30 +1122,6 @@ bool CMessiDecisionNew::canDirectKick() {
     double interTime = 0.0;
 
     return ShootModule::Instance()->canShootFrom(vision, ballPos, interTime);
-}
-
-
-bool CMessiDecisionNew::theyCanDirectKick() {
-    CGeoPoint ballPos;
-    if(vision->getCurrentRefereeMsg() == "OurBallPlacement" || vision->getCurrentRefereeMsg() == "TheirBallPlacement") {
-        ballPos = vision->getBallPlacementPosition();
-    }
-    else {
-        ballPos = vision->ball().Pos();
-    }
-    return ShootModule::Instance()->theyCanShoot(vision, ballPos, 0.05);
-}
-
-//chip predict api
-bool CMessiDecisionNew::chipBallState(){
-    bool flag = VisionModule::Instance()->ball().ChipBallState();
-    return flag;
-}
-
-// chip predict api
-CGeoPoint CMessiDecisionNew::chipPredictPos(){
-    CGeoPoint p = VisionModule::Instance()->ball().BestChipPredictPos();
-    return p;
 }
 
 //wang lijie add , carry from zattack
@@ -1187,31 +1164,6 @@ double CMessiDecisionNew::getPosSafeDist(CGeoPoint candidate)
         }
     }
     return safeDist;
-}
-
-// 射对方后卫
-bool CMessiDecisionNew::canShootGuard() {
-    bool valid = false;
-    static const double COMPENSATE_RATIO = 1.1;
-    if(pVision->ourPlayer(leaderNum).Pos().x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
-        for (int i=1; i<PARAM::Field::MAX_PLAYER; i++) {
-            const PlayerVisionT& enemy = pVision->theirPlayer(i);
-            if(!enemy.Valid()) continue;
-            if(!Utils::InTheirPenaltyArea(enemy.Pos(), 0) && Utils::InTheirPenaltyArea(enemy.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*2)){
-                valid = true;
-                CVector enemyToMe = pVision->ourPlayer(leaderNum).Pos() - enemy.Pos();
-                CVector enemyToGoal = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 0) - enemy.Pos();
-                double compensateAngle = Utils::Normalize(enemyToGoal.dir()  - enemyToMe.dir()) / (1 + COMPENSATE_RATIO);
-                double finalAngle = enemyToMe.dir() + compensateAngle;
-                target = enemy.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, finalAngle);
-                passVel = 5000;
-                isFlat = true;
-                canKick = true;
-                break;
-            }
-        }
-    }
-    return valid;
 }
 
 void CMessiDecisionNew::showDebug()
@@ -1273,20 +1225,20 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
     }
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[0], QString("F1").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[1], QString("F2").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[2], QString("F3").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[3], QString("F4").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[4], QString("F5").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[5], QString("F6").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[6], QString("F7").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[7], QString("F8").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[8], QString("F9").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[9], QString("F10").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[0], QString("F1").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[1], QString("F2").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[2], QString("F3").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[3], QString("F4").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[4], QString("F5").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[5], QString("F6").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[6], QString("F7").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[7], QString("F8").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[8], QString("F9").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[9], QString("F10").toLatin1(), 2);
+    for(int i = 0; i < 132; i++){
+        GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[i], QString("F %1").arg(i).toLatin1(), 2);
+    }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
-
-
-    
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
@@ -1347,7 +1299,7 @@ void CMessiDecisionNew::reset(){
 }
 
 bool CMessiDecisionNew::freeKickFlatPass(){
-    for(int i = 1; i < 10; i++){
+    for(int i = 1; i < 132; i++){
         for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
             if(pVision->theirPlayer(j).Valid()){
                 double dist = pVision->ball().Pos().dist(CGeoLine(pVision->ball().Pos(), freeKickFlatPos[i]).projection(pVision->theirPlayer(j).Pos()));
@@ -1361,3 +1313,8 @@ bool CMessiDecisionNew::freeKickFlatPass(){
     }
     return false;
 }
+
+// // wang lijie add , for kickoff
+// bool CMessiDecisionNew::kickOffDirect(){
+    
+// }
