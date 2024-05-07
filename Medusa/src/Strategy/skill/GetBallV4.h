@@ -41,6 +41,7 @@ private:
 	int cnt = 0;
 	bool needdribble = false;
 	bool needkick = false;
+    bool needforcekick = false;
 	bool chip = false;
 	bool safeMode = false;
     bool rushMode = false;
@@ -49,6 +50,7 @@ private:
 	CGeoPoint targetPoint;
 	CGeoPoint waitPoint;
     CGeoPoint ballLineProjection;
+    CGeoPoint lastBallLineProjection;
     //double meArriveTime = 9999;
     CGeoPoint interPoint;
     CGeoPoint chipInterPoint;
