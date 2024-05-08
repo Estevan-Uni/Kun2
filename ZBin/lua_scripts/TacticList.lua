@@ -87,6 +87,7 @@ gRefPlayTable = {
     "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick",
     "Ref/PenaltyDef/Ref_PenaltyDef",
+    "Ref/PenaltyDef/Ref_PenaltyDef_Jack",
 -- KickOff
     "Ref/KickOffDef/Ref_KickOffDefV1",
     "Ref/KickOffDef/Ref_KickOffDef_6vs6",

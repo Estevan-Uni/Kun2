@@ -52,13 +52,12 @@ elseif playerNum == 8 then
 elseif playerNum == 11 then
 	gOppoConfig = {
 		--KickOff     = "Ref_KickOff_11vs11",
-		-- KickOff = "Ref_KickOff_offensive",     --wang lijie add
-		KickOff = "Ref_KickOff_Direct",
+		KickOff = "Ref_KickOff_offensive",     --wang lijie add
+		---KickOff = "Ref_KickOff_Direct",
 		KickOffDef  = "Ref_KickOffDef_11vs11",	
 
 		-- FreeKick    = "Ref_FreeKick_11vs11",
-		-- FreeKick    = "Ref_FreeKick_Tigers",		
-		FreeKick = "Ref_FreeKick_Flat",
+		FreeKick    = "Ref_FreeKick_Tigers",		
 		-- FreeKick = "Ref_FreeKick_Flat",
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
@@ -67,8 +66,8 @@ elseif playerNum == 11 then
 		-- Shootout    = "Ref_Big_PenaltyKick_8V8",
 		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
 		PenaltyKick = "Ref_PenaltyKick",
-		PenaltyDef  = "Ref_PenaltyDef",
-
+		-- PenaltyDef  = "Ref_PenaltyDef",
+		PenaltyDef = "Ref_PenaltyDef_Jack",
 		--NorPlay     = "NormalPlayMessi_11vs11",
 		NorPlay     = "NormalPlayNew11vs11",
 
