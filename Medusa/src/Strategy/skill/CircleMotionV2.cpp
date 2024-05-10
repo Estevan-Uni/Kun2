@@ -484,7 +484,10 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
             double vt2 = me.Vel()*new_me_dir;
             dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("before vt0: %1").arg(vt0).toLatin1());
             vt0 = nextSpeed.y();
+            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vt0: %1").arg(vt0).toLatin1());
             double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
             double vt1;
             if (isAntiCircle == 1)

@@ -836,7 +836,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     else {
                         double ball2TouchPosDir = (staticTouchPos - ball.Pos()).dir();
                         double ball2MeDir = ball2Me.dir();
-                        int rotdir = (ball2TouchPosDir - ball2MeDir > PARAM::Math::PI) ? -1 : 1;
+                        double rotDiff = ball2TouchPosDir - ball2MeDir;
+                        if(rotDiff > PARAM::Math::PI) rotDiff -= 2 * PARAM::Math::PI;
+                        if(rotDiff < -PARAM::Math::PI) rotDiff += 2 * PARAM::Math::PI;
+                        double rotdir = (rotDiff > 0) ? 1 : -1;
 
                         staticMode = STATIC_TURN;
                         getballTask.player.pos = ball.Pos();
