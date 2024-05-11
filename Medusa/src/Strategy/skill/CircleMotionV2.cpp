@@ -75,6 +75,23 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
 
+    // pid controller init
+    if(isSim) {
+        trackCircle_AngController.set_param(Kp_angle_c_sim, 0, 0, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_sim, 0, 0, -vnmax, vnmax);
+
+        trackLine_AngController.set_param(Kp_angle_l_sim, 0, Kd_angle_l_sim, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_sim, 0, 0, -vnmax, vnmax);
+    } else {
+        trackCircle_AngController.set_param(Kp_angle_c_real, 0, 0, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_real, 0, 0, -vnmax, vnmax);
+
+        trackLine_AngController.set_param(Kp_angle_l_real, 0, Kd_angle_l_real, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_real, 0, Kd_dist_l_real, -vnmax, vnmax);
+    }
+
+    // trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
+    // trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
 }
 
 void CCircleMotionV2::clearParam()
@@ -484,10 +501,14 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
             double vt2 = me.Vel()*new_me_dir;
             dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
-            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
-            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("before vt0: %1").arg(vt0).toLatin1());
-            vt0 = nextSpeed.y();
-            debugEngine->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vt0: %1").arg(vt0).toLatin1());
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-3000),QString("before vt0: %1").arg(vt0).toLatin1());
+            if (isAntiCircle == 1)
+                vt0 = -abs(nextSpeed.y());
+            else if (isAntiCircle == -1)
+                vt0 = abs(nextSpeed.y());
+            // vt0 = nextSpeed.y();
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vt0: %1").arg(vt0).toLatin1());
             double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
             double vt1;
             if (isAntiCircle == 1)
@@ -502,7 +523,10 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             vt0 = vt1;
             CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
             mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
-            CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            CVector dist_err_vec = center-mecirclecenter;
+            // CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
+            CVector vn1_vec = dist_err_vec.unit()*vn1;
             if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
             vn1_vec = vn1_vec.rotate(-me.Dir());
             vn1_vec.setVector(vn1_vec.x(),0);
@@ -510,7 +534,9 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             CVector me2center = center-me.RawPos();
             CVector me_dir_target = me2center.rotate(0);
             angle_dist = me_dir_target.theta(1*me_dir);
-            rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
+            // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            rotVel += rotVelComp;
             nextSpeed = CVector(0,vt1) + vn1_vec; 
         }
         else
@@ -529,7 +555,10 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             vt0 = vt1;
             CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
             mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
-            CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            CVector dist_err_vec = center-mecirclecenter;
+            // CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
+            CVector vn1_vec = dist_err_vec.unit()*vn1;
             if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
             vn1_vec = vn1_vec.rotate(-me.Dir());
             vn1_vec.setVector(vn1_vec.x(),0);
@@ -537,7 +566,9 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             CVector me2center = center-me.RawPos();
             CVector me_dir_target = me2center.rotate(0);
             angle_dist = me_dir_target.theta(1*me_dir);
-            rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
+            rotVel += rotVelComp;
             nextSpeed = CVector(0,vt1) + vn1_vec; 
         }   
     }

@@ -35,6 +35,7 @@ public:
     CPlayerTask* ForceStartRush(const TaskT& task);	// d
     CPlayerTask* ChaseKickV1(const TaskT& task);// d
     CPlayerTask* ChaseKickV2(const TaskT& task);// d
+    CPlayerTask* ChaseKickV3(const TaskT& task);// d
     CPlayerTask* ZChaseKick(const TaskT& task);
     CPlayerTask* TouchKick(const TaskT& task);// d
 	CPlayerTask* MarkingTouch(const TaskT& task);
@@ -138,6 +139,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItChaseKickV1(const int num, double faceDir, int flags = 0);
 	extern CPlayerTask* makeItChaseKickV1(const int num, double faceDir, int flags,bool isChip);//重载 add by gty 17-3-26
     extern CPlayerTask* makeItChaseKickV2(const int num, double faceDir, int flags = 0);
+    extern CPlayerTask* makeItChaseKickV3(const int num, const int kick_flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision);
     extern CPlayerTask* makeItZChaseKick(const int num, double faceDir, int flags = 0);
     extern CPlayerTask* makeItProtectBall(const int num,int flags=0);
     extern CPlayerTask* makeItTouchKick(const int num,double kickDir, bool isPass = false, int flags=0);

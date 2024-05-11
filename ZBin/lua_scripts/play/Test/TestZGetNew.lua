@@ -67,16 +67,16 @@ end
 
 local function getFlag()
     local flag = function ()
-        local f = flag.dribble + flag.safe + flag.rush
+        local f = flag.dribble + flag.safe + flag.rush + flag.kick
         -- if messi:needChip() then
         --     f = f + flag.chip
         -- end
-        if messi:needKick() then
-            f = f + flag.kick
-        end
-        if messi:kickNow() then
-            f = f + flag.force_kick
-        end
+        -- if messi:needKick() then
+        --     f = f + flag.kick
+        -- end
+        -- if messi:kickNow() then
+        --     f = f + flag.force_kick
+        -- end
         return f
     end
     return flag

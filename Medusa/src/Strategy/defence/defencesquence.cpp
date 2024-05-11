@@ -33,7 +33,7 @@ const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
-const double MarkingLineMax = 1000;
+const double MarkingLineMax = -1000;
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
 }

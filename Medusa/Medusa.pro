@@ -382,6 +382,7 @@ SOURCES += \
     src/Strategy/rolematch/munkresTacticPositionMatcher.cpp \
     src/Strategy/skill/Casillas.cpp \
     src/Strategy/skill/ChaseBall.cpp \
+    src/Strategy/skill/ChaseKickV3.cpp \
     src/Strategy/skill/CircleMotion.cpp \
     src/Strategy/skill/CircleMotionV2.cpp \
     src/Strategy/skill/DubinsGoto.cpp \
@@ -600,6 +601,7 @@ HEADERS += \
     src/Strategy/skill/Casillas.h \
     src/Strategy/skill/ChaseBall.h \
     src/Strategy/skill/ChaseKickV2.h \
+    src/Strategy/skill/ChaseKickV3.h \
     src/Strategy/skill/CircleMotion.h \
     src/Strategy/skill/CircleMotionV2.h \
     src/Strategy/skill/CrazyPush.h \

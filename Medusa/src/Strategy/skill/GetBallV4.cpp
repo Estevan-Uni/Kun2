@@ -50,6 +50,7 @@ double AROUNDBALLTURN_RADIUS = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER+
 const int STATIC_GET = 0;
 const int STATIC_TURN = 1;
 const int STATIC_TOUCH = 2;
+const int STATIC_CHASE = 3; // 停球没停好，球以偏大的速度磕出去, 追球
 int staticMode = STATIC_GET;
 int lastStaticMode = STATIC_GET;
 
@@ -581,7 +582,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     if (getBallMode == CHASE) {  
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Chase Kick", COLOR_RED);
         canForwardShoot = judgeShootMode(pVision);
-        setSubTask(PlayerRole::makeItZChaseKick(robotNum, getballTask.player.angle));
+        // setSubTask(PlayerRole::makeItZChaseKick(robotNum, getballTask.player.angle));
+        setSubTask(PlayerRole::makeItChaseKickV3(robotNum, kick_flag, targetPoint, waitPoint, power, precision));
     }
 
     /************inter get ball************/
@@ -801,7 +803,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000, -100),QString("angleDiff: %1").arg(angleDiff).toLatin1());
                 }
                 // if(((isTowards && inPosition && ball.Vel().mod() < 200) || (lastStaticMode == STATIC_TOUCH)) && (needkick || needforcekick)) {
-                if(((isTowards && inPosition) || (lastStaticMode == STATIC_TOUCH && isTowards)) && ball.Vel().mod() < 100 && (needkick || needforcekick)) {
+                if(((isTowards && inPosition) || (lastStaticMode == STATIC_TOUCH && isTowards)) /* && ball.Vel().mod() < 100 */ && (needkick || needforcekick)) {
                     if(IF_DEBUG) {
                         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(1.3*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Static Touch", COLOR_ORANGE);
                         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(1.8*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("power: %1").arg(power).toLatin1(), COLOR_ORANGE);
@@ -1033,7 +1035,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             ){
             getBallMode = lastGetBallMode;
         }
-        else if(USE_INTER_TOUCH){
+        else if(USE_INTER_TOUCH && (needkick || needforcekick)){
             getBallMode = INTER_TOUCH;
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery

@@ -24,6 +24,7 @@
 #include "CrazyPush.h"
 #include "GoAndTurnKickV3.h"
 #include "ChaseKickV2.h"
+#include "ChaseKickV3.h"
 #include "ZChaseKick.h"
 #include "TouchKick.h"
 #include "PenaltyDefV2.h"
@@ -184,6 +185,10 @@ CPlayerTask* CTaskFactoryV2::ChaseKickV1(const TaskT& task) {
 
 CPlayerTask* CTaskFactoryV2::ChaseKickV2(const TaskT& task){
 	return MakeTask< CChaseKickV2>(task);
+}
+
+CPlayerTask* CTaskFactoryV2::ChaseKickV3(const TaskT& task){
+	return MakeTask< CChaseKickV3>(task);
 }
 
 CPlayerTask* CTaskFactoryV2::ZChaseKick(const TaskT& task){
@@ -528,6 +533,20 @@ namespace PlayerRole {
 		//playerTask.player.ischipkick = isChip;
 		playerTask.player.flag = flags;
 		return TaskFactoryV2::Instance()->ChaseKickV2(playerTask);
+	}
+
+    CPlayerTask* makeItChaseKickV3(const int num, const int kick_flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision)
+	{
+		static TaskT playerTask;
+		playerTask.executor = num;
+        playerTask.player.kick_flag = kick_flag;
+        //playerTask.player.angle = targetdir;
+		playerTask.player.pos = pos;
+		playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir =power;
+        playerTask.player.kickprecision = precision;
+		return TaskFactoryV2::Instance()->ChaseKickV3(playerTask);
 	}
 
     CPlayerTask* makeItZChaseKick(const int num,double faceDir,int flags)

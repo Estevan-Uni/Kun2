@@ -1,6 +1,7 @@
 #ifndef CCIRCLEMOTIONV2_H
 #define CCIRCLEMOTIONV2_H
 #include <skill/PlayerTask.h>
+#include "pid_controller.h"
 
 class CCircleMotionV2 : public CMotionTask{
 public:
@@ -57,6 +58,10 @@ private:
     bool keep_danger;
     CVector vn0_vec;
     double deltheta_l_0;
+
+    // pid controller
+    pid_controller trackLine_AngController, trackLine_DistController;
+    pid_controller trackCircle_AngController, trackCircle_DistController;
 };
 
 #endif // CCIRCLEMOTION_H

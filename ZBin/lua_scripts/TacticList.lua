@@ -11,6 +11,7 @@ gSkill = {
     "SlowGetBall",
     "ChaseKick",
     "ChaseKickV2",
+    "ChaseKickV3",
     "CircleRush",
     "CircleRushV2",
     "ChaseBall",
@@ -218,4 +219,6 @@ gTestPlayTable = {
     "Test/TestGamepad",
     "Test/TestZGetNew",
     "Test/TestLineUp",
+    "Test/TestSmoothGoto",
+    "Test/TestChaseKick",
 }
