@@ -58,6 +58,9 @@ class CVector {
     double value(double angle) const {
         return mod() * std::cos(dir() - angle);
     }
+    double crossProductZ(const CVector& v) const { //wang lijie add 向量叉乘Z分量
+        return _x * v.y() - _y * v.x();
+    }
     CVector operator +(const CVector& v) const {
         return CVector(_x + v.x(), _y + v.y());
     }
@@ -555,5 +558,16 @@ class CGeoRound{
     double radius;
 };
 
+class CGeoQuadrangle{
+  public:
+    CGeoQuadrangle(CGeoPoint p1, CGeoPoint p2, CGeoPoint p3, CGeoPoint p4): _p1(p1), _p2(p2), _p3(p3), _p4(p4){}
+    bool inQuadrangle(const CGeoPoint point);
+
+  private:
+    CGeoPoint _p1;
+    CGeoPoint _p2;
+    CGeoPoint _p3;
+    CGeoPoint _p4;
+};
 #endif
 
