@@ -6,6 +6,8 @@
 #include "parammanager.h"
 #include "CUDAModule.h"
 #include "areadividing.h"
+#include <random>
+#include "ShootModule.h""
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
@@ -83,6 +85,16 @@ namespace  {
     const float wAvailableAngle = 0.1f;
     const double wDist = 0.1f;
     }
+    // wanglijie add 2024/5/8 for flat functional freekick
+    namespace FREE_KICK_FLAT_PARAM
+    {
+    const double wCanFlat = 0.5f;
+    const double wNextShoot = 0.3f;
+    const double wDist = 0.35f;
+    const double wBack = 0.5f;
+    } // namespace FREE_KICK_FLAT_PARAM
+    
+
 }
 CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 3000);
@@ -314,97 +326,6 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         areaEnemyWeight = 1 / AreaEnemyNum;
     }
 
-    // wanglijie add 2023/11/4
-    // float BackCoe = 0;
-    // float SideRoadCoe = 0;
-    // //calculate BackCoe and adjust considering leaderpos
-    // //BackCoe = (fabs(p0.x()) - 1000)/3000;
-    // if(fabs(p0.y())>3000){
-    //      SideRoadCoe = (6000 - fabs(p0.y()))/3000;
-    // }
-    
-    // //leaderpos1
-    // if(fabs(leaderPos.y())>=3000){
-    //     TRANSITION_PARAM::wBackCoe = 0.4f;
-    //     TRANSITION_PARAM::wSideRoadCoe = 0.6f;
-    //     if(fabs(leaderPos.y() - p0.y())>=5000){
-    //         SideRoadCoe = -99999; //avoid passing across
-    //     }
-    //     else{
-    //         if(leaderPos.x()>2500){//attacking area
-    //         TRANSITION_PARAM::wBackCoe = 0.3f;
-    //         TRANSITION_PARAM::wSideRoadCoe = 0.7f;
-    //         if(p0.x()<0){
-    //             BackCoe = -99999;//avoid passing back too deep
-    //         }
-    //         else if(p0.x()>0){
-
-    //             if(p0.x() - leader.x()>2000){
-    //                 BackCoe = -99999;
-    //             }
-
-    //             else{
-    //                 if(fabs(p0.x() - leader.x())<=2000&&fabs(p0.x() - leader.x()>=1000)){
-    //                     BackCoe = 1;  
-    //             }
-    //             BackCoe = 1 - p0.x()/3000;
-    //             }
-    //         }
-    //     }
-    //         if(leaderPos.x()<=-4000){
-    //         TRANSITION_PARAM::wBackCoe = 0.1f;
-    //         TRANSITION_PARAM::wSideRoadCoe = 0.9f;
-    //         if(p0.x()>-4000&&p0.x()<-1000){
-    //             BackCoe = (4000 - fabs(p0.x))/3000;
-    //         }
-    //         else{
-    //             BackCoe = -9999;
-    //         }
-    //         if(closestEnemyDist<=700){
-    //             BackCoe = -99999;
-    //             SideRoadCoe = -99999;
-    //         }
-    //     }
-    //         if(leader.x()>-4000&&leader.x()<-1000){
-    //            TRANSITION_PARAM::wBackCoe = 0;
-    //            TRANSITION_PARAM::wSideRoadCoe = 1;
-    //         }
-
-    //     }
-    //     }
-    
-    // //leaderpos2
-    // if(fabs(leaderPos.y())<3000&&leaderPos.x()<-4000){
-    //     TRANSITION_PARAM::wBackCoe = 0.4f;
-    //     TRANSITION_PARAM::wSideRoadCoe = 0.6f;
-    //     if(p0.x()<=-4000||p0.x()>=0){
-    //         BackCoe = -99999;
-    //         SideRoadCoe = -99999;
-    //     }
-    //     if(p0.x()>-4000&&p0.x()<0){
-    //         BackCoe = 0;
-    
-    //     }
-    //     if(closestEnemyDist<=700){
-    //         BackCoe = -99999;
-    //         SideRoadCoe = -99999;
-    //     }
-    // }
-    // //leaderpos3
-    // if(fabs(leaderPos.y())<3000&&leaderPos.x()>=-4000&&leaderPos.x()<=-1000){
-    //     TRANSITION_PARAM::wBackCoe = 0;
-    //     TRANSITION_PARAM::wSideRoadCoe = 1.0f;
-    //     if(closestEnemyDist<=300){
-    //         BackCoe = -99999;
-    //     }
-    // }
-    // //leaderpos4
-    // if(fabs(leaderPos.y())<=3000&&leaderPos.x()>-1000){
-    //    TRANSITION_PARAM::wBackCoe = 0.4f;
-    //    TRANSITION_PARAM::wSideRoadCoe = 0.6f;
-    //    BackCoe = 1 - (fabs(p0.x()) + 1000)/(fabs(leader.x()) + 1000);
-    // }
-
     //caculate BallOut
     //用p0所在区域的相邻区域的地方车数量与下一传威胁来表征出球系数表征
     float ballOutWeight = 0;
@@ -445,8 +366,34 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     float w2 = 0.3;
     ballOutWeight = w1 * ballOutSecurity + w2 * nextPassThreat;
 
+    //wang lijie add, free kick flat
+    double nextShoot = 1;
+    double firstPassDist = 0;
+    double canFlat = 0;
+    double backCoe = 0;
+    CGeoPoint nextPoint = candidate;
+    CGeoLine passLine = CGeoLine(ballPos, candidate);
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->theirPlayer(i).Pos().dist(passLine.projection(vision->theirPlayer(i).Pos())) < 100) {
+            canFlat = -9999;
+            break;
+        }
+        canFlat = 1;
+    }
+    double interTime = 0.0;
+    //nextShoot = ShootModule::Instance()->canShootFrom(vision, candidate, interTime) ? 1 : 0;
+    double shootDist = candidate.dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0));
+    if(shootDist >= PARAM::Field::PITCH_LENGTH / 3) {
+        nextShoot -= (shootDist - PARAM::Field::PITCH_LENGTH / 3) / (PARAM::Field::PITCH_LENGTH / 3);
+    }
+    firstPassDist = candidate.dist(vision->ball().Pos());
+    if(firstPassDist <= PARAM::Field::PITCH_LENGTH / 16 || firstPassDist >= PARAM::Field::PITCH_LENGTH / 3) {
+        firstPassDist = -9999;
+    }
+    firstPassDist = firstPassDist / 4000;
+    backCoe = (ballPos.x() - candidate.x()) / 1000;
 
-    // zak add: avoid dangerous pass in backfield
+    //zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
 
     // 归一化
@@ -640,6 +587,16 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wAvailableAngle * availableAngle);
         break;
+
+    //wanglijie add 2024/5/11
+   case FREE_KICK_FLAT:
+       totalWeight = FREE_KICK_FLAT_PARAM::wNextShoot + FREE_KICK_FLAT_PARAM::wDist + FREE_KICK_FLAT_PARAM::wCanFlat + FREE_KICK_FLAT_PARAM::wBack;
+       scores.push_back(1/totalWeight * 100 * (FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot + FREE_KICK_FLAT_PARAM::wDist * firstPassDist + FREE_KICK_FLAT_PARAM::wCanFlat * canFlat + FREE_KICK_FLAT_PARAM::wBack * backCoe));
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wDist * firstPassDist);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wCanFlat * canFlat);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wBack * backCoe);
+       break;
     }
     return scores;
 }
@@ -764,6 +721,9 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
         }
     }
     if(FREE_KICK_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("BUFDIST: %1").arg(freekickPointBuf).toLatin1(), COLOR_ORANGE);
+    // for(int i = 0; i< candidates.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_x(candidates[i],COLOR_ORANGE);
+    // }
     return candidates;
 }
 std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints(){
@@ -888,3 +848,165 @@ bool CPassPosEvaluate::validSelfPass(CGeoPoint candidate, CGeoPoint leaderPos){
     if(leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x()) return false;
     return true;
 }
+
+//wang lijie add, 生成任意球平传的候选点，平传后直接射门
+// std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ballPos){
+//     vector<CGeoPoint> candidates;
+//     int upflag = ballPos.y() > 0 ? 1 : -1;
+//     // // 对方半场且仅在对方半场时使用
+
+//     // 中路传球直接射门传球点
+//     CGeoPoint p1 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+//     CGeoPoint p2 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, -PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+//     CGeoPoint p3 = ballPos.x() > 500 ? CGeoPoint(ballPos.x() - 500, 0) : ballPos;
+    
+//     CGeoQuadrangle quad(p1, p2, p3, ballPos); // 撒点的区域
+//     // 获取四边形的边界
+//     double minX = std::min({p1.x(), p2.x(), p3.x(), ballPos.x()});
+//     double maxX = std::max({p1.x(), p2.x(), p3.x(), ballPos.x()});
+//     double minY = std::min({p1.y(), p2.y(), p3.y(), ballPos.y()});
+//     double maxY = std::max({p1.y(), p2.y(), p3.y(), ballPos.y()});
+
+//      // 创建随机数生成器
+//      std::random_device rd;
+//      std::mt19937 gen(rd());
+//      std::uniform_real_distribution<> disX(minX, maxX);
+//      std::uniform_real_distribution<> disY(minY, maxY);
+//     for (int n = 0; n < 50; ++n) {
+//         // 生成随机点
+//         double x = disX(gen);
+//         double y = disY(gen);
+//         CGeoPoint point(x, y);
+
+//         // 检查点是否在四边形内部
+//         if (quad.inQuadrangle(point)) {
+//             // 如果在四边形内部，添加到候选点列表
+//             candidates.push_back(point);
+//         }
+//     }
+    
+//     //边路渗透传球
+    
+//     CGeoPoint p_R1 = CGeoPoint(4000, upflag * 2000);
+//     CGeoPoint p_R2 = CGeoPoint(4000, upflag * 4000);
+//     CGeoPoint p_R3 = CGeoPoint(5500, upflag * 2000);
+//     CGeoPoint p_R4 = CGeoPoint(5500, upflag * 4000);
+//     // CGeoQuadrangle quad_R(p_R1, p_R2, p_R3, p_R4);
+
+//     // 获取四边形的边界
+//     double minX_R = std::min({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+//     double maxX_R = std::max({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+//     double minY_R = std::min({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+//     double maxY_R = std::max({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+//     CGeoRectangle quad_R(CGeoPoint(minX_R, maxY_R), CGeoPoint(maxX_R, minY_R));
+//     // 创建随机数生成器
+//     std::uniform_real_distribution<> disX_R(minX_R, maxX_R);
+//     std::uniform_real_distribution<> disY_R(minY_R, maxY_R);
+//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000), QString("ballpos.y %1").arg(ballPos.y()).toLatin1(), 2);
+//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("miny %1").arg(minY_R).toLatin1(), 2);
+//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1200), QString("maxy %1").arg(maxY_R).toLatin1(), 2);
+
+
+//     for (int n = 0; n < 10; ++n) {
+//         // 生成随机点
+//         double x_R = disX_R(gen);
+//         double y_R = disY_R(gen);
+//         CGeoPoint point_R(x_R, y_R);
+
+//         // 检查点是否在四边形内部
+//         if (quad_R.HasPoint(point_R)) {
+//             // 如果在四边形内部，添加到候选点列表
+//             candidates.push_back(point_R);
+//         }
+//     }
+//     return candidates;
+// }
+std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ballPos){
+    vector<CGeoPoint> candidates;
+    int upflag = ballPos.y() > 0 ? 1 : -1;
+
+    // 中路传球直接射门传球点
+    CGeoPoint p1 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+    CGeoPoint p2 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, -PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+    //CGeoPoint p3 = ballPos.x() > 700 ? CGeoPoint(ballPos.x() - 700, 0) : ballPos;
+    CGeoPoint p3 = CGeoPoint(500, 0);
+
+    // 获取四边形的边界
+    double minX = std::min({p1.x(), p2.x(), p3.x(), ballPos.x()});
+    double maxX = std::max({p1.x(), p2.x(), p3.x(), ballPos.x()});
+    double minY = std::min({p1.y(), p2.y(), p3.y(), ballPos.y()});
+    double maxY = std::max({p1.y(), p2.y(), p3.y(), ballPos.y()});
+
+    // 计算区域的宽度和高度
+    double width = maxX - minX;
+    double height = maxY - minY;
+
+    // 计算每个方向上的点数（开方取整）
+    int numPointsX = std::sqrt(200);
+    int numPointsY = 200 / numPointsX;
+
+    // 计算每个方向上的步长
+    double stepX = width / (numPointsX - 1);
+    double stepY = height / (numPointsY - 1);
+
+    // 在每个步长位置生成点
+    for (int i = 0; i < numPointsX; ++i) {
+        for (int j = 0; j < numPointsY; ++j) {
+            double x = minX + i * stepX;
+            double y = minY + j * stepY;
+            CGeoPoint point(x, y);
+            // 检查点是否在右下角或右上角的三角形区域内
+            if (ballPos.y() > 0 && ballPos.x() > 200) {
+                // 如果 ballPos.y() 大于0，选择右下角的三角形
+                if (y <= (x - minX) * (maxY - minY) / (maxX - minX) + minY) {
+                    candidates.push_back(point);
+                }
+            } 
+            else if (ballPos.y() < 0 && ballPos.x() > 200){
+                // 如果 ballPos.y() 小于0，选择右上角的三角形
+                if (y >= (maxY - minY) * (1 - (x - minX) / (maxX - minX)) + minY) {
+                    candidates.push_back(point);
+                }
+            }
+        }
+    }
+
+    //边路渗透传球
+    CGeoPoint p_R1 = CGeoPoint(4000, upflag * 2000);
+    CGeoPoint p_R2 = CGeoPoint(4000, upflag * 4000);
+    CGeoPoint p_R3 = CGeoPoint(5500, upflag * 2000);
+    CGeoPoint p_R4 = CGeoPoint(5500, upflag * 4000);
+
+    // 获取四边形的边界
+    double minX_R = std::min({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+    double maxX_R = std::max({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+    double minY_R = std::min({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+    double maxY_R = std::max({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+
+    // 计算区域的宽度和高度
+    double width_R = maxX_R - minX_R;
+    double height_R = maxY_R - minY_R;
+
+    // 计算每个方向上的点数（开方取整）
+    int numPointsX_R = std::sqrt(30);
+    int numPointsY_R = 30 / numPointsX_R;
+
+    // 计算每个方向上的步长
+    double stepX_R = width_R / (numPointsX_R - 1);
+    double stepY_R = height_R / (numPointsY_R - 1);
+
+    // 在每个步长位置生成点
+    for (int i = 0; i < numPointsX_R; ++i) {
+        for (int j = 0; j < numPointsY_R; ++j) {
+            double x_R = minX_R + i * stepX_R;
+            double y_R = minY_R + j * stepY_R;
+            CGeoPoint point_R(x_R, y_R);
+            candidates.push_back(point_R);
+        }
+    }
+    for(int i = 0; i < candidates.size(); i++){
+        GDebugEngine::Instance()->gui_debug_x(candidates[i], COLOR_ORANGE);
+    }
+    return candidates;
+}
+

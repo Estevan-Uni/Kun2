@@ -15,6 +15,7 @@ enum EvaluateMode{
     SHOOT_CHIP = 8,
     SELF_PASS = 9,
     TRANSITION = 10,
+    FREE_KICK_FLAT = 11, // wang lijie add 
 };
 class CPassPosEvaluate {
 public:
@@ -22,6 +23,7 @@ public:
     std::vector<float> evaluateFunc(CGeoPoint candidate,CGeoPoint leaderPos, EvaluateMode mode);
     std::vector<CGeoPoint> generateFreeKickPoints();
     std::vector<CGeoPoint> generateFreeKickPoints_static();
+    std::vector<CGeoPoint> generateFreeKickFlatPoints(CGeoPoint ballPos); // wang lijie add
     bool passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool isFlat);
     bool pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos);
     bool passTooClose(CGeoPoint candidate,CGeoPoint leaderPos,bool selfPass);
