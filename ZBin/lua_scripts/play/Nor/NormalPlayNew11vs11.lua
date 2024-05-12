@@ -56,7 +56,7 @@ local function getPassVel()
             return messinew:getPassVel() * 0.95 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * (IS_SIMULATION and 1.5 or 0.95)
+            return messinew:getPassVel() * (IS_SIMULATION and 1.5 or 0.78)
         end
         return messinew:getPassVel() * 0.9 --
     end
