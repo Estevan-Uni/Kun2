@@ -544,15 +544,18 @@ void CUDAModule::calculateBestPass() {
 void CUDAModule::calculateFreeKickPos(){
     while (true) {
         std::vector<CGeoPoint> candidates;
+        std::vector<CGeoPoint> candidatesFlat;
         bool static_freekick = true;
         candidates = static_freekick ? PassPosEvaluate::instance()->generateFreeKickPoints_static():PassPosEvaluate::instance()->generateFreeKickPoints();
+        candidatesFlat = PassPosEvaluate::instance()->generateFreeKickFlatPoints(vision->ball().Pos());
 //        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-3000) , QString("dhz debug:candidates size: %1").arg(candidates.size()).toLatin1(), COLOR_ORANGE);
-
         vision_to_cuda.Wait();
         float bestScore = -9999;
         for (auto candidate : candidates) {
             if(FREE_KICK_DEBUG) GDebugEngine::Instance()->gui_debug_x(candidate);
+            // std::vector<float> shootScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
             std::vector<float> shootScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
+
             float score = shootScores.front();
             if(score > bestScore){
 //                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-3200) , QString("dhz debug:best score: %1").arg(score).toLatin1(), COLOR_ORANGE);
@@ -561,15 +564,29 @@ void CUDAModule::calculateFreeKickPos(){
                 bestFreeKickPos = candidate;
             }
         }
-        if(FREE_KICK_DEBUG) GDebugEngine::Instance()->gui_debug_msg(bestFreeKickPos, QString("F").toLatin1(), COLOR_ORANGE);
-
+        float bestFlatScore = -9999;
+        for (auto candidateFlat : candidatesFlat) {
+            std::vector<float> freeKickFlatScores = PassPosEvaluate::instance()->evaluateFunc(candidateFlat,leaderPos,FREE_KICK_FLAT);
+            float scoreFlat = freeKickFlatScores.front();
+            if(scoreFlat > bestFlatScore){
+                bestFlatScore = scoreFlat;
+                freeKickFlatPos = candidateFlat;
+            }
+        }
+        GDebugEngine::Instance()->gui_debug_msg(bestFreeKickPos, QString("FFF").toLatin1(), COLOR_ORANGE);
+        // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos, QString("Flatfreekick").toLatin1(), COLOR_ORANGE);
         std::vector<float> bestscores = PassPosEvaluate::instance()->evaluateFunc(bestFreeKickPos,leaderPos,FREE_KICK);
+        std::vector<float> bestscoresflat = PassPosEvaluate::instance()->evaluateFunc(freeKickFlatPos,leaderPos,FREE_KICK_FLAT);
+
         passParameters.clear();
         passParameters.assign(bestscores.begin()+1,bestscores.end());
+        passParameters.assign(bestscoresflat.begin()+1,bestscoresflat.end());
         if (saveData)
             cuda_to_data.Signal();
     }
 }
+
+
 //ws
 bool CUDAModule::IsTurnTooMuch(CGeoPoint candi)
 {
