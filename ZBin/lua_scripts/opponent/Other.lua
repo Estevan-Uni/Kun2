@@ -56,8 +56,9 @@ elseif playerNum == 11 then
 		---KickOff = "Ref_KickOff_Direct",
 		KickOffDef  = "Ref_KickOffDef_11vs11",	
 
-		-- FreeKick    = "Ref_FreeKick_11vs11",
-		FreeKick    = "Ref_FreeKick_Tigers",		
+		--FreeKick    = "Ref_FreeKick_11vs11",
+		--FreeKick    = "Ref_FreeKick_Tigers",		
+		FreeKick = "WardProwseFreeKick",
 		-- FreeKick = "Ref_FreeKick_Flat",
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
