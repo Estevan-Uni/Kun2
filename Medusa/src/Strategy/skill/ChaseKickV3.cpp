@@ -36,7 +36,7 @@ namespace
     const double DEBUG_TEXT_HIGH = 50*10;
 
     // switch
-    bool verbose = false;
+    bool verbose = true;
     bool ONLY_TRACK = false;
 
     // threshold
@@ -53,13 +53,18 @@ namespace
     QString output_path_rot = "rot.txt";
 
     double rot_p = 4.0;
-    double rot_i = 0.0;
+    double rot_i = 0.5;
     double rot_d = 1.0;
     double rot_limit = 25;
 
-    double trans_p = 0.6;
+    // double trans_p = 0.6;
+    // double trans_i = 0.4;   // 0.4
+    // double trans_d = 0.5;   // 0.5
+    // double trans_limit = 1400;
+
+    double trans_p = 2.5;
     double trans_i = 0.4;   // 0.4
-    double trans_d = 0.5;   // 0.5
+    double trans_d = 0.1;   // 0.5
     double trans_limit = 1400;
 }
 
@@ -131,14 +136,14 @@ void CChaseKickV3::plan(const CVisionModule* pVision)
     if(touchDistErr < DIST_THRES * dist_thres_factor && touchDirErr < DIR_THRES) canKickCnt++;
     else canKickCnt = 0;
 
-    if(canKickCnt >= CAN_KICK_THRES) {
+    if(canKickCnt >= CAN_KICK_THRES || lastTaskMode == CHASE_TOUCH) {
         taskMode = CHASE_TOUCH;
     }
 
     if(ONLY_TRACK) taskMode = TRACKBALL;
 
     /* -------------------------------------- Step 3: kinematic calculations -------------------------------------- */
-    CVector trackVel = ball.Vel()*0.9;
+    CVector trackVel = ball.Vel()*1.1;  // sim 0.9
     CVector targetVel = ball.Vel();
     double targetAcc = ball.Acc().mod();
 
@@ -159,11 +164,13 @@ void CChaseKickV3::plan(const CVisionModule* pVision)
     double trackVelY = trackVel.y() + transYComp;
     world2robot(trackVelX, trackVelY, me.Dir());
 
+    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*2.2, -PARAM::Math::PI/1.5), QString("my vel:%1").arg(me.Vel().mod()).toLatin1(), COLOR_RED);
+
     /* -------------------------------------- Step 4: set subtask -------------------------------------- */
 
     switch (taskMode) {
         case CHASEBALL: {
-            setSubTask(PlayerRole::makeItGoto(robotNum, touchPos, me2target.dir(), ball.Vel()*1.5, 0, task().player.flag));
+            setSubTask(PlayerRole::makeItGoto(robotNum, touchPos, me2target.dir(), ball.Vel()*2.2, 0, task().player.flag));
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "ChaseBall", COLOR_RED);
         } break;
 
@@ -195,9 +202,9 @@ void CChaseKickV3::plan(const CVisionModule* pVision)
             world2robot(touchVelX, touchVelY, me.Dir());
             // setSubTask(PlayerRole::makeItOpenRun(robotNum, touchVelX, touchVelY, rotVel, 0, 0, task().player.flag, touchPos, 0));
 
-            double predict_t = (me2ball.mod() - PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER) / touchDist / 10 * 1.6;
+            double predict_t = (me2ball.mod() - PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER) / touchDist;  // sim /10 * 1.6
             CGeoPoint ballFuturePos = ball.Pos() + Utils::Polar2Vector(BallModel::instance()->flatMoveDist(ball.Vel(), predict_t), ball.Vel().dir());
-            setSubTask(PlayerRole::makeItGoto(robotNum, ballFuturePos, me2ball.dir(), ball.Vel(), 0, task().player.flag));
+            setSubTask(PlayerRole::makeItGoto(robotNum, ballFuturePos, (ballFuturePos - me.Pos()).dir(), ball.Vel()*1.7, 0, task().player.flag));
 
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "ChaseTouch", COLOR_RED);
         } break;

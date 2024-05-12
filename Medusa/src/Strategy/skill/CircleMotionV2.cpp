@@ -20,17 +20,22 @@ namespace  {
     const double m_car = 3.6;
     const double ffmax = 15*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
-    double Kp_angle_c_sim = 2;
-    double Kp_dist_c_sim = 5;
+
+    // trackline
     double Kp_angle_l_sim = 5;
     double Kp_dist_l_sim = 2;
     double Kd_angle_l_sim = 30;
-    double Kp_angle_c_real = 3;
-    double Kp_dist_c_real = 8;
     double Kp_angle_l_real = 10;
     double Kd_angle_l_real = 10;
     double Kp_dist_l_real = 5;
     double Kd_dist_l_real = 5;
+
+    // trackcircle
+    double Kp_angle_c_sim = 2;
+    double Kp_dist_c_sim = 5;
+    double Kp_angle_c_real = 3;
+    double Kp_dist_c_real = 8;
+    
     const double dist_thread_small = 80;
     bool show_CircleMotionV2_state = true;
     bool show_CircleMotionV2_msg = true;
@@ -77,21 +82,21 @@ CCircleMotionV2::CCircleMotionV2()
 
     // pid controller init
     if(isSim) {
-        trackCircle_AngController.set_param(Kp_angle_c_sim, 0, 0, -wmax, wmax);
-        trackCircle_DistController.set_param(Kp_dist_c_sim, 0, 0, -vnmax, vnmax);
+        trackCircle_AngController.set_param(Kp_angle_c_sim, 0.3, 1.0, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_sim, 0.35, 1.0, -vnmax, vnmax);
 
         trackLine_AngController.set_param(Kp_angle_l_sim, 0, Kd_angle_l_sim, -wmax, wmax);
         trackLine_DistController.set_param(Kp_dist_l_sim, 0, 0, -vnmax, vnmax);
     } else {
-        trackCircle_AngController.set_param(Kp_angle_c_real, 0, 0, -wmax, wmax);
-        trackCircle_DistController.set_param(Kp_dist_c_real, 0, 0, -vnmax, vnmax);
+        trackCircle_AngController.set_param(Kp_angle_c_real, 0.001, 0.5, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_real, 0.01, 0.5, -vnmax, vnmax);
 
         trackLine_AngController.set_param(Kp_angle_l_real, 0, Kd_angle_l_real, -wmax, wmax);
         trackLine_DistController.set_param(Kp_dist_l_real, 0, Kd_dist_l_real, -vnmax, vnmax);
     }
 
-    // trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
-    // trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
+    trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
+    trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
 }
 
 void CCircleMotionV2::clearParam()
@@ -528,7 +533,8 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
             CVector vn1_vec = dist_err_vec.unit()*vn1;
             if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
-            vn1_vec = vn1_vec.rotate(-me.Dir());
+            // vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec = vn1_vec.rotate(-dist_err_vec.dir());
             vn1_vec.setVector(vn1_vec.x(),0);
             rotVel = -1*vt1/radius;
             CVector me2center = center-me.RawPos();
@@ -560,7 +566,8 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
             CVector vn1_vec = dist_err_vec.unit()*vn1;
             if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
-            vn1_vec = vn1_vec.rotate(-me.Dir());
+            // vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec = vn1_vec.rotate(-dist_err_vec.dir());
             vn1_vec.setVector(vn1_vec.x(),0);
             rotVel = -1*vt1/radius;
             CVector me2center = center-me.RawPos();

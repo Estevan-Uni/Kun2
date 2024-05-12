@@ -23,6 +23,12 @@ def main(args):
         plt.legend()
         plt.show()
 
+    # analysis
+    print('Mean error:', np.mean(error))
+    print('Max error:', np.max(error))
+    print('Min error:', np.min(error))
+    print('Std error:', np.std(error))
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Plot PID')
