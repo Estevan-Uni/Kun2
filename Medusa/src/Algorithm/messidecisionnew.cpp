@@ -155,38 +155,9 @@ CMessiDecisionNew::CMessiDecisionNew()
         sideChipPos[2] = CGeoPoint(3500 * leftFlag, -1800);
         sideChipPos[1] = CGeoPoint(4500 * leftFlag, -2400);
         sideChipPos[0] = CGeoPoint(5000 * leftFlag, -2400);
-        for(int i = 0; i < 28; i++){
-            freeKickFlatPos[i] = CGeoPoint(3600, 4200 - i * 300);
-        }
-        for(int i = 0; i < 24; i++){
-            freeKickFlatPos[i + 28] = CGeoPoint(3000, 3600 - i * 300);
-        }
-        for(int i = 0; i < 10 ; i++){
-            freeKickFlatPos[i + 52] = CGeoPoint(4200, 4000 - i * 200);
-        }
-        for(int i = 0; i < 10; i++){
-            freeKickFlatPos[i + 62] = CGeoPoint(4200, -4000 + i * 200);
-        }
-        for(int i = 0; i < 10 ; i++){
-            freeKickFlatPos[i + 72] = CGeoPoint(4300, 4000 - i * 200);
-        }
-        for(int i = 0; i < 10; i++){
-            freeKickFlatPos[i + 82] = CGeoPoint(4300, -4000 + i * 200);
-        }
-        for(int i = 0; i < 10 ; i++){
-            freeKickFlatPos[i + 92] = CGeoPoint(4100, 4000 - i * 200);
-        }
-        for(int i = 0; i < 10; i++){
-            freeKickFlatPos[i + 102] = CGeoPoint(4100, -4000 + i * 200);
-        }
-        for(int i = 0; i < 10 ; i++){
-            freeKickFlatPos[i + 112] = CGeoPoint(4400, 4000 - i * 200);
-        }
-        for(int i = 0; i < 10; i++){
-            freeKickFlatPos[i + 122] = CGeoPoint(4400, -4000 + i * 200);
-        }
 
-    
+
+
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -201,7 +172,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(ONLY_CHIP, "MessiNew/onlyChip", false);
         ZSS::ZParamManager::instance()->loadParam(NO_SELFPASS, "MessiNew/noSelfPass", false);
         ZSS::ZParamManager::instance()->loadParam(NO_DIRECT, "MessiNew/noDirect", false);
-        
+
 
     }
 
@@ -213,18 +184,18 @@ void CMessiDecisionNew::generateAttackDecision()
     // 判断攻守状态
     judgeState();
     // 处理GC指令
-    processGCCommand(); 
+    processGCCommand();
     // 选择leader
     chooseLeader();
     // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
-    judgeAttackState();  
+    judgeAttackState();
     // 计算射门点、传球点等信息   //wanglijie note 2023.1.21 receiverpos and other's running pos included
     generateTarget();
     // 判断leader状态
     judgeLeaderState();
     // 打印debug信息
     showDebug();
-    
+
 }
 
 void CMessiDecisionNew::judgeState()
@@ -276,10 +247,10 @@ void CMessiDecisionNew::judgeState()
         bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
         if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState) {
             temp = MessiStates::Attack;
-        } 
+        }
         else if(theirBall || enemyHoldBall) {
             temp = MessiStates::Defend;
-        } 
+        }
         else {
             if(pVision->ball().X() > ATTACK_X * leftFlag)
                 temp = MessiStates::Attack;
@@ -291,7 +262,7 @@ void CMessiDecisionNew::judgeState()
         //状态机持续时间大于5帧，跳转
         if (lastTemp != temp) {
             changeCount = 0;
-        } 
+        }
         else {
             changeCount++;
         }
@@ -308,7 +279,7 @@ void CMessiDecisionNew::judgeState()
         else if (temp == MessiStates::Attack && changeCount >= 15) {
             messiState = MessiStates::Attack;
             changeCount = 0;
-        } 
+        }
         else if (temp == MessiStates::Defend && changeCount > 5 && leaderState != LeaderStates::Dribble) {
             messiState = MessiStates::Defend;
             changeCount = 0;
@@ -510,7 +481,7 @@ void CMessiDecisionNew::chooseLeader()
         lastChangeLeaderCycle = cycle;
     }
 
-    
+
 }
 
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
@@ -600,14 +571,14 @@ void CMessiDecisionNew::judgeLeaderState()
             passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
             canDirectPass = false;
             canKick = true;
-        } 
+        }
     }
     // 能直接传球
     else if(canDirectPass && !ONLY_CHIP && !NO_DIRECT){
         leaderState = Pass;
         target = directPassTarget;
         passVel = directPassVel;
-        
+
     }
     //能盘带
     else if(canDribble && !NO_SELFPASS){
@@ -617,7 +588,7 @@ void CMessiDecisionNew::judgeLeaderState()
     }
     // 普通传球
     else if(canPass){
-        
+
         leaderState = Pass;
         target = passTarget;
         passVel = normalPassVel;
@@ -640,7 +611,7 @@ void CMessiDecisionNew::judgeLeaderState()
     }
     //change lastState
     lastState = State;
-    
+
 }
 
 bool CMessiDecisionNew::needRunPos() {
@@ -653,7 +624,7 @@ bool CMessiDecisionNew::needRunPos() {
     else if (cycle - lastUpdateRunPosCycle > 25) {
         needRunPos = true;
     }
-    
+
     return needRunPos;
 }
 
@@ -708,7 +679,7 @@ bool CMessiDecisionNew::needRunPosUpdate() {
 // 计算Receiver跑位点
 void CMessiDecisionNew::generateReceiverAndPos() {
     int lastReceiverNum = receiverNum;
-    if(needRunPosUpdate()){   
+    if(needRunPosUpdate()){
         ZCUDAModule::instance()->setLeader(leaderNum);
         ZCUDAModule::instance()->setLeaderPos(leaderPos);
         if(cycle - lastChangeReceiverCycle > MIN_CHANGE_RECEIVER_INTERVAL || leaderNum == receiverNum || !pVision->ourPlayer(receiverNum).Valid()){
@@ -769,7 +740,7 @@ void CMessiDecisionNew::generateReceiverAndPos() {
 void CMessiDecisionNew::generateShootInfo(){
     ShootModule::Instance()->generateShootInfo(pVision);
     canKickNow = false;
-   
+
     //计算能否直接射门
     SCORE::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
     // 维护最佳平射点和挑射点
@@ -859,7 +830,7 @@ void CMessiDecisionNew::generatePassInfo(){
         ZCUDAModule::instance()->calculateBestPass();
     SCORE::maxPassScore = max(ZCUDAModule::instance()->getBestFlatPassQ(), ZCUDAModule::instance()->getBestChipPassQ());
     SCORE::flatPassQ = ZCUDAModule::instance()->getBestFlatPassQ();
-    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ();
+    SCORE::chipPassQ = ZCUDAModule::instance()->getBestChipPassQ() * 1.05;
     if(pVision->ball().X() * leftFlag < chipLine){
         SCORE::flatPassQ = SCORE::chipPassQ  * 1.2;
     }
@@ -914,7 +885,7 @@ void CMessiDecisionNew::generatePassInfo(){
     else if(!isFlat && Utils::IsInField(chipPassPoint)){
         passTarget = chipPassPoint;
         receiverPos = passTarget;
-        receiverNum = ZCUDAModule::instance()->getBestChipPassNum(); 
+        receiverNum = ZCUDAModule::instance()->getBestChipPassNum();
         normalPassVel = BallModel::instance()->chipPassVel(pVision, passTarget);
         if(Utils::InTheirPenaltyArea(passTarget, 0)){
             normalPassVel = shootVelLimit;
@@ -923,7 +894,7 @@ void CMessiDecisionNew::generatePassInfo(){
         inValidPassCnt = 0;
         inValidShootCnt = 0;
     }
-   
+
     //wanglijie note not flat or chip pass, so passing to fixed points
     else{
         passTarget = leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
@@ -1181,6 +1152,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(shootTarget, QString("ShootTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(dribbleTarget, QString("DribbleTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(chipPassPos, QString("ChipPassPos").toLatin1(), COLOR_PURPLE);
+    GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(target, QString("T").toLatin1(), COLOR_GREEN);
@@ -1225,20 +1197,16 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
     }
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[0], QString("F1").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[1], QString("F2").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[2], QString("F3").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[3], QString("F4").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[4], QString("F5").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[5], QString("F6").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[6], QString("F7").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[7], QString("F8").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[8], QString("F9").toLatin1(), 2);
-    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[9], QString("F10").toLatin1(), 2);
-    for(int i = 0; i < 132; i++){
-        GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos[i], QString("F %1").arg(i).toLatin1(), 2);
-    }
+    // vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateFreeKickFlatPoints(pVision->ball().Pos());
+    // for(int i = 0; i < cans.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_msg(cans[i], QString("*").toLatin1(), 2);
+    // }
+
+    
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
+
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
@@ -1299,22 +1267,30 @@ void CMessiDecisionNew::reset(){
 }
 
 bool CMessiDecisionNew::freeKickFlatPass(){
-    for(int i = 1; i < 132; i++){
-        for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
-            if(pVision->theirPlayer(j).Valid()){
-                double dist = pVision->ball().Pos().dist(CGeoLine(pVision->ball().Pos(), freeKickFlatPos[i]).projection(pVision->theirPlayer(j).Pos()));
-                if(dist <= 1000){
-                    return false;
-                }
-            }
-        }
-        freeKickFlatPosChosen = freeKickFlatPos[i];
-        return true;
+    if(pVision->ball().Pos().x() <= 200){
+        return false;
     }
-    return false;
+    freeKickFlatPosChosen = ZCUDAModule::instance()->getFreeKickFlatPos(); 
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+        double dist = pVision->theirPlayer(i).Pos().dist(CGeoLine(freeKickFlatPosChosen, pVision->ball().Pos()).projection(pVision->theirPlayer(i).Pos()));
+        if(dist <= 120){
+            return false;
+        }
+    }
+    return true;
 }
 
-// // wang lijie add , for kickoff
-// bool CMessiDecisionNew::kickOffDirect(){
-    
-// }
+// wang lijie add , for kickoff
+bool CMessiDecisionNew::kickOffDirect(){
+    for(int i = 0; i < 18; i++){
+        CGeoLine shootLine = CGeoLine(CGeoPoint(0, 0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100));
+        for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
+            double dist = pVision->theirPlayer(j).Pos().dist(shootLine.projection(pVision->theirPlayer(j).Pos()));
+            if(dist <= 120){
+                return false;
+            }
+        }
+        kickOffPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100);
+        return true;
+    }
+}

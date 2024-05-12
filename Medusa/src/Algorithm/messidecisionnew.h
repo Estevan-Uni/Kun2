@@ -57,7 +57,7 @@ public:
     bool canDirectKick();
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
-    //bool kickOffDirect(); // wang lijie add
+    bool kickOffDirect(); // wang lijie add
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -76,6 +76,7 @@ public:
     CGeoPoint getPickupPos(){return pickupPos;}
     CGeoPoint getSideChipPos(int i){return sideChipPos[i - 1];}
     CGeoPoint getFreeKickFlatPassPos(){return freeKickFlatPosChosen;}
+    CGeoPoint getKickOffPos(){return kickOffPos;}
     
 private:
     void judgeState();
@@ -162,11 +163,13 @@ private:
     CGeoPoint dribbleTarget; //wang lijie add drilble pos
     CGeoPoint messCenter; //wang lijie add 2024.4.15
     CGeoPoint pickupPos;
-    CGeoPoint freeKickFlatPos[132];
     CGeoPoint freeKickFlatPosChosen;
+    CGeoPoint kickOffPos;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
+
     vector<CGeoPoint> finalSelfPassPosCandidates; 
+    //vector<CGeoPoint> cans;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;
