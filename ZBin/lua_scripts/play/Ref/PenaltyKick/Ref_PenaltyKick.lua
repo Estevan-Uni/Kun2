@@ -1,5 +1,6 @@
 local defender = 0
-local targetPos = CGeoPoint:new_local(param.pitchLength/2,0)
+local targetPos = CGeoPoint:new_local(param.pitchLength/2, 600)
+local zgetPos = CGeoPoint:new_local(1000, 1000)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 local pushTime = 60
 local function chipPos()
@@ -64,7 +65,7 @@ firstState = "Prepare",
             return "zget"
         end
     end,
-    Leader   = task.staticGetBall(targetPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+    Leader   = task.staticGetBall(zgetPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
 	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
@@ -88,7 +89,7 @@ firstState = "Prepare",
 			return "Selfpass"
 		end
 	end,
-	Leader   = task.zget(CGeoPoint(-1000, 0), _,1200, flag.force_kick+ flag.kick),
+	Leader   = task.zget(zgetPos, _,1400, flag.force_kick+ flag.kick),
 	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
@@ -115,7 +116,8 @@ firstState = "Prepare",
             return "Judge"
         end
 	end,
-	Leader   = task.goCmuRush(backPos(-50), movedir),
+	-- Leader   = task.goCmuRush(backPos(-50), movedir),
+	Leader = task.zget(),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -145,7 +147,7 @@ firstState = "Prepare",
         end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(targetPos, _,500, flag.force_kick+ flag.kick),
+	Leader = task.zget(zgetPos, _,500, flag.force_kick+ flag.kick),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

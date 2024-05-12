@@ -53,7 +53,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zget(_,_,_,flag.norush),  --task.zgoalie(), # wang lijie change
+	Goalie   = task.zgoalie(), --wang lijie change
     match    = "{LRAFMCTBSD}"
 },
 
