@@ -11,6 +11,7 @@ class CMessiDecisionNew {
     CGeoPoint goaliePassPos();
     CGeoPoint getDribbleTarget();
     CGeoPoint freeKickPos();
+    CGeoPoint getFreeKickFlatPassPos();
     CGeoPoint getOtherPos(int i);
     CGeoPoint getFinalSelfPassPos();
     CGeoPoint getLeaderPos();
@@ -20,6 +21,7 @@ class CMessiDecisionNew {
     CGeoPoint getPickupPos();
     CGeoPoint getSideChipPos(int i);
     CGeoPoint getFreeKickFlatPassPos();
+    CGeoPoint getKickOffPos();
     double getPassVel();
     bool getNeedSubstitute();
     bool canDirectKick();
@@ -28,6 +30,7 @@ class CMessiDecisionNew {
     bool getCanKick();
     bool canSelfPass();
     bool freeKickFlatPass();
+    bool kickOffDirect();
     void showDebug();
     void reset();
     void setKeeper(const int& keeper);
