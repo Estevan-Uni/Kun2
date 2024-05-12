@@ -146,6 +146,7 @@ gRefPlayTable = {
     "Ref/FreeKick/Ref_FreeKick_11vs11",
     "Ref/FreeKick/Ref_FreeKick_Tigers",
     "Ref/FreeKick/Ref_FreeKick_Flat",
+    "Ref/FreeKick/WardProwseFreeKick",
 }
 
 gBayesPlayTable = {
@@ -225,7 +226,6 @@ gTestPlayTable = {
     "Test/TestNRobotPass",
     "Test/TestLongShootAndFollowupShoot",
     "Test/RunMilitaryBoxing",
-    "Test/WardProwseFreeKick",
     "Test/Freekick",
     "Test/TestNewMessi",
     "Test/TestRectangle",
