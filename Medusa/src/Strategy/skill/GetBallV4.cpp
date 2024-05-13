@@ -54,7 +54,6 @@ const int STATIC_CHASE = 3; // 停球没停好，球以偏大的速度磕出去,
 int staticMode = STATIC_GET;
 int lastStaticMode = STATIC_GET;
 double STATIC_TOUCH_ACCURACY = 8.0;
-bool USE_INTER_TOUCH = true;
 
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
 const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
