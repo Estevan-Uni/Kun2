@@ -20,17 +20,42 @@ namespace  {
     const double m_car = 3.6;
     const double ffmax = 15*1000; //kg*mm/s^2  real = 10000
     double vnmax = 1500;
-    double Kp_angle_c_sim = 2;
-    double Kp_dist_c_sim = 5;
+
+    // trackline
     double Kp_angle_l_sim = 5;
-    double Kp_dist_l_sim = 2;
+    double Ki_angle_l_sim = 0;
     double Kd_angle_l_sim = 30;
-    double Kp_angle_c_real = 3;
-    double Kp_dist_c_real = 8;
+
     double Kp_angle_l_real = 10;
+    double Ki_angle_l_real = 0;
     double Kd_angle_l_real = 10;
+
+    double Kp_dist_l_sim = 2;
+    double Ki_dist_l_sim = 0;
+    double Kd_dist_l_sim = 0;
+
     double Kp_dist_l_real = 5;
+    double Ki_dist_l_real = 0;
     double Kd_dist_l_real = 5;
+    
+
+    // trackcircle
+    double Kp_angle_c_sim = 2;
+    double ki_angle_c_sim = 0.3;
+    double kd_angle_c_sim = 1.0;
+    
+    double Kp_angle_c_real = 3;
+    double ki_angle_c_real = 0.001;
+    double kd_angle_c_real = 0.5;
+
+    double Kp_dist_c_sim = 5;
+    double ki_dist_c_sim = 0.35;
+    double kd_dist_c_sim = 1.0;
+
+    double Kp_dist_c_real = 8;
+    double ki_dist_c_real = 0.01;
+    double kd_dist_c_real = 0.5;
+    
     const double dist_thread_small = 80;
     bool show_CircleMotionV2_state = true;
     bool show_CircleMotionV2_msg = true;
@@ -43,6 +68,7 @@ namespace  {
     const int TrackLine = 1;
     const int Cristiano_Ronaldo_dos_Santos_Aveiro_Turn = 2;       //rot around the center
     const int OnlyTrackLine = 3;
+    const int AroundTurn = 4;
     double rawRotVelRatio;
 }
 bool isCloseSide(CGeoPoint pos);
@@ -60,21 +86,57 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
     ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
-    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
-    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
-    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
-
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
-    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
 
     ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_sim, "CircleMotion/Kp_d_l_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(Ki_dist_l_sim, "CircleMotion/Ki_d_l_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_sim, "CircleMotion/Kd_d_l_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Ki_dist_l_real, "CircleMotion/Ki_d_l_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
+
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_sim, "CircleMotion/Kp_a_l_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Ki_angle_l_sim, "CircleMotion/Ki_a_l_sim", 0);
     ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_sim, "CircleMotion/Kd_a_l_sim", 30);
 
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
-    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
+    ZSS::ZParamManager::instance()->loadParam(Ki_angle_l_real, "CircleMotion/Ki_a_l_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
 
+    
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(ki_angle_c_sim, "CircleMotion/Ki_a_c_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_angle_c_sim, "CircleMotion/Kd_a_c_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(ki_dist_c_sim, "CircleMotion/Ki_d_c_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_dist_c_sim, "CircleMotion/Kd_d_c_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
+    ZSS::ZParamManager::instance()->loadParam(ki_dist_c_real, "CircleMotion/Ki_d_c_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_dist_c_real, "CircleMotion/Kd_d_c_real", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
+    ZSS::ZParamManager::instance()->loadParam(ki_angle_c_real, "CircleMotion/Ki_a_c_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_angle_c_real, "CircleMotion/Kd_a_c_real", 0);
+
+    // pid controller init
+    if(isSim) {
+        trackCircle_AngController.set_param(Kp_angle_c_sim, ki_angle_c_sim, kd_angle_c_sim, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_sim, ki_dist_c_sim, kd_dist_c_sim, -vnmax, vnmax);
+
+        trackLine_AngController.set_param(Kp_angle_l_sim, Ki_angle_l_sim, Kd_angle_l_sim, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_sim, Ki_dist_l_sim, Kd_dist_l_sim, -vnmax, vnmax);
+    } else {
+        trackCircle_AngController.set_param(Kp_angle_c_real, ki_angle_c_real, kd_angle_c_real, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_real, ki_dist_c_real, kd_dist_c_real, -vnmax, vnmax);
+
+        trackLine_AngController.set_param(Kp_angle_l_real, Ki_angle_l_real, Kd_angle_l_real, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_real, Ki_dist_l_real, Kd_dist_l_real, -vnmax, vnmax);
+    }
+
+    trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
+    trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
 }
 
 void CCircleMotionV2::clearParam()
@@ -120,7 +182,8 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
     if (task().player.max_rot_speed!=0) wmax = task().player.max_rot_speed;
     if (style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) circleMode = Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
-    else circleMode = XaviTurn;
+    else if (circleMode = XaviTurn) circleMode = XaviTurn;
+    else circleMode = AroundTurn;
 
     _predictedTargetPos = task().player.pos;
     _predictedTargetVel = task().player.vel;
@@ -143,7 +206,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
     CGeoPoint contact_l;
-    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn)  //circle track
+    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
         const double radius_c = task().player.rotate_radius;
@@ -476,7 +539,86 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
     double dotv2 = 0;
     double angle_dist = 0;
     double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
-
+    if (circleMode == AroundTurn)
+    {
+        if (inverse)
+        {
+            CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
+            double vt2 = me.Vel()*new_me_dir;
+            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-2800),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-3000),QString("before vt0: %1").arg(vt0).toLatin1());
+            if (isAntiCircle == 1)
+                vt0 = -abs(nextSpeed.y());
+            else if (isAntiCircle == -1)
+                vt0 = abs(nextSpeed.y());
+            // vt0 = nextSpeed.y();
+            // debugEngine->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vt0: %1").arg(vt0).toLatin1());
+            double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
+            double vt1;
+            if (isAntiCircle == 1)
+                vt1 = vt0 - delt*dotv;
+            else if(isAntiCircle == -1)
+                vt1 = vt0 + delt*dotv;
+            //vlim
+            if (fabs(vt1) >= vmax)
+            {
+                vt1 = vt1 >0 ? vmax : -vmax;
+            }
+            vt0 = vt1;
+            CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
+            mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
+            CVector dist_err_vec = center-mecirclecenter;
+            // CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
+            CVector vn1_vec = dist_err_vec.unit()*vn1;
+            if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
+            // vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec = vn1_vec.rotate(-dist_err_vec.dir());
+            vn1_vec.setVector(vn1_vec.x(),0);
+            rotVel = -1*vt1/radius;
+            CVector me2center = center-me.RawPos();
+            CVector me_dir_target = me2center.rotate(0);
+            angle_dist = me_dir_target.theta(1*me_dir);
+            double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
+            // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            rotVel += rotVelComp;
+            nextSpeed = CVector(0,vt1) + vn1_vec; 
+        }
+        else
+        {
+            CVector new_me_dir = me_dir.rotate(PARAM::Math::PI/2);
+            double vt2 = me.Vel()*new_me_dir;
+            dotv2 = (pow(ffmax/(0.9*m_car),2)-pow(vt2,4)/pow(radius,2))/(1+pow(I_car,2)/pow(m_car*radius,2)); //1.1
+            vt0 = nextSpeed.y();
+            double dotv = dotv2>=0 ? sqrt(dotv2) : 0;
+            double vt1 = vt0 - delt*dotv;
+            //vlim
+            if (fabs(vt1) >= vmax)
+            {
+                vt1 = vt1 >0 ? vmax : -vmax;
+            }
+            vt0 = vt1;
+            CVector tocenter = Utils::Polar2Vector(radius, 1*me.Dir());
+            mecirclecenter.fill(me.X()+tocenter.x(),me.Y()+tocenter.y());
+            CVector dist_err_vec = center-mecirclecenter;
+            // CVector vn1_vec = isSim ? (center-mecirclecenter)*Kp_dist_c_sim : (center-mecirclecenter)*Kp_dist_c_real;
+            double vn1 = trackCircle_DistController.control(dist_err_vec.mod(), 0);
+            CVector vn1_vec = dist_err_vec.unit()*vn1;
+            if (vn1_vec.mod() >= vnmax) vn1_vec = vn1_vec.unit()*vnmax;
+            // vn1_vec = vn1_vec.rotate(-me.Dir());
+            vn1_vec = vn1_vec.rotate(-dist_err_vec.dir());
+            vn1_vec.setVector(vn1_vec.x(),0);
+            rotVel = -1*vt1/radius;
+            CVector me2center = center-me.RawPos();
+            CVector me_dir_target = me2center.rotate(0);
+            angle_dist = me_dir_target.theta(1*me_dir);
+            // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
+            double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
+            rotVel += rotVelComp;
+            nextSpeed = CVector(0,vt1) + vn1_vec; 
+        }   
+    }
     if (circleMode == XaviTurn)
     {
         if (inverse)

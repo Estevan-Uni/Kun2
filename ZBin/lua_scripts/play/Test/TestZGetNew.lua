@@ -5,9 +5,9 @@ local STATIC    = 0
 local CHASE      = 1
 local INTER_TOUCH = 2
 local DRIBBLE   = 3
-local zget_mode = CHASE
+local zget_mode = DRIBBLE
 
-local mode_fixed = true
+local mode_fixed = false
 
 
 local get_assister_pos = function()
@@ -15,11 +15,11 @@ local get_assister_pos = function()
         if zget_mode == STATIC then
             return CGeoPoint:new_local(3000,500)
         elseif zget_mode == CHASE then
-            return CGeoPoint:new_local(-2300,0)
+            return CGeoPoint:new_local(-3900,-1700)
         elseif zget_mode == INTER_TOUCH then
             return CGeoPoint:new_local(5500, -4000)
         elseif zget_mode == DRIBBLE then
-            return CGeoPoint:new_local(0,3000)
+            return CGeoPoint:new_local(-3900,0)
         end
     end
 end
@@ -29,11 +29,11 @@ local get_kicker_pos = function()
         if zget_mode == STATIC then
             return CGeoPoint:new_local(2000,0)
         elseif zget_mode == CHASE then
-            return CGeoPoint:new_local(0,1000)
+            return CGeoPoint:new_local(-4000,0)
         elseif zget_mode == INTER_TOUCH then
             return CGeoPoint:new_local(1200,0)
         elseif zget_mode == DRIBBLE then
-            return CGeoPoint:new_local(2000,0)
+            return CGeoPoint:new_local(0,0)
         end
     end
 end
@@ -43,7 +43,7 @@ local get_pass_target = function()
         if zget_mode == STATIC then
             return CGeoPoint:new_local(3000,0)
         elseif zget_mode == CHASE then
-            return CGeoPoint:new_local(4000,0)
+            return CGeoPoint:new_local(0,0)
         elseif zget_mode == INTER_TOUCH then
             return player.pos("Leader")
         elseif zget_mode == DRIBBLE then
@@ -177,7 +177,8 @@ firstState = "init",
         end
     end,
     Assister = task.substitution(),
-    Leader = task.zget(get_shoot_target(),_,_,flag.kick),
+    -- Leader = task.zget(get_shoot_target(),_,_,flag.kick),
+    Leader = task.zget(get_shoot_target(),_,_,getFlag()),
     match = "{LA}"
 },
 
