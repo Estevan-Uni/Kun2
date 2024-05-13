@@ -696,7 +696,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= PlayerStatus::DRIBBLING;
             needdribble = true;
             if(fraredOn < FraredBuffer){
-                getballTask.player.pos = ball.RawPos()+Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER, me2Ball.dir());
+                getballTask.player.pos = ball.RawPos()+Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER + 50, me2Ball.dir());
                 angle = fraredOn < 1 ? me2Ball.dir(): getballTask.player.angle;
             }else{
                 angle = getballTask.player.angle;
