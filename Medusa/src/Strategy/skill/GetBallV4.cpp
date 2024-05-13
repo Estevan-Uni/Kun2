@@ -1049,7 +1049,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             ){
             getBallMode = lastGetBallMode;
         }
-        else if(USE_INTER_TOUCH && (needkick || needforcekick)){
+        else if(USE_INTER_TOUCH/*  && (needkick || needforcekick) */){
             getBallMode = INTER_TOUCH;
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
