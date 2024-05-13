@@ -129,7 +129,7 @@ CGetBallV4::CGetBallV4() {
 
     if (IS_SIMULATION) {
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
-        aroundTurnBuffer = 40;
+        aroundTurnBuffer = 50;
     }
     else
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Real",1520);

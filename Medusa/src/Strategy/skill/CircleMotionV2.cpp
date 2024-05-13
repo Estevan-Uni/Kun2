@@ -23,18 +23,38 @@ namespace  {
 
     // trackline
     double Kp_angle_l_sim = 5;
-    double Kp_dist_l_sim = 2;
+    double Ki_angle_l_sim = 0;
     double Kd_angle_l_sim = 30;
+
     double Kp_angle_l_real = 10;
+    double Ki_angle_l_real = 0;
     double Kd_angle_l_real = 10;
+
+    double Kp_dist_l_sim = 2;
+    double Ki_dist_l_sim = 0;
+    double Kd_dist_l_sim = 0;
+
     double Kp_dist_l_real = 5;
+    double Ki_dist_l_real = 0;
     double Kd_dist_l_real = 5;
+    
 
     // trackcircle
     double Kp_angle_c_sim = 2;
-    double Kp_dist_c_sim = 5;
+    double ki_angle_c_sim = 0.3;
+    double kd_angle_c_sim = 1.0;
+    
     double Kp_angle_c_real = 3;
+    double ki_angle_c_real = 0.001;
+    double kd_angle_c_real = 0.5;
+
+    double Kp_dist_c_sim = 5;
+    double ki_dist_c_sim = 0.35;
+    double kd_dist_c_sim = 1.0;
+
     double Kp_dist_c_real = 8;
+    double ki_dist_c_real = 0.01;
+    double kd_dist_c_real = 0.5;
     
     const double dist_thread_small = 80;
     bool show_CircleMotionV2_state = true;
@@ -65,34 +85,53 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
     ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
-    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
-    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
-    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
-
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
-    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
 
     ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_sim, "CircleMotion/Kp_d_l_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(Ki_dist_l_sim, "CircleMotion/Ki_d_l_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_sim, "CircleMotion/Kd_d_l_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_real, "CircleMotion/Kp_d_l_real", 5);
+    ZSS::ZParamManager::instance()->loadParam(Ki_dist_l_real, "CircleMotion/Ki_d_l_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_dist_l_real, "CircleMotion/Kd_d_l_real", 5);
+
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_sim, "CircleMotion/Kp_a_l_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Ki_angle_l_sim, "CircleMotion/Ki_a_l_sim", 0);
     ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_sim, "CircleMotion/Kd_a_l_sim", 30);
 
-    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_l_real, "CircleMotion/Kp_a_l_real", 10);
+    ZSS::ZParamManager::instance()->loadParam(Ki_angle_l_real, "CircleMotion/Ki_a_l_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(Kd_angle_l_real, "CircleMotion/Kd_a_l_real", 10);
+
+    
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_sim, "CircleMotion/Kp_a_c_sim", 2);
+    ZSS::ZParamManager::instance()->loadParam(ki_angle_c_sim, "CircleMotion/Ki_a_c_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_angle_c_sim, "CircleMotion/Kd_a_c_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_sim, "CircleMotion/Kp_d_c_sim", 5);
+    ZSS::ZParamManager::instance()->loadParam(ki_dist_c_sim, "CircleMotion/Ki_d_c_sim", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_dist_c_sim, "CircleMotion/Kd_d_c_sim", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_dist_c_real, "CircleMotion/Kp_d_c_real", 8);
+    ZSS::ZParamManager::instance()->loadParam(ki_dist_c_real, "CircleMotion/Ki_d_c_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_dist_c_real, "CircleMotion/Kd_d_c_real", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
+    ZSS::ZParamManager::instance()->loadParam(ki_angle_c_real, "CircleMotion/Ki_a_c_real", 0);
+    ZSS::ZParamManager::instance()->loadParam(kd_angle_c_real, "CircleMotion/Kd_a_c_real", 0);
 
     // pid controller init
     if(isSim) {
-        trackCircle_AngController.set_param(Kp_angle_c_sim, 0.3, 1.0, -wmax, wmax);
-        trackCircle_DistController.set_param(Kp_dist_c_sim, 0.35, 1.0, -vnmax, vnmax);
+        trackCircle_AngController.set_param(Kp_angle_c_sim, ki_angle_c_sim, kd_angle_c_sim, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_sim, ki_dist_c_sim, kd_dist_c_sim, -vnmax, vnmax);
 
-        trackLine_AngController.set_param(Kp_angle_l_sim, 0, Kd_angle_l_sim, -wmax, wmax);
-        trackLine_DistController.set_param(Kp_dist_l_sim, 0, 0, -vnmax, vnmax);
+        trackLine_AngController.set_param(Kp_angle_l_sim, Ki_angle_l_sim, Kd_angle_l_sim, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_sim, Ki_dist_l_sim, Kd_dist_l_sim, -vnmax, vnmax);
     } else {
-        trackCircle_AngController.set_param(Kp_angle_c_real, 0.001, 0.5, -wmax, wmax);
-        trackCircle_DistController.set_param(Kp_dist_c_real, 0.01, 0.5, -vnmax, vnmax);
+        trackCircle_AngController.set_param(Kp_angle_c_real, ki_angle_c_real, kd_angle_c_real, -wmax, wmax);
+        trackCircle_DistController.set_param(Kp_dist_c_real, ki_dist_c_real, kd_dist_c_real, -vnmax, vnmax);
 
-        trackLine_AngController.set_param(Kp_angle_l_real, 0, Kd_angle_l_real, -wmax, wmax);
-        trackLine_DistController.set_param(Kp_dist_l_real, 0, Kd_dist_l_real, -vnmax, vnmax);
+        trackLine_AngController.set_param(Kp_angle_l_real, Ki_angle_l_real, Kd_angle_l_real, -wmax, wmax);
+        trackLine_DistController.set_param(Kp_dist_l_real, Ki_dist_l_real, Kd_dist_l_real, -vnmax, vnmax);
     }
 
     trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
