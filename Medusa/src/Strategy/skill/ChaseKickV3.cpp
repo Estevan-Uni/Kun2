@@ -37,7 +37,8 @@ namespace
 
     // switch
     bool verbose = true;
-    bool ONLY_TRACK = false;
+    bool ONLY_TRACK = true;
+    bool IS_SIMULATION = true;
 
     // threshold
     const double DIST_THRES = 50;
@@ -52,20 +53,29 @@ namespace
     QString output_path_y = "trans_y.txt";
     QString output_path_rot = "rot.txt";
 
-    double rot_p = 4.0;
-    double rot_i = 0.5;
-    double rot_d = 1.0;
+    // for simulation
+    double rot_p = 6.0;
+    double rot_i = 0.0;
+    double rot_d = 2.0;
     double rot_limit = 25;
 
-    // double trans_p = 0.6;
-    // double trans_i = 0.4;   // 0.4
-    // double trans_d = 0.5;   // 0.5
-    // double trans_limit = 1400;
+    // for real robot
+    // double rot_p = 4.0;
+    // double rot_i = 0.5;
+    // double rot_d = 1.0;
+    // double rot_limit = 25;
 
-    double trans_p = 2.5;
+    // for simulation
+    double trans_p = 0.6;
     double trans_i = 0.4;   // 0.4
-    double trans_d = 0.1;   // 0.5
+    double trans_d = 0.5;   // 0.5
     double trans_limit = 1400;
+
+    // for real robot
+    // double trans_p = 2.5;
+    // double trans_i = 0.4;   // 0.4
+    // double trans_d = 0.1;   // 0.5
+    // double trans_limit = 1400;
 }
 
 CChaseKickV3::CChaseKickV3()
@@ -76,6 +86,8 @@ CChaseKickV3::CChaseKickV3()
     transVelControllerX.enable_file_output(true, output_path_x);
     transVelControllerY.set_param(trans_p, trans_i, trans_d, -trans_limit, trans_limit);
     transVelControllerY.enable_file_output(true, output_path_y);
+
+    ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
 
     canKickCnt = 0;
     touchCnt = 0;
