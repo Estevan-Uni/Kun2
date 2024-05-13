@@ -536,11 +536,12 @@ CGeoPoint CGotoPositionV2::avoidTheirPenaltyArea(const CVisionModule* pVision, c
     if (!(playerFlag & PlayerStatus::NOT_AVOID_PENALTY) && !isGoalie) target = Utils::MakeInField(target, -2*avoidLength);
 
     // 所有车都不能进对方禁区
+    double alpha = 2.0; // fix the bug that robot stuck at the edge of the penalty area by yz 2024.5.13
     bool isMeInTheirPenaltyArea = Utils::InTheirPenaltyArea(startPos, avoidLength);
     bool isTargetInTheirPenaltyArea = Utils::InTheirPenaltyArea(target, avoidLength);
     if (!(playerFlag & PlayerStatus::NOT_AVOID_PENALTY)){      //非放球状态下
         if (isMeInTheirPenaltyArea == true) {
-            target = Utils::MakeOutOfTheirPenaltyArea(startPos, avoidLength);
+            target = Utils::MakeOutOfTheirPenaltyArea(startPos, avoidLength*alpha);
         }
         //modified by Wang in 2018/4/3
         else if (isTargetInTheirPenaltyArea) {
