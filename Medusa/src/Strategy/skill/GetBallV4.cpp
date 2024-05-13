@@ -667,69 +667,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 staticDir = getStaticDir(pVision, staticDir);
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5), "Static 1", COLOR_RED);
 
-            if (needAvoidBall) {
-                getballTask.player.angle = me2Ball.dir();
-                if (fabs(me2BallDirDiff) > PARAM::Math::PI / 3) {
-                    double avoidDir = Utils::Normalize(ball2Me.dir() + staticDir * PARAM::Math::PI / 4);
-                    getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(30*10, avoidDir);
-                } else {
-                    double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Field::BALL_SIZE + 1;
-                    if (fabs(me2BallDirDiff) < 0.2) {
-                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist - 5*10, Utils::Normalize(finalDir - PARAM::Math::PI));
-                    } else {
-                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));
-                    }
-                }
-                if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
-                    //getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY);
-                    getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY, ball.Vel().dir()); //changed by chh 2023/4/23
-                }
-                if (robotNum != goalieNumber && !ballplacement &&Utils::InOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY)) {
-                    getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),AVOID_PENALTY);
-                }
-                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
-                                                  CVector(0,0),0,
-                                                  400*10, 20,
-                                                  300*10, 15, //max speed
-                                                  getballTask.player.flag));
-            } else {
-                if (fabs(me2BallDirDiff) > PARAM::Math::PI / 2) {
-                    double gotoDir = Utils::Normalize(finalDir + staticDir * PARAM::Math::PI * 3.5 / 5);
-                    getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(40*10, gotoDir);
-                } else if(fabs(me2BallDirDiff) <  15 * PARAM::Math::PI / 180) {
-                    getballTask.player.pos = ball.RawPos();
-                } else {
-                    double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-                    getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));
-                }
-                if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                    getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
-                }
-                if (robotNum != goalieNumber &&  !ballplacement &&Utils::InOurPenaltyArea(getballTask.player.pos,AVOID_PENALTY))
-                    getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.RawPos(),AVOID_PENALTY);
-                double gotoDir = Utils::Normalize(finalDir + staticDir * PARAM::Math::PI * 3.5 / 5);
-                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos+ Utils::Polar2Vector(20, gotoDir), getballTask.player.angle, getballTask.player.flag));
-            }
-        }
-        else{
-            double angle = me2Ball.dir();
-            CVector ball2target = targetPoint - ball.RawPos();
-            if (ballplacement || !Utils::InTheirPenaltyArea(targetPoint, PARAM::Vehicle::V2::PLAYER_SIZE)) {
-                getballTask.player.angle = ball2target.dir();//me2target.dir();
-            }
-            getballTask.player.flag |= PlayerStatus::DRIBBLING;
-            needdribble = true;
-            if(fraredOn < FraredBuffer){
-                getballTask.player.pos = ball.RawPos()+Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER + 50, me2Ball.dir());
-                angle = fraredOn < 1 ? me2Ball.dir(): getballTask.player.angle;
-            }else{
-                angle = getballTask.player.angle;
-                double bias_dir = Utils::Normalize(me2Ball.dir()+PARAM::Math::PI/3);
-                if(fabs(Utils::Normalize(me.RawDir() - angle)) < PARAM::Math::PI/6) bias_dir = angle;//Utils::Normalize(me2Ball.dir()+PARAM::Math::PI/6);//angle;
-                //                getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(20, bias_dir);
-                //红外触发达到一定程度时，原地持球
-                getballTask.player.pos = me.Pos();
-            }
                 if (needAvoidBall) {
                     getballTask.player.angle = me2Ball.dir();
                     if (fabs(me2BallDirDiff) > PARAM::Math::PI / 3) {
@@ -1076,7 +1013,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
             getBallMode = RUSH;
         }
-        getBallMode = (rushMode && needdribble) ? RUSH : STATIC;
+        getBallMode = rushMode ? RUSH : STATIC;
 //        getBallMode = STATIC;
         return;
     }
@@ -1112,7 +1049,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             ){
             getBallMode = lastGetBallMode;
         }
-        else if(USE_INTER_TOUCH/*  && (needkick || needforcekick) */){
+        else if(USE_INTER_TOUCH && (needkick || needforcekick)){
             getBallMode = INTER_TOUCH;
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
