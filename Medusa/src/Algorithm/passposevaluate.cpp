@@ -91,7 +91,8 @@ namespace  {
     const double wCanFlat = 0.5f;
     const double wNextShoot = 0.3f;
     const double wDist = 0.35f;
-    const double wBack = 0.5f;
+    const double wBack = 0.3f;
+    const double wTouchAngle = 0.4f;
     } // namespace FREE_KICK_FLAT_PARAM
     
 
@@ -371,6 +372,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     double firstPassDist = 0;
     double canFlat = 0;
     double backCoe = 0;
+    double touchAngle = 0;
     CGeoPoint nextPoint = candidate;
     CGeoLine passLine = CGeoLine(ballPos, candidate);
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -392,7 +394,41 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     }
     firstPassDist = firstPassDist / 4000;
     backCoe = (ballPos.x() - candidate.x()) / 1000;
+    CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
+    CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
+    if(ballPos.y() > 0) {
+        // 计算 candidate 和 ballPos 的向量
+        double dx1 = candidate.x() - ballPos.x() ;
+        double dy1 = candidate.y() - ballPos.y();
+        // 计算 candidate 和 shootP1 的向量
+        double dx2 = shootP1.x() - candidate.x();
+        double dy2 = shootP1.y() - candidate.y();
+        // 计算两个向量的夹角
+        touchAngle = acos((dx1 * dx2 + dy1 * dy2) / (sqrt(dx1 * dx1 + dy1 * dy1) * sqrt(dx2 * dx2 + dy2 * dy2)));
+    }
+    else{
+        // 计算 candidate 和 ballPos 的向量
+        double dx1 = candidate.x() - ballPos.x() ;
+        double dy1 = candidate.y() - ballPos.y();
+        double dx2 = shootP2.x() - candidate.x();
+        double dy2 = shootP2.y() - candidate.y();
 
+        // 计算 candidate 和 shootP2 的向量
+       
+
+        // 计算两个向量的夹角
+        touchAngle = acos((dx1 * dx2 + dy1 * dy2) / (sqrt(dx1 * dx1 + dy1 * dy1) * sqrt(dx2 * dx2 + dy2 * dy2)));
+    }
+        //std::cout << "touchAngle: " << touchAngle << std::endl;
+
+    if(touchAngle > PARAM::Math::PI / 3){
+        touchAngle = -0.5;
+    } 
+    else{
+        touchAngle = 1 - touchAngle / (PARAM::Math::PI / 3);
+    }
+    //std::cout << "touchAngleFliter: " << touchAngle << std::endl;
+    //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), QString("touch夹角: %1").arg(touchAngle).toLatin1(), COLOR_GREEN);
     //zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
 
@@ -1004,9 +1040,9 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ba
             candidates.push_back(point_R);
         }
     }
-    for(int i = 0; i < candidates.size(); i++){
-        GDebugEngine::Instance()->gui_debug_x(candidates[i], COLOR_ORANGE);
-    }
+    // for(int i = 0; i < candidates.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_x(candidates[i], COLOR_ORANGE);
+    // }
     return candidates;
 }
 
