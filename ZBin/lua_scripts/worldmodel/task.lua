@@ -22,7 +22,55 @@ module(..., package.seeall)
 
 function chaseNew()
 	local mexe, mpos = ChaseKickV2{dir = dir.chase}
-	return {mexe, mpos, _, dir.chase, pre.low, kp.specified(400*10), cp.full, flag.nothing}
+	return {mexe, mpos, _, dir.chase, pre.low, kp.specified(400*10), cp.full, flag.kick}
+end
+
+function chaseKickV3(target, waitpos, p, f,freekickflag, precision)
+	local ipos--touch的点
+	local ipower
+	local itarget--目标点
+    local iflag
+    local ifreekickflag
+    local iprecision
+
+	if type(waitpos) == "function" then
+		ipos = waitpos
+	elseif type(waitpos) == "userdata" then
+		ipos = waitpos
+	elseif type(waitpos) == "string" then
+		ipos = function()
+			return player.pos(waitpos)
+		end
+	else
+		ipos = CGeoPoint:new_local(9999*10,9999*10)
+	end
+
+	if target ~= nil then
+		if type(target) == "string" then
+			itarget = function()
+				return player.pos(target)
+			end
+		else
+			itarget = target
+		end
+	else
+		itarget = CGeoPoint:new_local(param.pitchLength/2.0,0)
+	end
+
+	if precision ~= nil then
+		iprecision = precision
+	else
+		iprecision = -1
+	end
+
+	ipower = p
+
+	iflag = f
+
+	ifreekickflag = freekickflag
+
+	local mexe, mpos = ChaseKickV3{ pos=itarget, waitpos = ipos, power = ipower, flag = iflag, freekickflag = ifreekickflag, precision = iprecision, srole = "get"}
+	return {mexe, mpos}
 end
 
 

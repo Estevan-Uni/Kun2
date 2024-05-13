@@ -74,7 +74,7 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "ready",
+firstState = "testCircleMotion",
 
 ["ready"] = {
   switch = function()
@@ -160,7 +160,7 @@ firstState = "ready",
   switch = function()
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  Kicker = task.goCircleV2(CGeoPoint:new_local(5000, -2250), 0, _, 0, 3),
+  Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 150, _, 0, 4),
   match = ""
 },
 

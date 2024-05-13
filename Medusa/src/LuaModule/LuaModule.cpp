@@ -510,6 +510,25 @@ extern "C" int Skill_ChaseKickV2(lua_State *L)
 	return 0;
 }
 
+extern "C" int Skill_ChaseKickV3(lua_State *L)
+{
+	int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    //double angle = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double wpx = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double wpy = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double power = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    int kick_flag = LuaModule::Instance()->GetNumberArgument(7, NULL);
+    double precision = LuaModule::Instance()->GetNumberArgument(8, NULL);
+    CGeoPoint pos = CGeoPoint(px, py);
+    CGeoPoint waitPos = CGeoPoint(wpx, wpy);
+
+    CPlayerTask* pTask = PlayerRole::makeItChaseKickV3(runner, kick_flag, pos, waitPos, power, precision);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 
 extern "C" int Skill_ZPass(lua_State *L)
 {
@@ -1199,6 +1218,7 @@ luaDef GUIGlue[] =
     {"CSlowGetBall",        Skill_SlowGetBall},
 	{"CChaseKick",			Skill_ChaseKick},
     {"CChaseKickV2",		Skill_ChaseKickV2},
+    {"CChaseKickV3",		Skill_ChaseKickV3},
     {"CZGoalie",			Skill_ZGoalie },
     {"CZHelper",			Skill_ZHelper },
     {"CCasillas",           Skill_Casillas},
