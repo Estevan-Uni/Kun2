@@ -99,6 +99,7 @@ gRefPlayTable = {
     "Ref/KickOff/Ref_KickOff_11vs11",
     "Ref/KickOff/Ref_KickOff_offensive",
     "Ref/KickOff/Ref_KickOff_Direct",
+    "Ref/KickOff/Ref_KickOff_Jack",
 -- FreeKickDef
     "Ref/CornerDef/Ref_CornerDefV1",
     "Ref/CornerDef/Ref_CornerDefV2",

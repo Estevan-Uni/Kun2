@@ -773,6 +773,7 @@ void CMessiDecisionNew::generateShootInfo(){
             shootTarget = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
         }
     }
+    kickOffDirect();
 }
 
 CGeoPoint CMessiDecisionNew::judgePickUpPos(){
@@ -1155,7 +1156,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(target, QString("T").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(target, QString("Target").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("leftFlag: %1").arg(leftFlag).toLatin1(), COLOR_GREEN);
@@ -1206,6 +1207,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_line(CGeoPoint(0, 0), kickOffPos, COLOR_GREEN);
 
 }
 
@@ -1270,10 +1272,13 @@ bool CMessiDecisionNew::freeKickFlatPass(){
     if(pVision->ball().Pos().x() <= 200){
         return false;
     }
+    if(pVision->ball().Pos().x() >= PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
+        return false;
+    }
     freeKickFlatPosChosen = ZCUDAModule::instance()->getFreeKickFlatPos(); 
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         double dist = pVision->theirPlayer(i).Pos().dist(CGeoLine(freeKickFlatPosChosen, pVision->ball().Pos()).projection(pVision->theirPlayer(i).Pos()));
-        if(dist <= 120){
+        if(dist <= 200){
             return false;
         }
     }
@@ -1281,16 +1286,53 @@ bool CMessiDecisionNew::freeKickFlatPass(){
 }
 
 // wang lijie add , for kickoff
+// bool CMessiDecisionNew::kickOffDirect(){
+//     int flag = 1;
+//     for(int i = 0; i < 18; i++){
+//         CGeoLine shootLine = CGeoLine(CGeoPoint(0, 0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100));
+//         for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
+//             double dist = pVision->theirPlayer(j).Pos().dist(shootLine.projection(pVision->theirPlayer(j).Pos()));
+//             if(dist <= 200){
+//                 flag = 0;
+//                 break;
+//             }
+//         }
+//         if(flag == 1){
+//             kickOffPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100);
+//             return true;
+//         }
+//         else if(flag == 0){
+//             flag = 1;
+//         }
+//     }
+//     return false;
+// }
+
 bool CMessiDecisionNew::kickOffDirect(){
+    double minDists[18];
+    for(int i = 0; i <18; i++){
+        minDists[i] = 1e4;
+    }
     for(int i = 0; i < 18; i++){
         CGeoLine shootLine = CGeoLine(CGeoPoint(0, 0), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100));
         for(int j = 0; j < PARAM::Field::MAX_PLAYER; j++){
             double dist = pVision->theirPlayer(j).Pos().dist(shootLine.projection(pVision->theirPlayer(j).Pos()));
-            if(dist <= 120){
-                return false;
+            if(dist < minDists[i]){
+                minDists[i] = dist;
+            }
+            if(dist <= 150){
+                break;
             }
         }
-        kickOffPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - i * 100);
+    }
+    int maxIndex = std::distance(minDists, std::max_element(minDists, minDists + 18));
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1200), QString("maxMinDist %1").arg(minDists[maxIndex]).toLatin1(), 2);
+
+    if(minDists[maxIndex] <= 150){
+        return false;
+    }
+    else{
+        kickOffPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - maxIndex * 100);
         return true;
     }
 }
