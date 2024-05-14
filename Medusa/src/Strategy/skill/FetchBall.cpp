@@ -172,11 +172,23 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                 else{
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal CirCle Motion", COLOR_WHITE);
 
+                    static double cur_pushSpeed = 0;
+                    if(!inDubins){
+                        cur_pushSpeed = 0;
+                    }
+                    else{
+                        cur_pushSpeed += pushSpeed / 60;
+                        if(cur_pushSpeed > pushSpeed){
+                            cur_pushSpeed = pushSpeed;
+                        }
+                    }
+
                     if(verbose){
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "PushBall", COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*6, PARAM::Math::PI/1.5), QString("medir: %1").arg(me.Dir()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*8, PARAM::Math::PI/1.5), QString("dist: %1").arg((ballPos - target).mod()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*10, PARAM::Math::PI/1.5), QString("dirflag: %1").arg(dirflag).toLatin1(), COLOR_WHITE);
+                       GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*12, PARAM::Math::PI/1.5), QString("cur_pushSpeed: %1").arg(cur_pushSpeed).toLatin1(), COLOR_WHITE);
                     }
                     inDubins = true;
                     notDribble = true;
@@ -188,7 +200,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     myTask.player.rotate_radius = 200;
                     myTask.player.style = 2; //style
                     myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
-                    myTask.player.vel = CVector(pushSpeed, 0).rotate(me.Dir());
+                    myTask.player.vel = CVector(cur_pushSpeed, 0).rotate(me.Dir());
                     myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
                     myTask.player.max_rot_speed = 5; //wmax
                     setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
