@@ -20,7 +20,7 @@ local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = false
+local ATTACK_TEST = true
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -56,9 +56,9 @@ local function getPassVel()
             return messinew:getPassVel() * 0.95 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * (IS_SIMULATION and 1.5 or 0.78)
+            return messinew:getPassVel() * (IS_SIMULATION and 1.5 or 0.6)
         end
-        return messinew:getPassVel() * 0.9 --
+        return messinew:getPassVel() * 0.8 --
     end
     return vel
 end
@@ -75,7 +75,7 @@ end
 
 local function getFlag()
     local flag = function ()
-        local f = flag.dribble + flag.safe + flag.rush
+        local f = --[[ flag.dribble +  ]]flag.safe + flag.rush
         if not messinew:getIsFlat() then
             f = f + flag.chip
         end
@@ -284,6 +284,28 @@ local generateAttackTask = function()
     matchStr = matchStr..")"
 end 
 
+local ball_vel_cnt = 0
+local max_ball_vel = 0
+local function get_max_ball_vel()
+    ball_vel = ball.velMod()
+    if ball_vel > max_ball_vel and ball_vel < 7000 then
+        max_ball_vel = ball_vel
+    end
+
+    if ball_vel < 2000 then
+        ball_vel_cnt = ball_vel_cnt + 1
+    else
+        ball_vel_cnt = 0
+    end
+
+    if ball_vel_cnt > 10 then
+        max_ball_vel = 0
+        ball_vel_cnt = 0
+    end
+
+    return max_ball_vel
+end
+
 local function ourBallJumpCond()
     local state = MessiStateToString()
     local leader = leaderNum()
@@ -368,6 +390,10 @@ local function ourBallJumpCond()
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4700),laststate)
+
+    if ATTACK_TEST then
+       debugEngine:gui_debug_msg(CGeoPoint:new_local(3000, -1000), "max ball vel:" .. get_max_ball_vel())
+    end
 
     if laststate ~= state or needchangestate then
         laststate = state
