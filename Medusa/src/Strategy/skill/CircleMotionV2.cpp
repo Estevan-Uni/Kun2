@@ -135,8 +135,8 @@ CCircleMotionV2::CCircleMotionV2()
         trackLine_DistController.set_param(Kp_dist_l_real, Ki_dist_l_real, Kd_dist_l_real, -vnmax, vnmax);
     }
 
-    trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
-    trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
+    // trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
+    // trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
 }
 
 void CCircleMotionV2::clearParam()
