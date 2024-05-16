@@ -95,6 +95,7 @@ namespace{
     bool ONLY_CHIP = false;
     bool NO_SELFPASS = false;
     bool NO_DIRECT = false;
+    bool ONLY_SELFPASS = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -172,6 +173,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(ONLY_CHIP, "MessiNew/onlyChip", false);
         ZSS::ZParamManager::instance()->loadParam(NO_SELFPASS, "MessiNew/noSelfPass", false);
         ZSS::ZParamManager::instance()->loadParam(NO_DIRECT, "MessiNew/noDirect", false);
+        ZSS::ZParamManager::instance()->loadParam(ONLY_SELFPASS, "MessiNew/onlySelfPass", false);
 
 
     }
@@ -542,7 +544,11 @@ void CMessiDecisionNew::generateTarget()
 
 void CMessiDecisionNew::judgeLeaderState()
 {
-    if(canShoot && !NO_SHOOT){
+    if(ONLY_SELFPASS){
+        leaderState = Dribble;
+        canKick = false;
+    }
+    else if(canShoot && !NO_SHOOT){
         leaderState = Shoot;
         target = shootTarget;
         canKick = true;
@@ -565,7 +571,7 @@ void CMessiDecisionNew::judgeLeaderState()
         passTarget = judgePickUpPos();
         receiverPos = passTarget;
         isFlat = false;
-        if(messTime >= 60){
+        if(messTime >= 100){
             leaderState = Pass;
             target = passTarget;
             passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
@@ -768,7 +774,7 @@ void CMessiDecisionNew::generateShootInfo(){
     // 当在禁区附近时，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力
     double interTime = 0;
     bool meShoot = (SCORE::flatPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD && SCORE::chipPassQ < SCORE::SHOOT_OVER_PASS_THRESHOLD) || !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
-    if(!NO_SHOOT&&canShoot&&!canKickNow){
+    if(!NO_SHOOT&&!canKickNow){
         if(Utils::InTheirPenaltyArea(leaderPos, 1000) && meShoot){
             shootTarget = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
         }
@@ -1198,16 +1204,19 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[3], QString("p4").toLatin1(), 2);
         GDebugEngine::Instance()->gui_debug_msg(sideChipPos[4], QString("p5").toLatin1(), 2);
     }
+
     // vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateFreeKickFlatPoints(pVision->ball().Pos());
     // for(int i = 0; i < cans.size(); i++){
     //     GDebugEngine::Instance()->gui_debug_msg(cans[i], QString("*").toLatin1(), 2);
     // }
 
-    
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_line(CGeoPoint(0, 0), kickOffPos, COLOR_GREEN);
+    if(isFlat)
+        GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_ORANGE);
+    else if(!isFlat)
+        GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_GREEN);
 
 }
 

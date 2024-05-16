@@ -21,7 +21,7 @@ local function getPassVel()
             return messinew:getPassVel() * 0.86
         end
 
-        return mmessinew:getPassVel() * 0.83
+        return messinew:getPassVel() * 0.83
     end
     return vel
 end

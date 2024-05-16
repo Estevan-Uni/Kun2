@@ -89,9 +89,9 @@ namespace  {
     namespace FREE_KICK_FLAT_PARAM
     {
     const double wCanFlat = 0.5f;
-    const double wNextShoot = 0.3f;
-    const double wDist = 0.35f;
-    const double wBack = 0.3f;
+    const double wNextShoot = 0.2f;
+    const double wDist = 0.2f;
+    const double wBack = 0.2f;
     const double wTouchAngle = 0.4f;
     } // namespace FREE_KICK_FLAT_PARAM
     
@@ -393,7 +393,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         firstPassDist = -9999;
     }
     firstPassDist = firstPassDist / 4000;
-    backCoe = (ballPos.x() - candidate.x()) / 1000;
+    backCoe = (ballPos.x() - candidate.x()) / 1200;
     CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
     CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
     if(ballPos.y() > 0) {
@@ -886,77 +886,7 @@ bool CPassPosEvaluate::validSelfPass(CGeoPoint candidate, CGeoPoint leaderPos){
 }
 
 //wang lijie add, 生成任意球平传的候选点，平传后直接射门
-// std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ballPos){
-//     vector<CGeoPoint> candidates;
-//     int upflag = ballPos.y() > 0 ? 1 : -1;
-//     // // 对方半场且仅在对方半场时使用
 
-//     // 中路传球直接射门传球点
-//     CGeoPoint p1 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
-//     CGeoPoint p2 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, -PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
-//     CGeoPoint p3 = ballPos.x() > 500 ? CGeoPoint(ballPos.x() - 500, 0) : ballPos;
-    
-//     CGeoQuadrangle quad(p1, p2, p3, ballPos); // 撒点的区域
-//     // 获取四边形的边界
-//     double minX = std::min({p1.x(), p2.x(), p3.x(), ballPos.x()});
-//     double maxX = std::max({p1.x(), p2.x(), p3.x(), ballPos.x()});
-//     double minY = std::min({p1.y(), p2.y(), p3.y(), ballPos.y()});
-//     double maxY = std::max({p1.y(), p2.y(), p3.y(), ballPos.y()});
-
-//      // 创建随机数生成器
-//      std::random_device rd;
-//      std::mt19937 gen(rd());
-//      std::uniform_real_distribution<> disX(minX, maxX);
-//      std::uniform_real_distribution<> disY(minY, maxY);
-//     for (int n = 0; n < 50; ++n) {
-//         // 生成随机点
-//         double x = disX(gen);
-//         double y = disY(gen);
-//         CGeoPoint point(x, y);
-
-//         // 检查点是否在四边形内部
-//         if (quad.inQuadrangle(point)) {
-//             // 如果在四边形内部，添加到候选点列表
-//             candidates.push_back(point);
-//         }
-//     }
-    
-//     //边路渗透传球
-    
-//     CGeoPoint p_R1 = CGeoPoint(4000, upflag * 2000);
-//     CGeoPoint p_R2 = CGeoPoint(4000, upflag * 4000);
-//     CGeoPoint p_R3 = CGeoPoint(5500, upflag * 2000);
-//     CGeoPoint p_R4 = CGeoPoint(5500, upflag * 4000);
-//     // CGeoQuadrangle quad_R(p_R1, p_R2, p_R3, p_R4);
-
-//     // 获取四边形的边界
-//     double minX_R = std::min({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
-//     double maxX_R = std::max({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
-//     double minY_R = std::min({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
-//     double maxY_R = std::max({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
-//     CGeoRectangle quad_R(CGeoPoint(minX_R, maxY_R), CGeoPoint(maxX_R, minY_R));
-//     // 创建随机数生成器
-//     std::uniform_real_distribution<> disX_R(minX_R, maxX_R);
-//     std::uniform_real_distribution<> disY_R(minY_R, maxY_R);
-//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000), QString("ballpos.y %1").arg(ballPos.y()).toLatin1(), 2);
-//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("miny %1").arg(minY_R).toLatin1(), 2);
-//     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1200), QString("maxy %1").arg(maxY_R).toLatin1(), 2);
-
-
-//     for (int n = 0; n < 10; ++n) {
-//         // 生成随机点
-//         double x_R = disX_R(gen);
-//         double y_R = disY_R(gen);
-//         CGeoPoint point_R(x_R, y_R);
-
-//         // 检查点是否在四边形内部
-//         if (quad_R.HasPoint(point_R)) {
-//             // 如果在四边形内部，添加到候选点列表
-//             candidates.push_back(point_R);
-//         }
-//     }
-//     return candidates;
-// }
 std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ballPos){
     vector<CGeoPoint> candidates;
     int upflag = ballPos.y() > 0 ? 1 : -1;

@@ -1,5 +1,5 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
-USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
+USE_ZGET = CGetSettings("MessiNew/USE_ZGET", "Bool")
 local QUICK_PASS = CGetSettings("Messi/QUICK_PASS", "Bool")
 local matchStr = ""
 local lastmatchStr = ""
@@ -20,7 +20,7 @@ local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = true
+local ATTACK_TEST = false
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
