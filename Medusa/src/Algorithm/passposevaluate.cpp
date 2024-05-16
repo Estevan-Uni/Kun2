@@ -393,7 +393,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         firstPassDist = -9999;
     }
     firstPassDist = firstPassDist / 4000;
-    backCoe = (ballPos.x() - candidate.x()) / 1200;
+    backCoe = (ballPos.x() - candidate.x()) / 1100;
     CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
     CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
     if(ballPos.y() > 0) {

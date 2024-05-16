@@ -77,7 +77,7 @@ public:
     CGeoPoint getSideChipPos(int i){return sideChipPos[i - 1];}
     CGeoPoint getFreeKickFlatPassPos(){return freeKickFlatPosChosen;}
     CGeoPoint getKickOffPos(){return kickOffPos;}
-    
+    CGeoPoint getShootTarget(){return shootTarget;}
 private:
     void judgeState();
     void processGCCommand();

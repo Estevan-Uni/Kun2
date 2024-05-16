@@ -1,6 +1,6 @@
 local defender = 0
 local targetPos = CGeoPoint:new_local(param.pitchLength/2, 600)
-local zgetPos = CGeoPoint:new_local(1000, 1000)
+local zgetPos = CGeoPoint:new_local(1000, 700)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 local pushTime = 60
 local function chipPos()
@@ -10,10 +10,7 @@ local function chipPos()
 end
 
 local shootTarget = function()
-	if enemy.posY(defender) > 0 then
-		return CGeoPoint:new_local(param.pitchLength/2, -1000)
-	end
-	return CGeoPoint:new_local(param.pitchLength/2, 1000)
+	return messinew:getShootTarget()
 end
 
 local function chipPow()
@@ -89,7 +86,7 @@ firstState = "Prepare",
 			return "Selfpass"
 		end
 	end,
-	Leader   = task.zget(zgetPos, _,1400, flag.force_kick+ flag.kick),
+	Leader   = task.zget(zgetPos, _,1800, flag.force_kick+ flag.kick),
 	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
@@ -147,7 +144,7 @@ firstState = "Prepare",
         end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(zgetPos, _,500, flag.force_kick+ flag.kick),
+	Leader = task.zget(CGeoPoint:new_local(2000, 1300), _,800, flag.force_kick+ flag.kick),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -184,7 +181,7 @@ firstState = "Prepare",
 ["PrepareShoot"] = {
 	switch = function ()
 	end,
-    Leader   = task.zbreak(shootTarget, 5500, _, _, 1),
+    Leader   = task.zget(shootTarget, 6300,_, flag.kick),-- task.zbreak(shootTarget, 5500, _, _, 1),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

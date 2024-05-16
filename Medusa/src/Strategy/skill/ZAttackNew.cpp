@@ -187,7 +187,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000); // 在对方禁区附近
 
                 // can shoot goal
-                if (isShootingGoal && (needkick || forcekick) && frared || !inTheirPenalty) {
+                if (isShootingGoal && (needkick || forcekick) && frared && !inTheirPenalty) {
                     nextTaskMode = TaskMode::ZGET;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
@@ -200,7 +200,9 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
             // decide to pass to teammate
             case CMessiDecisionNew::LeaderStates::Pass: {
-                nextTaskMode = TaskMode::ZBREAK;
+                // nextTaskMode = TaskMode::ZBREAK;
+                nextTaskMode = TaskMode::ZGET;
+
                 if(verbose) {
                     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
                 }
@@ -355,6 +357,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             if(nextTaskMode == TaskMode::ZSELFPASS) {
                 double selfpass_power = (me.Pos() - selfpass_NextPos).mod();
                 setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, selfpass_NextPos, waitPos, selfpass_power, precision));
+                MessiDecisionNew::Instance()->fixedReceiver(true);
             }
             else {
                 setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));

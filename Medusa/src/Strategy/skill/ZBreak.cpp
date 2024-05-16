@@ -107,7 +107,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     TaskT grabTask(task());
     /*********************** judge mode ********************/
-    if(fraredOn > 7 /*|| needBreakThrough*/) {
+    if(fraredOn > 20 /*|| needBreakThrough*/) {
         grabMode = SIDEMOVE;
     } else if(fraredOff > 7) {
         grabMode = DRIBBLE;
@@ -263,7 +263,10 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }
 
     /******************************/
-    if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(me.Pos(),final_target, COLOR_GREEN);
+    if (VERBOSE) {
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(),final_target, COLOR_GREEN);
+    }
+    
     auto vel_vertical_target = std::sin(me.Vel().dir()-me2target.dir())*me.Vel().mod();
     if(Utils::InOurPenaltyArea(final_target,0))
         canShoot = false;

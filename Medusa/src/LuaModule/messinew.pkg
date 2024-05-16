@@ -22,6 +22,7 @@ class CMessiDecisionNew {
     CGeoPoint getSideChipPos(int i);
     CGeoPoint getFreeKickFlatPassPos();
     CGeoPoint getKickOffPos();
+    CGeoPoint getShootTarget();
     double getPassVel();
     bool getNeedSubstitute();
     bool canDirectKick();

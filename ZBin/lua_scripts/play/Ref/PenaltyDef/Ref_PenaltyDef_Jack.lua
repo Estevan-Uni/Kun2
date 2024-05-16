@@ -53,13 +53,13 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 500, 0), 0, _), --wang lijie change
+	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 300, 0), 0, _), --wang lijie change
     match    = "{LRAFMCTBSD}"
 },
 
 ["Cower"] = {
     switch = function ()
-        if player.toTargetDist("Goalie") < 400 then
+        if player.toTargetDist("Goalie") < 250 then
             return "Defend"
         end
     end,
@@ -93,7 +93,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zgoalie(), --wang lijie change
+	Goalie   = task.zgoalie(CGeoPoint:new_local(0, 0), 4000, flag.force_kick + flag.kick + flag.chip + flag.dribble), --wang lijie change
     match    = "{LRAFMCTBSD}"
 },
 

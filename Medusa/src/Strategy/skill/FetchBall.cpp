@@ -224,7 +224,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     /****************** other ***************/
     //    if (cnt < 30 && (me2ball.mod() < 50 || frared)) {
     if ((me2ball.mod() < 500 || frared) && cnt<= 50 && !notDribble) {
-        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 2); //3 before japan
+        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3); //3 before japan
     }
     else {
         DribbleStatus::Instance()->setDribbleCommand(vecNumber, 0);

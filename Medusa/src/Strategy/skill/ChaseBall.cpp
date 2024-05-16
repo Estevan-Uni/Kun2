@@ -185,9 +185,29 @@ void CChaseBall::plan(const CVisionModule* pVision)
     else //!frared
     {
         //chaseball
-        CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+        // ball almost static, added by wzf 2024.5.16
+        double ballStaticVel = 180;
+        static CGeoPoint newRushStartPos(-9999,-9999);
+        if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10) {
+            if(newRushStartPos == CGeoPoint(-9999,-9999) && Utils::IsInField(me.RawPos()))
+                newRushStartPos = me.RawPos();
+        }
+        else newRushStartPos = CGeoPoint(-9999,-9999);
+
+        // CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+        CVector ballVel;
+        if(newRushStartPos == CGeoPoint(-9999,-9999))
+            ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+        else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
+
+        if(chaseball_verbose && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
+            GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
+        }
+
         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
-        double meDirRatio = fmin(500, me2ball_vel.mod())/500;
+        // double meDirRatio = fmin(500, me2ball_vel.mod())/500;
+        double meDirRatio = 0.8;
         double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
 //        target_angle = (pVision->getCycle() - kick_cycle < 5) ? locked_angle : target_angle;
         CGeoLine target_line(ballPos, target_angle);
@@ -228,6 +248,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
     }
     myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(myTask));
+    last_cycle = pVision->getCycle();
     CStatedTask::plan(pVision);
 }
 
