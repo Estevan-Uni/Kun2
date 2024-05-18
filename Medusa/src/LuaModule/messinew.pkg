@@ -32,6 +32,8 @@ class CMessiDecisionNew {
     bool canSelfPass();
     bool freeKickFlatPass();
     bool kickOffDirect();
+    bool keeperComeOut();
+    bool getTheyChip();
     void showDebug();
     void reset();
     void setKeeper(const int& keeper);

@@ -1,4 +1,5 @@
-﻿#include "messidecisionnew.h"
+﻿
+#include "messidecisionnew.h"
 #include "SkillUtils.h"
 #include "RobotSensor.h"
 #include "ballmodel.h"
@@ -129,7 +130,9 @@ CMessiDecisionNew::CMessiDecisionNew()
     , canDribble(false)
     , canDirectPass(false)
     , canKickNow(false)
+    , goalieComeOut(false)
     , buffer(200)
+    , goalieNum(14)
     , lastRecomputeCycle(0)
     , lastChangeReceiverCycle(-9999)
     , lastChangeLeaderCycle(-9999)
@@ -180,7 +183,8 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(SCORE::CHOOSE_SELFPASS_DIFF, "MessiNew/chooseSelfPassDiff", 5);
         ZSS::ZParamManager::instance()->loadParam(USE_CHIP_SOLVER, "MessiNew/useChipSolver", true);
         ZSS::ZParamManager::instance()->loadParam(DIRECT_K, "MessiNew/directK", 0.78);
-
+        ZSS::ZParamManager::instance()->loadParam(theirPenaltyKicker, "MessiNew/theirPenaltyKicker", 14);
+        ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 14);
     }
 
 
@@ -201,6 +205,7 @@ void CMessiDecisionNew::generateAttackDecision()
     // 判断leader状态
     judgeLeaderState();
     // 打印debug信息
+    judgePenalty();
     showDebug();
 
 }
@@ -1222,12 +1227,16 @@ void CMessiDecisionNew::showDebug()
 
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
     if(isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_ORANGE);
     else if(!isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_GREEN);
 
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1200), QString("keeperComeOut %1").arg(goalieComeOut).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1400), QString("theirPenaltyKicker %1").arg(theirPenaltyKicker).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1600), QString("ourGoalie %1").arg(goalieNum).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1800), QString("theyChip %1").arg(theyChip).toLatin1(), 2);
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
@@ -1354,4 +1363,20 @@ bool CMessiDecisionNew::kickOffDirect(){
         kickOffPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/2, 900 - maxIndex * 100);
         return true;
     }
+}
+
+void CMessiDecisionNew::judgePenalty(){
+    double ballToMe = pVision->ourPlayer(goalieNum).Pos().dist(pVision->ball().Pos());
+    double ballToThem = pVision->theirPlayer(theirPenaltyKicker).Pos().dist(pVision->ball().Pos());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2200), QString("ballToGoalie %1").arg(ballToMe).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2000), QString("ballToKicker %1").arg(ballToThem).toLatin1(), 2);
+
+    double buffer = 600;
+    if(ballToMe - ballToThem <= buffer){
+        goalieComeOut = true;
+    }
+    else{
+        goalieComeOut = false;
+    }
+    theyChip = ZSkillUtils::instance()->isInFlyTime();
 }
