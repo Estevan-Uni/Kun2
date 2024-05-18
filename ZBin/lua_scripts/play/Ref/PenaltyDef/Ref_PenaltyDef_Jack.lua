@@ -39,6 +39,9 @@ firstState = "Prepare",
 
 ["Threaten"] = {
     switch = function ()
+		if messinew:getTheyChip() then
+			return "ZGoalie"
+		end
         if player.toTargetDist("Goalie") < 400 then
             return "Cower"
         end
@@ -59,7 +62,10 @@ firstState = "Prepare",
 
 ["Cower"] = {
     switch = function ()
-        if player.toTargetDist("Goalie") < 250 then
+		if messinew:getTheyChip() and player.toTargetDist("Goalie") < 400 then
+			return "ZGoalie"
+		end
+        if player.toTargetDist("Goalie") < 300 then
             return "Defend"
         end
     end,
@@ -79,7 +85,30 @@ firstState = "Prepare",
 
 ["Defend"] = {
     switch = function ()
-        if ball.posX() < -param.pitchLength / 6 or enemy.posX(kicker) < -param.pitchLength / 6 then
+		if messinew:getTheyChip() then
+			return "ZGoalie"
+		end
+        if messinew:keeperComeOut() then
+            return "ComeOut"
+        end
+    end,
+	Leader   = task.stop(),
+	Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
+	Goalie   = task.zgoalie(CGeoPoint:new_local(0, 0), 4000, flag.force_kick + flag.kick + flag.chip + flag.dribble), --wang lijie change
+    match    = "{LRAFMCTBSD}"
+},
+
+["ZGoalie"] = {
+    switch = function ()
+        if bufcnt(true, 50) and (ball.posX() < -param.pitchLength / 5 or enemy.posX(kicker) < -param.pitchLength / 5) then
             return "ComeOut"
         end
     end,
@@ -99,9 +128,7 @@ firstState = "Prepare",
 
 ["ComeOut"] = {
     switch = function ()
-        -- if bufcnt(skillUtils:getOurInterTime(keeper) > skillUtils:getTheirInterTime(kicker), 50) then
-        --     return "Defend"
-        -- end
+        
     end,
     Leader   = task.stop(),
 	Receiver = task.stop(),
