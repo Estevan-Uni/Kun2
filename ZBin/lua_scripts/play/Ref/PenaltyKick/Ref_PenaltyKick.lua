@@ -1,6 +1,6 @@
 local defender = 0
 local targetPos = CGeoPoint:new_local(param.pitchLength/2, 600)
-local zgetPos = CGeoPoint:new_local(1000, 700)
+local zgetPos = CGeoPoint:new_local(1000, 800)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 local pushTime = 60
 local function chipPos()
@@ -14,7 +14,7 @@ local shootTarget = function()
 end
 
 local function chipPow()
-    return cp.toTarget(chipPos())
+    return cp.toTarget(chipPos(), 0.85)
 end
 
 local function passPos(dx)
@@ -83,7 +83,7 @@ firstState = "Prepare",
 			if keeperComeOut() then
 				return "Chip"
 			end
-			return "Selfpass"
+			return "Judge"
 		end
 	end,
 	Leader   = task.zget(zgetPos, _,1800, flag.force_kick+ flag.kick),
@@ -101,50 +101,17 @@ firstState = "Prepare",
 },
 
 
-["Selfpass"] = {
-	switch = function ()
-        if keeperComeOut() then
-            return "Chip"
-        end
-        if ball.posX() > 2000  then
-            return "Judge"
-        end
-        if bufcnt(true,pushTime) then
-            return "Judge"
-        end
-	end,
-	-- Leader   = task.goCmuRush(backPos(-50), movedir),
-	Leader = task.zget(),
-	Receiver = task.stop(),
-	Assister = task.stop(),
-	Fronter  = task.stop(),
-	Middle   = task.stop(),
-	Center   = task.stop(),
-	Tier     = task.stop(),
-	Breaker  = task.stop(),
-	Special  = task.stop(),
-	Defender = task.stop(),
-	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
-    match    = "{LRAFMCTBSD}"
-},
-
 ["Judge"] = {
     switch = function ()
         if keeperComeOut() then
             return "Chip"
         end
-        if ball.posX() > 0  then
-            pushTime = 40
-        end
         if ball.posX() > 2000  then
             return "PrepareShoot"
         end
-        if bufcnt(true,pushTime) then
-            return "Selfpass"
-        end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(CGeoPoint:new_local(2000, 1300), _,800, flag.force_kick+ flag.kick),
+	Leader = task.zget(CGeoPoint:new_local(2000, 1000), _,800, flag.kick),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -181,7 +148,7 @@ firstState = "Prepare",
 ["PrepareShoot"] = {
 	switch = function ()
 	end,
-    Leader   = task.zget(shootTarget, 6300,_, flag.kick),-- task.zbreak(shootTarget, 5500, _, _, 1),
+    Leader   = task.zget(shootTarget,_, 6300, flag.kick),-- task.zbreak(shootTarget, 5500, _, _, 1),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
