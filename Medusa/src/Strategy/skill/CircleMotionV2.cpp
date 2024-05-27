@@ -1,4 +1,4 @@
-﻿#include "CircleMotionV2.h"
+#include "CircleMotionV2.h"
 #include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
@@ -744,6 +744,9 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if (nextSpeed.y() > vnmax) nextSpeed.setVector(nextSpeed.x(), vnmax);
     else if (nextSpeed.y() < -vnmax) nextSpeed.setVector(nextSpeed.x(), -vnmax);
     //debug
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1800),QString("nextSpeed:%1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("vn_vec:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);

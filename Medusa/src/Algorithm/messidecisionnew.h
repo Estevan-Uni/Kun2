@@ -1,4 +1,4 @@
-#ifndef MESSIDECISIONNEW_H
+﻿#ifndef MESSIDECISIONNEW_H
 #define MESSIDECISIONNEW_H
 #include "VisionModule.h"
 #include "geometry.h"
@@ -61,8 +61,6 @@ public:
     bool kickOffDirect(); // wang lijie add
     bool keeperComeOut(){return goalieComeOut;}
     bool getTheyChip(){return theyChip;}
-    bool keeperComeOut(){return goalieComeOut;}
-    bool getTheyChip(){return theyChip;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -121,7 +119,6 @@ private:
     int inValidShootCnt;
     int lastReceiverNum;
     int leftFlag; //wang lijie 
-    int goalieNum;
     int theirPenaltyKicker;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;

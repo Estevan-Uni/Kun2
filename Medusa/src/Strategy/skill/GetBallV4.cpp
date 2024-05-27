@@ -1,4 +1,4 @@
-#include "GetBallV4.h"
+﻿#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -1077,7 +1077,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 && 
             me.Pos().dist(ball.Pos()) < 40*10
             ){
-            getBallMode = lastGetBallMode;
+               getBallMode = lastGetBallMode;
                GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(200,-200),"inter state maintain", COLOR_GREEN);
         }
         else if(USE_INTER_TOUCH){

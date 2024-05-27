@@ -1,4 +1,5 @@
-﻿#include "messidecisionnew.h"
+﻿
+#include "messidecisionnew.h"
 #include "SkillUtils.h"
 #include "RobotSensor.h"
 #include "ballmodel.h"
@@ -133,6 +134,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , reguCanKick(false)
     , theyChip(false)
     , buffer(200)
+    , goalieNum(14)
     , lastRecomputeCycle(0)
     , lastChangeReceiverCycle(-9999)
     , lastChangeLeaderCycle(-9999)
@@ -211,6 +213,7 @@ void CMessiDecisionNew::generateAttackDecision()
     judgeLeaderState();
     judgePenalty();
     // 打印debug信息
+    judgePenalty();
     showDebug();
 
 }
@@ -1316,7 +1319,7 @@ void CMessiDecisionNew::showDebug()
 
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPosChosen, QString("freeKickFlatPos").toLatin1(), 2);
     if(isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_ORANGE);
     else if(!isFlat)
