@@ -61,6 +61,8 @@ public:
     bool kickOffDirect(); // wang lijie add
     bool keeperComeOut(){return goalieComeOut;}
     bool getTheyChip(){return theyChip;}
+    bool keeperComeOut(){return goalieComeOut;}
+    bool getTheyChip(){return theyChip;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -104,6 +106,7 @@ private:
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
+    int goalieNum;
     int cycle;
     int lastRecomputeCycle;
     int lastCalculatePassCycle;
