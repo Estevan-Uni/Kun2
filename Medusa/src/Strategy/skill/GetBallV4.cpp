@@ -1,4 +1,4 @@
-﻿#include "GetBallV4.h"
+#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -139,6 +139,8 @@ CGetBallV4::CGetBallV4() {
     canForwardShoot = false;
     getBallMode = STATIC;
     RUSH_DIR = 0;
+    newRushStartPos = CGeoPoint(-9999,-9999);
+    lastBallPos = CGeoPoint(-9999,-9999);   // fix bugs in new rush very ugly, need a more elegant way
     //    inters.clear();
 }
 void CGetBallV4::reset(const TaskT& task){
@@ -338,14 +340,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     double meDirRatio = 0.2;
 
                     // ball almost static, added by wzf 2024.5.16
-                    double ballStaticVel = 180;
-                    static CGeoPoint newRushStartPos(-9999,-9999);
-                    if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - _lastCycle < 10) {
+                    double ballStaticVel = 20;
+                    if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - _lastCycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
                         if(newRushStartPos == CGeoPoint(-9999,-9999) && Utils::IsInField(me.RawPos()))
                             newRushStartPos = me.RawPos();
                     }
                     else newRushStartPos = CGeoPoint(-9999,-9999);
-
+                    lastBallPos = ball.Pos();
 
                     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
@@ -393,8 +394,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
 
                     if(IF_DEBUG) {
-                        GDebugEngine::Instance()->gui_debug_x(newTask.player.pos);
-                        GDebugEngine::Instance()->gui_debug_line(newTask.player.pos,newTask.player.pos+Utils::Polar2Vector(400,target_angle),COLOR_GRAY);
+                        GDebugEngine::Instance()->gui_debug_x(newTask.player.pos,COLOR_GREEN);
+                        GDebugEngine::Instance()->gui_debug_line(newTask.player.pos,newTask.player.pos+Utils::Polar2Vector(4000,target_angle),COLOR_GREEN);
+                        GDebugEngine::Instance()->gui_debug_msg(newTask.player.pos,"rush_pos",COLOR_GREEN);
                     }
                 }
                 else
@@ -562,7 +564,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         // wzf modified: add a static point to avoid fluctuation
         // double stableDist = 50*10 + ball.Vel().mod() * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
-        double stableDist = 50*10 + ball.Vel().mod() * 0.35;
+        double stableDist = 31*10 + ball.Vel().mod() * 0.35;
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
         // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), stableDist, 0.0f, 360.0f, COLOR_YELLOW);
         if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
@@ -1076,9 +1078,15 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
             me.Pos().dist(ball.Pos()) < 40*10
             ){
             getBallMode = lastGetBallMode;
+               GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(200,-200),"inter state maintain", COLOR_GREEN);
         }
-        else if(USE_INTER_TOUCH && (needkick || needforcekick)){
+        else if(USE_INTER_TOUCH){
+            // if(lastGetBallMode == INTER_TOUCH && ballAngleDiff > NORMAL_TOUCH_DIR * PARAM::Math::PI / 180 && me.Pos().dist(ball.Pos()) >= 40*10)
+            //     getBallMode = INTER;
+            // else
+            //     getBallMode = INTER_TOUCH;
             getBallMode = INTER_TOUCH;
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(200,-200),"swith to intertouch", COLOR_GREEN);
         }
         // wzf add: if enemy can get the ball faster when intertouch, then change to robbery
         // if ((theirInterTime < ourInterTime || (enemy.Pos()-ball.Pos()).mod() < 0.9 * (me.Pos()-ball.Pos()).mod()) &&    // enemy can get ball faster
@@ -1093,7 +1101,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     }
     if(rushMode) {
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
-        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0){
+        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
             getBallMode = RUSH;
             return;
         }

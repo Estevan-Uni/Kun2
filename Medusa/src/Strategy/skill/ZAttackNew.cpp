@@ -1,4 +1,4 @@
-﻿#include "ZAttackNew.h"
+#include "ZAttackNew.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -182,12 +182,10 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         switch (leaderState) {
             // decide to shoot goal
             case CMessiDecisionNew::LeaderStates::Shoot: {
-                // shoot goal basic judge
-                bool isShootingGoal = Utils::InTheirPenaltyArea(passTarget, 0); // 目标点发在对方禁区内，说明是射门
                 bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000); // 在对方禁区附近
 
                 // can shoot goal
-                if (isShootingGoal && (needkick || forcekick) && frared && !inTheirPenalty) {
+                if (needkick || forcekick) {
                     nextTaskMode = TaskMode::ZGET;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
@@ -196,11 +194,15 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                     nextTaskMode = TaskMode::ZBREAK;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Prepare for Shoot", COLOR_PURPLE);
                 }
+                power = shoot_limit;
             } break;
 
             // decide to pass to teammate
             case CMessiDecisionNew::LeaderStates::Pass: {
                 // nextTaskMode = TaskMode::ZBREAK;
+                if (theirInterTime < 0.5)
+                    nextTaskMode = TaskMode::ZBREAK;
+                else
                 nextTaskMode = TaskMode::ZGET;
 
                 if(verbose) {
@@ -210,32 +212,9 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
             // deceide to dribble to target point
             case CMessiDecisionNew::LeaderStates::Dribble: {
-                // judge enemy around
-                bool needAvoidEnemy = false;
-                std::vector<int> enemyNumVec;
-                const double enemyCloseThres = fmin(2*me.Pos().dist(CrossOverPos), selfpassAvoidDist);
-                if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), enemyCloseThres, enemyNumVec, 0)) {
-                    for (auto enemyNum : enemyNumVec) {
-                        if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
-                        bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < selfpassAvoidAngle;
-                        // bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
-                        bool enemyTooClose = false;
-                        needAvoidEnemy = enemyInFront || enemyTooClose;
-                        if (needAvoidEnemy) break;
-                    }
-                }
-
-                // judge anglediff to selfpass next pos
-                if (needAvoidEnemy) {
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "ZBreak for Selfpass", COLOR_ORANGE);
-                    selfpassLastCycle = 0;
-                    nextTaskMode = TaskMode::ZBREAK;
-                }
-                else {
+                
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
-                    if (selfpassLastCycle == 0) selfpassLastCycle = pVision->getCycle();
                     nextTaskMode = TaskMode::ZSELFPASS;
-                }
                 if(verbose) {
                     // enemyInFront detect area
                     GDebugEngine::Instance()->gui_debug_arc(me.Pos(), selfpassAvoidDist, Utils::Normalize(me.Dir() - selfpassAvoidAngle) / PARAM::Math::PI * 180, 2*selfpassAvoidAngle / PARAM::Math::PI * 180, COLOR_ORANGE);
@@ -273,6 +252,27 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
      * advanced task mode judgement: clearance, step touch, etc.
      * default: if no advanced task is needed, directly execute next task mode
      */
+
+    // judge enemy around
+    bool needAvoidEnemy = false;
+    std::vector<int> enemyNumVec;
+    const double enemyCloseThres = fmin(2*me.Pos().dist(CrossOverPos), selfpassAvoidDist);
+    if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), enemyCloseThres, enemyNumVec, 0)) {
+        for (auto enemyNum : enemyNumVec) {
+            if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
+            bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < selfpassAvoidAngle;
+            // bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
+            bool enemyTooClose = false;
+            needAvoidEnemy = enemyInFront || enemyTooClose;
+            if (needAvoidEnemy) break;
+        }
+    }
+
+    // judge anglediff to selfpass next pos
+    if (needAvoidEnemy && nextTaskMode == TaskMode::ZSELFPASS) {
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "ZBreak For Selfpass", COLOR_ORANGE);
+        currentTaskMode = TaskMode::ZBREAK;
+    }
 
     // holding ball
     if(fraredOn > 10) {
@@ -397,10 +397,10 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             CVector offset = me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH ? CVector(800,0) : me.Pos().y() > 0 ? CVector(0, 800) : CVector(0, -800);
             if((me.Pos() - clearStartPos).mod() > 800) offset = CVector(0,0);
             setSubTask(PlayerRole::makeItGoto(robotNum, me.RawPos()+offset, (passTarget - me.Pos()).dir()));
-        }
+        }break;
 
         case TaskMode::ZCHASE: {
-            if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_ORANGE);
+            if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZCHASE", COLOR_RED);
             TaskT chaseTask;
             chaseTask.executor = robotNum;
             chaseTask.player.pos = passTarget;
@@ -408,7 +408,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             chaseTask.player.kick_flag = kick_flag;
             chaseTask.player.motion_mode = PlayerStatus::MotionMode::CHASE_BALL;
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(chaseTask));
-        }
+        }break;
 
     default:{
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "NO TASK", COLOR_RED);

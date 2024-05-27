@@ -1,4 +1,4 @@
-﻿#include "ZGoalie.h"
+#include "ZGoalie.h"
 #include "VisionModule.h"
 #include "parammanager.h"
 #include "geometry.h"
@@ -190,6 +190,12 @@ void CZGoalie::plan(const CVisionModule* pVision){
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
+    if(DEBUG) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10),QString("time: %1").arg(time_player_point).toLatin1(),0);
+        auto goalie = pVision->ourPlayer(player);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150),QString("vel: %1 %2 %3").arg(goalie.Vel().mod()).arg(goalie.VelX()).arg(goalie.VelY()).toLatin1(),0);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150*2),QString("acc: %1 %2 %3").arg(goalie.Acc().mod()).arg(goalie.AccX()).arg(goalie.AccY()).toLatin1(),0);
+    }
     /*GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-300*10,-200*10),QString("can_inter : %1, %2, %3, %4, %5")
                                             .arg(danger_intersection.Intersectant())
                                             .arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()))

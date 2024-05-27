@@ -54,6 +54,8 @@ private:
     //double meArriveTime = 9999;
     CGeoPoint interPoint;
     CGeoPoint chipInterPoint;
+    CGeoPoint newRushStartPos;
+    CGeoPoint lastBallPos;
     double interTime = 9999;
 	double last_speed = 0;
     bool needAvoidBall;

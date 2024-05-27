@@ -27,6 +27,8 @@ private:
     CGeoPoint startPos;
     CGeoPoint endPos;
     CVector _ball_vel;
+    CGeoPoint newRushStartPos;
+    CGeoPoint lastBallPos;
 };
 
 

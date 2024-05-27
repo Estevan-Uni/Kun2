@@ -1,4 +1,4 @@
-﻿#include <iostream>
+#include <iostream>
 #include <math.h>
 #include <stdio.h>
 #include <CMmotion.h>
@@ -29,12 +29,16 @@ const double minAngleLimitRotateSpeed = 15.0 / 180.0 * PARAM::Math::PI;
 
 bool IS_SIMULATION = ZSS::ZParamManager::instance()->value("Alert/IsSimulation", QVariant(false)).toBool();
 double OUR_MAX_SPEED = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalSpeed",QVariant(300*10)).toDouble();
+double OUR_MAX_SPEED_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalSpeed_New",350*10).toDouble();
 double OUR_MAX_ACC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc",QVariant(450*10)).toDouble();
+double OUR_MAX_ACC_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_New",QVariant(450*10)).toDouble();
 double OUR_MAX_DEC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec",QVariant(450*10)).toDouble();
+double OUR_MAX_DEC_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_New",QVariant(450*10)).toDouble();
 bool DISPLAY_ROTATION_LIMIT = ZSS::ZParamManager::instance()->value("Debug/RotationLimit",QVariant(false)).toBool();//true;
 bool DEBUG_TIME = ZSS::ZParamManager::instance()->value("Debug/TimePredict", QVariant(false)).toBool();
 bool addComp = true;
 double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
+double inter_predict_factor = ZSS::ZParamManager::instance()->value("GetBall/interPredictFactor",QVariant(1.0)).toDouble();
 int timeDebugColor = COLOR_GREEN;
 int timeItor = 0;
 int isX = 1;
@@ -509,6 +513,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
+        inter_predict_factor = 0.8;
     }
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
@@ -517,7 +522,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
                       accel_factor,
                       a, time, time_acc, time_dec, time_flat);
 
-    return time*1.32;    // 1.25
+    return time*inter_predict_factor;    // 1.25
 }
 
 double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint & Target, const CVector& targetVel) {
@@ -529,7 +534,26 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
     double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
         accel_factor = 1.5;
+        inter_predict_factor = 0.8;
     }
+    // bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",robotNum)), false).toBool();
+    // double max_acc, max_dec, max_spd;
+    // if(!isNew) {
+    //     max_acc = OUR_MAX_ACC;
+    //     max_dec = OUR_MAX_DEC;
+    //     max_spd = OUR_MAX_SPEED;
+    // }
+    // else {
+    //     max_acc = OUR_MAX_ACC_NEW;
+    //     max_dec = OUR_MAX_DEC_NEW;
+    //     max_spd = OUR_MAX_SPEED_NEW;
+    // }
+    // compute_motion_2d(x, v, targetVel,
+    //                   max_acc,
+    //                   max_dec,
+    //                   max_spd,
+    //                   accel_factor,
+    //                   a, time, time_acc, time_dec, time_flat);
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
                       OUR_MAX_DEC,
@@ -537,7 +561,7 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
                       accel_factor,
                       a, time, time_acc, time_dec, time_flat);
 
-    return time*0.75;    // 1.25
+    return time*inter_predict_factor;    // 1.25
 }
 
 double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Target, const CVector& targetVel) {

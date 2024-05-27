@@ -1,4 +1,4 @@
-﻿#include "SkillUtils.h"
+#include "SkillUtils.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include "staticparams.h"
@@ -102,8 +102,8 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double angleDiff = fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir()));
 
     // responseTime = (1 + cos(angleDiff)) / 2 * responseTime;
-    if(!ORIGIN_PREDICT)
-        responseTime = 0;   // currently useless
+    // if(!ORIGIN_PREDICT)
+    //     responseTime = 0;   // currently useless
 
     if (!me.Valid()) {//车不存在
         interTime = 99999;
@@ -125,7 +125,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double testBallLength = 0;//球移动距离
     CGeoPoint testPoint = ball.Pos();
     double testVel = ball.Vel().mod();
-    double max_time = (ball.Vel().mod() - directInterBallVel) / ballAcc;
+    double max_time = (ball.Vel().mod()/*  - directInterBallVel */) / ballAcc;
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
 
     CGeoPoint ballLineProjection = ballLine.projection(me.Pos());
@@ -275,7 +275,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double minDist = 999999;
     for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
         auto enemy = pVision->theirPlayer(i);
-        if(!enemy.Valid()) continue;
+        if(!enemy.Valid() || Utils::InTheirPenaltyArea(enemy.Pos(), 1000)) continue;
         //if enemy in their penalty area, ignore it
         if(Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
         CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();

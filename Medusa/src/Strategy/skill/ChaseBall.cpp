@@ -1,4 +1,4 @@
-﻿#include "CommandFactory.h"
+#include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
 #include "Factory.h"
@@ -35,6 +35,8 @@ CChaseBall::CChaseBall()
     _frared = false;
     startPos = endPos = CGeoPoint(9999,9999);
     _ball_vel = CVector(0,0);
+    newRushStartPos = CGeoPoint(-9999,-9999);
+    lastBallPos = CGeoPoint(-9999,-9999);   // fix bugs in new rush very ugly, need a more elegant way
 
     clearParams();
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
@@ -186,13 +188,13 @@ void CChaseBall::plan(const CVisionModule* pVision)
     {
         //chaseball
         // ball almost static, added by wzf 2024.5.16
-        double ballStaticVel = 180;
-        static CGeoPoint newRushStartPos(-9999,-9999);
-        if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10) {
+        double ballStaticVel = 20;
+        if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
             if(newRushStartPos == CGeoPoint(-9999,-9999) && Utils::IsInField(me.RawPos()))
                 newRushStartPos = me.RawPos();
         }
         else newRushStartPos = CGeoPoint(-9999,-9999);
+        lastBallPos = ball.Pos();
 
         // CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
         CVector ballVel;

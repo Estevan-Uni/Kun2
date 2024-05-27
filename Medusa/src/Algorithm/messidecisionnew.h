@@ -48,6 +48,7 @@ public:
     void reset();
     void setKeeper(const int& keeperNum) {RefereeBoxInterface::Instance()->setKeeper(keeperNum);}
     void judgeChaoticSituation(); //wanglijie add
+    void judgePenalty(); //wanglijie add
     bool getNeedSubstitute(){return needSubstitute;};
     bool getIsFlat(){return isFlat;}
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
@@ -58,6 +59,8 @@ public:
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
     bool kickOffDirect(); // wang lijie add
+    bool keeperComeOut(){return goalieComeOut;}
+    bool getTheyChip(){return theyChip;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -107,6 +110,7 @@ private:
     int lastChangeReceiverCycle;
     int lastChangeLeaderCycle;
     int lastUpdateRunPosCycle;
+    int lastBallInZbackCycle;
     int lastMessTime; //wang lijie add 2023.1.5
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
@@ -114,6 +118,8 @@ private:
     int inValidShootCnt;
     int lastReceiverNum;
     int leftFlag; //wang lijie 
+    int goalieNum;
+    int theirPenaltyKicker;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -132,6 +138,11 @@ private:
     bool threateningPass;
     bool canKickReceiver;
     bool fixedReceiverFlag;
+    bool meShoot;
+    bool zbackJudgeFlag;
+    bool reguCanKick;
+    bool goalieComeOut;
+    bool theyChip;
     double passVel;
     double dribbleDistance;
     double shootVelLimit;  //射门球速上限
