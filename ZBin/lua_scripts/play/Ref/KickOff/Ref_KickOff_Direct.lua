@@ -16,8 +16,8 @@ local Pass_Pos = {
 }
 
 local Shoot_Pos = {
-    CGeoPoint:new_local(6000,700),
-    CGeoPoint:new_local(6000,-700),
+    CGeoPoint:new_local(6000,750),
+    CGeoPoint:new_local(6000,-750),
 }
 
 local Run_Pos = CGeoPoint:new_local(3300,0)

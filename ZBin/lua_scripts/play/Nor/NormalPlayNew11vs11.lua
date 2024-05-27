@@ -384,8 +384,8 @@ local function ourBallJumpCond()
                 lastmatchStr = matchStr
                 needchangestate = true
             end
-            state = "Pass"
         end
+        state = "Pass"
     end
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)
@@ -405,7 +405,7 @@ end
 local function leaderTask (t, w, p, f)
     return function()
         if MessiStateToString() == "fix" then
-            return task.goCmuRush(pos.getLeaderWaitPos(),player.toBallDir,_,DSS)
+            return task.goCmuRush(messinew:getLeaderWaitPos(),player.toBallDir,_,DSS)
         end
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
@@ -420,14 +420,14 @@ end
 local function receiverTask (p,F)
     return function ()
         if MessiStateToString() == "fix" then
-            return task.goCmuRush(pos.getOtherPos(6),player.toBallDir,_,DSS)
+            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         end
         if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
-            return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
+            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         end
     end
 end

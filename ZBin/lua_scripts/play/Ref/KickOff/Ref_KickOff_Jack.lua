@@ -116,7 +116,7 @@ firstState = "initial",
 
 ["PreparePass"] = {
 	switch = function ()
-		if bufcnt(player.toTargetDist("Leader") < 200 and player.toTargetDist("Center") < 200, 10, 200) then
+		if player.toTargetDist("Leader") < 200 and player.toPointDir(SHOOT_POS(), "Leader") < 0.2 then
 			return "Pass"
 		end
 	end,
@@ -139,7 +139,7 @@ firstState = "initial",
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0,500), player.toPointDir(SHOOT_POS(), "Leader")),
 	switch = function ()
         debugEngine:gui_debug_msg(CGeoPoint:new_local(0,500), player.toPointDir(SHOOT_POS(), "Leader"))
-		if player.toTargetDist("Leader") < 200 and player.toPointDir(SHOOT_POS(), "Leader") < 0.1 then
+		if player.toTargetDist("Leader") < 250 and player.toPointDir(SHOOT_POS(), "Leader") < 0.15 then
 			return "DirectShoot"
 		end
 	end,
@@ -165,7 +165,7 @@ firstState = "initial",
 			return "exit"
 		end
 	end,
-	Leader   = task.zget(SHOOT_POS,_,5800,flag.kick + flag.force_kick),
+	Leader   = task.zget(SHOOT_POS,_,6300,flag.kick + flag.force_kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),

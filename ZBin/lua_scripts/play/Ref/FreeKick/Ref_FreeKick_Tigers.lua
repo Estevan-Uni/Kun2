@@ -93,15 +93,15 @@ local initVariable = function()
 end
 
 local computeTime = function()
-    BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 30
+    BUFFER_TIME = BACK_KICK and 10 or MIDDLE_KICK and 20 or 50
     TO_TARGET_CNT = player.toTargetTime(TARGET_POS, "Receiver") + BUFFER_TIME
     CHIP_CNT = cp.toTargetTime(TARGET_POS)
     CHIP_CNT = BACK_KICK and CHIP_CNT * 0.75 or CHIP_CNT * 0.65
     if TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 60 then    --ensure basic holding time
-        HOLDING_CNT = 60
+    if HOLDING_CNT < 80 then    --ensure basic holding time
+        HOLDING_CNT = 80
     end
 end
 
@@ -172,6 +172,9 @@ local DefendTask = function(num)
             return task.goCmuRush(defenceSquence:getSupportPos(num-backNum-attackerAmount),player.toBallDir,_,DSS_FLAG)
         end
     end
+end
+local SHOOT_POS = function()
+    return messinew:getShootTarget()
 end
 
 local Debug = function()
@@ -371,12 +374,12 @@ firstState = "initState",
 ["Break"] = {
     switch = function()
         -- if bufcnt(messinew:getMessiState() == 2,30,1000) or player.kickBall("Leader") or ball.toTheirGoalDist() > 500 or bufcnt(player.toBallDist("Receiver") < 1000,10) or bufcnt(true,2000) then
-        if bufcnt(messinew:getMessiState() == 2, 30, 1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then -- defend state
+        if bufcnt(messinew:getMessiState() == 2, 30, 400) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then -- defend state
             return "finish"
         end
     end,
     Leader   = task.continue(),
-    Receiver = task.zbreak(_,6300,false),
+    Receiver = task.zget(SHOOT_POS, _, 6300, flag.kick),  --task.zbreak(_,6300,false),
     Assister = DefendTask(8),
     Middle   = DefendTask(7),
     Tier     = DefendTask(6),

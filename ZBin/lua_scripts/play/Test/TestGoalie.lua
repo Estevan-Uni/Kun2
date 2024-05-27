@@ -14,7 +14,7 @@ local LEADER_TASK = function()
 	end
 	debugEngine:gui_debug_msg(shootpos, "Target", 2)
 	if canshoot then
-		return task.zbreak(CGeoPoint:new_local(6000, 0))
+		return task.zget(messinew:getShootTarget(),_, 7000,flag.kick) ---task.zbreak(CGeoPoint:new_local(6000, 0))
 	end
 	if ball.toPointDist(shootpos) > 200 and not ball.inTheirPenaltyCheck(0) then
 		return task.fetchBall(shootpos,0,true)
@@ -53,7 +53,7 @@ firstState = IS_YELLOW and "attack1" or "defense",
 ["defense"] = {
 	switch = function()
 	end,
-	Goalie = task.zgoalie(),
+	Goalie = task.zgoalie(_,1800,flag.kick+flag.chip),
 	-- Kicker = LEADER_TASK_ONETEAM,
 	-- a = task.siuuuBack(4),
 	-- b = task.siuuuBack(4),

@@ -1,4 +1,4 @@
-#include "ZAttackNew.h"
+﻿#include "ZAttackNew.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -203,7 +203,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 if (theirInterTime < 0.5)
                     nextTaskMode = TaskMode::ZBREAK;
                 else
-                nextTaskMode = TaskMode::ZGET;
+                    nextTaskMode = TaskMode::ZGET;
 
                 if(verbose) {
                     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 200, DEBUG_TEXT_DIR), "Pass", COLOR_ORANGE);
@@ -213,8 +213,8 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             // deceide to dribble to target point
             case CMessiDecisionNew::LeaderStates::Dribble: {
                 
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
-                    nextTaskMode = TaskMode::ZSELFPASS;
+                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
+                nextTaskMode = TaskMode::ZSELFPASS;
                 if(verbose) {
                     // enemyInFront detect area
                     GDebugEngine::Instance()->gui_debug_arc(me.Pos(), selfpassAvoidDist, Utils::Normalize(me.Dir() - selfpassAvoidAngle) / PARAM::Math::PI * 180, 2*selfpassAvoidAngle / PARAM::Math::PI * 180, COLOR_ORANGE);
@@ -415,9 +415,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     } break;
     }
 
-    if(pVision->getCycle() - selfpassLastCycle < 40){
-        MessiDecisionNew::Instance()->fixedReceiver(true);
-    }
 
 
     // process before return

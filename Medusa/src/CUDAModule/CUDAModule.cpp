@@ -573,7 +573,7 @@ void CUDAModule::calculateFreeKickPos(){
                 freeKickFlatPos = candidateFlat;
             }
         }
-        GDebugEngine::Instance()->gui_debug_msg(bestFreeKickPos, QString("FFF").toLatin1(), COLOR_ORANGE);
+        //GDebugEngine::Instance()->gui_debug_msg(bestFreeKickPos, QString("FFF").toLatin1(), COLOR_ORANGE);
         // GDebugEngine::Instance()->gui_debug_msg(freeKickFlatPos, QString("Flatfreekick").toLatin1(), COLOR_ORANGE);
         std::vector<float> bestscores = PassPosEvaluate::instance()->evaluateFunc(bestFreeKickPos,leaderPos,FREE_KICK);
         std::vector<float> bestscoresflat = PassPosEvaluate::instance()->evaluateFunc(freeKickFlatPos,leaderPos,FREE_KICK_FLAT);

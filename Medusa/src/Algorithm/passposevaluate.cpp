@@ -91,8 +91,8 @@ namespace  {
     const double wCanFlat = 0.5f;
     const double wNextShoot = 0.2f;
     const double wDist = 0.2f;
-    const double wBack = 0.2f;
-    const double wTouchAngle = 0.4f;
+    const double wBack = 0.05f;
+    const double wTouchAngle = 0.25f;
     } // namespace FREE_KICK_FLAT_PARAM
     
 
@@ -393,7 +393,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         firstPassDist = -9999;
     }
     firstPassDist = firstPassDist / 4000;
-    backCoe = (ballPos.x() - candidate.x()) / 1100;
+    backCoe = (ballPos.x() - candidate.x()) / 1500;
     CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
     CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
     if(ballPos.y() > 0) {
@@ -811,7 +811,7 @@ bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool is
     //zak change: allow pass back in the middle of the field 2023/4/6
     if(isFlat)
         return (leaderPos.x() < PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
-            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0);
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x() - 1300);
     else
         return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < leaderPos.x())
             || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < PARAM::Field::PITCH_LENGTH / 4));

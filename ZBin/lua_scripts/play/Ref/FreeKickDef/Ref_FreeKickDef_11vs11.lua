@@ -123,14 +123,17 @@ gPlayTable.CreatePlay{
 firstState = "beginning",
 
 switch = function()
-	if cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop" then
-		exit_flag = true
-	end
-    if cond.isGameOn() then
-		exit_flag = true
-	end
-    if bufcnt(exit_flag, 60) then   -- added by wzf temp, if bugs found, delete bufcnt
-        exit_flag = false
+	-- if cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop" then
+	-- 	exit_flag = true
+	-- end
+    -- if cond.isGameOn() then
+	-- 	exit_flag = true
+	-- end
+    -- if bufcnt(exit_flag, 60) then   -- added by wzf temp, if bugs found, delete bufcnt
+    --     exit_flag = false
+    --     return "exit"
+    -- end
+    if (cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop") or cond.isGameOn() then
         return "exit"
     end
 	generateDefendTask()

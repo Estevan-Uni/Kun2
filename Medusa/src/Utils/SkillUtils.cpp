@@ -1018,8 +1018,8 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
             if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
 
-            double ourTime, theirTime;
-            int ourMode, theirMode;
+            double ourTime;
+            int ourMode;
             
             if(!skipDefender) {
                 // get our time using the same condition in getballv4 when judging rush
@@ -1040,11 +1040,13 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                     ourBestMode = ourMode;
                 }
             }
-
-
+        }
+        for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
+            double theirTime;
+            int theirMode;
             bool skipGoalie = false;
-            if((pVision->theirPlayer(i).Valid() && Utils::InTheirPenaltyArea(pVision->theirPlayer(i).Pos(), 0)) || !pVision->ourPlayer(i).Valid())
-                skipGoalie = true;
+            if((pVision->theirPlayer(i).Valid() && Utils::InTheirPenaltyArea(pVision->theirPlayer(i).Pos(), 0)) || !pVision->theirPlayer(i).Valid())
+                continue;
 
             // get their time
             // method 1: use min time

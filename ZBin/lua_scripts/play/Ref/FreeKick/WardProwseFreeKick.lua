@@ -95,7 +95,7 @@ local FLAT_POS = function ()
 end
 
 local FLAT_POWER = function ()
-    return kp.toTarget(FLAT_POS(), 0.6)
+    return kp.toTarget(FLAT_POS(), 0.2)
 end
 
 local SHOOT_POS = function ()
@@ -144,9 +144,9 @@ local computeTime = function()
     if HOLDING_CNT < 100 then    --ensure basic holding time
         HOLDING_CNT = 100
     end
-    if vision:getValidNum() <=2 then --no teammate, direct kick
-        HOLDING_CNT = 0
-    end
+    -- if vision:getValidNum() <=2 then --no teammate, direct kick
+    --     HOLDING_CNT = 0
+    -- end
 end
 
 local chooseTarget = function()
@@ -405,7 +405,7 @@ firstState = "initState",
         end
         Debug()
     end,
-    Leader   = task.zfreekick(FLAT_POS, FLAT_POWER,_, flag.kick),
+    Leader   = task.zfreekick(FLAT_POS, 3000,_, flag.kick),
     Receiver = task.zdrag(FLAT_POS),
     Assister = task.goCmuRush(CGeoPoint(4500, 2000), player.toBallDir, _, DSS_FLAG),  --3个continue
     Middle   = task.goCmuRush(CGeoPoint(4000, 0), player.toBallDir, _, DSS_FLAG),
@@ -442,7 +442,7 @@ firstState = "initState",
 
 ["Shoot"] = {
     switch = function()
-        if player.kickBall("Receiver") or bufcnt(true, 150) then
+        if bufcnt(messinew:getMessiState() == 2, 30, 1000) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then
             return "exit"
         end
         Debug()
@@ -450,7 +450,7 @@ firstState = "initState",
     -- Leader   = task.zget(CGeoPoint:new_local(6000, 800), 6300,_, flag.kick),
     -- Receiver = RECEIVER_TASK,
     Leader   = task.zdrag(pos.getOtherPos(1)),
-    Receiver = task.zget(SHOOT_POS, 6300,_, flag.kick),
+    Receiver = task.zget(SHOOT_POS, _,6300, flag.kick),
     Assister = task.goCmuRush(CGeoPoint(4500, 2000), player.toBallDir, _, DSS_FLAG),  --3个continue
     Middle   = task.goCmuRush(CGeoPoint(4000, 0), player.toBallDir, _, DSS_FLAG),
 	Tier     = task.goCmuRush(CGeoPoint(4500, -2000), player.toBallDir, _, DSS_FLAG),
