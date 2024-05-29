@@ -47,14 +47,10 @@ public:
     void fixedReceiver(bool flag) {fixedReceiverFlag = flag;}
     void reset();
     void setKeeper(const int& keeperNum) {RefereeBoxInterface::Instance()->setKeeper(keeperNum);}
-    void judgeChaoticSituation(); //wanglijie add
-    void judgePenalty(); //wanglijie add
     bool getNeedSubstitute(){return needSubstitute;};
     bool getIsFlat(){return isFlat;}
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
     bool getCanKickNow(){return canKickNow;} //wang lijie add 3.29, flag
-    bool getTransitionPass(){return transitionPass;}
-    bool getThreateningPass(){return threateningPass;}
     bool canDirectKick();
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
@@ -93,8 +89,13 @@ private:
     void judgeLeaderState();
     void generateReceiverAndPos();  //wang lijie add 
     void generateOtherRunPos();
+    void updateLeaderWaitPos();
+    void judgeChaoticSituation(); //wanglijie add
+    void judgePenalty(); //wanglijie add
+    void judgeBackGetBall();
     bool needRunPosUpdate();   
     bool needRunPos();
+    bool judgeOnePlayer();
     double getPosSafeDist(CGeoPoint candidate);
     string getLeaderStateStr();
     string getMessiStateStr();
@@ -108,11 +109,15 @@ private:
     int cycle;
     int lastRecomputeCycle;
     int lastCalculatePassCycle;
+    int lastCalculateDribbleCycle;
     int lastChangeReceiverCycle;
     int lastChangeLeaderCycle;
     int lastUpdateRunPosCycle;
     int lastBallInZbackCycle;
     int lastMessTime; //wang lijie add 2023.1.5
+    int lastShootCycle;
+    int lastPassCycle;
+    int lastDribbleCycle;
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
     int inValidPassCnt;
@@ -132,17 +137,15 @@ private:
     bool canKickNow;
     bool keepLeaderState;
     bool isFlat; 
-    bool wallCollision; //撞墙配合   //wang lijie add，适用于直接传球的几种状态
-    bool depthRunning; //深度跑位
-    bool transitionPass;  //wang lijie add，cudamodule need to be modified to fit two passing mode
-    bool threateningPass;
     bool canKickReceiver;
     bool fixedReceiverFlag;
     bool meShoot;
     bool zbackJudgeFlag;
-    bool reguCanKick;
+    bool normalCanKick;
     bool goalieComeOut;
     bool theyChip;
+    bool backGetBall;
+    bool changeLeader;
     double passVel;
     double dribbleDistance;
     double shootVelLimit;  //射门球速上限
@@ -155,8 +158,7 @@ private:
     MessiState messiState;
     MessiState lastMessiState;
     LeaderState leaderState;
-    LeaderState lastState;
-    LeaderState State;
+    LeaderState lastLeaderState;
     AttackState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
     CGeoPoint shootTarget;
     CGeoPoint passTarget;
@@ -178,7 +180,6 @@ private:
     CGeoPoint kickOffPos;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
-
     vector<CGeoPoint> finalSelfPassPosCandidates; 
     //vector<CGeoPoint> cans;
 };
