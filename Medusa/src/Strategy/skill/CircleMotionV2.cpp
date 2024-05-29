@@ -1,4 +1,4 @@
-#include "CircleMotionV2.h"
+﻿#include "CircleMotionV2.h"
 #include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
@@ -137,6 +137,8 @@ CCircleMotionV2::CCircleMotionV2()
 
     // trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
     // trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
+    trackLine_AngController.enable_file_output(true, "trackLineAng.txt");
+    trackLine_DistController.enable_file_output(true, "trackLineDist.txt");
 }
 
 void CCircleMotionV2::clearParam()
@@ -714,8 +716,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double deltheta_l = target_dir.theta(me_dir);
     double D_theta = deltheta_l - deltheta_l_0;
     if (fabs(deltheta_l_0) < 1e-4) D_theta = 0;
-    if (isSim) rotVel = deltheta_l*Kp_angle_l_sim + D_theta*Kd_angle_l_sim;
-    else rotVel = deltheta_l*Kp_angle_l_real + D_theta*Kd_angle_l_real;
+    // if (isSim) rotVel = deltheta_l*Kp_angle_l_sim + D_theta*Kd_angle_l_sim;
+    // else rotVel = deltheta_l*Kp_angle_l_real + D_theta*Kd_angle_l_real;
+
+    rotVel = trackLine_AngController.control(deltheta_l, 0);
+
     rotVel = fmin(rotVel, linewmax);
     rotVel = fmax(rotVel, -linewmax);
     deltheta_l_0 = deltheta_l;
@@ -724,11 +729,25 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
     if (isCloseSide(contact_l)) {mepro_l = me.RawPos();}   //抵消靠近边线时getball发点跳动的干扰 added by lhc 2024.03.29
     CVector vn1_vec = mepro_l-me.RawPos();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-600),QString("vn1_vec:%1 %2").arg(vn1_vec.x()).arg(vn1_vec.y()).toLatin1());
     CVector D_vn = vn1_vec - vn0_vec;
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-400),QString("D_vn:%1 %2").arg(D_vn.x()).arg(D_vn.y()).toLatin1());
     if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
-    CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+    // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+    CVector vn_vec;
+    if(isSim) {
+        vn_vec = (mepro_l-me.RawPos())*Kp_dist_l_sim;
+    }
+    else {
+        // if close to target, ban kd
+        if(me.Pos().dist(contact_l) < 200) vn_vec = vn1_vec*Kp_dist_l_real;
+        else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+    }
+    // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1200),QString("vn_vec 1:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     vn0_vec = vn1_vec;
     if (vn_vec.mod()>= vnmax) vn_vec = vn_vec.unit()*vnmax;
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1000),QString("vn_vec 2:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     //calculate vx
     double a_factor = 1.5, vel_factor = 1.5; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
@@ -738,6 +757,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l);
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+rotVel * delt));
     vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("vn_vec 3:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     // compose nextSpeed
     nextSpeed = v_along_local_vec + vn_vec;
     //temp
@@ -746,7 +766,9 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //debug
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1800),QString("nextSpeed:%1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("vn_vec:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("aw_real:%1").arg(aw_real).toLatin1());
+
+    GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, COLOR_CYAN);
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);
