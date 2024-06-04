@@ -103,9 +103,9 @@ firstState = "Prepare",
 
 ["Judge"] = {
     switch = function ()
-        -- if keeperComeOut() then
-        --     return "Chip"
-        -- end
+        if keeperComeOut() then
+            return "Chip"
+        end
         if ball.posX() > 2000  then
             return "PrepareShoot"
         end
@@ -125,25 +125,25 @@ firstState = "Prepare",
     match    = "{LRAFMCTBSD}"
 },
 
--- ["Chip"] = {
--- 	switch = function ()
---         if bufcnt(player.kickBall("Leader"), 1 ,9999) then
---             return "Judge"
---         end
--- 	end,
--- 	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
---     Receiver = task.stop(),
--- 	Assister = task.stop(),
--- 	Fronter  = task.stop(),
--- 	Middle   = task.stop(),
--- 	Center   = task.stop(),
--- 	Tier     = task.stop(),
--- 	Breaker  = task.stop(),
--- 	Special  = task.stop(),
--- 	Defender = task.stop(),
--- 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
---     match    = "{LRAFMCTBSD}"
--- },
+["Chip"] = {
+	switch = function ()
+        if bufcnt(player.kickBall("Leader"), 1 ,9999) then
+            return "Judge"
+        end
+	end,
+	Leader   = task.zget(chipPos(), _, chipPow(), flag.kick + flag.chip + flag.safe + flag.dribble + flag.rush + flag.min_dss),
+    Receiver = task.stop(),
+	Assister = task.stop(),
+	Fronter  = task.stop(),
+	Middle   = task.stop(),
+	Center   = task.stop(),
+	Tier     = task.stop(),
+	Breaker  = task.stop(),
+	Special  = task.stop(),
+	Defender = task.stop(),
+	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
+    match    = "{LRAFMCTBSD}"
+},
 
 ["PrepareShoot"] = {
 	switch = function ()
