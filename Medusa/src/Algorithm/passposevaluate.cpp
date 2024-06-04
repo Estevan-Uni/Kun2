@@ -95,6 +95,18 @@ namespace  {
     const double wTouchAngle = 0.25f;
     } // namespace FREE_KICK_FLAT_PARAM
     
+    namespace LAUTARO_WAIT_PARAM
+    {
+    const double wClosestEnemyDist = 0.3f;
+    const double wDistToLukaku = 0.1f;
+    const double wFront = 0.05f;
+    const double wShootAngle = 0.1f;
+    const double wLukakuCanPass = 0.2f;
+    const double wEnemyInCircle = 0.3f;
+    const double wBallDist = 0.2f;
+    const double wSide = 0.2f;
+    } // namespace LAUTARO_WAIT_PARAM
+
 
 }
 CPassPosEvaluate::CPassPosEvaluate(){
@@ -429,6 +441,45 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     }
     //std::cout << "touchAngleFliter: " << touchAngle << std::endl;
     //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), QString("touch夹角: %1").arg(touchAngle).toLatin1(), COLOR_GREEN);
+
+
+    // const double wClosestEnemyDist = 0.2f;
+    // const double wDistToLukaku = 0.2f;
+    // const double wFront = 0.2f;
+    // const double wShootAngle = 0.1f;
+    // const double wLukakuCanPass = 0.3f;
+    // const double wEnemyInCircle = 0.2f;
+    double distToLukaku = 0;
+    double frontThreaten = 0;
+    double LukakuCanPass = 0;
+    int EnemyInCircle = 0;
+    double ballDist = 0;
+    double sideDist = 0;
+    CGeoPoint LukakuPos = CGeoPoint(3800, 1800);
+    distToLukaku = candidate.dist(LukakuPos) / 2300;
+    if(distToLukaku < 800){
+        distToLukaku = -100;
+    }
+    frontThreaten = (candidate.x() - 2200) / 3000;
+    CGeoLine LukakuPassLine = CGeoLine(LukakuPos, candidate);
+    LukakuCanPass = 1;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->theirPlayer(i).Pos().dist(LukakuPassLine.projection(vision->theirPlayer(i).Pos())) < 100) {
+            LukakuCanPass = 0;
+            break;
+        }
+    }
+    vector<int> enemyNum;
+    WorldModel::Instance()->getEnemyAmountInArea(candidate, 500, enemyNum, 0);   
+    if(enemyNum.size() == 0){
+        EnemyInCircle = 1;
+        enemyNum.clear();
+    } 
+    ballDist = candidate.dist(ballPos) / 3000;
+    if(fabs(candidate.y()) >= 2000 && fabs(candidate.y())<= 3000){
+        sideDist = 1;
+    }
+
     //zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
 
@@ -633,6 +684,20 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
        scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wCanFlat * canFlat);
        scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wBack * backCoe);
        break;
+   case LAUTARO_WAIT:
+        totalWeight = LAUTARO_WAIT_PARAM::wClosestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku + LAUTARO_WAIT_PARAM::wFront + LAUTARO_WAIT_PARAM::wShootAngle + LAUTARO_WAIT_PARAM::wLukakuCanPass + LAUTARO_WAIT_PARAM::wEnemyInCircle;
+        scores.push_back(1/totalWeight * 100 * (LAUTARO_WAIT_PARAM::wClosestEnemyDist * closestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku * distToLukaku + 
+            LAUTARO_WAIT_PARAM::wFront * frontThreaten + LAUTARO_WAIT_PARAM::wShootAngle * shootAngle +
+                LAUTARO_WAIT_PARAM::wLukakuCanPass * LukakuCanPass + LAUTARO_WAIT_PARAM::wEnemyInCircle * EnemyInCircle + 
+                LAUTARO_WAIT_PARAM::wBallDist * ballDist + LAUTARO_WAIT_PARAM::wSide * sideDist));
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wDistToLukaku * distToLukaku);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wFront * frontThreaten);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wShootAngle * shootAngle);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wLukakuCanPass * LukakuCanPass);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wEnemyInCircle * EnemyInCircle);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wBallDist * ballDist);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wSide * sideDist);
     }
     return scores;
 }
@@ -976,3 +1041,54 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ba
     return candidates;
 }
 
+//wanglijie add, 生成劳塔罗的跑位接应卢卡库的候选点
+std::vector<CGeoPoint> CPassPosEvaluate::generateLautaroWaitPoints(CGeoPoint LukakuStancePos){
+    CGeoPoint p1 = CGeoPoint(2200, 0);
+    CGeoPoint p2 = CGeoPoint(3900, 0);
+    CGeoPoint p3 = CGeoPoint(2200, -1800);
+    CGeoPoint p4 = CGeoPoint(3900, -1800);
+    CGeoPoint p5 = CGeoPoint(2200, -2100);
+    CGeoPoint p6 = CGeoPoint(5000, -2100);
+    CGeoPoint p7 = CGeoPoint(3200, -3600);
+    CGeoPoint p8 = CGeoPoint(5000, -3600); 
+    CGeoPoint p9 = CGeoPoint(3200, 2100);
+    CGeoPoint p10 = CGeoPoint(5000, 2100);
+    CGeoPoint p11 = CGeoPoint(3200, 3600);
+    CGeoPoint p12 = CGeoPoint(5000, 3600); 
+    CGeoPoint p13 = CGeoPoint(2200, 1800);
+    CGeoPoint p14 = CGeoPoint(3900, 1800);
+    vector<CGeoPoint> candidates;
+    std::vector<CGeoPoint> rectangle1 = generatePointsInRectangle(p1, p2, p3, p4, 50);
+    std::vector<CGeoPoint> rectangle2 = generatePointsInRectangle(p5, p6, p7, p8, 50);
+    std::vector<CGeoPoint> rectangle3 = generatePointsInRectangle(p9, p10, p11, p12, 50);
+    std::vector<CGeoPoint> rectangle4 = generatePointsInRectangle(p1, p2, p13, p14, 50);
+
+    
+
+    candidates.insert(candidates.end(), rectangle1.begin(), rectangle1.end());
+    candidates.insert(candidates.end(), rectangle2.begin(), rectangle2.end());
+    candidates.insert(candidates.end(), rectangle3.begin(), rectangle3.end());
+    candidates.insert(candidates.end(), rectangle4.begin(), rectangle4.end());
+
+
+    return candidates;
+}
+
+//在矩形中随机产生点， wang lijie add
+std::vector<CGeoPoint> CPassPosEvaluate::generatePointsInRectangle(CGeoPoint p1, CGeoPoint p2, CGeoPoint p3, CGeoPoint p4, int numPoints){
+    std::vector<CGeoPoint> candidates;
+    double minX = std::min({p1.x(), p2.x(), p3.x(), p4.x()});
+    double maxX = std::max({p1.x(), p2.x(), p3.x(), p4.x()});
+    double minY = std::min({p1.y(), p2.y(), p3.y(), p4.y()});
+    double maxY = std::max({p1.y(), p2.y(), p3.y(), p4.y()});
+    double stepX = (maxX - minX) / sqrt(numPoints); 
+    double stepY = (maxY - minY) / sqrt(numPoints); 
+
+    for(double x = minX; x <= maxX; x += stepX){
+        for(double y = minY; y <= maxY; y += stepY){
+            candidates.push_back(CGeoPoint(x, y));
+        }
+    }
+
+    return candidates;
+}
