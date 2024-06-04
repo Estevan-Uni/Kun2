@@ -160,7 +160,7 @@ class SkillUtils {
     void generateChaseInformation(const CVisionModule* pVision);
 
     //
-    bool predictedChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& chasePoint, double& chaseTime);
+    bool predictedChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& chasePoint, double& chaseTime, double responseTime);
 
     //
     bool predictedTheirChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime);
@@ -237,6 +237,8 @@ class SkillUtils {
     bool secondChipState;
 
     void judgeChipResult(const CVisionModule* pVision);
+
+    void iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos, CVector vel, double offset);
 
     int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
     double ourBestTime, theirBestTime;
