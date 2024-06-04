@@ -77,6 +77,7 @@ public:
     CGeoPoint getFreeKickFlatPassPos(){return freeKickFlatPosChosen;}
     CGeoPoint getKickOffPos(){return kickOffPos;}
     CGeoPoint getShootTarget(){return shootTarget;}
+    CGeoPoint getLautaroWaitPos(){return LautaroWaitPos;}
 private:
     void judgeState();
     void processGCCommand();
@@ -93,9 +94,10 @@ private:
     void judgeChaoticSituation(); //wanglijie add
     void judgePenalty(); //wanglijie add
     void judgeBackGetBall();
+    void judgeOneHighOneFast();
     bool needRunPosUpdate();   
     bool needRunPos();
-    bool judgeOnePlayer();
+    bool LautaroNeedRun();
     double getPosSafeDist(CGeoPoint candidate);
     string getLeaderStateStr();
     string getMessiStateStr();
@@ -118,6 +120,7 @@ private:
     int lastShootCycle;
     int lastPassCycle;
     int lastDribbleCycle;
+    int lastLautaroRunCycle;
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
     int inValidPassCnt;
@@ -125,6 +128,8 @@ private:
     int lastReceiverNum;
     int leftFlag; //wang lijie 
     int theirPenaltyKicker;
+    int Lukaku;            // wang lijie add 2024.6.1
+    int Lautaro;           // wang lijie add 2024.6.1
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -178,8 +183,11 @@ private:
     CGeoPoint pickupPos;
     CGeoPoint freeKickFlatPosChosen;
     CGeoPoint kickOffPos;
+    CGeoPoint LukakuStancePos;
+    CGeoPoint LautaroWaitPos;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
+    CGeoRound LautaroRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
     //vector<CGeoPoint> cans;
 };

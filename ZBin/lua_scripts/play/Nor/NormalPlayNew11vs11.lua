@@ -1,6 +1,6 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("MessiNew/USE_ZGET", "Bool")
-local QUICK_PASS = CGetSettings("Messi/QUICK_PASS", "Bool")
+local useDoubleStriker = CGetSettings("MessiNew/DOUBLE_STRIKER", "Bool")
 local matchStr = ""
 local lastmatchStr = ""
 local needchangestate = false
@@ -125,6 +125,10 @@ local function MessPickupPos()
     return gPos
 end
 
+local function LautaroRunPos()
+    return messinew:getLautaroWaitPos()
+end
+
 local generateDefendTask = function()
     defendTaskTable = {}
     matchStr = "{L}"
@@ -174,7 +178,7 @@ local generateDefendTask = function()
         table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
         matchStr = matchStr..")("
     end
-    if QUICK_PASS then
+    if useDoubleStriker then
         table.insert(defendTaskTable, task.goCmuRush(threat1,player.toBallDir,_,DSS))
         if curindex > 8 then
             matchStr = matchStr..")"
@@ -241,7 +245,7 @@ local generateAttackTask = function()
     end
     -- for three attacker at least
     if curindex <= 8 then
-        if QUICK_PASS then
+        if useDoubleStriker then
             if player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000 then
                 matchStr = matchStr..subStr[curindex]
                 curindex = curindex + 1
@@ -250,7 +254,7 @@ local generateAttackTask = function()
             if curindex <= 8 and (player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000) then
                 matchStr = matchStr..subStr[curindex]
                 curindex = curindex + 1
-                table.insert(attackTaskTable, task.zdrag(FixPos[2]))
+                table.insert(attackTaskTable, task.goCmuRush(LautaroRunPos, player.toBallDir,_,DSS))
             end
         else
             matchStr = matchStr..subStr[curindex]

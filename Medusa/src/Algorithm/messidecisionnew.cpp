@@ -31,9 +31,9 @@
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
     namespace STATE{
-        int changeShootCycle = 50;
-        int changePassCycle = 30;
-        int changeDribbleCycle = 30;
+        int changeShootCycle = 30;
+        int changePassCycle = 10;
+        int changeDribbleCycle = 20;
     }
     namespace PASS{
         double maxPassScore = -9999;
@@ -94,7 +94,7 @@ namespace{
     const CGeoPoint STATIC_POS[2] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4)};
     bool INTER_DEBUG;
-    bool QUICK_PASS = false;
+    bool DOUBLE_STRIKER = false;
     bool NO_SHOOT = false;
     bool MESSI_DEBUG = true;
     bool REF_DEBUG = true;
@@ -107,6 +107,7 @@ namespace{
     bool NO_DIRECT = false;
     bool ONLY_SELFPASS = false;
     double DIRECT_POWER = 0.78;
+    int LautaroRunThreshold = 200;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -157,10 +158,12 @@ CMessiDecisionNew::CMessiDecisionNew()
     , fixedReceiverFlag(false)
     , smallBallRound(CGeoPoint(0, 0), 500)
     , bigBallRound(CGeoPoint(0, 0), 800)
+    , LautaroRound(CGeoPoint(0, 0), 600)
     , flatPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
+    , LukakuStancePos(CGeoPoint(3200, 1800))
     , pVision(nullptr){
         leftFlag = IS_RIGHT ? -1 : 1;
         otherPos[0] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, PARAM::Field::PITCH_WIDTH / 4);
@@ -195,12 +198,15 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(theirPenaltyKicker, "MessiNew/theirPenaltyKicker", 14);
         ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 7);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
+        ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
     }
 
 
 void CMessiDecisionNew::generateAttackDecision()
 {
+    //更新视觉
     registerVision(vision);
+    //更新cycle
     updateCycle();
     // 判断攻守状态
     judgeState();
@@ -214,9 +220,11 @@ void CMessiDecisionNew::generateAttackDecision()
     generateTarget();
     // 判断leader状态
     judgeLeaderState();
+    // 一高一快双前锋
+    judgeOneHighOneFast();
+    //判断点球信息
     judgePenalty();
     // 打印debug信息
-    judgePenalty();
     showDebug();
 
 }
@@ -416,22 +424,6 @@ void CMessiDecisionNew::processGCCommand()
         RefereeBoxInterface::Instance()->setAdvantage(false);
 }
 
-// wang lijie add, only one player, confirmed leader 
-bool CMessiDecisionNew::judgeOnePlayer(){
-    int playerCnt = 0;
-    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-        if(pVision->ourPlayer(i).Valid()){
-            playerCnt++;
-            leaderNum = i;
-            if(playerCnt > 1){
-                return false;
-            }
-        }
-    }
-    if(playerCnt == 1){
-        return true;
-    }
-}
 
 //wang lijie add, 传球的leaderWaitPos
 void CMessiDecisionNew::updateLeaderWaitPos(){
@@ -484,11 +476,7 @@ void CMessiDecisionNew::chooseLeader()
     changeLeader = false;
     backGetBall = false;
 
-    // wang lijie add, 一个车时直接选为leader
-    if(judgeOnePlayer()){
-        return;
-    }
-    // 持球，leader不变
+    
 
     //wang lijie add, 球到我方禁区前，后卫判断出来拿球，成为leader
     judgeBackGetBall();
@@ -503,7 +491,7 @@ void CMessiDecisionNew::chooseLeader()
     }
 
     // 否则根据截球判断选择leader
-    else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum)) {
+    else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum) && cycle - lastChangeLeaderCycle >= 20) {
         int bestInterPlayer = leaderNum;
         double bestInterTime = ZSkillUtils::instance()->getOurInterTime(leaderNum);
         double bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
@@ -570,7 +558,16 @@ void CMessiDecisionNew::chooseLeader()
     
     //wang lijie add， 更新leaderWaitPos
     updateLeaderWaitPos();
-    
+
+    //只剩一个车时，直接选为leader
+    if(pVision->getValidNum() == 1){
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+            if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
+                leaderNum = i;
+                break;
+            }
+        }
+    }
 }
 
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
@@ -631,38 +628,38 @@ void CMessiDecisionNew::generateTarget()
 
 void CMessiDecisionNew::judgeLeaderState()
 {
-    switch (lastLeaderState)
-    {
-    case Dribble:
-        {
-            if(cycle - lastDribbleCycle >= STATE::changeDribbleCycle){
-                lastDribbleCycle = cycle;
-                break;
-            }
-            else{
-                return;
-            }
-        }
-    case Shoot:
-        {
-            if(cycle - lastShootCycle >= STATE::changeShootCycle){
-                lastShootCycle = cycle;
-                break;
-            }
-            else{
-                return;
-            } 
-        }
-    case Pass:{
-        if(cycle - lastPassCycle >= STATE::changePassCycle){
-            lastPassCycle = cycle;
-            break;
-        }
-        else{
-            return;
-        }
-        }
-    }
+    // switch (lastLeaderState)
+    // {
+    // case Dribble:
+    //     {
+    //         if(cycle - lastDribbleCycle >= STATE::changeDribbleCycle){
+    //             lastDribbleCycle = cycle;
+    //             break;
+    //         }
+    //         else{
+    //             return;
+    //         }
+    //     }
+    // case Shoot:
+    //     {
+    //         if(cycle - lastShootCycle >= STATE::changeShootCycle){
+    //             lastShootCycle = cycle;
+    //             break;
+    //         }
+    //         else{
+    //             return;
+    //         } 
+    //     }
+    // case Pass:{
+    //     if(cycle - lastPassCycle >= STATE::changePassCycle){
+    //         lastPassCycle = cycle;
+    //         break;
+    //     }
+    //     else{
+    //         return;
+    //     }
+    //     }
+    // }
     if(ONLY_SELFPASS){
         leaderState = Dribble;
         canKick = false;
@@ -1081,7 +1078,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if ((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canPass) PASS::NO_KICK_CNT = PASS::NO_KICK_CNT < static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK) ? PASS::NO_KICK_CNT + 1 : static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK);
     else PASS::NO_KICK_CNT = 0;
     // didn't kick for a long time or need clear
-    if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK * 1.5) || leaderPosition.x() <= (QUICK_PASS ? 0 : -PARAM::Field::PITCH_LENGTH/4)){
+    if (PASS::NO_KICK_CNT >= static_cast<int>(PARAM::Vision::FRAME_RATE * PASS::MAX_NO_KICK * 1.5) || leaderPosition.x() <= (DOUBLE_STRIKER ? 0 : -PARAM::Field::PITCH_LENGTH/4)){
         passTarget = receiverPos = leaderPos.y() < 0 ? CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, PARAM::Field::PENALTY_AREA_WIDTH / 2 + 500) :
                                                        CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500, - PARAM::Field::PENALTY_AREA_WIDTH / 2 - 500);
         if(passTarget.dist(leaderPos) > PARAM::Field::PITCH_LENGTH * 7 / 12)
@@ -1349,6 +1346,14 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1400), QString("theirPenaltyKicker %1").arg(theirPenaltyKicker).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1600), QString("ourGoalie %1").arg(goalieNum).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1800), QString("theyChip %1").arg(theyChip).toLatin1(), 2);
+    //劳塔罗跑位点
+    vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateLautaroWaitPoints(LukakuStancePos);
+    for(int i = 0; i < cans.size(); i++){
+        GDebugEngine::Instance()->gui_debug_msg(cans[i], QString("*").toLatin1(), 2);
+    }
+    // LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
+    GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_arc(LautaroWaitPos , 600, 0, 360, 4, 0);
 
 }
 
@@ -1470,4 +1475,44 @@ void CMessiDecisionNew::judgePenalty(){
         goalieComeOut = false;
     }
     theyChip = ZSkillUtils::instance()->isInFlyTime();
+}
+
+//wang lijie add
+void CMessiDecisionNew::judgeOneHighOneFast(){
+    CGeoPoint lastLautaroPos = LautaroWaitPos;
+
+    if(LautaroNeedRun()){
+        LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
+        //wang lijie note, avoid distant running
+        for(int i = 0; i < 10; i++){
+            LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
+            if(LautaroWaitPos.dist(lastLautaroPos) < 3200){
+                break;
+            }
+        }
+        if(LautaroWaitPos.dist(lastLautaroPos) >= 3200){
+            LautaroWaitPos = CGeoPoint(3800, -1800);
+        }
+            
+        
+    }
+}
+
+bool CMessiDecisionNew::LautaroNeedRun(){
+    LautaroRound.setCenter(LautaroWaitPos);
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+        if(pVision->theirPlayer(i).Valid()){
+            CGeoPoint theirPlayerPos = pVision->theirPlayer(i).Pos();
+            if(LautaroRound.inRound(theirPlayerPos)){
+                return true;
+            }
+        }
+    }
+    if(cycle - lastLautaroRunCycle > LautaroRunThreshold){
+        lastLautaroRunCycle = cycle;
+        return true;
+    }
+    else{
+        return false;
+    }
 }
