@@ -55,6 +55,7 @@ class CUDAModule {
     ZSS_THREAD_FUNCTION void run();
     ZSS_THREAD_FUNCTION void calculateFreeKickPos();
     ZSS_THREAD_FUNCTION void drawScore();
+    ZSS_THREAD_FUNCTION void calculateLautaroWaitPos();
 //    CGeoPoint getBestPosition(int i);
     CGeoPoint getBestFreeKickPos(){ return bestFreeKickPos; }
     CGeoPoint getFreeKickFlatPos(){ return freeKickFlatPos; }
@@ -65,6 +66,7 @@ class CUDAModule {
     CGeoPoint getBestSelfPass(){ return bestSelfPassPos;}
     CGeoPoint getSelfPassFinalPos(){ return selfPassFinalPos;}
     CGeoPoint getBestDirectPoint(){ return bestDirectPoint;}
+    CGeoPoint getBestLautaroWaitPos(){ return bestLautaroWaitPos;}
     float getBestSelfPassQ(){ return bestSelfPassQ; }
     float getBestFlatPassQ(){ return bestFlatPassQ; }
     float getBestChipPassQ(){ return bestChipPassQ; }
@@ -116,6 +118,7 @@ private:
     CGeoPoint selfPassFinalPos;
     CGeoPoint bestDirectPoint;
     CGeoPoint freeKickFlatPos; // wang lijie add 2024/5/8
+    CGeoPoint bestLautaroWaitPos; //wang lijie add 2024/6/1
     float bestSelfPassQ;
     float bestFlatPassQ;
     float bestChipPassQ;

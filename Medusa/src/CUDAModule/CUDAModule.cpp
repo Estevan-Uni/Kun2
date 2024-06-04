@@ -76,11 +76,14 @@ double PASS_ANGLE_ERROR = 4;
 std::thread* passPosThread = nullptr;
 std::thread* scoreThread = nullptr;
 std::thread* freeKickThread = nullptr;
+std::thread* LautaroThread = nullptr;
 double THEIR_CHIP_RESPONSE_TIME = 0.0;
 double THEIR_RESPONSE_TIME = 0.0;
 bool saveData = false;
 double close_thread = 500;
 double far_thread = 3000;
+// wang lijie add
+bool USE_DOUBLE_STRIKER = false;
 }
 CUDAModule::CUDAModule()
     : bestFlatPassPos(CGeoPoint(9999, 9999))
@@ -125,6 +128,7 @@ CUDAModule::CUDAModule()
     ZSS::ZParamManager::instance()->loadParam(TOUCH_MODE,"Messi/TOUCH_MODE",false);
     ZSS::ZParamManager::instance()->loadParam(PASS_EVALUATE_DEBUG, "Debug/PASS_EVALUATE_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(SELFPASS_OFFSET, "Messi/SELFPASS_OFFSET", 10.0);
+    ZSS::ZParamManager::instance()->loadParam(USE_DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
     auto cudastatus = cudaMallocManaged((void**)&players, 2 * PARAM::Field::MAX_PLAYER * sizeof(Player));
     cudaMallocManaged((void**)&ball, sizeof(Point));
     cudaMallocManaged((void**)&rollingFraction, sizeof(float));
@@ -147,6 +151,10 @@ CUDAModule::CUDAModule()
     scoreThread->detach();
     freeKickThread = new std::thread([ = ] { calculateFreeKickPos();});
     freeKickThread->detach();
+    if(USE_DOUBLE_STRIKER){
+        LautaroThread = new std::thread([ = ] { calculateLautaroWaitPos();});
+        LautaroThread->detach();
+    }
 }
 
 CUDAModule::~CUDAModule() {
@@ -166,6 +174,24 @@ ZSS_THREAD_FUNCTION void CUDAModule::run() {
     }
 }
 
+//wanglijie add
+void CUDAModule::calculateLautaroWaitPos(){
+    while(true){
+        if(USE_DOUBLE_STRIKER){
+             vector<CGeoPoint> candidates = PassPosEvaluate::instance()->generateLautaroWaitPoints(CGeoPoint(3200, 1800));
+            double score = -9999;
+            for(int i = 0; i < candidates.size(); i++){
+                vector<float> scores = PassPosEvaluate::instance()->evaluateFunc(candidates[i], CGeoPoint(3200, 1800), LAUTARO_WAIT);
+                if(scores.front() > score){
+                    score = scores.front();
+                    bestLautaroWaitPos = candidates[i];
+                }
+            }
+        }
+    }
+   
+}
+
 ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
     while(true) {
         vision_to_cuda.Wait();
@@ -182,8 +208,14 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
-                        else if (show_support_pos)
+                        else if (show_support_pos){
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT);
+                            // vector <CGeoPoint> candidates = PassPosEvaluate::instance()->generateLautaroWaitPoints(CGeoPoint(3800, 1800));
+                            // for(auto& can : candidates){
+                            //     scores = PassPosEvaluate::instance()->evaluateFunc(can,leaderPos,LAUTARO_WAIT);
+                            // }
+                        }
+                            // scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,LAUTARO_WAIT);
                         else
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
                     }
@@ -548,17 +580,14 @@ void CUDAModule::calculateFreeKickPos(){
         bool static_freekick = true;
         candidates = static_freekick ? PassPosEvaluate::instance()->generateFreeKickPoints_static():PassPosEvaluate::instance()->generateFreeKickPoints();
         candidatesFlat = PassPosEvaluate::instance()->generateFreeKickFlatPoints(vision->ball().Pos());
-//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-3000) , QString("dhz debug:candidates size: %1").arg(candidates.size()).toLatin1(), COLOR_ORANGE);
         vision_to_cuda.Wait();
         float bestScore = -9999;
         for (auto candidate : candidates) {
             if(FREE_KICK_DEBUG) GDebugEngine::Instance()->gui_debug_x(candidate);
-            // std::vector<float> shootScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
             std::vector<float> shootScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
 
             float score = shootScores.front();
             if(score > bestScore){
-//                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-3200) , QString("dhz debug:best score: %1").arg(score).toLatin1(), COLOR_ORANGE);
                 bestScore = score;
 
                 bestFreeKickPos = candidate;
