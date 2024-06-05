@@ -21,7 +21,7 @@ local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 local ATTACK_TEST = false
-local DEFEND_TEST = false
+local DEFEND_TEST = true
 
 -- pick-up runpos button  wang lijie add
 local pickUpRun = false
@@ -388,8 +388,8 @@ local function ourBallJumpCond()
                 lastmatchStr = matchStr
                 needchangestate = true
             end
+            state = "Pass"
         end
-        state = "Pass"
     end
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)

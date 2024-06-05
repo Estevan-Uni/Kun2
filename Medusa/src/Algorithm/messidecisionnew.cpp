@@ -560,14 +560,14 @@ void CMessiDecisionNew::chooseLeader()
     updateLeaderWaitPos();
 
     //只剩一个车时，直接选为leader
-    if(pVision->getValidNum() == 1){
-        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-            if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
-                leaderNum = i;
-                break;
-            }
-        }
-    }
+    // if(pVision->getValidNum() == 1){
+    //     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+    //         if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
+    //             leaderNum = i;
+    //             break;
+    //         }
+    //     }
+    // }
 }
 
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
@@ -1479,22 +1479,24 @@ void CMessiDecisionNew::judgePenalty(){
 
 //wang lijie add
 void CMessiDecisionNew::judgeOneHighOneFast(){
-    CGeoPoint lastLautaroPos = LautaroWaitPos;
-
-    if(LautaroNeedRun()){
-        LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
-        //wang lijie note, avoid distant running
-        for(int i = 0; i < 10; i++){
+    if(!DOUBLE_STRIKER){
+        return;
+    }
+    else{
+        CGeoPoint lastLautaroPos = LautaroWaitPos;
+        if(LautaroNeedRun()){
             LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
-            if(LautaroWaitPos.dist(lastLautaroPos) < 3200){
-                break;
+            //wang lijie note, avoid distant running
+            for(int i = 0; i < 10; i++){
+                LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
+                if(LautaroWaitPos.dist(lastLautaroPos) < 3200){
+                    break;
+                }
+            }
+            if(LautaroWaitPos.dist(lastLautaroPos) >= 3200){
+                LautaroWaitPos = CGeoPoint(3800, -1800);
             }
         }
-        if(LautaroWaitPos.dist(lastLautaroPos) >= 3200){
-            LautaroWaitPos = CGeoPoint(3800, -1800);
-        }
-            
-        
     }
 }
 
