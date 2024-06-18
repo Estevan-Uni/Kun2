@@ -240,4 +240,5 @@ gTestPlayTable = {
     "Test/TestLineUp",
     "Test/TestChaseKick",
     "Test/TestZGETTouch",
+    "Test/TestReguZbreak",
 }

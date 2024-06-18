@@ -43,7 +43,7 @@ message Robot_Status {
     // team
     Team team = 10;
     //imu_data    wang lijie add 
-    repeated float imu_status = 11;
+    repeated float imu_data = 11;
 }
 
 message Robots_Command {

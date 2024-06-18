@@ -9,11 +9,19 @@ local time = 120
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 gPlayTable.CreatePlay{
 
-firstState = "test",
+firstState = IS_YELLOW and "marking" or "test",
 ["test"] = {
 	switch = function()
 	end,
-	Goalie = task.zbreak(testPos[1], 8000, _, flag.kick),
+	Kicker = task.zbreak(testPos[1], 6000, _, flag.kick),
+    match = ""
+},
+
+["marking"] = {
+	switch = function()
+	end,
+	-- Kicker = task.zmarking("Zero",_,11),
+	Kicker = task.zget(CGeoPoint:new_local(0,0), 0, 0, flag.kick+flag.rush+flag.safe),
     match = ""
 },
 
