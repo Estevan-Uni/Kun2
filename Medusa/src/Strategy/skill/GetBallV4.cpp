@@ -1,4 +1,4 @@
-#include "GetBallV4.h"
+﻿#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -351,75 +351,88 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= !PlayerStatus::ALLOW_DSS;
             needdribble = true;
 
+            bool rushDirFix = false;
+
             if(fraredOn < 10){  // 10
                 if (NEW_RUSH)
                 {
-                    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
-                    TaskT newTask(getballTask);
-                    // double meDirRatio = fmin(500, me2Ball.mod())/500;
-                    // double meDirRatio = 0.8;
-                    double meDirRatio = 0.2;
-
-                    // ball almost static, added by wzf 2024.5.16
-                    double ballStaticVel = 20;
-                    if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - _lastCycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
-                        double rushAng = fabs(Utils::Normalize((newRushStartPos - ball.RawPos()).dir() - ball2Me.dir()));   // rush over the ball, reset the start pos
-                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), fmt::format("rushAng: {0:.2f}", rushAng).c_str(), COLOR_YELLOW);
-                        if((newRushStartPos == CGeoPoint(-9999,-9999) || (!(newRushStartPos == CGeoPoint(-9999,-9999)) && rushAng > PARAM::Math::PI / 4.0)) && Utils::IsInField(me.RawPos()))
-                            newRushStartPos = me.RawPos();
+                    double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
+                    if((me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE) {
+                        // fix direction
+                        double fixDir = ball.Vel().dir();
+                        CVector fixVel = ball.Vel();
+                        rushDirFix = true;
+                        setSubTask(PlayerRole::makeItGoto(robotNum, ball.RawPos(), fixDir, fixVel, 0, kick_flag));
+                        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "RushDirFix", COLOR_RED);
                     }
-                    else newRushStartPos = CGeoPoint(-9999,-9999);
-                    lastBallPos = ball.Pos();
+                    else {
+                        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
+                        TaskT newTask(getballTask);
+                        // double meDirRatio = fmin(500, me2Ball.mod())/500;
+                        // double meDirRatio = 0.8;
+                        double meDirRatio = 0.2;
 
-                    CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
-                    CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
-                    CVector ballVel;
-                    if(newRushStartPos == CGeoPoint(-9999,-9999))
-                        ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
-                    else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
-                    if(IF_DEBUG && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
-                        GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
-                        GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
-                    }
+                        // ball almost static, added by wzf 2024.5.16
+                        double ballStaticVel = 20;
+                        if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - _lastCycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
+                            double rushAng = fabs(Utils::Normalize((newRushStartPos - ball.RawPos()).dir() - ball2Me.dir()));   // rush over the ball, reset the start pos
+                            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), fmt::format("rushAng: {0:.2f}", rushAng).c_str(), COLOR_YELLOW);
+                            if((newRushStartPos == CGeoPoint(-9999,-9999) || (!(newRushStartPos == CGeoPoint(-9999,-9999)) && rushAng > PARAM::Math::PI / 4.0)) && Utils::IsInField(me.RawPos()))
+                                newRushStartPos = me.RawPos();
+                        }
+                        else newRushStartPos = CGeoPoint(-9999,-9999);
+                        lastBallPos = ball.Pos();
 
-                    CVector me2ball_vel = (ballPos-me.RawPos()).unit();
-                    double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
-                    CGeoLine target_line(ballPos, target_angle);
-                    CGeoPoint meProPoint = target_line.projection(me.Pos());
-                    double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+                        CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
+                        CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
+                        CVector ballVel;
+                        if(newRushStartPos == CGeoPoint(-9999,-9999))
+                            ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+                        else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
+                        if(IF_DEBUG && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
+                            GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
+                            GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
+                        }
 
-                    double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
-                    compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
-                                    RUSH_ACC+FRICTION/2.0, RUSH_ACC-FRICTION/2.0, RUSH_MAX_SPEED, 1.0, 1.0,
-                                    traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
-                                    MOVE_X, ACCURATE);
-                    double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.75;
-                    run_dist = fmax(20, run_dist);
-//                    if(me.Pos().dist(ball.Pos()) < 300){
-//                        run_dist = 10.0;
-//                    }
-//                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
-                    double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
-                    newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
-                    newTask.player.angle = target_angle;
-                    newTask.player.style = 3; //onlytrackline
-                    newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
-                    newTask.player.max_speed = RUSH_MAX_SPEED;
-                    newTask.player.dribble_power = DRIBBLE_POWER;
-                    newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-//                    newTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
-                    if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
-                        Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
-                    }
-                    if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
-                        newTask.player.vel = CVector(0,0);
-                    }
-                    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
+                        CVector me2ball_vel = (ballPos-me.RawPos()).unit();
+                        double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+                        CGeoLine target_line(ballPos, target_angle);
+                        CGeoPoint meProPoint = target_line.projection(me.Pos());
+                        double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
-                    if(IF_DEBUG) {
-                        GDebugEngine::Instance()->gui_debug_x(newTask.player.pos,COLOR_GREEN);
-                        GDebugEngine::Instance()->gui_debug_line(newTask.player.pos,newTask.player.pos+Utils::Polar2Vector(4000,target_angle),COLOR_GREEN);
-                        GDebugEngine::Instance()->gui_debug_msg(newTask.player.pos,"rush_pos",COLOR_GREEN);
+                        double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
+                        compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
+                                        RUSH_ACC+FRICTION/2.0, RUSH_ACC-FRICTION/2.0, RUSH_MAX_SPEED, 1.0, 1.0,
+                                        traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
+                                        MOVE_X, ACCURATE);
+                        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.75;
+                        run_dist = fmax(20, run_dist);
+    //                    if(me.Pos().dist(ball.Pos()) < 300){
+    //                        run_dist = 10.0;
+    //                    }
+    //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
+                        newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+                        newTask.player.angle = target_angle;
+                        newTask.player.style = 3; //onlytrackline
+                        newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
+                        newTask.player.max_speed = RUSH_MAX_SPEED;
+                        newTask.player.dribble_power = DRIBBLE_POWER;
+                        newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+    //                    newTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
+                        if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                            Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                        }
+                        if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                            newTask.player.vel = CVector(0,0);
+                        }
+                        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
+
+                        if(IF_DEBUG) {
+                            GDebugEngine::Instance()->gui_debug_x(newTask.player.pos,COLOR_GREEN);
+                            GDebugEngine::Instance()->gui_debug_line(newTask.player.pos,newTask.player.pos+Utils::Polar2Vector(4000,target_angle),COLOR_GREEN);
+                            GDebugEngine::Instance()->gui_debug_msg(newTask.player.pos,"rush_pos",COLOR_GREEN);
+                        }
                     }
                 }
                 else

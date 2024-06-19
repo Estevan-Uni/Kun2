@@ -22,15 +22,18 @@ namespace {
     double CHECK_OBSTCLE_DIST;
     double DRIBBLE_DIST;
     double NEED_PUSH_DIST;
+    bool USE_QUICK_KICK = true;
     bool safeMode;
     bool staticMode;
     bool aroundBallTurnMode;
+    bool pushMode;
     enum {
         SIDEMOVE = 1,
         DRIBBLE = 2,
         MARSEILLETURN = 3,
         AroundBallTurn = 4,
-        PUSHTURN = 5
+        PUSHTURN = 5,
+        QUICKKICK = 6
     };
     int maxFrared = 210;
     const double DEBUG_TEXT_HIGH = 23*10;
@@ -56,6 +59,10 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(safeMode,"ZBreak/safeMode",false);
     ZSS::ZParamManager::instance()->loadParam(staticMode,"ZBreak/staticMode",false);
     ZSS::ZParamManager::instance()->loadParam(aroundBallTurnMode,"ZBreak/aroundBallTurnMode",false);
+    ZSS::ZParamManager::instance()->loadParam(USE_QUICK_KICK,"ZBreak/USE_QUICK_KICK",true);
+    ZSS::ZParamManager::instance()->loadParam(pushMode,"ZBreak/pushMode",true);
+
+    rotdir = 0;
 }
 void CZBreak::plan(const CVisionModule* pVision) {
     if ((pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1)){
@@ -105,6 +112,11 @@ void CZBreak::plan(const CVisionModule* pVision) {
     fraredOn = RobotSensor::Instance()->fraredOn(vecNumber);
     fraredOff = RobotSensor::Instance()->fraredOff(vecNumber);
 
+    // calculate move point
+    move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+
+    if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(move_point, QString("move_point").toLatin1());
+
     TaskT grabTask(task());
     /*********************** judge mode ********************/
     if(fraredOn > 20 /*|| needBreakThrough*/) {
@@ -129,6 +141,40 @@ void CZBreak::plan(const CVisionModule* pVision) {
     if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
     else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
 
+    // check quick kick
+    if(fraredOn > 10 && USE_QUICK_KICK) {
+        bool canQuickKick = true;
+
+        std::vector<int> enemyNumVec;
+        if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 1000, enemyNumVec, 0)) {
+            for(auto enemyNum : enemyNumVec) {
+                auto enemy = pVision->theirPlayer(enemyNum);
+                CVector me2enemy = enemy.Pos() - me.Pos();
+                double toTargetEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me2target.dir()));
+                double toMeEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me.Dir()));
+
+                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/3;
+                bool enemyInFront = toMeEnemyDirDiff < PARAM::Math::PI/3;
+                bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2+5 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
+
+                if(enemyBlockTarget || enemyInFront || enemyTooClose) {
+                    canQuickKick = false;
+                    break;
+                }
+            }
+        }
+
+        if(canQuickKick) {
+            grabMode = QUICKKICK;
+        }
+    }
+
+    // check push turn
+    if((grabMode == SIDEMOVE || (frared && last_mode == PUSHTURN)) && pushMode) {
+        grabMode = PUSHTURN;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,-1000),QString("pushMode: %1").arg(pushMode).toLatin1(),0);
+    }
+
     last_mode = grabMode;
 
     if(Utils::InOurPenaltyArea(passTarget,0))
@@ -136,7 +182,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
     /*********************** set subTask ********************/
     if(grabMode == SIDEMOVE) {
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Side Move", COLOR_CYAN);
-        move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_arc(move_point, 8*10, 0.0, 360.0, COLOR_GREEN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_line(dribblePoint, move_point, COLOR_ORANGE);
 
@@ -191,7 +236,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if(grabMode == DRIBBLE) {
-        move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+        // move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Dribble", COLOR_CYAN);
         CGeoPoint target = final_target;
 //        double dir;
@@ -234,21 +279,152 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if (grabMode == PUSHTURN) {
-        double radius = 120;
-        CVector meVec = Utils::Polar2Vector(1, me.Dir());
-        double angleDiff = (final_target - me.RawPos()).theta(meVec);
-        int rotdir = angleDiff > 0 ? 1 : -1;
-        CGeoPoint rot_center = me.RawPos() + meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius;
-        grabTask.player.rotate_radius = radius;
-        grabTask.player.style = 0; //Xavi turn
-        grabTask.player.pos = rot_center;
-        grabTask.player.angle = (final_target - me.RawPos()).dir();
-        grabTask.player.dribble_power = 3;
-        grabTask.player.max_speed = 1000;
+        // double radius = 120;
+        // CVector meVec = Utils::Polar2Vector(1, me.Dir());
+        // double angleDiff = (final_target - me.RawPos()).theta(meVec);
+        // int rotdir = angleDiff > 0 ? 1 : -1;
+        // CGeoPoint rot_center = me.RawPos() + meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius;
+        // grabTask.player.rotate_radius = radius;
+        // grabTask.player.style = 0; //Xavi turn
+        // grabTask.player.pos = rot_center;
+        // grabTask.player.angle = (final_target - me.RawPos()).dir();
+        // grabTask.player.dribble_power = 3;
+        // grabTask.player.max_speed = 1000;
 
-        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "PUSHTURN_SAFE", COLOR_CYAN);
-        grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+        // if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "PUSHTURN_SAFE", COLOR_CYAN);
+        // grabTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+        // setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
+
+        // CVector me2MovePoint = move_point - me.RawPos();
+        // CGeoSegment me2movePointSeg = CGeoSegment(me.RawPos(), move_point);
+        // CGeoPoint enemyProj = me2movePointSeg.projection(enemy.RawPos());
+        // CVector enemy2Proj = enemyProj - enemy.RawPos();
+        // bool enemyOnMoveLine = (enemy2Proj.mod() < PARAM::Vehicle::V2::PLAYER_SIZE && me2movePointSeg.IsPointOnLineOnSegment(enemyProj)) || (me2enemy.dir() - me.Dir() < PARAM::Math::PI/3 && me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*3);
+        // CGeoPoint pushTarget = move_point;
+        // TaskT myTask(task());
+
+        // double push_thres = 300;
+
+        // if(enemyOnMoveLine) {
+        //     CGeoPoint candidate_pos1 = me.RawPos() + Utils::Polar2Vector(1000,me2enemy.dir() + PARAM::Math::PI/2.5);
+        //     CGeoPoint candidate_pos2 = me.RawPos() + Utils::Polar2Vector(1000,me2enemy.dir() - PARAM::Math::PI/2.5);
+
+        //     double candi2me_1 = (candidate_pos1 - me.RawPos()).mod();
+        //     double candi2me_2 = (candidate_pos2 - me.RawPos()).mod();
+        //     double candi2dribble_1 = (candidate_pos1 - dribblePoint).mod();
+        //     double candi2dribble_2 = (candidate_pos2 - dribblePoint).mod();
+
+
+
+        //     pushTarget = candi2me_1 * candi2dribble_1 < candi2me_2 * candi2dribble_2 ? candidate_pos1 : candidate_pos2;
+
+
+        //     if(VERBOSE) {
+        //         GDebugEngine::Instance()->gui_debug_line(me.RawPos(), candidate_pos1, COLOR_ORANGE);
+        //         GDebugEngine::Instance()->gui_debug_line(me.RawPos(), candidate_pos2, COLOR_ORANGE);
+        //         GDebugEngine::Instance()->gui_debug_x(pushTarget, COLOR_ORANGE);
+
+        //         GDebugEngine::Instance()->gui_debug_line(enemy.RawPos(), enemyProj, COLOR_GREEN);
+        //         GDebugEngine::Instance()->gui_debug_line(me.RawPos(), move_point, COLOR_GREEN);
+        //     }
+        // }
+
+        // // push vel calculate
+        // double basic_vel = 1500;
+        // double pushAngle = (pushTarget-me.RawPos()).dir();
+        // double pushAngleDiff = fabs(Utils::Normalize(pushAngle - me.Dir()));
+
+        // double push_vel = basic_vel * me2MovePoint.mod() / 600 * (M_PI/2 - std::min(pushAngleDiff, M_PI/2)) / M_PI/2;
+        // push_vel = std::min(push_vel, basic_vel);
+
+        // if((me2MovePoint.mod() < push_thres || aroundBallTurnCheck(pVision, passTarget)) && !enemyOnMoveLine) {
+
+        //     myTask.player.vel = CVector(0, 0);
+        //     myTask.player.angle = (final_target-me.RawPos()).dir();
+        //     if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "        Toward", COLOR_CYAN);
+
+        // }
+        // // else if(enemyOnMoveLine) {
+        // //         double markingAngle = (ball.RawPos() - enemy.RawPos()).dir();
+        // //         double pushAngle = (pushTarget-me.RawPos()).dir();
+        // //         double markingRatio = 0.5;
+
+        // //         myTask.player.vel = CVector(push_vel, 0).rotate(me.Dir());
+        // //         myTask.player.angle = markingAngle * markingRatio + pushAngle * (1 - markingRatio);
+        // //         if (VERBOSE) {
+        // //             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "        Marking", COLOR_CYAN);
+        // //         }
+        // // }
+        // else {
+        //     myTask.player.vel = CVector(push_vel, 0).rotate(me.Dir());
+        //     myTask.player.angle = (pushTarget-me.RawPos()).dir();
+
+        //     if(VERBOSE) {
+        //         GDebugEngine::Instance()->gui_debug_x(pushTarget, COLOR_ORANGE);
+        //         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "        Forward", COLOR_CYAN);
+        //         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(1.4*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("p: %1 %2 %3").arg(push_vel).arg(pushAngleDiff).arg(me2MovePoint.mod()).toLatin1(), COLOR_CYAN);
+        //     }
+        // }
+        // // if(true) {
+
+        // //         double markingAngle = (ball.RawPos() - enemy.RawPos()).dir();
+        // //         double pushAngle = (pushTarget-me.RawPos()).dir();
+        // //         double markingRatio = 0.5;
+
+        // //         myTask.player.vel = CVector(push_vel, 0).rotate(me.Dir());
+        // //         myTask.player.angle = markingAngle * markingRatio + pushAngle * (1 - markingRatio);
+        // //         if (VERBOSE) {
+        // //             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "        Marking", COLOR_CYAN);
+        // //         }
+        // // }
+
+        // myTask.player.pos = ball.RawPos();
+        // myTask.player.rotate_radius = 200;
+        // myTask.player.style = 2; //style
+        // myTask.player.dribble_power = 2;
+        // myTask.player.max_rot_speed = 5; //wmax
+        // setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
+
+        double dirDiff = Utils::Normalize(me2enemy.dir() - me2target.dir());
+        double dir_switch_thres = PARAM::Math::PI/5;
+        if(rotdir == 0) rotdir = dirDiff > 0 ? -1 : 1;
+        else if (rotdir == -1) rotdir = dirDiff > -dir_switch_thres ? -1 : 1;
+        else if (rotdir == 1) rotdir = dirDiff > dir_switch_thres ? -1 : 1;
+
+        if(fabs(dirDiff) > PARAM::Math::PI/4) {
+            double radius = 120;
+            grabTask.player.rotate_radius = radius;
+            grabTask.player.style = 2; //ronaldo turn
+            grabTask.player.max_rot_speed = 15; //wmax
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "        Rotate", COLOR_CYAN);
+        }
+
+        double pushAngOffset = PARAM::Math::PI / 3;
+        double pushAng = enemy.Dir()+PARAM::Math::PI+pushAngOffset*rotdir;
+
+        CGeoPoint ballPushPos = enemy.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,enemy.Dir())+Utils::Polar2Vector(120,enemy.Dir()-PARAM::Math::PI/2);
+        CGeoPoint mePushPos = ballPushPos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pushAng+PARAM::Math::PI);
+        
+
+        CGeoPoint kissPos = enemy.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*2,enemy.Dir());
+
+        // grabTask.player.pos = kissPos;
+        grabTask.player.pos = mePushPos;
+        grabTask.player.angle = pushAng;
+
+        // setSubTask(PlayerRole::makeItGoto(vecNumber, mePushPos, pushAng, task().player.flag));
+        // setSubTask(PlayerRole::makeItGoto(vecNumber, kissPos, enemy.Dir()+PARAM::Math::PI+pushAngOffset*rotdir, task().player.flag));
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(grabTask));
+
+        if (VERBOSE) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "PushTurn", COLOR_CYAN);
+        }
+    }
+
+    if(grabMode == QUICKKICK) {
+        setSubTask(PlayerRole::makeItGetBallV4(vecNumber,task().player.kick_flag, final_target, CGeoPoint(999*10, 999*10), power, precision));
+
+        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "QuickKick", COLOR_CYAN);
     }
 
     if (grabMode == MARSEILLETURN || grabMode == AroundBallTurn || grabMode == PUSHTURN)
@@ -296,8 +472,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //    GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(-500,-500),me.RawPos()+CVector(-500,-500)+Utils::Polar2Vector(1000,predictDir),4);
 //    GDebugEngine::Instance()->gui_debug_line(me.RawPos(),me.RawPos()+Utils::Polar2Vector(3000,predictDir),8);
 //    GDebugEngine::Instance()->gui_debug_msg(me.RawPos()+CVector(-500,-500),fmt::format("pd:{:.0f}",predictDir*180/M_PI).c_str(),4);
-
-    DribbleStatus::Instance()->setDribbleCommand(vecNumber,3);
+    if(grabMode != PUSHTURN)
+        DribbleStatus::Instance()->setDribbleCommand(vecNumber,3);
     _lastCycle = pVision->getCycle();
     return CStatedTask::plan(pVision);
 }
@@ -386,11 +562,17 @@ namespace  {
         }
 
         CZBreak::GeneratedPoint bestPoint;
+        int noEnemyCnt = 0;
         for(auto& test_g_point : test_points){
             if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(test_g_point.point,fmt::format("{},{:.0f}",(test_g_point.canKick?"1":"0"),test_g_point.enemyInterDist).c_str(),1,0,50);
             if(bestPoint < test_g_point)
                 bestPoint = test_g_point;
+
+            if(test_g_point.enemyInterDist == 999999)
+                noEnemyCnt++;
         }
+
+        if(noEnemyCnt == test_points.size()) bestPoint.point = me.Pos()+Utils::Polar2Vector(MOVE_RADIUS,me.Dir());
 
         canShoot = true;
         for(auto& test_enemy : enemy_points){
