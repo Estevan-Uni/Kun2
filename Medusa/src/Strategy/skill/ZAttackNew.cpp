@@ -64,6 +64,8 @@ namespace {
     // chase
     double CHASE_DIR = 45;
     bool USE_CHASE = true;
+    //pass
+    double theirInterThres = 0.5;
 }
 
 CZAttackNew::CZAttackNew() : fraredOn(0) {
@@ -89,6 +91,7 @@ CZAttackNew::CZAttackNew() : fraredOn(0) {
     ZSS::ZParamManager::instance()->loadParam(USE_STEP,"ZAttackNew/USE_STEP",true);
     ZSS::ZParamManager::instance()->loadParam(USE_CLEARANCE,"ZAttackNew/USE_CLEARANCE",true);
     ZSS::ZParamManager::instance()->loadParam(USE_CHASE,"ZAttackNew/USE_CHASE",true);
+    ZSS::ZParamManager::instance()->loadParam(theirInterThres, "ZAttackNew/theirInterThres", 0.5);
 
     // USE_STEP = isYellow ? false : true;
 }
@@ -182,8 +185,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         switch (leaderState) {
             // decide to shoot goal
             case CMessiDecisionNew::LeaderStates::Shoot: {
-                bool inTheirPenalty = Utils::InTheirPenaltyArea(me.Pos(), 1000); // 在对方禁区附近
-
                 // can shoot goal
                 if (needkick || forcekick) {
                     nextTaskMode = TaskMode::ZGET;
@@ -200,7 +201,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             // decide to pass to teammate
             case CMessiDecisionNew::LeaderStates::Pass: {
                 // nextTaskMode = TaskMode::ZBREAK;
-                if (theirInterTime < 0.5)
+                if (theirInterTime < theirInterThres)      //wang lijie note, can be loaded to data board
                     nextTaskMode = TaskMode::ZBREAK;
                 else
                     nextTaskMode = TaskMode::ZGET;
@@ -347,8 +348,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     /* ---------------------------------- Step 4. set subtask ----------------------------------*/
 
-    // default: don't fix receiver
-    MessiDecisionNew::Instance()->fixedReceiver(false);
 
     switch (currentTaskMode)
     {
@@ -357,7 +356,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             if(nextTaskMode == TaskMode::ZSELFPASS) {
                 double selfpass_power = (me.Pos() - selfpass_NextPos).mod();
                 setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, selfpass_NextPos, waitPos, selfpass_power, precision));
-                MessiDecisionNew::Instance()->fixedReceiver(true);
             }
             else {
                 setSubTask(PlayerRole::makeItGetBallV4(robotNum, kick_flag, passTarget, waitPos, power, precision));
@@ -371,7 +369,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             }
             else if(nextTaskMode == TaskMode::ZSELFPASS) {
                 setSubTask(PlayerRole::makeItZBreak(robotNum, selfpass_NextPos, power, 0, precision));
-                MessiDecisionNew::Instance()->fixedReceiver(true); //wang lijie add
             }
             else if(nextTaskMode == TaskMode::ZBREAK) {
                 setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
@@ -382,14 +379,12 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSELFPASS", COLOR_RED);
             double selfpass_angle = (theirGoal-CrossOverPos).dir();
             setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, 0));
-            MessiDecisionNew::Instance()->fixedReceiver(true);
         }break;
 
         case TaskMode::ZSTEP: {
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZSTEP", COLOR_RED);
-            double step_power = IS_SIMULATION ? 1500 : 1000;
+            double step_power = 1000;
             setSubTask(PlayerRole::makeItGetBallV4(robotNum, PlayerStatus::KICK, bestStepPos, waitPos, step_power, precision));
-            MessiDecisionNew::Instance()->fixedReceiver(true);
         }break;
 
         case TaskMode::ZCLEAR: {
