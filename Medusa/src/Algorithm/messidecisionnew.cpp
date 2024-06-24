@@ -31,6 +31,7 @@
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
     namespace STATE{
+        bool keepLeaderState = false;
         int changeShootCycle = 30;
         int changePassCycle = 10;
         int changeDribbleCycle = 20;
@@ -155,7 +156,6 @@ CMessiDecisionNew::CMessiDecisionNew()
     , messTime(0)
     , lastMessTime(0)
     , messCycle(0)
-    , fixedReceiverFlag(false)
     , smallBallRound(CGeoPoint(0, 0), 500)
     , bigBallRound(CGeoPoint(0, 0), 800)
     , LautaroRound(CGeoPoint(0, 0), 600)
@@ -199,6 +199,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 7);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
+        ZSS::ZParamManager::instance()->loadParam(keepLeaderState, "MessiNew/keepLeaderState", false);
     }
 
 
@@ -475,9 +476,6 @@ void CMessiDecisionNew::chooseLeader()
 {
     changeLeader = false;
     backGetBall = false;
-
-    
-
     //wang lijie add, 球到我方禁区前，后卫判断出来拿球，成为leader
     judgeBackGetBall();
 
@@ -560,14 +558,14 @@ void CMessiDecisionNew::chooseLeader()
     updateLeaderWaitPos();
 
     //只剩一个车时，直接选为leader
-    // if(pVision->getValidNum() == 1){
-    //     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-    //         if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
-    //             leaderNum = i;
-    //             break;
-    //         }
-    //     }
-    // }
+    if(pVision->getValidNum() == 1  || !pVision->ourPlayer(leaderNum).Valid()){
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+            if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
+                leaderNum = i;
+                break;
+            }
+        }
+    }
 }
 
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
@@ -627,39 +625,40 @@ void CMessiDecisionNew::generateTarget()
 }
 
 void CMessiDecisionNew::judgeLeaderState()
-{
-    // switch (lastLeaderState)
-    // {
-    // case Dribble:
-    //     {
-    //         if(cycle - lastDribbleCycle >= STATE::changeDribbleCycle){
-    //             lastDribbleCycle = cycle;
-    //             break;
-    //         }
-    //         else{
-    //             return;
-    //         }
-    //     }
-    // case Shoot:
-    //     {
-    //         if(cycle - lastShootCycle >= STATE::changeShootCycle){
-    //             lastShootCycle = cycle;
-    //             break;
-    //         }
-    //         else{
-    //             return;
-    //         } 
-    //     }
-    // case Pass:{
-    //     if(cycle - lastPassCycle >= STATE::changePassCycle){
-    //         lastPassCycle = cycle;
-    //         break;
-    //     }
-    //     else{
-    //         return;
-    //     }
-    //     }
-    // }
+{   if(keepLeaderState){
+        switch (lastLeaderState)
+        {
+        case Dribble:
+            {
+                if(cycle - lastDribbleCycle >= STATE::changeDribbleCycle){
+                    lastDribbleCycle = cycle;
+                    break;
+                }
+                else{
+                    return;
+                }
+            }
+        case Shoot:
+            {
+                if(cycle - lastShootCycle >= STATE::changeShootCycle){
+                    lastShootCycle = cycle;
+                    break;
+                }
+                else{
+                    return;
+                } 
+            }
+        case Pass:{
+            if(cycle - lastPassCycle >= STATE::changePassCycle){
+                lastPassCycle = cycle;
+                break;
+            }
+            else{
+                return;
+            }
+            }
+        }
+    }
     if(ONLY_SELFPASS){
         leaderState = Dribble;
         canKick = false;
@@ -873,13 +872,15 @@ void CMessiDecisionNew::generateShootInfo(){
     chipShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestChipShoot()) ? ZCUDAModule::instance()->getBestChipShoot() : chipShootPos;
     canShoot = (ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot())&&(leaderPos.x() > 0);
     // 普通射门情况
+    // 维护射门目标点
+    shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
+
     if(canShoot&&!NO_SHOOT){
-        shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
         shootVel = shootVelLimit;
         receiverPos = pVision->ourPlayer(leaderNum).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
     }
     double tempPower = shootVelLimit;
-    CGeoPoint tempTarget;
+    CGeoPoint tempTarget; 
     // canShootNow，直接射门情况
     if(!NO_SHOOT&&RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(vision, leaderNum, tempPower, tempTarget)){
         shootTarget = tempTarget;
@@ -1045,6 +1046,9 @@ void CMessiDecisionNew::generatePassInfo(){
         canKick = true;
         normalCanKick = true;
     }
+    if(pVision->ball().X() < chipLine){
+        normalCanKick = true;
+    }
     else{
         canKick = canKickReceiver;
         normalCanKick = canKickReceiver;
@@ -1160,10 +1164,6 @@ void CMessiDecisionNew::generateDribbleInfo(){
     //wang lijie change
     bool forceSelfPass = pVision->getValidNum() <= 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
-    if(fixedReceiverFlag){
-        canDribble = true;
-        canPass = false;
-    }
     if(PASS::selfPassScore > maxScore + PASS::CHOOSE_SELFPASS_DIFF){
         canDribble = true;
         canPass = false;
@@ -1347,12 +1347,12 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1600), QString("ourGoalie %1").arg(goalieNum).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1800), QString("theyChip %1").arg(theyChip).toLatin1(), 2);
     //劳塔罗跑位点
-    vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateLautaroWaitPoints(LukakuStancePos);
-    for(int i = 0; i < cans.size(); i++){
-        GDebugEngine::Instance()->gui_debug_msg(cans[i], QString("*").toLatin1(), 2);
-    }
+    // vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateLautaroWaitPoints(LukakuStancePos);
+    // for(int i = 0; i < cans.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_msg(cans[i], QString("*").toLatin1(), 2);
+    // }
     // LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
-    GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_arc(LautaroWaitPos , 600, 0, 360, 4, 0);
 
 }

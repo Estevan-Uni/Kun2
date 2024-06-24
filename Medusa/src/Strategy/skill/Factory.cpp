@@ -69,6 +69,7 @@
 #include "SelfPass.h"
 #include "SiuuuBack.h"
 #include "GamepadControl.h"
+#include "ZPenaltyKick.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -315,6 +316,10 @@ CPlayerTask* CTaskFactoryV2::SiuuBack(const TaskT &task){
 
 CPlayerTask* CTaskFactoryV2::GamepadControl(const TaskT &task){
     return MakeTask<CGamepadControl>(task);
+}
+
+CPlayerTask* CTaskFactoryV2::ZPenaltyKick(const TaskT& task){
+    return MakeTask<CZPenaltyKick>(task);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -936,5 +941,17 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.kick_flag = guardNum;
         return TaskFactoryV2::Instance()->SiuuBack(playerTask);
+    }
+
+    CPlayerTask* makeItZPenaltyKick(const int num, const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int kick_flag, const double precision) {
+        static TaskT playerTask;
+        playerTask.executor = num;
+        playerTask.player.pos = target;
+        playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir = power;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.kickprecision = precision;
+        return TaskFactoryV2::Instance()->ZPenaltyKick(playerTask);
     }
 }

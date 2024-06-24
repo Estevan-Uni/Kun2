@@ -205,7 +205,7 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                     else {
                         CGeoPoint candidate(x, y);
                         if(show_shoot_pos)
-                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
+                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
                         else if (show_support_pos){

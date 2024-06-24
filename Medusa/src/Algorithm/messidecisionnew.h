@@ -44,7 +44,6 @@ public:
     void updateCycle() {cycle = pVision->getCycle();}
     void generateAttackDecision();
     void showDebug();
-    void fixedReceiver(bool flag) {fixedReceiverFlag = flag;}
     void reset();
     void setKeeper(const int& keeperNum) {RefereeBoxInterface::Instance()->setKeeper(keeperNum);}
     bool getNeedSubstitute(){return needSubstitute;};
@@ -143,7 +142,6 @@ private:
     bool keepLeaderState;
     bool isFlat; 
     bool canKickReceiver;
-    bool fixedReceiverFlag;
     bool meShoot;
     bool zbackJudgeFlag;
     bool normalCanKick;
