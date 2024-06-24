@@ -199,6 +199,12 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 7);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
+
+        // output kinematics to file
+        kinematics_filename = "/home/dreaver/Kun2/ZBin/data/vel_fig/data/kinematics.txt";
+        // clear the file
+        std::ofstream kinematics_file(kinematics_filename);
+        kinematics_file.close();
     }
 
 
@@ -873,9 +879,9 @@ void CMessiDecisionNew::generateShootInfo(){
     flatShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestFlatShoot()) ? ZCUDAModule::instance()->getBestFlatShoot() : flatShootPos;
     chipShootPos = Utils::IsInField(ZCUDAModule::instance()->getBestChipShoot()) ? ZCUDAModule::instance()->getBestChipShoot() : chipShootPos;
     canShoot = (ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot())&&(leaderPos.x() > 0);
+    shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
     // 普通射门情况
     if(canShoot&&!NO_SHOOT){
-        shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
         shootVel = shootVelLimit;
         receiverPos = pVision->ourPlayer(leaderNum).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
     }
@@ -1273,10 +1279,14 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000) * (IS_RIGHT ? -1 : 1), QString("MessiState: ").toLatin1() + getMessiStateStr().c_str(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1200) * (IS_RIGHT ? -1 : 1), QString("passVel: %1").arg(passVel).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ballVel: %1").arg(pVision->ball().Vel().mod()).toLatin1(), COLOR_GREEN);
-    CVector leaderVel = pVision->ourPlayer(getLeaderNum()).Vel();
+    CVector leaderVel = pVision->ourPlayer(getLeaderNum()).RawVel();
     CVector leaderAcc = pVision->ourPlayer(getLeaderNum()).Acc();
+    static CVector lastleaderAcc = leaderAcc;
+    CVector leaderJerk = (leaderAcc - lastleaderAcc) / PARAM::Vision::FRAME_RATE;
+    lastleaderAcc = leaderAcc;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2400) * (IS_RIGHT ? -1 : 1), QString("leaderVel: %1 %2 %3").arg(leaderVel.mod(), 6, 'f', 2).arg(leaderVel.x(), 6, 'f', 2).arg(leaderVel.y(), 6, 'f', 2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2600) * (IS_RIGHT ? -1 : 1), QString("leaderAcc: %1 %2 %3").arg(leaderAcc.mod()*1000, 6, 'f', 2).arg(leaderAcc.x()*1000, 6, 'f', 2).arg(leaderAcc.y()*1000, 6, 'f', 2).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2800) * (IS_RIGHT ? -1 : 1), QString("leaderJerk: %1 %2 %3").arg(leaderJerk.mod()*1000, 6, 'f', 2).arg(leaderJerk.x()*1000, 6, 'f', 2).arg(leaderJerk.y()*1000, 6, 'f', 2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(receiverPos, QString("ReceiverPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("PassTarget").toLatin1(), COLOR_PURPLE);
@@ -1290,6 +1300,11 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("leftFlag: %1").arg(leftFlag).toLatin1(), COLOR_GREEN);
+
+    // append data
+    std::ofstream out(kinematics_filename, std::ios::app);
+    out << leaderPos.x() << " " << leaderPos.y() << " " << leaderVel.x() << " " << leaderVel.y() << " " << leaderAcc.x() << " " << leaderAcc.y() << " " << leaderJerk.x() << " " << leaderJerk.y() << std::endl;
+    out.close();
 
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();

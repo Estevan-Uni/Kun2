@@ -190,6 +190,9 @@ private:
     CGeoRound LautaroRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
     //vector<CGeoPoint> cans;
+
+    // file
+    std::string kinematics_filename;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;
