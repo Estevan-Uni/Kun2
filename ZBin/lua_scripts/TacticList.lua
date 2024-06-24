@@ -54,6 +54,7 @@ gSkill = {
     "ZHelper",
     "SiuuuBack",
     "GamepadControl",
+    "ZPenaltyKick",
 }
 
 gRefPlayTable = {
@@ -87,6 +88,7 @@ gRefPlayTable = {
     "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick",
+    "Ref/PenaltyKick/Ref_PenaltyKick_Aguero",
     "Ref/PenaltyDef/Ref_PenaltyDef",
     "Ref/PenaltyDef/Ref_PenaltyDef_Jack",
 -- KickOff
@@ -241,4 +243,5 @@ gTestPlayTable = {
     "Test/TestChaseKick",
     "Test/TestZGETTouch",
     "Test/TestReguZbreak",
+    "Test/TestPenalty",
 }

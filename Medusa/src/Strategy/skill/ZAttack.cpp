@@ -448,7 +448,7 @@ void CZAttack::plan(const CVisionModule* pVision) {
         else
         {
             setSubTask(PlayerRole::makeItZBreak(robotNum, selfPass_nextPos, power, 0, precision));
-            MessiDecisionNew::Instance()->fixedReceiver(true);
+            // MessiDecisionNew::Instance()->fixedReceiver(true);
         }
     }
     if (taskMode == TaskMode::ZSELFPASS) {
@@ -460,14 +460,14 @@ void CZAttack::plan(const CVisionModule* pVision) {
             double selfpass_angle = (GoalPos-CrossOverPos).dir();
             setSubTask(PlayerRole::makeItSelfPass(robotNum, CrossOverPos, selfpass_angle, /*precision*/ 0));
         }
-        MessiDecisionNew::Instance()->fixedReceiver(true);
+        // MessiDecisionNew::Instance()->fixedReceiver(true);
     }
     else SelfPass_firstCycle = 0;
 
     // if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !ZSelfPass_ZGet)
     if (taskMode != TaskMode::ZSELFPASS && !ZSelfPass_ZBreak && !(RobotSensor::Instance()->IsKickerOn(MessiDecisionNew::Instance()->getLeaderNum()) > 0))
     {
-        MessiDecisionNew::Instance()->fixedReceiver(false);
+        // MessiDecisionNew::Instance()->fixedReceiver(false);
     }
 
     // if (taskMode == TaskMode::ZBLOCKING){

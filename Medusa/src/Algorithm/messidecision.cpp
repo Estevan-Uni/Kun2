@@ -1025,7 +1025,6 @@ void CMessiDecision::judgeLeaderState() {
 }
 CGeoPoint CMessiDecision::freeKickPos() {
 #ifdef USE_CUDA_MODULE
-//    ZCUDAModule::instance()->calculateFreeKickPos();
     return ZCUDAModule::instance()->getBestFreeKickPos();
 #else
     return CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 20, 0);

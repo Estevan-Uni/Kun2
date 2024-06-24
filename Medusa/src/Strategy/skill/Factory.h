@@ -107,6 +107,8 @@ public:
     CPlayerTask* ZBack(const TaskT &task);
     CPlayerTask* SiuuBack(const TaskT &task);
     CPlayerTask* GamepadControl(const TaskT &task);
+    CPlayerTask* ZPenaltyKick(const TaskT& task);
+
 protected:
 	template < class CTaskType >
 	CPlayerTask* MakeTask( const TaskT& task );
@@ -196,6 +198,8 @@ namespace PlayerRole{
                                     const CGeoPoint& waitPos);
     extern CPlayerTask* makeItZBack(const int num, const int guardNum, const int index, const double power, const int flag, const int defendNum);
     extern CPlayerTask* makeItSiuuuBack(const int num, const int guardNum);
+    extern CPlayerTask* makeItZPenaltyKick(const int num,const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int flag, const double precision=-1);
+
 }
 
 #endif // _TASK_FACTORY_V2_H_
