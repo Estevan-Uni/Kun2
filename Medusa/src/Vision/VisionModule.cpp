@@ -208,6 +208,9 @@ void CVisionModule::receiveVisionMsg() {
                     visionTemp.player[color][index].accelerate.setVector(robot.accelerate_x(), robot.accelerate_y());
                     if(side) visionTemp.player[color][index].imu_dir = robot.imu_dir() + PARAM::Math::PI;
                     else visionTemp.player[color][index].imu_dir = robot.imu_dir();
+                    visionTemp.player[color][index].imu_bias = robot.imu_bias();
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, 2000), QString("pVisiton Dir : %1").arg(visionTemp.player[color][index].imu_dir).toLatin1(),COLOR_WHITE);
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000, 2200), QString("pVisiton Dir : %1").arg(visionTemp.player[color][index].imu_bias).toLatin1(),COLOR_WHITE);
                     visionTemp.player[color][index].imu_rotate_vel = robot.imu_rotate_vel();
                 }
             }

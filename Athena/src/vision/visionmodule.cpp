@@ -346,11 +346,13 @@ void  CVisionModule::udpSend() {
             if(GlobalData::instance()->robotInformation[team][id].imuavailable||GlobalData::instance()->robotInformation[team][id].infrared){
                 robot->set_imu_dir(GlobalData::instance()->robotInformation[team][id].imuDir);
                 robot->set_imu_rotate_vel(GlobalData::instance()->robotInformation[team][id].imuRotateDir);
+                robot->set_imu_bias(RobotSensor::instance()->imuZero[team][id]);
                 GlobalData::instance()->robotInformation[team][id].imuavailable = false;
             }
             else {
                 robot->set_imu_dir(result.robot[team][id].angle);
                 robot->set_imu_rotate_vel(result.robot[team][id].rotateVel);
+                robot->set_imu_bias(RobotSensor::instance()->imuZero[team][id]);
             }
 //            if(result.robot[team][id].valid!=true) qDebug()<<"a error of valid in maintain";
             robot->set_raw_vel_x(result.robot[team][id].raw_vel.x());

@@ -67,6 +67,7 @@ struct PlayerStatus{
 	double rotate_speed;											// 转动速度
     double rotate_radius;											// 转动半径
     bool use_dir;                                                   // 下发指令是到底是用角度还是角速度 by cxw
+	double dirBias;													// IMU角度pid角度矫正值 by yz
     ///规划参数 ： 用于将路径规划限制在一个圆内
     bool path_plan_in_circle;
     CGeoPoint path_plan_circle_center;

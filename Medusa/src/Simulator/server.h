@@ -469,6 +469,7 @@ struct VehicleInfoT {
     CVector accelerate;
     float imu_dir;
     float imu_rotate_vel;
+    float imu_bias;
     int type;
 };
 enum ballState {_touched, _shoot, _struggle, _pass, _dribble, _stop, _outoffied, _control, _undefine, _kicked, _chip_pass, _flat_pass,_uncertain_pass};
