@@ -88,7 +88,7 @@ void CZPenaltyKick::plan(const CVisionModule* pVision) {
 
             if(needChip()){
                 kickFlag |= PlayerStatus::CHIP;
-                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(5800, 0), CGeoPoint(0, 0), 3000, -1));
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(0, 0), 3000, 0.1));
             }
             else if(needShoot()){
                 setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, MessiDecisionNew::Instance()->getShootTarget(),CGeoPoint(0, 0), 6300, -1));
