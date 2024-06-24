@@ -625,7 +625,9 @@ void CMessiDecisionNew::generateTarget()
 }
 
 void CMessiDecisionNew::judgeLeaderState()
-{   if(keepLeaderState){
+{   
+    // Jack notes, avoid leaderState change too fast
+    if(keepLeaderState){
         switch (lastLeaderState)
         {
         case Dribble:
