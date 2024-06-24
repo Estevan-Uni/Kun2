@@ -1274,8 +1274,8 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ballVel: %1").arg(pVision->ball().Vel().mod()).toLatin1(), COLOR_GREEN);
     CVector leaderVel = pVision->ourPlayer(getLeaderNum()).Vel();
     CVector leaderAcc = pVision->ourPlayer(getLeaderNum()).Acc();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2400) * (IS_RIGHT ? -1 : 1), QString("leaderVel: %1 %2 %3").arg(leaderVel.mod()).arg(leaderVel.x()).arg(leaderVel.y()).toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2600) * (IS_RIGHT ? -1 : 1), QString("leaderAcc: %1 %2 %3").arg(leaderAcc.mod()).arg(leaderAcc.x()).arg(leaderAcc.y()).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2400) * (IS_RIGHT ? -1 : 1), QString("leaderVel: %1 %2 %3").arg(leaderVel.mod(), 6, 'f', 2).arg(leaderVel.x(), 6, 'f', 2).arg(leaderVel.y(), 6, 'f', 2).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2600) * (IS_RIGHT ? -1 : 1), QString("leaderAcc: %1 %2 %3").arg(leaderAcc.mod()*1000, 6, 'f', 2).arg(leaderAcc.x()*1000, 6, 'f', 2).arg(leaderAcc.y()*1000, 6, 'f', 2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(receiverPos, QString("ReceiverPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("PassTarget").toLatin1(), COLOR_PURPLE);

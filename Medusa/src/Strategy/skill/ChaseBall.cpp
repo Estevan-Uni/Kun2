@@ -114,6 +114,8 @@ void CChaseBall::plan(const CVisionModule* pVision)
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
 
+    bool chaseBallFix = false;
+
     //can't see the ball
     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
     CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
@@ -186,52 +188,72 @@ void CChaseBall::plan(const CVisionModule* pVision)
 
     else //!frared
     {
-        //chaseball
-        // ball almost static, added by wzf 2024.5.16
-        double ballStaticVel = 20;
-        if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
-            if(newRushStartPos == CGeoPoint(-9999,-9999) && Utils::IsInField(me.RawPos()))
-                newRushStartPos = me.RawPos();
+        CVector me2ball = ballPos - me.Pos();
+        double chaseAngDiff = fabs(Utils::Normalize(me2ball.dir() - me.Dir()));
+        if((me.RawPos().dist(ballPos) <= PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 30)) {
+            GDebugEngine::Instance()->gui_debug_line(me.RawPos(), ballPos, COLOR_ORANGE);
         }
-        else newRushStartPos = CGeoPoint(-9999,-9999);
-        lastBallPos = ball.Pos();
-
-        // CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
-        CVector ballVel;
-        if(newRushStartPos == CGeoPoint(-9999,-9999))
-            ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
-        else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
-
-        if(chaseball_verbose && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
-            GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
-            GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
+        if((me.RawPos().dist(ballPos) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && chaseAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE) {
+            // fix direction
+            myTask.player.pos = ballPos;
+            myTask.player.angle = ball.Vel().dir();
+            myTask.player.flag = kick_flag;
+            myTask.player.vel = ball.Vel();
+            chaseBallFix = true;
+            setSubTask(PlayerRole::makeItGoto(robotNum, myTask.player.pos, myTask.player.angle, myTask.player.vel, 0, myTask.player.flag));
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,200), QString("ChaseBallFix").toLatin1(), COLOR_ORANGE);
+            GDebugEngine::Instance()->gui_debug_line(myTask.player.pos, myTask.player.pos + myTask.player.vel, COLOR_ORANGE);
         }
+        else {
+            //chaseball
+            // ball almost static, added by wzf 2024.5.16
+            double ballStaticVel = 20;
+            if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
+                if(newRushStartPos == CGeoPoint(-9999,-9999) && Utils::IsInField(me.RawPos()))
+                    newRushStartPos = me.RawPos();
+            }
+            else newRushStartPos = CGeoPoint(-9999,-9999);
+            lastBallPos = ball.Pos();
 
-        CVector me2ball_vel = (ballPos-me.RawPos()).unit();
-        // double meDirRatio = fmin(500, me2ball_vel.mod())/500;
-        double meDirRatio = 0.8;
-        double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
-//        target_angle = (pVision->getCycle() - kick_cycle < 5) ? locked_angle : target_angle;
-        CGeoLine target_line(ballPos, target_angle);
-        CGeoPoint meProPoint = target_line.projection(me.Pos());
-        double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+            // CVector ballVel = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+            CVector ballVel;
+            if(newRushStartPos == CGeoPoint(-9999,-9999))
+                ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+            else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
 
-        double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
-        compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
-                          CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
-                          traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
-                          MOVE_X, ACCURATE);
-        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
-        run_dist = fmax(0, run_dist);
-        double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
-        myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
-        myTask.player.angle = target_angle;
-        myTask.player.style = 3; //onlytrackline
-        myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
-        myTask.player.max_speed = CHASE_SPEED;
-        myTask.player.dribble_power = isSim ? 2 : 2;    // 3 before japan
-        if (chaseball_verbose)
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
+            if(chaseball_verbose && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
+                GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
+                GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
+            }
+
+            CVector me2ball_vel = (ballPos-me.RawPos()).unit();
+            // double meDirRatio = fmin(500, me2ball_vel.mod())/500;
+            double meDirRatio = 0.2;
+            double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+    //        target_angle = (pVision->getCycle() - kick_cycle < 5) ? locked_angle : target_angle;
+            CGeoLine target_line(ballPos, target_angle);
+            CGeoPoint meProPoint = target_line.projection(me.Pos());
+            double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
+
+            double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
+            compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
+                            CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
+                            MOVE_X, ACCURATE);
+            double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
+            run_dist = fmax(0, run_dist);
+            double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
+            myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+            myTask.player.angle = target_angle;
+            myTask.player.style = 3; //onlytrackline
+            myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
+            myTask.player.max_speed = CHASE_SPEED;
+            myTask.player.dribble_power = isSim ? 2 : 3;    // 3 before japan
+
+            GDebugEngine::Instance()->gui_debug_msg(myTask.player.pos,"rush_pos",COLOR_GREEN);
+            if (chaseball_verbose)
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
+        }
     }
 
     if (kick_cycle+15 > pVision->getCycle()) kick_flag = 1;
@@ -248,8 +270,10 @@ void CChaseBall::plan(const CVisionModule* pVision)
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1400),QString("Chaseball_target(%1,%2)").arg(task().player.pos.x()).arg(task().player.pos.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-1600),QString("totarget_dist: %1").arg(me.RawPos().dist(task().player.pos)).toLatin1());
     }
-    myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
-    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(myTask));
+    if(!chaseBallFix) {
+        myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(myTask));
+    }
     last_cycle = pVision->getCycle();
     CStatedTask::plan(pVision);
 }

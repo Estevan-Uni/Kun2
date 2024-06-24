@@ -7,7 +7,7 @@ local INTER_TOUCH = 2
 local DRIBBLE   = 3
 local zget_mode = DRIBBLE
 
-local mode_fixed = false
+local mode_fixed = true
 
 
 local get_assister_pos = function()
@@ -17,7 +17,8 @@ local get_assister_pos = function()
         elseif zget_mode == CHASE then
             return CGeoPoint:new_local(-3900,-1700)
         elseif zget_mode == INTER_TOUCH then
-            return CGeoPoint:new_local(5500, -4000)
+            -- return CGeoPoint:new_local(3700, 0)
+            return CGeoPoint:new_local(3900, 1100)
         elseif zget_mode == DRIBBLE then
             return CGeoPoint:new_local(-3900,0)
         end
@@ -31,7 +32,8 @@ local get_kicker_pos = function()
         elseif zget_mode == CHASE then
             return CGeoPoint:new_local(-4000,0)
         elseif zget_mode == INTER_TOUCH then
-            return CGeoPoint:new_local(1200,0)
+            -- return CGeoPoint:new_local(2000,3000)
+            return CGeoPoint:new_local(5000,-2100)
         elseif zget_mode == DRIBBLE then
             return CGeoPoint:new_local(0,0)
         end
@@ -53,6 +55,10 @@ local get_pass_target = function()
 end
 
 local get_shoot_target = function()
+    if zget_mode == INTER_TOUCH then
+        -- return CGeoPoint:new_local(6000,2500)
+        return CGeoPoint:new_local(6000,0)
+    end
     return CGeoPoint:new_local(6000,0)
 end
 
@@ -74,9 +80,9 @@ local function getFlag()
         if messinew:getCanKick() then
             f = f + flag.kick
         end
-        if messinew:getCanKickNow() then
-            f = f + flag.force_kick
-        end
+        -- if messinew:getCanKickNow() then
+        --     f = f + flag.force_kick
+        -- end
         return f
     end
     return flag
@@ -89,7 +95,7 @@ local function getPassVel()
         elseif zget_mode == CHASE then
             return messinew:getPassVel()
         elseif zget_mode == INTER_TOUCH then
-            return messinew:getPassVel() * 1.2
+            return 3200
         elseif zget_mode == DRIBBLE then
             return messinew:getPassVel() * 0.8
         end
@@ -176,9 +182,10 @@ firstState = "init",
             return "init"
         end
     end,
-    Assister = task.substitution(),
+    -- Assister = task.substitution(),
+    Assister = task.stop(),
     -- Leader = task.zget(get_shoot_target(),_,_,flag.kick),
-    Leader = task.zget(get_shoot_target(),_,_,getFlag()),
+    Leader = task.zget(get_shoot_target(),_,1000,getFlag()),
     match = "{LA}"
 },
 

@@ -219,6 +219,10 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
     auto& me = vision->ourPlayer(player);
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
+        if(DEBUG_PRINT) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart, "Kr:incorrect direction", COLOR_GREEN);
+        }
         return 0.0;
     }
     if(!isChip){
@@ -244,6 +248,10 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
         const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
+        if(DEBUG_PRINT) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("Kr tolarance:%1 %2").arg(tolerance).arg(in_tolerance).toLatin1(), COLOR_GREEN);
+        }
         last_dirError = dirError;
         if(in_tolerance){ 
             //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());

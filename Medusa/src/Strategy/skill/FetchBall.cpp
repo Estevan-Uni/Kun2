@@ -82,7 +82,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     }
     if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
-    if(!Utils::IsInField(ballPos, -1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
+    if(!Utils::IsInField(ballPos, -1.0 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
         if(fraredOn < BPFraredOn && fraredOff > 20){//not have ball
             if(goBackBall){
                 CGeoPoint gotoPoint = Utils::MakeInField(ballPos, 2*PARAM::Vehicle::V2::PLAYER_SIZE);

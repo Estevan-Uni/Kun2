@@ -64,6 +64,7 @@ private:
     int fraredOn;
     int fraredOff;
     int staticDir;
+    int interTouchCnt;
 //    double interTimes[FILTER_NUM] = {0};
 //    double interPointXs[FILTER_NUM] = {0};
 //    double interPointYs[FILTER_NUM] = {0};

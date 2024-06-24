@@ -41,6 +41,7 @@ private:
     int fraredOff;
     CGeoPoint dribblePoint;
     CGeoPoint move_point;
+    double rotdir;
 
 //    std::vector<GeneratedPoint> testPoints;
 //    void generateNewTestPoints();
