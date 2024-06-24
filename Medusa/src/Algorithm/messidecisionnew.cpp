@@ -891,7 +891,7 @@ void CMessiDecisionNew::generateShootInfo(){
     }
     // 当在禁区附近情况，如果队友位置不能射门，优先考虑自己射门，充分利用zbreak的能力
     double interTime = 0;
-    meShoot = (PASS::flatPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD && PASS::chipPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD) || !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
+    meShoot = (PASS::flatPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD && PASS::chipPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD) || !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime) && leaderPos.x() <= 4800; //Jack notes, 避免在底线上强制调用zbreak，错失传球机会
     if(!NO_SHOOT&&!canKickNow){
         if(Utils::InTheirPenaltyArea(leaderPos, 1500) && meShoot){
             shootTarget = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
