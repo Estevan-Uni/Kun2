@@ -53,7 +53,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
+	Goalie   = task.zgoalie(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
     match    = "{LRAFMCTBSD}"
 },
 
