@@ -58,6 +58,7 @@ private:
     bool keep_danger;
     CVector vn0_vec;
     double deltheta_l_0;
+    CVector dist_err_vec_0;
 
     // pid controller
     pid_controller trackLine_AngController, trackLine_DistController;
