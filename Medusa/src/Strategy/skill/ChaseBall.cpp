@@ -193,12 +193,14 @@ void CChaseBall::plan(const CVisionModule* pVision)
         if((me.RawPos().dist(ballPos) <= PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE + 30)) {
             GDebugEngine::Instance()->gui_debug_line(me.RawPos(), ballPos, COLOR_ORANGE);
         }
-        if((me.RawPos().dist(ballPos) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && chaseAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE) {
+        bool USE_CHSAE_FIX = false;
+        if((me.RawPos().dist(ballPos) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && chaseAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && USE_CHSAE_FIX) {
             // fix direction
             myTask.player.pos = ballPos;
             myTask.player.angle = ball.Vel().dir();
+            // myTask.player.angle = me2ball.dir();
             myTask.player.flag = kick_flag;
-            myTask.player.vel = ball.Vel();
+            myTask.player.vel = ball.Vel()*0.8;
             chaseBallFix = true;
             setSubTask(PlayerRole::makeItGoto(robotNum, myTask.player.pos, myTask.player.angle, myTask.player.vel, 0, myTask.player.flag));
             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,200), QString("ChaseBallFix").toLatin1(), COLOR_ORANGE);
@@ -244,6 +246,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             run_dist = fmax(0, run_dist);
             double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
             myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+            // myTask.player.pos = ZSkillUtils::instance()->getOurChasePoint(robotNum);
             myTask.player.angle = target_angle;
             myTask.player.style = 3; //onlytrackline
             myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
