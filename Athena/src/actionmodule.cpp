@@ -216,6 +216,20 @@ void ActionModule::n_recvData(){
         }else if(pb_status.infrared() <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
+        float imu_data[12];
+        for (int i = 0; i < pb_status.imu_data_size(); i++){
+            imu_data[i] = pb_status.imu_data(i);
+        }
+        if (imu_data[11] != 0){
+            GlobalData::instance()->robotInformation[team][id].imuavailable = true;
+            GlobalData::instance()->robotInformation[team][id].imuDir = imu_data[10] / 360 * 2*M_PI;
+            GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_data[6] / 360 * 2*M_PI;
+            RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+        }
+        short wheelVel[4];
+        for (int i = 0; i < pb_status.wheel_encoder_size(); i++){
+            wheelVel[i] = pb_status.wheel_encoder(i);
+        }
 //        qDebug() << id << pb_status.infrared();
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;

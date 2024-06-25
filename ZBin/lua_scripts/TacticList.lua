@@ -244,4 +244,5 @@ gTestPlayTable = {
     "Test/TestZGETTouch",
     "Test/TestReguZbreak",
     "Test/TestPenalty",
+    "Test/IMUTest",
 }

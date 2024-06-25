@@ -76,6 +76,7 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
     predictedVision.SetRawRotVel(rawDirVel);
     predictedVision.SetImuDir(player.imu_dir);
     predictedVision.SetImuRotateVel(player.imu_rotate_vel);
+    predictedVision.SetImuDirBias(player.imu_bias);
 
     if (_isHasRotation) {//our robot
         if(_commandLogger.commandValid(cycle - 1))

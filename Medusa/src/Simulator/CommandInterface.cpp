@@ -20,6 +20,9 @@ bool COMMANDDEBUG;
 int SELF_PORT = 0;
 int CHIP_ANGLE = 1;
 int TEAM;
+double IMU_ANGLE_P;
+double IMU_ANGLE_I;
+double IMU_ANGLE_D;
 const double DEBUG_X = 0;
 const double DEBUG_TEXT_LENGTH = 10.0;
 const double DEBUG_TITLE = 600;
@@ -56,6 +59,9 @@ CCommandInterface::CCommandInterface(const COptionModule *pOption, QObject *pare
     ZSS::ZParamManager::instance()->loadParam(side, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(USEIMU, "IMU/useIMU", true);
     ZSS::ZParamManager::instance()->loadParam(COMMANDDEBUG, "Debug/CommandDebug", false);
+    ZSS::ZParamManager::instance()->loadParam(IMU_ANGLE_P, "IMU/IMU_ANGLE_P", 5.0);
+    ZSS::ZParamManager::instance()->loadParam(IMU_ANGLE_I, "IMU/IMU_ANGLE_I", 0.0);
+    ZSS::ZParamManager::instance()->loadParam(IMU_ANGLE_D, "IMU/IMU_ANGLE_D", 0.01);
     for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
         auto res = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",i)), false).toBool();
         ROBOT_COMM_TYPE[i] = res?ZSS::New::Robot_Command_CommType_UDP_WIFI:ZSS::New::Robot_Command_CommType_UDP_24L01;
@@ -146,9 +152,15 @@ void CCommandInterface::sendCommands() {
         robot_command->set_use_pid(commands[i].use_pid);
         if(/*USEIMU && */commands[i].use_dir){
             robot_cmd_vel->set_use_imu(true);
+            robot_command->add_angle_pid(IMU_ANGLE_P);
+            robot_command->add_angle_pid(IMU_ANGLE_I);
+            robot_command->add_angle_pid(IMU_ANGLE_D);
             if(side){
                 robot_cmd_vel->set_imu_theta(Normalize(commands[i].velocity_r+PARAM::Math::PI));
+                robot_cmd_vel->set_velocity_r(Normalize(commands[i].velocity_r + PARAM::Math::PI));
             }
+            else
+                robot_cmd_vel->set_imu_theta(Normalize(commands[i].velocity_r));
         }
         else {
             robot_cmd_vel->set_use_imu(false);

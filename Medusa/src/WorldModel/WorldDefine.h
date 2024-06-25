@@ -178,14 +178,14 @@ class MobileVisionT : public ObjectPoseT, public VisionObjectT {
 struct PlayerPoseT : public ObjectPoseT { // 目标信息
 public:
     bool needChangeDirBias;
-    double imuDirBias;
+    // double imuDirBias;
     int countNum;
     double visionDirAve;
     void SetNeedChangeDirBias(bool need) {
         needChangeDirBias = need;
     }
     void SetImuDirBias(double dirbias) {
-        imuDirBias = dirbias;
+        _imuDirBias = dirbias;
     }
     void SetVisionDirAve(double dirAve) {
         visionDirAve = dirAve;
@@ -193,7 +193,7 @@ public:
     void SetCountNum(int num) {
         countNum = num;
     }
-    PlayerPoseT() : _dir(0), _rotVel(0), _rawRotVel(0), _imuDir(0), _imuRotateVel(0), needChangeDirBias(false), imuDirBias(0), countNum(0), visionDirAve(0) { }
+    PlayerPoseT() : _dir(0), _rotVel(0), _rawRotVel(0), _imuDir(0), _imuRotateVel(0), needChangeDirBias(false), _imuDirBias(0), countNum(0), visionDirAve(0) { }
     //    PlayerPoseT() : _dir(0), _rotVel(0) { }
     double Dir() const {
         return _dir;
@@ -231,12 +231,16 @@ public:
     void SetImuRotateVel(double imurotatevel) {
         _imuRotateVel = imurotatevel;
     }
+    double ImuDirBias() const {
+        return _imuDirBias;
+    }
 private:
     double _dir; // 朝向
     double _rotVel; // 旋转速度
     double _rawRotVel;
     double _imuDir;
     double _imuRotateVel;
+    double _imuDirBias;
 };
 /************************************************************************/
 /*                      PlayerTypeT                                     */
