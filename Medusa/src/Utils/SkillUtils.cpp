@@ -658,7 +658,7 @@ bool SkillUtils::predictedChipInterTime(const CVisionModule* pVision, int robotN
     if(CHIP_INTER_DEBUG){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+400), QString("priority %1").arg(priority).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+300), QString("interT %1").arg(interTime).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+200), QString("interP x:%1 y:%2").arg(interceptPoint.x()).arg(interceptPoint.y()).arg(interTime).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+200), QString("interP x:%1 y:%2 t:%3").arg(interceptPoint.x()).arg(interceptPoint.y()).arg(interTime).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
     }
 
     return true;
@@ -1774,7 +1774,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
         CVector a;
         double time_acc, time_dec, time_flat;
         double inter_predict_factor = 1.25;
-        double pre_acc_factor = 2.0;
+        double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
         double accel_factor = pre_acc_factor;
         if(isSimulation) {
             accel_factor = 1.5;

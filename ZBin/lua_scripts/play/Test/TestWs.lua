@@ -74,7 +74,9 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "testCircleMotion",
+-- firstState = "LineMotionBack",
+firstState = "Chase1",
+-- firstState = "circleMotionBack",
 
 ["ready"] = {
   switch = function()
@@ -82,7 +84,7 @@ firstState = "testCircleMotion",
       return "Chase1"
     end
   end,
-  Kicker = task.fetchBall(testPos[1],_,false), 
+  Kicker = task.fetchBall(testPos[1],_,true), 
   -- Kicker = task.goCmuRush(ball.pos(),math.pi/4, _, DSS_FLAG),
   match = ""
 },
@@ -158,9 +160,27 @@ firstState = "testCircleMotion",
 
 ["testCircleMotion"] = {
   switch = function()
+    if bufcnt(true, 100) then
+      return "circleMotionBack"
+    end
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 150, _, 0, 4),
+  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
+  -- Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
+  Kicker = task.zget(CGeoPoint:new_local(-6000,4000)),
+  match = ""
+},
+
+["circleMotionBack"] = {
+  switch = function()
+    if bufcnt(true, 100) then
+      return "testCircleMotion"
+    end
+  end,
+  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
+  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
+  -- Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
+  Kicker = task.zget(CGeoPoint:new_local(6000,4000)),
   match = ""
 },
 

@@ -1,5 +1,10 @@
-local shootpos = CGeoPoint:new_local(0, 0)
+local shootpos = CGeoPoint:new_local(1500, 0)
 local canshoot = false
+
+local SHOOT_TARGET = function()
+	return messinew:getShootTarget()
+end
+
 local LEADER_TASK = function()
 	if player.kickBall("Kicker") then
 		x = math.random() * 1000 + 2500
@@ -14,7 +19,7 @@ local LEADER_TASK = function()
 	end
 	debugEngine:gui_debug_msg(shootpos, "Target", 2)
 	if canshoot then
-		return task.zget(messinew:getShootTarget(),_, 7000,flag.kick) ---task.zbreak(CGeoPoint:new_local(6000, 0))
+		return task.zget(SHOOT_TARGET,_, 7000,flag.kick) ---task.zbreak(CGeoPoint:new_local(6000, 0))
 	end
 	if ball.toPointDist(shootpos) > 200 and not ball.inTheirPenaltyCheck(0) then
 		return task.fetchBall(shootpos,0,true)

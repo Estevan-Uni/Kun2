@@ -47,6 +47,7 @@ namespace {
     double IGNORE_CLOSE_ENEMY_DIST = 300;
     double shoot_limit = 0;
     double DRIBBLE_DIST;
+    double RUSH_BALL_ANGLE = 40;
     const double passAvoidDist = 2000;
     const double passAvoidAngle = PARAM::Math::PI/12.0;
     const double selfpassAvoidDist = 2000;
@@ -92,6 +93,7 @@ CZAttackNew::CZAttackNew() : fraredOn(0) {
     ZSS::ZParamManager::instance()->loadParam(USE_CLEARANCE,"ZAttackNew/USE_CLEARANCE",true);
     ZSS::ZParamManager::instance()->loadParam(USE_CHASE,"ZAttackNew/USE_CHASE",true);
     ZSS::ZParamManager::instance()->loadParam(theirInterThres, "ZAttackNew/theirInterThres", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_ANGLE, "GetBall/RushBallAngle", 40);
 
     // USE_STEP = isYellow ? false : true;
 }
@@ -335,7 +337,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         }
 
         // judge touch for selfpass
-        if(ballBias < PARAM::Math::PI/3 && nextTaskMode == TaskMode::ZSELFPASS) {
+        if(ballBias < RUSH_BALL_ANGLE*1.2 && nextTaskMode == TaskMode::ZSELFPASS) {
             currentTaskMode = TaskMode::ZGET;
         }
     }
@@ -368,7 +370,8 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
             }
             else if(nextTaskMode == TaskMode::ZSELFPASS) {
-                setSubTask(PlayerRole::makeItZBreak(robotNum, selfpass_NextPos, power, 0, precision));
+                double selfpass_power = (me.Pos() - selfpass_NextPos).mod();
+                setSubTask(PlayerRole::makeItZBreak(robotNum, selfpass_NextPos, selfpass_power, 0, precision));
             }
             else if(nextTaskMode == TaskMode::ZBREAK) {
                 setSubTask(PlayerRole::makeItZBreak(robotNum, passTarget, power, kick_flag, precision));
