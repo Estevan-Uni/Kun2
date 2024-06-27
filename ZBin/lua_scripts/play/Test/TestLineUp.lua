@@ -1,7 +1,17 @@
+local ALONG_X = 1
+local ALONG_Y = 2
+
+local LINEUP_MODE = ALONG_X
+
 local function moveTask(num)
     factor = IS_YELLOW and -1 or 1
-    local target = CGeoPoint:new_local(300 + 300 * num, -4200*factor)
-    return task.goCmuRush(target, 0, _ ,flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle)
+    local lineup_target = CGeoPoint:new_local(0,0)
+    if LINEUP_MODE == ALONG_X then
+        lineup_target = CGeoPoint:new_local(300 + 300 * num, -4200*factor)
+    else
+        lineup_target = CGeoPoint:new_local(5600*factor, 300 + 300 * num)
+    end
+    return task.goCmuRush(lineup_target, 0, 800 ,flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle+flag.our_ball_placement)
 end
 
 gPlayTable.CreatePlay{

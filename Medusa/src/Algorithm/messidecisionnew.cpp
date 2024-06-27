@@ -199,12 +199,6 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 7);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
-
-        // output kinematics to file
-        kinematics_filename = "/home/dreaver/Kun2/ZBin/data/vel_fig/data/kinematics.txt";
-        // clear the file
-        std::ofstream kinematics_file(kinematics_filename);
-        kinematics_file.close();
         ZSS::ZParamManager::instance()->loadParam(keepLeaderState, "MessiNew/keepLeaderState", false);
     }
 
@@ -445,6 +439,9 @@ void CMessiDecisionNew::updateLeaderWaitPos(){
     if(cycle == lastChangeLeaderCycle && lastMessiState == MessiStates::Fix){
         leaderWaitPos = receiverPos;
     }
+    // if(messiState == MessiStates::Fix){
+    //     leaderWaitPos = chipPassPos;
+    // }
 }
 
 //wang lijie add, 后卫拿球判断
@@ -631,7 +628,9 @@ void CMessiDecisionNew::generateTarget()
 }
 
 void CMessiDecisionNew::judgeLeaderState()
-{   if(keepLeaderState){
+{   
+    // Jack notes, avoid leaderState change too fast
+    if(keepLeaderState){
         switch (lastLeaderState)
         {
         case Dribble:
@@ -1361,6 +1360,7 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1400), QString("theirPenaltyKicker %1").arg(theirPenaltyKicker).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1600), QString("ourGoalie %1").arg(goalieNum).toLatin1(), 2);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -1800), QString("theyChip %1").arg(theyChip).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(leaderWaitPos, QString("LeaderWaitPos").toLatin1(), COLOR_GREEN);
     //劳塔罗跑位点
     // vector<CGeoPoint> cans =  PassPosEvaluate::instance()->generateLautaroWaitPoints(LukakuStancePos);
     // for(int i = 0; i < cans.size(); i++){
@@ -1369,7 +1369,9 @@ void CMessiDecisionNew::showDebug()
     // LautaroWaitPos = ZCUDAModule::instance()->getBestLautaroWaitPos();
     GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_arc(LautaroWaitPos , 600, 0, 360, 4, 0);
-
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(3000, 3000), vision->getCurrentRefereeMsg().c_str(), 2);
+    // std::cout << vision->getCurrentRefereeMsg() << std::endl;
+    // std::cout << "canEitherKickBall :" << vision->gameState().canEitherKickBall() << endl;
 }
 
 string CMessiDecisionNew::getLeaderStateStr()
