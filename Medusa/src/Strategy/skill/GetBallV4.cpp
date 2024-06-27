@@ -149,7 +149,7 @@ CGetBallV4::CGetBallV4() {
 
     if (IS_SIMULATION) {
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
-        aroundTurnBuffer = 100;
+        aroundTurnBuffer = 30;
     }
     else
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Real",1520);
@@ -357,10 +357,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 if (NEW_RUSH)
                 {
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
-                    if((me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE) {
+                    double fixDir = ball.Vel().dir();
+                    double fixDirDiff = fabs(Utils::Normalize(fixDir - me.Dir()));
+                    if((me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && ball.Valid() && fixDirDiff < PARAM::Math::PI/2.0) {
                         // fix direction
-                        double fixDir = ball.Vel().dir();
-                        CVector fixVel = ball.Vel();
+                        // double fixDir = me2Ball.dir();
+                        CVector ball_bel_uint = ball.Vel().mod() > 20 ? ball.Vel().unit() : me2Ball.unit();
+                        CVector fixVel = fmax(20, ball.Vel().mod()*0.8)*ball_bel_uint;
                         rushDirFix = true;
                         setSubTask(PlayerRole::makeItGoto(robotNum, ball.RawPos(), fixDir, fixVel, 0, kick_flag));
                         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "RushDirFix", COLOR_RED);
@@ -381,7 +384,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                 newRushStartPos = me.RawPos();
                         }
                         else newRushStartPos = CGeoPoint(-9999,-9999);
-                        lastBallPos = ball.Pos();
 
                         CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
                         CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
@@ -493,7 +495,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
+                // double radius = PARAM::Vehicle::V2::PLAYER_SIZE*2/*  + PARAM::Field::BALL_SIZE */;
+                double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
                     vecDir = ball.Vel().dir();
@@ -624,6 +627,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
+
+        // double interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
+        double me2ProTime = predictedTime(me, ballLineProjection);
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), QString("me2ProTime:%1").arg(me2ProTime).toLatin1(), COLOR_CYAN);
+        double ball2proT = (ball.Vel().mod() - std::sqrt(ball.Vel().mod()*ball.Vel().mod() - FRICTION * (ball.RawPos() - ballLineProjection).mod())) / FRICTION;
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, PARAM::Math::PI/1.5), QString("ball2proT:%1 %2 %3").arg(ball2proT).arg(ball.Vel().mod()*ball.Vel().mod()).arg(FRICTION * (ball.RawPos() - ballLineProjection).mod()).toLatin1(), COLOR_CYAN);
 
         // wzf modified: add a static point to avoid fluctuation
         // double stableDist = 50*10 + ball.Vel().mod() * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
@@ -969,7 +978,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             }
             else {
                 // go to ball 
-                if((ball.Valid() && me2Ball.mod() > 1000) ||      // far from ball
+                if((ball.Valid() && me2Ball.mod() > 500) ||      // far from ball
                     pVision->getCycle() - _lastCycle > 50 ||    
                     fabs(Utils::Normalize(me2Ball.dir() - me.Dir()) > PARAM::Math::PI / 2) ||   // close to ball but not face to ball
                     (Utils::InTheirPenaltyArea(getBallPos, PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER) && !ballplacement) ||   // in their penalty area
@@ -988,7 +997,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 else {
                     // already close to ball, touch ball
-                    if(angleDiff < PARAM::Math::PI / 4) {
+                    if(angleDiff < PARAM::Math::PI / 8) {
                         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(1.5*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Static Touch", COLOR_ORANGE);
                         double ball_run_dist = ball.Vel().mod() * 0.4+20;
                         double ball_run_dir = ball.Vel().mod() > 20 ? ball.Vel().dir() : me2Ball.dir();
@@ -1051,10 +1060,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         staticMode = STATIC_TURN;
                         getballTask.player.pos = ball.Pos();
                         getballTask.player.rotate_radius = actualRadius;
-                        getballTask.player.style = 4; // around turn
+                        getballTask.player.style = 5; // around turn v2
                         getballTask.player.dribble_power = DRIBBLE_POWER;
-                        getballTask.player.max_rot_speed = IS_SIMULATION ? 30 : 20;
-                        getballTask.player.max_speed = IS_SIMULATION ? 4000 : 3000;
+                        getballTask.player.max_rot_speed = IS_SIMULATION ? 10 : 30;
+                        getballTask.player.max_speed = IS_SIMULATION ? 3000 : 4000;
                         getballTask.player.rotdir = rotdir;
                         getballTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
 
@@ -1234,6 +1243,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     _lastCycle = pVision->getCycle();
     lastGetBallMode = getBallMode;
+    lastBallPos = ball.Pos();
     CStatedTask::plan(pVision);
 }
 
@@ -1327,7 +1337,7 @@ void CGetBallV4::judgeMode(const CVisionModule * pVision) {
     if(rushMode) {
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
         double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
-        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > chaseTime)){
+        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
             getBallMode = RUSH;
             return;
         }

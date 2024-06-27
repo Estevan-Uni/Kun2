@@ -26,10 +26,12 @@ namespace  {
     namespace PASS_PARAM {
     const float wDist = 0.15f;             //0.15f;
     // const float wPassLineDist = 0.1;
-    const float wAvailableAngle = 0.1;
+    const float wAvailableAngle = 0.2;
     const float wTurnAngle = 0.1; //0.1;
     const float wClosestEnemyDist = 0.10f;
-    const float wUnderPass = 0;  //0.15
+    const float wUnderPass = 0;  //0
+    const float wPenaltyCorner = 0.2f;
+    const float wArcTop = 0.2f;
     }
     //zak add: fit tiki-taka 2023/4/6
     namespace SUPPORT_PARAM {
@@ -291,7 +293,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
             }
         }
     }
-
+    //Jack adds, for threatening passing
+    double inArcTop = 0;
+    double inPenaltyCorner = 0;
+    if(candidate.x() >= 3700 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) {
+        inArcTop = 0.5;
+    }
+    if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()>= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
+        inPenaltyCorner = 0.5;
+    }
     float sectorScore;
     float candiDir = RUNPOS_PARAM::maxSectorDir;
     float candiDist = RUNPOS_PARAM::maxSectorDist;
@@ -512,19 +522,23 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     switch (mode) {
     case PASS:
         totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
-                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass;
+                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPenaltyCorner + PASS_PARAM::wArcTop;
         scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
                         //  + PASS_PARAM::wPassLineDist * passLineDist
                         + PASS_PARAM::wAvailableAngle * availableAngle
                         + PASS_PARAM::wTurnAngle * turnAngle
                         + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + PASS_PARAM::wUnderPass * underPass));
+                        + PASS_PARAM::wUnderPass * underPass
+                        + PASS_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + PASS_PARAM::wArcTop * inArcTop));
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
         // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wArcTop * inArcTop);
         break;
     case SHOOT:
         totalWeight = SHOOT_PARAM::wShootAngle + SHOOT_PARAM::wRefracAngle

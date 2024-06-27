@@ -34,7 +34,7 @@ namespace{
         bool keepLeaderState = false;
         int changeShootCycle = 30;
         int changePassCycle = 10;
-        int changeDribbleCycle = 20;
+        int changeDribbleCycle = 10;
     }
     namespace PASS{
         double maxPassScore = -9999;
@@ -1075,7 +1075,7 @@ void CMessiDecisionNew::generatePassInfo(){
     }
     // 当receiver离挑球点比较近的时候踢出
     //can't pass cases
-    if(!isFlat &&  pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 2000){
+    if(/*!isFlat *&&*/  pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 2000){ //Jack note, avoid distant flat pass
         canPass = false;
     }
     if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 0) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget))){
