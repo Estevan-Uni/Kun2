@@ -103,6 +103,7 @@ private:
     CGeoPoint judgeSideChipPos();
     CGeoPoint judgePickUpPos();
     CGeoPoint judgeMessPickUpPos();
+    CVector lastBallVel;
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
