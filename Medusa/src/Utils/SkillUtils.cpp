@@ -31,7 +31,7 @@ namespace {
     double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     double TIME_FOR_THEIR = -0.3;
     double TIME_FOR_JUDGE_HOLDING = 0.5;
-    const double DELTA_T = 5.0/*16.0*/ / PARAM::Vision::FRAME_RATE;
+    const double DELTA_T = 1.0 / PARAM::Vision::FRAME_RATE;
     double ourResponseTime = 0.1;//used to be 0.25
     double AVOID_PENALTY = 200;
     bool USE_CHIPSOLVER;
@@ -153,7 +153,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         auto arrTime = predictedTime(me, lastInterceptPoint);
         if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 2.0*DELTA_T && diffTime > -2.0*DELTA_T){  // the first used to be 0.8
+        if(diffTime < 5.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
             useLastPoint = true;
             interceptPoint = last_point_ballLineProjection;
             interTime = std::max(arrTime,res_time);
@@ -222,7 +222,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 CGeoPoint myPos = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? ballLineProjection : me.Pos();
                 CVector myVel = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? CVector(0,0) : me.Vel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
-                meArriveTime = predictedTime(myPos, myVel, testPoint);
+                meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
             }
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
@@ -702,6 +702,7 @@ void SkillUtils::generateInterInformation(const CVisionModule* pVision) {
     }
     for(int robotNum = 0; robotNum < PARAM::Field::MAX_PLAYER; robotNum++) {
         predictedInterTime(pVision, robotNum, ourInterPoint[robotNum], ourInterTime[robotNum], ourResponseTime);
+        // if(pVision->ourPlayer(robotNum).Valid()) GDebugEngine::Instance()->gui_debug_msg(ourInterPoint[robotNum], QString("%1,%2").arg(ourInterTime[robotNum],0,'f',2).arg(ourInterTime[robotNum],0,'f',2).toLatin1(),COLOR_YELLOW);
         if(USE_CHIPSOLVER){
             // if in first chip, chipsolver's result is valid, update the data
             // if in second chip, chipsolver's result is invalid, remain the chip result in first chip(not change)
