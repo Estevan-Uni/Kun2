@@ -73,7 +73,7 @@ void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT
     double accel_factor = real_acc_factor;
     double angle_accel_factor = real_rot_acc_factor;
     if(IS_SIMULATION) {
-        accel_factor = 1.5;
+        accel_factor = 1.3;
         angle_accel_factor = 2.0;
     }
     

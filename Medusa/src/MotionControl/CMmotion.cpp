@@ -512,8 +512,8 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     double time_acc, time_dec, time_flat;
     double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
-        accel_factor = 1.5;
-        inter_predict_factor = 0.8;
+        accel_factor = 1.0;
+        inter_predict_factor = 1.0;
     }
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
@@ -521,6 +521,8 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
                       OUR_MAX_SPEED,
                       accel_factor,
                       a, time, time_acc, time_dec, time_flat);
+
+    if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
 
     return time*inter_predict_factor;    // 1.25
 }
@@ -533,8 +535,8 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
     double time_acc, time_dec, time_flat;
     double accel_factor = pre_acc_factor;
     if(IS_SIMULATION) {
-        accel_factor = 1.5;
-        inter_predict_factor = 0.8;
+        accel_factor = 1.0;
+        inter_predict_factor = 1.0;
     }
     // bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",robotNum)), false).toBool();
     // double max_acc, max_dec, max_spd;
@@ -560,6 +562,8 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
                       OUR_MAX_SPEED,
                       accel_factor,
                       a, time, time_acc, time_dec, time_flat);
+
+    if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
 
     return time*inter_predict_factor;    // 1.25
 }
