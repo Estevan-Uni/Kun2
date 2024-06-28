@@ -59,6 +59,7 @@ private:
     CVector vn0_vec;
     double deltheta_l_0;
     CVector dist_err_vec_0;
+    bool imu_flag;
 
     // pid controller
     pid_controller trackLine_AngController, trackLine_DistController;
