@@ -198,6 +198,10 @@ void ActionModule::n_recvData(){
             continue;
         }
         int id = pb_status.robot_id();
+        if(id <0 || id >= PARAM::ROBOTNUM){
+            qDebug() << "wifi normal msg [id]("<< id <<") not correct" << team;
+            continue;
+        }
         if(source.toString() != _n_address[team][id]){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
@@ -225,6 +229,7 @@ void ActionModule::n_recvData(){
             GlobalData::instance()->robotInformation[team][id].imuDir = imu_data[10] / 360 * 2*M_PI;
             GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_data[6] / 360 * 2*M_PI;
             RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+            // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
         }
         short wheelVel[4];
         for (int i = 0; i < pb_status.wheel_encoder_size(); i++){
@@ -345,6 +350,10 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
             }
             case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
                 auto robot_id = commands.command(i).robot_id();
+                if(robot_id<0 || robot_id>=PARAM::ROBOTNUM){
+                    qDebug() << "ERROR: robot_id not correct in wifi comm mode!" << robot_id;
+                    continue;
+                }
                 if(_n_address[id][robot_id] != ""){
                     ZSS::New::Robot_Command cmd;
                     cmd.CopyFrom(commands.command(i));
