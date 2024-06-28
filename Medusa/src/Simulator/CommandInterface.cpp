@@ -142,14 +142,6 @@ void CCommandInterface::sendCommands() {
         robot_cmd_vel->set_velocity_y(commands[i].velocity_y);
         robot_cmd_vel->set_velocity_r(commands[i].velocity_r);
         robot_command->set_dribble_spin(commands[i].dribble_spin);
-        if (commands[i].use_pid) {
-            for (int j = 0; j < 4; j++) {
-                robot_command->add_kp(commands[i].Kp[j]);
-                robot_command->add_ki(commands[i].Ki[j]);
-                robot_command->add_kd(commands[i].Kd[j]);
-            }
-        }
-        robot_command->set_use_pid(commands[i].use_pid);
         if(/*USEIMU && */commands[i].use_dir){
             robot_cmd_vel->set_use_imu(true);
             robot_command->add_angle_pid(IMU_ANGLE_P);
