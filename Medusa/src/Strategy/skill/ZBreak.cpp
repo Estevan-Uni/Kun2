@@ -422,7 +422,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     if(grabMode == QUICKKICK) {
-        setSubTask(PlayerRole::makeItGetBallV4(vecNumber,task().player.kick_flag, final_target, CGeoPoint(999*10, 999*10), power, precision));
+        int quickKickFlag = task().player.kick_flag | PlayerStatus::RUSH | PlayerStatus::DRIBBLE;
+        setSubTask(PlayerRole::makeItGetBallV4(vecNumber,quickKickFlag, final_target, CGeoPoint(999*10, 999*10), power, precision));
 
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "QuickKick", COLOR_CYAN);
     }

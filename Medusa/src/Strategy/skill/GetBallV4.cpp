@@ -359,7 +359,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
                     double fixDir = ball.Vel().dir();
                     double fixDirDiff = fabs(Utils::Normalize(fixDir - me.Dir()));
-                    if((me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && ball.Valid() && fixDirDiff < PARAM::Math::PI/2.0) {
+                    bool USE_RUSH_DIR_FIX = false;
+                    if(USE_RUSH_DIR_FIX && (me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && ball.Valid() && fixDirDiff < PARAM::Math::PI/2.0) {
                         // fix direction
                         // double fixDir = me2Ball.dir();
                         CVector ball_bel_uint = ball.Vel().mod() > 20 ? ball.Vel().unit() : me2Ball.unit();
@@ -629,20 +630,24 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // double interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
-        double me2ProTime = predictedTime(me, ballLineProjection);
-        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), QString("me2ProTime:%1").arg(me2ProTime).toLatin1(), COLOR_CYAN);
-        double ball2proT = (ball.Vel().mod() - std::sqrt(ball.Vel().mod()*ball.Vel().mod() - FRICTION * (ball.RawPos() - ballLineProjection).mod())) / FRICTION;
+        double me2ProT = predictedTime(me, ballLineProjection);
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), QString("me2ProT:%1").arg(me2ProT).toLatin1(), COLOR_CYAN);
+        double ball2proT = (ball.Vel().mod() - std::sqrt(ball.Vel().mod()*ball.Vel().mod() - 2 * FRICTION * (ball.RawPos() - ballLineProjection).mod())) / FRICTION;
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, PARAM::Math::PI/1.5), QString("ball2proT:%1 %2 %3").arg(ball2proT).arg(ball.Vel().mod()*ball.Vel().mod()).arg(FRICTION * (ball.RawPos() - ballLineProjection).mod()).toLatin1(), COLOR_CYAN);
+
+        bool FORCE_PROJ_INTER = false;
 
         // wzf modified: add a static point to avoid fluctuation
         // double stableDist = 50*10 + ball.Vel().mod() * (2000 - ballLineProjection.dist(me.RawPos())) / 2000 * 0.73;
-        double stableDist = 31*10 + ball.Vel().mod() * 0.35;
+        double stableDist = 31*10 + ball.Vel().mod() * 0.25;
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
         // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), stableDist, 0.0f, 360.0f, COLOR_YELLOW);
-        if (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
+        if (FORCE_PROJ_INTER ||
+            (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
             (ball.RawPos() - me.RawPos()).mod() < stableDist  && 
             interBehindProjection &&
-            fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1) {
+            // me2ProT - ball2proT > 0.22 && ball2proT > 0.3 &&
+            fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1)) {
             if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
                 getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
                 lastBallLineProjection = ballLineProjection;
@@ -895,7 +900,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 getballTask.player.flag |= PlayerStatus::DRIBBLING;
                 if(fraredOn < FraredBuffer){
-                    getballTask.player.pos = ball.RawPos()+Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER+60, me2Ball.dir());
+                    getballTask.player.pos = ball.RawPos()+Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER+80, me2Ball.dir());  // have a 60 buffer here: vision distortion
                     angle = fraredOn < 1 ? me2Ball.dir(): getballTask.player.angle;
                 }else{
                     angle = getballTask.player.angle;

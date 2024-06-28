@@ -292,7 +292,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             QDateTime UTC(QDateTime::currentDateTimeUtc());
             realTime[vecNumber] = (UTC.toMSecsSinceEpoch() - startTime[vecNumber])/1000.0;
         }
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0),QString("uT: %1, eT: %2").arg(realTime[vecNumber],3).arg(expectedTime[vecNumber],3).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0),QString("uT: %1, eT: %2, bias: %3").arg(realTime[vecNumber],3).arg(expectedTime[vecNumber],3).arg(expectedTime[vecNumber]-realTime[vecNumber],3).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,100),QString("eTotal: %1, eNow: %2").arg(realTime[vecNumber]+usedtime,3).arg(usedtime,3).toLatin1());
     }
 
