@@ -73,6 +73,8 @@ namespace{
     double ang_i;
     double ang_d;
     double MAX_ROTATION_SPEED_GOALIE;
+    bool USE_IMU;
+    bool use_imu[PARAM::Field::MAX_PLAYER] = {};
 }
 CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
@@ -86,6 +88,10 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/GoalieangI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_GOALIE,"CGotoPositionV2/MGoalieRotateSpeed",15);
+    ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
+    }
     // ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
 //    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
     SAFE_ARRIVED_TIME = 0.01;
@@ -365,12 +371,13 @@ CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
     const int vecNumber = task().executor;// 指向CommandFactoryV2的指针
     DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
     auto& self = pVision->ourPlayer(vecNumber);
-    double rotVel = ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
+    bool use_imu_flag = USE_IMU && use_imu[vecNumber];
+    double rotVel = use_imu_flag? Utils::Normalize(rushDir + pVision->ourPlayer(vecNumber).ImuDirBias()) : ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                   rushSpeed.x(),
                                                   rushSpeed.y(),
                                                   rotVel/*Utils::Normalize(2 - task().player.dirBias)*/,
-                                                  false,
+                                                  use_imu_flag,
                                                   2));
 }
 namespace{
