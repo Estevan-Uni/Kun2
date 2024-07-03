@@ -50,8 +50,8 @@ namespace {
     double RUSH_BALL_ANGLE = 40;
     const double passAvoidDist = 2000;
     const double passAvoidAngle = PARAM::Math::PI/12.0;
-    const double selfpassAvoidDist = 2000;
-    const double selfpassAvoidAngle = PARAM::Math::PI/3.5;
+    const double selfpassAvoidDist = 1000;
+    const double selfpassAvoidAngle = PARAM::Math::PI/3.8;
 
     // step touch
     bool USE_STEP = true;

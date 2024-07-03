@@ -138,8 +138,9 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     int selfpass_rotdir = 0;
     double selfpass_radius = 100;
-    if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
-    else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
+    // if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
+    // else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
+    if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
 
     // check quick kick
     if(fraredOn > 10 && USE_QUICK_KICK) {
@@ -217,7 +218,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.path_plan_circle_center = dribblePoint;
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
         grabTask.player.use_dir = false;
-        grabTask.player.need_rot_to_angle = canShoot && setKick;
+        grabTask.player.need_rot_to_angle = true;
         // if(staticMode) {
         //     double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
         //     grabTask.player.pos = ball.Pos();

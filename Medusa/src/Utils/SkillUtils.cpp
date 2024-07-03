@@ -303,7 +303,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
     if(minDist<888888){
-        CGeoPoint new_interceptPoint = ball.RawPos() + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,0.0), ball.Vel().dir());
+        CGeoPoint new_interceptPoint = ball.RawPos() + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,20.0), ball.Vel().dir());
 //        GDebugEngine::Instance()->gui_debug_x(new_interceptPoint, COLOR_PURPLE);
 //        GDebugEngine::Instance()->gui_debug_arc(new_interceptPoint, 30, 0.0f, 360.0f, COLOR_PURPLE);
         double new_interTime = predictedTime(me, new_interceptPoint);
@@ -960,7 +960,7 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
             double theirFacing = pVision->theirPlayer(i).Dir();
             double ballToThem = (pVision->ball().Pos() - pVision->theirPlayer(i).Pos()).dir();
             bool closeDist = ball.dist(pVision->theirPlayer(i).Pos()) < 150;
-            bool inFrontOfFace = abs(ballToThem - theirFacing) < 1;
+            bool inFrontOfFace = abs(Utils::Normalize(ballToThem - theirFacing)) < 1;
             if(pVision->theirPlayer(i).Valid() && closeDist && inFrontOfFace)
             {
                 holdBallEnemy = i;
