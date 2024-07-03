@@ -581,7 +581,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             inVel = sqrt(ball.Vel().mod2() - FRICTION * ball2Me.mod());
         else
             inVel = ball.Vel().mod();
-        double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir());
+        double beta = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - (targetPoint - me.RawPos()).dir()); // bugs here:me.RawPos() should be interpoint when far
 
         // double alpha = atan2(power * sin(beta) / 0.88 + 1e-5, inVel + power * cos(beta) / 0.88 + 1e-5);
         // //        if(abs(beta) > PARAM::Math::PI / 6) alpha = atan2(power * sin(beta) / 0.3 + 1e-5, inVel + power * cos(beta) / 0.3 + 1e-5);
@@ -632,7 +632,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // double interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
-        double me2ProT = predictedTime(me, ballLineProjection);
+        double me2ProT = predictedTime(me, ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle));
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), QString("me2ProT:%1").arg(me2ProT).toLatin1(), COLOR_CYAN);
         double ball2proT = (ball.Vel().mod() - std::sqrt(ball.Vel().mod()*ball.Vel().mod() - 2 * FRICTION * (ball.RawPos() - ballLineProjection).mod())) / FRICTION;
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, PARAM::Math::PI/1.5), QString("ball2proT:%1 %2 %3").arg(ball2proT).arg(ball.Vel().mod()*ball.Vel().mod()).arg(FRICTION * (ball.RawPos() - ballLineProjection).mod()).toLatin1(), COLOR_CYAN);
@@ -648,7 +648,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
             (ball.RawPos() - me.RawPos()).mod() < stableDist  && 
             interBehindProjection &&
-            // me2ProT - ball2proT > 0.22 && ball2proT > 0.3 &&
+            me2ProT - ball2proT < 0.22 && ball2proT > 0.3 &&
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1)) {
             if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
                 getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
@@ -743,9 +743,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Fast Approach").toLatin1(), COLOR_YELLOW);
             }
             else {
-                if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
-                else getballTask.player.angle = me2Ball.dir();//面向球截球
-                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
+                // if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
+                // else getballTask.player.angle = me2Ball.dir();//面向球截球
+                getballTask.player.angle = me2Ball.dir();//面向球截球
+                GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
             }
 
             if(IF_DEBUG) {

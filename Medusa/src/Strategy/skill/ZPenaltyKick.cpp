@@ -17,28 +17,9 @@
 #include <fstream>
 #include <cmath>
 
+
 //初始化
 CZPenaltyKick::CZPenaltyKick(){
-    typedef struct Data
-{
-    bool theirKeeperComeOut;
-    bool theyThreatenAndCower;
-    bool achieveGoal;
-    bool timeOut;
-    double shootLine;
-    double zgetPower;
-    double zgetAngle;
-    double selfPassPower;
-};
-//点球的参数
-typedef struct PenaltyParams
-{
-    double zgetPower;
-    double zgetAngle;
-    double selfPassPower;
-    double smallZGETPower;
-    double shootLine;
-};
     
     zgetAngle = 0.3; 
     zgetPower = 1800;
@@ -52,6 +33,7 @@ typedef struct PenaltyParams
     inPenaltyCycle = false;
     perparePenalty = false;
     smallZGETPower = 500;
+    forceChipTime = 7.5;
     params.selfPassPower = selfPassPower;
     params.shootLine = shootLine;
     params.zgetAngle = zgetAngle;
@@ -62,6 +44,7 @@ typedef struct PenaltyParams
     ZSS::ZParamManager::instance()->loadParam(params.zgetPower, "Penalty/zgetPower", 1800);
     ZSS::ZParamManager::instance()->loadParam(params.shootLine, "Penalty/shootLine", 2000);
     ZSS::ZParamManager::instance()->loadParam(params.selfPassPower, "Penalty/selfPassPower", 500);
+    ZSS::ZParamManager::instance()->loadParam(params.forceChipTime, "Penalty/forceChipTime", 7.5);
 
 }
 
@@ -85,13 +68,21 @@ void CZPenaltyKick::plan(const CVisionModule* pVision) {
     //开始规划
     //准备，没normalstart
     if(perparePenalty){
-        setSubTask(PlayerRole::makeItStaticGetBallNew(robotNum, zgetAngle, CVector(0,0), PlayerStatus::DODGE_BALL, 12, CMU_TRAJ));
+        setSubTask(PlayerRole::makeItStaticGetBallNew(robotNum, params.zgetAngle, CVector(0,0), PlayerStatus::DODGE_BALL, 12, CMU_TRAJ));
     }
     //normalStart
     else if(startPenaltyKick){
+        //开启计时器
+        if(timerStarted){
+            startTime = std::chrono::steady_clock::now();
+            timerStarted = false;
+        }
+        //学习经验
         machineLearning();
+        //分配Task
         setModeTask(penaltyMode, params);
     }
+    //点球结束,记录数据
     if(penaltyOver){
         recordData();
     }
@@ -195,9 +186,11 @@ void CZPenaltyKick::judgePenaltyCycle(){
     }
     if(currentRefereeMsg == "OurPenaltyKick" && !vision->gameState().canEitherKickBall()){
         perparePenalty = true;
+        firstZGET = true;
     }
     else if(currentRefereeMsg == "OurPenaltyKick" && vision->gameState().canEitherKickBall()){
         startPenaltyKick = true;
+        timerStarted = true;
         penaltyOver = false;
         perparePenalty = false;
         inPenaltyCycle = true;
@@ -243,6 +236,9 @@ void CZPenaltyKick::judgePenaltyMode(){
         if(data[penaltyCycle - 1].theirKeeperComeOut){
             penaltyMode = SMALLZGET_CHIP;
         }
+        else if(data[penaltyCycle - 1].theyThreatenAndCower){
+            penaltyMode = DELAY_CHIP_SHOOT;
+        }
         else{
             penaltyMode = NORMAL;
         }
@@ -260,48 +256,69 @@ void CZPenaltyKick::adjustParams(){
 
 //分配不同点球模式的任务
 void CZPenaltyKick::setModeTask(penaltyModes mode, PenaltyParams param){
+    auto currentTime = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::seconds>(currentTime - startTime);   
+    double durationInSeconds = static_cast<double>(duration.count());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3800), QString("in setModeTask").toLatin1(), 2);     
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4000), QString("duration %1").arg(durationInSeconds).toLatin1(), 2);     
     switch (mode)
     {
     case penaltyModes::NORMAL : {
-        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE;    
-        if(firstZGET){
+        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE;  
+        if(durationInSeconds >= params.forceChipTime){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("force chip!!!!!!!").toLatin1(), 2);     
+            kickFlag |= PlayerStatus::CHIP;
+            setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), getChipPower(), 0.7));
+        }  
+        else if(firstZGET){
             int forceKickFlag = kickFlag | PlayerStatus::FORCE_KICK;
-            setSubTask(PlayerRole::makeItGetBallV4(robotNum, forceKickFlag, CGeoPoint(-2000 + 2000 * cos(zgetAngle), 2000 * sin(zgetAngle)), CGeoPoint(9999,9999), zgetPower, -1));
+            setSubTask(PlayerRole::makeItGetBallV4(robotNum, forceKickFlag, CGeoPoint(-2000 + 2000 * cos(params.zgetAngle), - 2000 * sin(params.zgetAngle)), CGeoPoint(9999,9999), zgetPower, 0.5));
             if(RobotSensor::Instance()->IsKickerOn(robotNum)){
                 firstZGET = false;
             }
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4000), QString("in first ZGET").toLatin1(), 2);     
         }
-        else{         
-            if(needChip()){
+        else{  
+            if(needShoot()){
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, MessiDecisionNew::Instance()->getShootTarget(),CGeoPoint(9999, 9999), 6300, 0.5));
+            }       
+            else if(needChip()){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3800), QString("in need chip").toLatin1(), 2);     
                 kickFlag |= PlayerStatus::CHIP;
-                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), 4000, 0.5));
-            }
-            else if(needShoot()){
-                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, MessiDecisionNew::Instance()->getShootTarget(),CGeoPoint(9999, 9999), 6300, -1));
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), getChipPower(), 0.5));
             }
             else{
-                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, MessiDecisionNew::Instance()->getShootTarget(), CGeoPoint(9999, 9999), selfPassPower, -1));
+                setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, MessiDecisionNew::Instance()->getShootTarget(), CGeoPoint(9999, 9999), selfPassPower, 0.5));
             }
         }
         break;
     }
     case penaltyModes::SMALLZGET_CHIP : {
         int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE;    
-        if(firstZGET){
+        if(durationInSeconds >= params.forceChipTime){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("force chip!!!!!!!").toLatin1(), 2);     
+            kickFlag |= PlayerStatus::CHIP;
+            setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), getChipPower(), 0.7));
+        }  
+        else if(firstZGET){
             int forceKickFlag = kickFlag | PlayerStatus::FORCE_KICK;
-            setSubTask(PlayerRole::makeItGetBallV4(robotNum, forceKickFlag, CGeoPoint(-2000 + 2000 * cos(zgetAngle), 2000 * sin(zgetAngle)), CGeoPoint(9999,9999), smallZGETPower, -1));
+            setSubTask(PlayerRole::makeItGetBallV4(robotNum, forceKickFlag, CGeoPoint(-2000 + 500 * cos(params.zgetAngle), 500 * sin(params.zgetAngle)), CGeoPoint(9999,9999), smallZGETPower, 0.5));
             if(RobotSensor::Instance()->IsKickerOn(robotNum)){
                 firstZGET = false;
             }
         }
         else{         
             kickFlag |= PlayerStatus::CHIP;
-            setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), 4000, 0.5));
+            setSubTask(PlayerRole::makeItGetBallV4(robotNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), getChipPower(), 0.5));
         }
         break;
     }
     }
+}
+
+//获取挑球力度
+double CZPenaltyKick::getChipPower(){
+    double chipPower = 0;
+    chipPower = BallModel::instance()->chipPassVel(vision, CGeoPoint(6000, 0));
+    return 4000;
 }

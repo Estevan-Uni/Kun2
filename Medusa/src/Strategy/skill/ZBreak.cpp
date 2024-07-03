@@ -141,8 +141,9 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     int selfpass_rotdir = 0;
     double selfpass_radius = 100;
-    if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
-    else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
+    // if (marseilleTurnCheck(pVision, selfpass_rotdir, selfpass_radius)) grabMode = MARSEILLETURN;
+    // else if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
+    if (aroundBallTurnCheck(pVision, passTarget)) grabMode = AroundBallTurn;
 
     // check quick kick
     if(fraredOn > 10 && USE_QUICK_KICK) {

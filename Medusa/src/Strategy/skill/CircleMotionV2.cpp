@@ -460,7 +460,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     // check dss only write trackline
     if (task().player.flag & PlayerStatus::ALLOW_DSS) {
         int priority = 0;
-        CVector globalVel = nextSpeed.rotate((me.Dir()+rotVel * delt));
+        CVector globalVel = nextSpeed.rotate((me.Dir()/* +rotVel * delt */));
         CVector finalVel = Utils::Polar2Vector(vx_offset, task().player.angle);
         CGeoPoint finalPos = task().player.pos;
         double usedtime = predictedTime(me, finalPos, finalVel);// use compute motion 2d ,may not be accurate
@@ -473,7 +473,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             }
             globalVel = tempVel;
         }
-        nextSpeed = globalVel.rotate(-(me.Dir()+rotVel * delt));
+        nextSpeed = globalVel.rotate(-(me.Dir()/* +rotVel * delt */));
     }
 
     imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
