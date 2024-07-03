@@ -65,13 +65,7 @@ namespace  {
     bool globalImu = false;
     bool use_imu[PARAM::Field::MAX_PLAYER];
     // bool useDSS = false;
-    // Motion Mode
-    const int XaviTurn = 0;  //alone circle tangent
-    const int TrackLine = 1;
-    const int Cristiano_Ronaldo_dos_Santos_Aveiro_Turn = 2;       //rot around the center
-    const int OnlyTrackLine = 3;
-    const int AroundTurn = 4;
-    const int AroundTurnV2 = 5;
+
     double rawRotVelRatio;
 }
 bool isCloseSide(CGeoPoint pos);
@@ -801,6 +795,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("center.y: %1").arg(center.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2200),QString("radius: %1").arg(radius).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2000),QString("angle_dist: %1").arg(angle_dist).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,1800),QString("style: %1").arg(circleMode).toLatin1());
     }
 }
 
@@ -809,7 +804,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     const int vecNum = task().executor;
     const double linewmax = 8;
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
-    double target_angle_l = isCloseSide(contact_l) ? (contact_l - me.RawPos()).dir() : angle_l;//抵消靠近边线时getball发点跳动的干扰 added by lhc 2024.03.29
+    double target_angle_l = angle_l;
     CVector me_dir = Utils::Polar2Vector(1,me.Dir());
     CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
     double theta_me2target = (contact_l-me.RawPos()).theta(target_dir);
@@ -840,9 +835,23 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     
     // calculate vy compensate
     CGeoLine targetline_l(contact_l,target_angle_l);
+
+    // add predict compensation in pid: predict my future pos
+    bool USE_FUTURE_PREDICT = false;
+    double future_t = 10*delt; // 5ms
+    CVector delta_x = me.RawVel() * future_t;
+    CGeoPoint me_future_pos = me.RawPos() + delta_x;
+    CGeoPoint me_future_pro_l = targetline_l.projection(me_future_pos);
+
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
-    if (isCloseSide(contact_l)) {mepro_l = me.RawPos();}   //抵消靠近边线时getball发点跳动的干扰 added by lhc 2024.03.29
     CVector vn1_vec = mepro_l-me.RawPos();
+
+    if(USE_FUTURE_PREDICT) {
+        mepro_l = me_future_pro_l;
+        vn1_vec = mepro_l - me_future_pos;
+        GDebugEngine::Instance()->gui_debug_x(me_future_pos, COLOR_GREEN);
+    }
+
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-600),QString("vn1_vec:%1 %2").arg(vn1_vec.x()).arg(vn1_vec.y()).toLatin1());
     CVector D_vn = vn1_vec - vn0_vec;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-400),QString("D_vn:%1 %2").arg(D_vn.x()).arg(D_vn.y()).toLatin1());
@@ -850,7 +859,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     CVector vn_vec;
     if(isSim) {
-        vn_vec = (mepro_l-me.RawPos())*Kp_dist_l_sim;
+        vn_vec = vn1_vec*Kp_dist_l_sim;
     }
     else {
         // if close to target, ban kd

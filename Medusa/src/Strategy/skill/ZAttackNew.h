@@ -21,6 +21,7 @@ private:
     int _lastCycle;
     int fraredOn;
     int selfpassLastCycle;
+    int markingCnt;
     int keep_theirBall;
     int lastRobotNum;
     double Q_thread;

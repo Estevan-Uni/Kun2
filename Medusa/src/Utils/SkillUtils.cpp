@@ -188,8 +188,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
             {
                 acc = ballAcc;
-                testVel = ball.Vel().mod() - acc * ballArriveTime; //v_0-at 末速度
-                testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
+                testBallLength = BallModel::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
+                // testVel = ball.Vel().mod() - acc * ballArriveTime; //v_0-at 末速度
+                // testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
+
+                // testBallLength = BallSpeedModel::Instance()->posForTime(ballArriveTime * PARAM::Vision::FRAME_RATE,pVision).dist(ball.Pos());
             }else{//使用两段减速
                 if (ball.Vel().mod() < 5.0/7.0 * maxBallVel){//如果初速度在第二段折线
                     acc = ballAcc;//纯滚动摩擦
@@ -970,6 +973,8 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
         if(!holdFlag)
             holdBallEnemy = -1;
     }
+
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("holdballenemy:%1").arg(holdBallEnemy).toLatin1());
 }
 
 double SkillUtils::getPredictTime(int num) {

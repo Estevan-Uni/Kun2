@@ -11,6 +11,7 @@
 #include "BestPlayer.h"
 #include "kickregulation.h"
 #include "ShootModule.h"
+#include "CircleMotionV2.h"
 namespace {
     bool VERBOSE;
     double SHOOT_ACCURACY;
@@ -61,6 +62,8 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(aroundBallTurnMode,"ZBreak/aroundBallTurnMode",false);
     ZSS::ZParamManager::instance()->loadParam(USE_QUICK_KICK,"ZBreak/USE_QUICK_KICK",true);
     ZSS::ZParamManager::instance()->loadParam(pushMode,"ZBreak/pushMode",true);
+    ZSS::ZParamManager::instance()->loadParam(MARKING_DIST, "ZAttackNew/MARKING_DIST", 800);
+    ZSS::ZParamManager::instance()->loadParam(MARKING_ANGLE, "ZAttackNew/MARKING_ANGLE", PARAM::Math::PI/2.2);
 
     rotdir = 0;
 }
@@ -153,11 +156,11 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 double toTargetEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me2target.dir()));
                 double toMeEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me.Dir()));
 
-                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/3;
+                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, enemy.Pos(), isChip, true);
                 bool enemyInFront = toMeEnemyDirDiff < PARAM::Math::PI/3;
-                bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2+5 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
+                bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
 
-                if(enemyBlockTarget || enemyInFront || enemyTooClose) {
+                if(enemyBlockTarget/*  || enemyInFront */ || enemyTooClose) {
                     canQuickKick = false;
                     break;
                 }
@@ -217,7 +220,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.path_plan_circle_center = dribblePoint;
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
         grabTask.player.use_dir = false;
-        grabTask.player.need_rot_to_angle = canShoot && setKick;
+        grabTask.player.need_rot_to_angle = /* canShoot && setKick */true;
         // if(staticMode) {
         //     double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
         //     grabTask.player.pos = ball.Pos();
@@ -266,10 +269,11 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     if (grabMode == AroundBallTurn) {
         double radius = 120;
+        double angleDiff = Utils::Normalize((final_target - me.RawPos()).dir()-me.Dir());
         grabTask.player.pos = ball.Pos();
         grabTask.player.rotate_radius = radius;
-        grabTask.player.style = 2; //ronaldo turn
-        grabTask.player.dribble_power = 1; //dribble_power
+        grabTask.player.style = fabs(angleDiff) > PARAM::Math::PI / 4 ? AroundTurnV2 : Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
+        grabTask.player.dribble_power = 3; //dribble_power
         grabTask.player.angle = (final_target-me.RawPos()).dir(); //circle_out_angle
         grabTask.player.max_rot_speed = 15; //wmax
 
