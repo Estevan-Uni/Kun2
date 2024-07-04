@@ -319,6 +319,7 @@ void ActionModule::sendStartPacket(int t, int frequency) {
 
 void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     // this 't' is color
+    QMutexLocker locker(&sendMutex);
     auto& socket = sendSocket;
     int id = -1;
     if(t == team[0])
@@ -355,10 +356,14 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
                     continue;
                 }
                 if(_n_address[id][robot_id] != ""){
-                    ZSS::New::Robot_Command cmd;    // ZSS: <no such value>
+                    ZSS::New::Robot_Command cmd;
                     cmd.CopyFrom(commands.command(i));
                     encodeWifiCmd(cmd,id/*(team)*/);
                     std::string data = cmd.SerializeAsString();
+                    if(data.size() <= 0){
+                        qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
+                        continue;
+                    }
 //                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
 //                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
                     _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
@@ -717,7 +722,7 @@ double kickStandardization(int team, quint8 id, bool isNew, bool mode, quint16 p
     double min_power, max_power;
     QString key = "";
     QSettings read_ini("kickparam.ini", QSettings::IniFormat);
-    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");   // seg
+    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");   // segmentation fault here !!!
     a = read_ini.value(key).toDouble();
     key = QString("Robot%1%2/%3_B").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     b = read_ini.value(key).toDouble();

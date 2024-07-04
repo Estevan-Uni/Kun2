@@ -38,6 +38,13 @@ Communicator::~Communicator() {
     sendSockets.disconnectFromHost();
     for(int i = 0; i < PARAM::TEAMS; i++) {
         receiveSocket[i].abort();
+
+        // avoid memory leak
+        if(receiveThread[i]) {
+            receiveThread[i]->join();
+            delete receiveThread[i];
+            receiveThread[i] = nullptr;
+        }
     }
 }
 bool Communicator::connectMedusa(int t) {
