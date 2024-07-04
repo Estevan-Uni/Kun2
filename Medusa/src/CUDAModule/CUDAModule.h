@@ -10,6 +10,7 @@
 #include "VisionModule.h"
 #include <MultiThread.h>
 #include "geometry.h"
+#include <QMutex>
 
 typedef struct {
     float x, y;
@@ -157,6 +158,8 @@ private:
     std::vector<float> chipShootInfo;
 //    bool canRunDirect(const CGeoPoint start, const CGeoPoint end, float avoidDist);
 //    float rotateTime(float initDir, float finalDir);
+
+    QMutex mutex;
 };
 typedef Singleton<CUDAModule> ZCUDAModule;
 #endif //__CUDA_MODULE_H__

@@ -724,6 +724,7 @@ long getCurrentTime()
 
 //ws
 void CUDAModule::calculateSelfPass() {
+    QMutexLocker locker(&mutex);
 //    printf("c/c++ program:%ld\n",getCurrentTime());
     if (neymar == -1)
     {
@@ -770,7 +771,6 @@ void CUDAModule::calculateSelfPass() {
         if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(),6*PARAM::Vehicle::V2::PLAYER_SIZE))
             players[i + PARAM::Field::MAX_PLAYER].isValid = false;
     }
-
     BestSelfPass(players, ball, target, predictBallPos, sample_num, result, neymar, THEIR_RESPONSE_TIME, IS_SIMULATION);
     bool passValid[sample_num * STEP_NUM];
     float QforSafe[sample_num * STEP_NUM];
@@ -788,7 +788,6 @@ void CUDAModule::calculateSelfPass() {
         }
         QforSafe[i] = pVision->getTheirValidNum()>0? QforSafe[i]/pVision->getTheirValidNum() : 0;
     }
-
     int testFlag = 0;
     std::vector<float> pointsScore;
     bestSelfPassQ = -9999;
