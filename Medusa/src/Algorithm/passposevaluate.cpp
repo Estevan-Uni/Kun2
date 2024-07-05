@@ -1,4 +1,4 @@
-﻿#include "passposevaluate.h"
+#include "passposevaluate.h"
 #include "staticparams.h"
 #include "Global.h"
 #include "ShootRangeList.h"
@@ -57,7 +57,7 @@ namespace  {
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
-    const float wShootAngle = 0.3f;
+    const float wShootAngle = 0.35f;
     const float wClosestEnemyDist = 0.15f;
     const double wDist = 0.25f;
     const float wRefracAngle = 0.2f;

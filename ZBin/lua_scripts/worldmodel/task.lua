@@ -1428,43 +1428,18 @@ function zpenaltyKick(target, waitpos, p, flag, precision)
 	return {mexe, mpos}
 end
 
-function penaltyDef(target, waitpos, p, flag, precision)
-	local itarget
-	local iwaitpos
-	local ipower = p
-	local iflag = flag
-	local iprecision
-
-	if target ~= nil then
-		if type(target) == "string" then
-			itarget = function()
-				return player.pos(target)
-			end
-		else
-			itarget = target
-		end
-	else
-		itarget = CGeoPoint:new_local(param.pitchLength/2.0,0)
-	end
-
-	if type(waitpos) == "function" then
-		iwaitpos = waitpos
-	elseif type(waitpos) == "userdata" then
-		iwaitpos = waitpos
-	elseif type(waitpos) == "string" then
-		iwaitpos = function()
-			return player.pos(waitpos)
-		end
-	else
-		iwaitpos = CGeoPoint:new_local(9999*10,9999*10)
-	end
-
-	if precision ~= nil then
-		iprecision = precision
-	else
-		iprecision = -1
-	end
-
-	local mexe, mpos = ZAttackNew{target = itarget, waitpos = iwaitpos, power = ipower, flag = iflag, precision = iprecision}
-	return {mexe, mpos}
+function zpenaltyDef(target,p,f)
+    local ipower
+    local itarget = target or CGeoPoint:new_local(param.pitchLength/2.0,0)
+    local iflag = f or (flag.kick + flag.chip + flag.dribble)
+    local isChip = bit:_and(iflag,flag.chip)
+    if p ~= nil then
+        ipower = isChip == 0 and kp.specified(p) or cp.specified(p)
+    elseif target ~= nil then
+        ipower = isChip == 0 and kp.toTarget(itarget) or cp.toTarget(itarget)
+    else
+        ipower = isChip == 0 and 150*10 or 80*10
+    end
+    local mexe, mpos = ZPenaltyDef{pos = itarget, power = ipower, flag = iflag}
+    return {mexe, mpos}
 end

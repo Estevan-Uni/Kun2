@@ -1,17 +1,18 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("MessiNew/USE_ZGET", "Bool")
 local useDoubleStriker = CGetSettings("MessiNew/DOUBLE_STRIKER", "Bool")
+local useSideCounter = CGetSettings("MessiNew/SIDE_COUNTER", "Bool")
 local matchStr = ""
 local lastmatchStr = ""
 local needchangestate = false
 local defendTaskTable = {}
 local attackTaskTable = {}
-local threat1 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, param.penaltyWidth/2)
+local threat1 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, param.penaltyWidth/2)   --双前锋的位置
 local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1000, -param.penaltyWidth/2)
 local FixPos = {threat1, threat2} 
 
 --大巴防守开关
-local BUSDEFENSE = false       --IS_YELLOW and true
+local BUSDEFENSE = false       
 
 --使用helper的开关
 local USE_HELPER = true
@@ -21,7 +22,7 @@ local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 local ATTACK_TEST = false
-local DEFEND_TEST = true
+local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
 local pickUpRun = false
@@ -50,15 +51,22 @@ local function goaliePassPos()
     return gPos
 end
 
+local function sideCounterPos()
+    local sPos = function ()
+        return messinew:getSideCounterRunPos()
+    end
+    return sPos
+end
+
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
-            return messinew:getPassVel() * 0.95 --1.1
+            return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * (IS_SIMULATION and 1.0 or 0.8)
+            return messinew:getPassVel() * 0.78
         end
-        return messinew:getPassVel() * 0.9 --
+        return messinew:getPassVel() * 0.89 --
     end
     return vel
 end
@@ -75,7 +83,7 @@ end
 
 local function getFlag()
     local flag = function ()
-        local f = --[[ flag.dribble +  ]]flag.safe + flag.rush
+        local f = flag.dribble + flag.safe + flag.rush
         if not messinew:getIsFlat() then
             f = f + flag.chip
         end
@@ -97,7 +105,8 @@ local function backTask(total, num)
         return task.zback(total, num)
     end
 end
---wang lijie add 
+
+--wang lijie add，传过来的是枚举int
 local function MessiStateToString()
     local int = messinew:getMessiState()
     if int == 0 then
@@ -115,18 +124,23 @@ local function MessiStateToString()
     if int == 4 then
         return "Mess"
     end
+    if int == 5 then
+        return "Counter"
+    end
 end
---wang lijie add
-
+-- mess时候跑的接应点
 local function MessPickupPos()
     local gPos = function ()
         return messinew:getPickupPos()
     end
     return gPos
 end
-
+--双前锋的位置前锋时劳塔罗的跑位点
 local function LautaroRunPos()
-    return messinew:getLautaroWaitPos()
+    local lPos = function ()
+        return messinew:getLautaroWaitPos()
+    end
+    return lPos
 end
 
 local generateDefendTask = function()
@@ -254,7 +268,8 @@ local generateAttackTask = function()
             if curindex <= 8 and (player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000) then
                 matchStr = matchStr..subStr[curindex]
                 curindex = curindex + 1
-                table.insert(attackTaskTable, task.goCmuRush(LautaroRunPos, player.toBallDir,_,DSS))
+                -- table.insert(attackTaskTable, task.zdrag(FixPos[2]))
+                table.insert(attackTaskTable, task.goCmuRush(LautaroRunPos(), player.toBallDir,_,DSS))
             end
         else
             matchStr = matchStr..subStr[curindex]
@@ -360,7 +375,7 @@ local function ourBallJumpCond()
         if DEFEND_TEST then
             state = "GetBall"
         end
-        if state == "Pass" or state == "Mess" then
+        if state == "Pass" or state == "Mess" or state == "Counter" then
             generateAttackTask()
             if matchStr ~= lastmatchStr then
                 lastmatchStr = matchStr
@@ -425,6 +440,9 @@ local function receiverTask (p,F)
     return function ()
         if MessiStateToString() == "fix" then
             return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
+        end
+        if MessiStateToString() == "Counter" then
+            return task.goCmuRush(messinew:getMiddlePickupPos(),player.toBallDir,_,DSS)
         end
         if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
@@ -595,7 +613,7 @@ firstState = "GetBall",
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
-    Goalie   = task.zgoalie(goaliePassPos()),
+    Goalie   = task.zgoalie(goaliePassPos(), 5000),
     match    = getMatch,
 },
 
@@ -613,8 +631,26 @@ firstState = "GetBall",
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
-    Goalie   = task.zgoalie(goaliePassPos()),
+    Goalie   = task.zgoalie(goaliePassPos(), 5000),
     match    = getMatch,
+},
+
+["Counter"] = {
+    switch = function ()
+        return ourBallJumpCond()
+    end,
+    Leader   = task.zget(sideCounterPos(), _, getPassVel(), flag.kick + flag.chip),
+    Receiver = receiverTask(),
+    Tier     = task.goCmuRush(sideCounterPos(), player.toBallDir,_,DSS),
+    Middle   = attackTask(2),
+    Defender = attackTask(3),
+    Assister = attackTask(4),
+    Special  = attackTask(5),
+    Breaker  = attackTask(6),
+    Fronter  = attackTask(7),
+    Center   = attackTask(8),
+    Goalie   = task.zgoalie(goaliePassPos(), 5000),
+    match    = "{LATR}(CMD)[FBS]",
 },
 
 ["fix"] = {
@@ -631,7 +667,7 @@ firstState = "GetBall",
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
-    Goalie   = task.zgoalie(goaliePassPos()),
+    Goalie   = task.zgoalie(goaliePassPos(), 5000),
     match    = getMatch,
 },
 
@@ -649,7 +685,7 @@ firstState = "GetBall",
     Tier     = task.zback(6,3),
     Middle   = task.zback(6,2),
     Defender = task.zback(6,1),
-    Goalie   = task.zgoalie(goaliePassPos()),
+    Goalie   = task.zgoalie(goaliePassPos(), 5000),
     match    = "{L}[BFCTMD][RAS]"
 
 

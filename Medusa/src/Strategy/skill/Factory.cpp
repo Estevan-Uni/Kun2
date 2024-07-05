@@ -70,6 +70,7 @@
 #include "SiuuuBack.h"
 #include "GamepadControl.h"
 #include "ZPenaltyKick.h"
+#include "ZPenaltyDef.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -322,6 +323,10 @@ CPlayerTask* CTaskFactoryV2::ZPenaltyKick(const TaskT& task){
     return MakeTask<CZPenaltyKick>(task);
 }
 
+
+CPlayerTask* CTaskFactoryV2::ZPenaltyDef(const TaskT& task) {
+    return MakeTask< CZPenaltyDef >(task);
+}
 //////////////////////////////////////////////////////////////////////////
 // define the namespace used to provide interface for task calling
 namespace PlayerRole {
@@ -953,5 +958,14 @@ namespace PlayerRole {
         playerTask.player.kick_flag = kick_flag;
         playerTask.player.kickprecision = precision;
         return TaskFactoryV2::Instance()->ZPenaltyKick(playerTask);
+    }
+
+    CPlayerTask* makeItZPenaltyDef(const int runner,const CGeoPoint& pos,const int power,const int kick_flag){
+        static TaskT playerTask;
+        playerTask.executor = runner;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.pos = pos;
+        playerTask.player.kickpower = power;
+        return TaskFactoryV2::Instance()->ZPenaltyDef(playerTask);
     }
 }
