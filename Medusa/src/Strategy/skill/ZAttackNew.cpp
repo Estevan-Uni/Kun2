@@ -179,6 +179,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     //wanglijie add not necessary
     CrossOverPos = MessiDecisionNew::Instance()->getFinalSelfPassPos();
+    CVector me2CrossOverPos = CrossOverPos - me.Pos();
     ZCUDAModule::instance()->setNeymar(robotNum);
     ZCUDAModule::instance()->setNeymarPos(CrossOverPos);
 
@@ -307,11 +308,16 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
         // judge zmarking
         double markingAng = MARKING_ANGLE / 180 * PARAM::Math::PI;
-        bool enemyBlockTarget = me2enemy.mod() < MARKING_DIST && fabs(Utils::Normalize(me2enemy.dir() - me2target.dir())) < markingAng;
+        bool enemyTooClose = false;
+        if(needkick && needchip) enemyTooClose = me2enemy.mod() < MARKING_DIST * 0.6;
+        else enemyTooClose = me2enemy.mod() < MARKING_DIST;
+        bool enemyBlockTarget = enemyTooClose && fabs(Utils::Normalize(me2enemy.dir() - (nextTaskMode == TaskMode::ZSELFPASS ? me2CrossOverPos.dir() : me2target.dir()))) < markingAng;
         bool cannotKickInstantly = fabs(Utils::Normalize(me.Dir() - me2target.dir())) > PARAM::Math::PI/6 && (needkick || forcekick);
         // std::vector<int> enemyVec;
         // WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), MARKING_DIST*1.5, enemyVec, 0);
-        if (markingCnt < 400 &&
+        if (USE_MARKING &&
+            markingCnt < 350 &&
+            !Utils::InOurPenaltyArea(me.Pos(), 1000) && // do not mark near our penalty area
             ZSkillUtils::instance()->getTheirHoldingPlayer() == -1 &&
             leaderState != CMessiDecisionNew::LeaderStates::Shoot &&
             Utils::IsInField(me.Pos(), PARAM::Vehicle::V2::PLAYER_SIZE*2) &&
@@ -319,11 +325,12 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             currentTaskMode = TaskMode::ZMARKING;
             markingCnt++;
             if(verbose) {
+                double debug_radius = needchip ? MARKING_DIST * 0.6 : MARKING_DIST;
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Marking", COLOR_ORANGE);
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 2*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), QString("MarkingCnt:%1").arg(markingCnt).toLatin1(), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(MARKING_DIST, Utils::Normalize(me2target.dir() + markingAng)), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(MARKING_DIST, Utils::Normalize(me2target.dir() - markingAng)), COLOR_ORANGE);
-                GDebugEngine::Instance()->gui_debug_arc(me.Pos(), MARKING_DIST, Utils::Normalize(me2target.dir() - markingAng)/M_PI*180, 2*markingAng/M_PI*180, COLOR_ORANGE);
+                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(debug_radius, Utils::Normalize(me2target.dir() + markingAng)), COLOR_ORANGE);
+                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(debug_radius, Utils::Normalize(me2target.dir() - markingAng)), COLOR_ORANGE);
+                GDebugEngine::Instance()->gui_debug_arc(me.Pos(), debug_radius, Utils::Normalize(me2target.dir() - markingAng)/M_PI*180, 2*markingAng/M_PI*180, COLOR_ORANGE);
             }
         }
     }
@@ -372,6 +379,8 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         if(ballBias < RUSH_BALL_ANGLE*1.2 && nextTaskMode == TaskMode::ZSELFPASS) {
             currentTaskMode = TaskMode::ZGET;
         }
+
+        markingCnt = 0;
     }
 
     // default current task mode
@@ -443,7 +452,8 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         case TaskMode::ZMARKING: {
             if(verbose)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD, DEBUG_TEXT_DIR), "ZMARKING", COLOR_RED);
 
-            double enemyMarkingDir = ball.Valid() ? enemy2ball.dir() : Utils::Normalize(me2enemy.dir()+PARAM::Math::PI);
+            double marking_offset = PARAM::Math::PI / 9;
+            double enemyMarkingDir = Utils::Normalize(ball.Valid() ? enemy2ball.dir() : Utils::Normalize(me2enemy.dir()+PARAM::Math::PI) + marking_offset);
             double markingAngDiff = fabs(Utils::Normalize(enemyMarkingDir - me2ball.dir()));
             int marking_flag = PlayerStatus::RUSH | PlayerStatus::SAFE;
             CGeoPoint faceTarget = me.Pos() + Utils::Polar2Vector(1000, enemyMarkingDir);
@@ -471,7 +481,6 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     lastTaskMode = currentTaskMode;
     lastRobotNum = robotNum;
     lastBestStepPos = bestStepPos;
-    if(currentTaskMode != TaskMode::ZMARKING) markingCnt = 0;
     DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);
     _lastCycle = pVision->getCycle();
 
