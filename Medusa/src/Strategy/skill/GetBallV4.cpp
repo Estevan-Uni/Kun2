@@ -377,7 +377,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         TaskT newTask(getballTask);
                         // double meDirRatio = fmin(500, me2Ball.mod())/500;
                         // double meDirRatio = 0.8;
-                        double meDirRatio = 0.2;
+                        double meDirRatio = 0.5; // 0.2
 
                         // ball almost static, added by wzf 2024.5.16
                         double ballStaticVel = 20;
@@ -500,6 +500,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 TaskT newTask(getballTask);
                 // PUSHTURN
                 double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
+                // double radius = me2Ball.mod();
                 // double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
@@ -704,7 +705,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         bool fast_approach = false;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
-        if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && me2Ball.mod()<200*10/* old 100*10 */ && fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5) {
+        if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && 
+            me2Ball.mod()<200*10/* old 100*10 */ && 
+            fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && 
+            fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
+            fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
         }
@@ -717,10 +722,14 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             // if is far away from ball and inter point, face towards inter point (run faster)
             // interDiff: 0 ~ PI. 0~PI/4: 0, PI/4~PI/2: 1, PI/2~3PI/4: 2, 3PI/4~PI: 3
-            double accel_dist = 2000;
+            double accel_dist = 3000;
+            bool FORCE_TOWARDS = false;
             int level = interDiff / (M_PI / 4);
             if(me.RawPos().dist(interPoint) > accel_dist && USE_FAST_APPROACH) {
-                if(level == 0 || (level == 1 && me.RawPos().dist(interPoint) > accel_dist * 2)) {
+                if(FORCE_TOWARDS) {
+                    getballTask.player.angle = interPoint2Me.dir() + M_PI;
+                }
+                else if(level == 0 || (level == 1 && me.RawPos().dist(interPoint) > accel_dist * 2)) {
                     getballTask.player.angle = interPoint2Me.dir();
                 }
                 else if (level == 3 || (level == 2 && me.RawPos().dist(interPoint) > accel_dist * 2)) {
@@ -746,10 +755,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
                 // else getballTask.player.angle = me2Ball.dir();//面向球截球
                 getballTask.player.angle = me2Ball.dir();//面向球截球
-                GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
             }
 
-            if(IF_DEBUG) {
+            if(IF_DEBUG && fast_approach) {
                 GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - 3 * M_PI / 4), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() + M_PI / 4), COLOR_YELLOW);
                 GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - M_PI / 4), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() + 3 * M_PI / 4), COLOR_YELLOW);
                 GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir()), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - M_PI), COLOR_YELLOW);
@@ -782,24 +791,27 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector offset = Utils::Polar2Vector(100, dir);
         double mydir = me.Dir();
         double targetDir = Utils::Normalize(PARAM::Math::PI + dir);
-        double scrapeBallLimit = 50;
+        CVector me2enemy = theirHoldingPlayer.Pos() - me.Pos();
+        double scrapeBallLimit = 80;
         double scrapeAng = fmax(0, fmin(scrapeBallLimit, fraredOn-10)) * PARAM::Math::PI / (4*scrapeBallLimit);
         if(fabs(Utils::Normalize(targetDir - mydir)) > PARAM::Math::PI / 6 || fabs(Utils::Normalize(me2Ball.dir() - targetDir)) > PARAM::Math::PI / 6){
             getballTask.player.pos = ballPos + offset;
-            getballTask.player.angle = Utils::Normalize(me2Ball.dir() + scrapeAng);
+            getballTask.player.angle = Utils::Normalize(me2Ball.dir());
         }
         else{
             getballTask.player.pos = ballPos;
             getballTask.player.angle = Utils::Normalize(targetDir + scrapeAng);
         }
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.8, -PARAM::Math::PI/1.5), QString("ScrapeAng:%1").arg(scrapeAng).toLatin1(), COLOR_YELLOW);
-        if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300)
+        GDebugEngine::Instance()->gui_debug_arc(ballPos, 300, 0, 360, COLOR_YELLOW);
+        if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300 && 
+            fabs(Utils::Normalize(ball2Me.dir() - theirHoldingPlayer.Dir())) < PARAM::Math::PI / 2) // decrease chance to crash on other bot, but may rob ball reluctantly
             setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
         else
             setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
                                                 CVector(0,0),0,
                                                 400*10, 30,
-                                                300*10, 60, //max speed
+                                                400*10, 60, //max speed
                                                 getballTask.player.flag));
     }
 
