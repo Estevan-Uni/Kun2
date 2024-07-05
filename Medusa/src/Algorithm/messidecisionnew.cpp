@@ -27,6 +27,7 @@
 #include "CUDAModule/CUDAModule.h"
 #include "OpenACCModule/OpenACCModule.h"
 #include "areadividing.h"
+#include <QDateTime>
 //wanglijie add whole namespace 2023 1.23
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
@@ -1280,7 +1281,21 @@ void CMessiDecisionNew::showDebug()
     CVector ballVel = pVision->ball().Vel();
     CVector ballAcc = (ballVel - lastBallVel) * PARAM::Vision::FRAME_RATE;
     lastBallVel = ballVel;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ball: %1 %2").arg(ballVel.mod(), 6, 'f', 2).arg(ballAcc.mod(), 6, 'f', 2).toLatin1(), COLOR_GREEN);
+    double ballPredictStopTime1 = BallModel::instance()->flatStopTime(pVision->ball().Vel().mod());
+    double ballPredictStopTime2 = BallSpeedModel::Instance()->timeForStop(pVision);
+    static double ballRealStopTime = 0;
+    static double ballRecordTime = -1;
+    QDateTime UTC(QDateTime::currentDateTimeUtc());
+    if(ballVel.mod() > 1000) {
+        if(ballRecordTime == -1) ballRecordTime = UTC.toMSecsSinceEpoch();
+    }
+    else if(ballVel.mod() < 20) {
+        if(ballRecordTime != -1) {
+            ballRealStopTime = (UTC.toMSecsSinceEpoch() - ballRecordTime) / 1000.0;
+            ballRecordTime = -1;
+        }
+    }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ball: %1 %2 %3 %4 %5").arg(ballVel.mod(), 6, 'f', 2).arg(ballAcc.mod(), 6, 'f', 2).arg(ballPredictStopTime1, 6, 'f', 2).arg(ballPredictStopTime2, 6, 'f', 2).arg(ballRealStopTime, 6, 'f', 2).toLatin1(), COLOR_GREEN);
     CVector leaderVel = pVision->ourPlayer(getLeaderNum()).RawVel();
     CVector leaderAcc = pVision->ourPlayer(getLeaderNum()).Acc();
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2400) * (IS_RIGHT ? -1 : 1), QString("leaderVel: %1 %2 %3").arg(leaderVel.mod(), 6, 'f', 2).arg(leaderVel.x(), 6, 'f', 2).arg(leaderVel.y(), 6, 'f', 2).toLatin1(), COLOR_GREEN);
