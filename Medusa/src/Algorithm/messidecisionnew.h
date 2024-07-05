@@ -23,7 +23,8 @@ public:
         Attack,
         Defend,
         Fix,
-        Mess
+        Mess,
+        Counter
     }MessiStates;
     typedef enum {
         None = 0,
@@ -77,6 +78,8 @@ public:
     CGeoPoint getKickOffPos(){return kickOffPos;}
     CGeoPoint getShootTarget(){return shootTarget;}
     CGeoPoint getLautaroWaitPos(){return LautaroWaitPos;}
+    CGeoPoint getSideCounterRunPos(){return sideCounterRunPos;}
+    CGeoPoint getMiddlePickupPos(){return middlePickupPos;}
 private:
     void judgeState();
     void processGCCommand();
@@ -94,6 +97,8 @@ private:
     void judgePenalty(); //wanglijie add
     void judgeBackGetBall();
     void judgeOneHighOneFast();
+    void chooseSide();
+    void judgeSideCounter(); //wang lijie add, 边路反击
     bool needRunPosUpdate();   
     bool needRunPos();
     bool LautaroNeedRun();
@@ -130,6 +135,7 @@ private:
     int theirPenaltyKicker;
     int Lukaku;            // wang lijie add 2024.6.1
     int Lautaro;           // wang lijie add 2024.6.1
+    int sideWay;          // wang lijie add, for side counter, 1 or -1 represent left or right
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -184,14 +190,12 @@ private:
     CGeoPoint kickOffPos;
     CGeoPoint LukakuStancePos;
     CGeoPoint LautaroWaitPos;
+    CGeoPoint sideCounterRunPos;
+    CGeoPoint middlePickupPos;
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
     CGeoRound LautaroRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
-    //vector<CGeoPoint> cans;
-
-    // file
-    std::string kinematics_filename;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;

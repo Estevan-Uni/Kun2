@@ -420,6 +420,7 @@ SOURCES += \
     src/Strategy/skill/TouchKick.cpp \
     src/Strategy/skill/XBox.cpp \
     src/Strategy/skill/ZAttackNew.cpp \
+    src/Strategy/skill/ZPenaltyDef.cpp \
     src/Strategy/skill/ZPenaltyKick.cpp \
     src/Strategy/skill/zback.cpp \
     src/Strategy/skill/SiuuuBack.cpp \
@@ -642,6 +643,7 @@ HEADERS += \
     src/Strategy/skill/TouchKick.h \
     src/Strategy/skill/XBox.h \
     src/Strategy/skill/ZAttackNew.h \
+    src/Strategy/skill/ZPenaltyDef.h \
     src/Strategy/skill/ZPenaltyKick.h \
     src/Strategy/skill/zback.h \
     src/Strategy/skill/SiuuuBack.h \

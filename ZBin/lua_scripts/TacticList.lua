@@ -55,6 +55,7 @@ gSkill = {
     "SiuuuBack",
     "GamepadControl",
     "ZPenaltyKick",
+    "ZPenaltyDef",
 }
 
 gRefPlayTable = {
