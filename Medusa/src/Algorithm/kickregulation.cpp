@@ -1,4 +1,4 @@
-#include <fmt/core.h>
+﻿#include <fmt/core.h>
 #include "kickregulation.h"
 #include "staticparams.h"
 #include "Global.h"
@@ -216,6 +216,17 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
     return 0.0;
 }
 
+CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel, double needDir) {
+    auto& me = vision->ourPlayer(player);
+    const auto ballVel = vision->ball().Vel();
+    const double needVel = needBallVel;
+    const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
+    const auto meDir = me.Dir();
+    CVector meSupportVel = getRobotSupportVel(player);
+    CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+    return kickVel;
+}
+
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
     auto& me = vision->ourPlayer(player);
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
@@ -229,17 +240,18 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const auto ballVel = vision->ball().Vel();
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-        const auto meDir = me.RawDir();
-        //calculate ball velocity by vision data and robot data
+        const auto meDir = me.Dir();
+        // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
-        // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
-        const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+        // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
+        // const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);
 
         const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
-        const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
+        // const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
         // const double dirError = Utils::Normalize(meDir - kickVel.dir());
-        // const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
+        const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
         if(DEBUG_PRINT){
             const auto drawStart = me.Pos()+CVector(300,300);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);

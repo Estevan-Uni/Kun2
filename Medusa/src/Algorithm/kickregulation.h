@@ -11,6 +11,7 @@ public:
     double regulateCheck(int player, double needBallVel, double needDir, bool isChip = false, double tolerance = 0.08, bool isTurnAroundBall = false);
     double predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir);
     CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false);
+    CVector getRegulateFlatVel(const int player, double needBallVel, double needDir);
 private:
     CVector getRobotSupportVel(int player);
 };

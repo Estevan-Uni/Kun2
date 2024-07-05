@@ -1,4 +1,4 @@
-﻿#include "GetBallV4.h"
+#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -649,7 +649,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
             (ball.RawPos() - me.RawPos()).mod() < stableDist  && 
             interBehindProjection &&
-            me2ProT - ball2proT < 0.22 && ball2proT > 0.3 &&
+            // me2ProT - ball2proT < 0.22 && ball2proT > 0.3 &&
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1)) {
             if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
                 getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
