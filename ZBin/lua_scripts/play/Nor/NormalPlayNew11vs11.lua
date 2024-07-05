@@ -51,6 +51,13 @@ local function goaliePassPos()
     return gPos
 end
 
+local function sideCounterPos()
+    local sPos = function ()
+        return messinew:getSideCounterRunPos()
+    end
+    return sPos
+end
+
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
@@ -632,9 +639,9 @@ firstState = "GetBall",
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = task.zget(messinew:getSideCounterRunPos(), _, getPassVel(), flag.kick + flag.chip),
+    Leader   = task.zget(sideCounterPos(), _, getPassVel(), flag.kick + flag.chip),
     Receiver = receiverTask(),
-    Tier     = attackTask(1),
+    Tier     = task.goCmuRush(sideCounterPos(), player.toBallDir,_,DSS),
     Middle   = attackTask(2),
     Defender = attackTask(3),
     Assister = attackTask(4),
@@ -643,7 +650,7 @@ firstState = "GetBall",
     Fronter  = attackTask(7),
     Center   = attackTask(8),
     Goalie   = task.zgoalie(goaliePassPos(), 5000),
-    match    = getMatch,
+    match    = "{LATR}(CMD)[FBS]",
 },
 
 ["fix"] = {

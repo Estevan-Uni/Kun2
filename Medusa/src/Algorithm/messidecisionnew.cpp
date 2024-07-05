@@ -69,7 +69,7 @@ namespace{
         //无效传球点保持的最大帧数
         const int MAX_INVALID_CNT = 30;
         //保持传球点的最大帧数
-        const int MAX_KEEP_PASS_CNT = 60;
+        const int MAX_KEEP_PASS_CNT = 80;
         //保持selfpass分数和最终目标点的最大帧数
         const int DRIBBLE_INTERVAL = 20;
     }
@@ -330,7 +330,7 @@ void CMessiDecisionNew::judgeState()
         needSubstitute = true;
     else
         needSubstitute = false;
-    //needSubstitute = false;
+    needSubstitute = false;
     // wang lijie add: advantage judgement
     if(messiState != MessiStates::Defend && vision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
         RefereeBoxInterface::Instance()->setAdvantage(true);
@@ -426,7 +426,7 @@ void CMessiDecisionNew::processGCCommand()
         needSubstitute = true;
     else
         needSubstitute = false;
-    //needSubstitute = false;
+    needSubstitute = false;
     // zak add: advantage judgement
     if(messiState != MessiStates::Defend && pVision->ball().Pos().x() > -PARAM::Field::PITCH_LENGTH / 4)
         RefereeBoxInterface::Instance()->setAdvantage(true);
@@ -710,7 +710,7 @@ void CMessiDecisionNew::judgeLeaderState()
     else if(messiState == MessiStates::Counter){ 
         passTarget = sideCounterRunPos;
         receiverPos = passTarget;
-        isFlat = false;
+        isFlat = true;
         leaderState = Pass;
         target = passTarget;
         passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
@@ -1406,6 +1406,9 @@ void CMessiDecisionNew::showDebug()
     // std::cout << "canEitherKickBall :" << vision->gameState().canEitherKickBall() << endl;
     string attackMode = attackState == AttackStates::counterAttack ? "CounterAttack" : "SuppressiveAttack";
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1800), QString("MessiState: ").toLatin1() + attackMode.c_str(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(receiverPos, QString("RPOS").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(middlePickupPos, QString("MPOS").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(sideCounterRunPos, QString("SIDEPOS").toLatin1(), COLOR_GREEN);
 
 }
 
@@ -1628,7 +1631,7 @@ void CMessiDecisionNew::chooseSide(){
 //判断边路反击点
 void CMessiDecisionNew::judgeSideCounter(){
     // 不使用边路反击的情形，压制性进攻
-    if(!SIDE_COUNTER || attackState != AttackStates::counterAttack || messiState != MessiStates::Attack){
+    if(!SIDE_COUNTER || attackState != AttackStates::counterAttack || messiState == MessiStates::Defend){
         return; 
     }
     // 使用边路反击的情形
@@ -1636,7 +1639,7 @@ void CMessiDecisionNew::judgeSideCounter(){
         //选一条边路
         chooseSide();
         //设置边路车辆的跑位点
-        sideCounterRunPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/4, sideWay * PARAM::Field::PITCH_WIDTH * 7/18);
+        sideCounterRunPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/4, -sideWay * PARAM::Field::PITCH_WIDTH * 7/18);
         //设置中路的车辆的接应点
         middlePickupPos = CGeoPoint(PARAM::Field::PITCH_LENGTH/4, 0);
     }
