@@ -222,6 +222,7 @@ gTestPlayTable = {
     "Test/TestRegulationData",
     "Test/TestShootGoalie",
     "Test/TestAcc",
+    "Test/TestBallBoundingModel",
     "Test/TestBallModel",
     "Test/TestGoalie",
     "Test/TestPass",
