@@ -52,6 +52,7 @@ namespace{
     double get_defence_direction(const CGeoPoint&);
     bool checkCollision(const CVisionModule*,int,const CGeoSegment&);
     CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVisionT& me, int& mode);
+    double getNoneZeroTime(CGeoPoint final, const PlayerVisionT& me);
     bool DEBUG = true;
     // bool SIM_GAME = false;
 
