@@ -186,6 +186,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     /*********************** set subTask ********************/
     if(grabMode == SIDEMOVE) {
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Side Move", COLOR_CYAN);
+        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5), QString("rot to ang:%1").arg(canShoot&&setKick).toLatin1(), COLOR_CYAN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_arc(move_point, 8*10, 0.0, 360.0, COLOR_GREEN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_line(dribblePoint, move_point, COLOR_ORANGE);
 
@@ -199,6 +200,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         }
         grabTask.player.pos = target_ball_pos+Utils::Polar2Vector(-MOVE_RADIUS,me.Dir());
         grabTask.player.angle = target_dir;
+        // grabTask.player.angle = dir ? dir.value() : target_dir;
         if(staticMode){
             grabTask.player.pos = me.Pos();
         }
@@ -221,7 +223,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.path_plan_circle_center = dribblePoint;
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
         grabTask.player.use_dir = false;
-        grabTask.player.need_rot_to_angle = /* canShoot && setKick */true;
+        grabTask.player.need_rot_to_angle = canShoot && setKick;
         // if(staticMode) {
         //     double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
         //     grabTask.player.pos = ball.Pos();

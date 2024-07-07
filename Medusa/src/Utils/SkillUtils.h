@@ -23,6 +23,18 @@ enum {
 const std::string toStr[6] = {"Our", "Their", "Both", "OurHolding", "TheirHolding", "BothHolding"};
 }
 typedef int BallStateVar;
+namespace {
+    typedef enum {
+        WAIT_TOUCH,
+        STATIC,
+        INTER_TOUCH,
+        INTER,
+        CHASE,
+        RUSH,
+        CHIP,
+        ROBBERY
+    } GetBallModes;
+}
 class SkillUtils {
   public:
     SkillUtils();
@@ -143,7 +155,7 @@ class SkillUtils {
     CGeoPoint getMarkingPoint(CGeoPoint markingPos, CVector markingVel, double aMax, double dMax, double aRotateMax, double vMax, CGeoPoint protectPos);
 
     //计算多车包夹时转身角度
-    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum);
+    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum, double targetAngle);
 
     bool predictedInterTimeV2(const CVector ballVel, const CGeoPoint ballPos, const PlayerVisionT me, CGeoPoint& interceptPoint, double& interTime, double responseTime=0);
 
@@ -167,6 +179,8 @@ class SkillUtils {
 
     //
     double detourCost(const CVisionModule* pVision, int robotNum, bool reverse=false);
+
+    int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);

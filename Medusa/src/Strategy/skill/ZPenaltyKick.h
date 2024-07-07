@@ -58,13 +58,14 @@ private:
     bool startPenaltyKick;
     bool penaltyOver;
     bool inPenaltyCycle;
-    bool perparePenalty;
+    bool preparePenalty;
     bool theirKeeperComeOut;  //对方守门员是否出击
     bool theyThreatenAndCower;
     bool achieveGoal;
     bool firstZGET;
     bool finishOutput;
     bool timerStarted;
+    bool newCycle;
     double shootLine;     //我方射门线
     double zgetPower;  // 第一脚zget触球的力度
     double zgetAngle;  // 第一脚zget触球的角度
