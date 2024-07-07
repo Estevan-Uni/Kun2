@@ -62,11 +62,8 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(aroundBallTurnMode,"ZBreak/aroundBallTurnMode",false);
     ZSS::ZParamManager::instance()->loadParam(USE_QUICK_KICK,"ZBreak/USE_QUICK_KICK",true);
     ZSS::ZParamManager::instance()->loadParam(pushMode,"ZBreak/pushMode",true);
-<<<<<<< HEAD
-=======
     // ZSS::ZParamManager::instance()->loadParam(MARKING_DIST, "ZAttackNew/MARKING_DIST", 800);
     // ZSS::ZParamManager::instance()->loadParam(MARKING_ANGLE, "ZAttackNew/MARKING_ANGLE", PARAM::Math::PI/2.2);
->>>>>>> b047c43e31f4c6c952a81c75cb0ef8cc0839a656
 
     rotdir = 0;
 }
