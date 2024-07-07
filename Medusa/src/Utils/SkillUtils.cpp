@@ -2066,6 +2066,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         }
         getBallMode = rushMode ? RUSH : STATIC;
     //    getBallMode = STATIC;
+        return getBallMode;
     }
 
 
