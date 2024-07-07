@@ -1,4 +1,4 @@
-﻿/**************************************
+/**************************************
 * Skill 通用函数模块
 * Author: Wang
 * Created Date: 2018/5/2
@@ -143,7 +143,7 @@ class SkillUtils {
     CGeoPoint getMarkingPoint(CGeoPoint markingPos, CVector markingVel, double aMax, double dMax, double aRotateMax, double vMax, CGeoPoint protectPos);
 
     //计算多车包夹时转身角度
-    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum);
+    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum, double targetAngle);
 
     bool predictedInterTimeV2(const CVector ballVel, const CGeoPoint ballPos, const PlayerVisionT me, CGeoPoint& interceptPoint, double& interTime, double responseTime=0);
 

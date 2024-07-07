@@ -1,4 +1,4 @@
-﻿#include "SkillUtils.h"
+#include "SkillUtils.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include "staticparams.h"
@@ -1482,7 +1482,7 @@ CGeoPoint SkillUtils::getMarkingPoint (CGeoPoint markingPos, CVector markingVel,
     return runPoint;
 }
 
-std::optional<double> SkillUtils::holdBallDir(const CVisionModule *pVision, int robotNum){
+std::optional<double> SkillUtils::holdBallDir(const CVisionModule *pVision, int robotNum, double targetAngle){
     static const int DIS_THRESHOLD = 800;
     static const int FOCUS_DIST = 400;
     static const int CLOSE_DIST = 200;
@@ -1498,8 +1498,10 @@ std::optional<double> SkillUtils::holdBallDir(const CVisionModule *pVision, int 
         const PlayerVisionT& enemy = pVision->theirPlayer(i);
         CVector enemy2me = me.Pos() - enemy.Pos();
         CVector me2enemy = enemy.Pos() - me.Pos();
-        if(std::abs(Utils::Normalize(me2enemy.dir()-me.Dir()))>M_PI/6) continue;
+        if(std::abs(Utils::Normalize(me2enemy.dir()-targetAngle))>M_PI/4) continue;
         needDir = true;
+
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(),enemy.Pos(),COLOR_YELLOW);
 
         single_coeff = (FOCUS_DIST-CLOSE_DIST)*(FOCUS_DIST-CLOSE_DIST)/std::max(10.0,(enemy2me.mod()-CLOSE_DIST));
         sum_x += single_coeff*enemy2me.x();
