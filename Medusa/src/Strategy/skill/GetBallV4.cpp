@@ -499,27 +499,34 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
+                // double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
                 // double radius = me2Ball.mod();
-                // double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
                     vecDir = ball.Vel().dir();
                 }
                 CVector meVec = Utils::Polar2Vector(1, vecDir);
                 double angleDiff = (targetPoint - me.RawPos()).theta(meVec);
-                CGeoPoint rot_center = ball.Pos()    /*+(me.Pos() - ball.Pos())*/  /*+ meVec*radius*/ /*+ meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius*1.0*/;
+                double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;   // aroundturnv2
+                // double radius = 150;    //xaviturnv2
+                CGeoPoint rot_center = ball.Valid() ? ball.Pos() : me.Pos()+Utils::Polar2Vector(radius, me.Dir())    /*+(me.Pos() - ball.Pos())*/  /*+ meVec*radius*/ /*+ meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius*1.0*/;
                 newTask.player.rotdir = 0;
                 newTask.player.rotate_radius = radius;
-                newTask.player.style = fabs(angleDiff) > PARAM::Math::PI / 4 ? AroundTurnV2 : Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
+                newTask.player.style = Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
+                // newTask.player.style = AroundTurnV2;
+                // newTask.player.style = XaviTurnV2;
                 newTask.player.pos = rot_center;
                 newTask.player.angle = TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : (targetPoint - me.RawPos()).dir();;
                 newTask.player.dribble_power = DRIBBLE_POWER;
+                newTask.player.dribble_power = (newTask.player.style == XaviTurnV2 && !IS_SIMULATION && fabs(angleDiff) > PARAM::Math::PI / 4)? 0 : DRIBBLE_POWER;
                 newTask.player.max_speed = RONALDO_TURN_MAX_SPEED;
                 newTask.player.max_rot_speed = RONALDO_TURN_MAX_ROT_SPEED;
                 GDebugEngine::Instance()->gui_debug_line(targetPoint, me.RawPos(), 4);
                 newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
                 setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
+
+                if(newTask.player.style == XaviTurnV2 && !IS_SIMULATION && fabs(angleDiff) > PARAM::Math::PI / 4) needdribble = false;
+
 
 //                //aroundballturn
 //                double radius = 200;
