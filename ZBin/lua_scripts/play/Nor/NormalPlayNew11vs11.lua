@@ -64,7 +64,7 @@ local function getPassVel()
             return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.78
+            return messinew:getPassVel() * 0.76
         end
         return messinew:getPassVel() * 0.89 --
     end
@@ -639,7 +639,7 @@ firstState = "GetBall",
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = task.zget(sideCounterPos(), _, getPassVel(), flag.kick + flag.chip),
+    Leader   = task.zget(sideCounterPos(), _, getPassVel(), getFlag()),
     Receiver = receiverTask(),
     Tier     = task.goCmuRush(sideCounterPos(), player.toBallDir,_,DSS),
     Middle   = attackTask(2),

@@ -309,7 +309,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         // judge zmarking
         double markingAng = MARKING_ANGLE / 180 * PARAM::Math::PI;
         bool enemyTooClose = false;
-        if(needkick && needchip) enemyTooClose = me2enemy.mod() < MARKING_DIST * 0.6;
+        if(needkick && needchip) enemyTooClose = me2enemy.mod() < MARKING_DIST;
         else enemyTooClose = me2enemy.mod() < MARKING_DIST;
         bool enemyBlockTarget = enemyTooClose && fabs(Utils::Normalize(me2enemy.dir() - (nextTaskMode == TaskMode::ZSELFPASS ? me2CrossOverPos.dir() : me2target.dir()))) < markingAng;
         bool cannotKickInstantly = fabs(Utils::Normalize(me.Dir() - me2target.dir())) > PARAM::Math::PI/6 && (needkick || forcekick);
