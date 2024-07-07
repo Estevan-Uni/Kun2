@@ -11,8 +11,7 @@ firstState = "Kick",
 
     end,
     Leader = task.zpenaltyKick(),
-    -- Goalie = task.zgoalie(),
-    Goalie = task.zpenaltyDef(),
+    Goalie = task.zgoalie(),
     match    = "{L}"
 },
 

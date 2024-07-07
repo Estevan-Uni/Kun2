@@ -711,7 +711,7 @@ void CMessiDecisionNew::judgeLeaderState()
     else if(messiState == MessiStates::Counter){ 
         passTarget = sideCounterRunPos;
         receiverPos = passTarget;
-        isFlat = true;
+        isFlat = false;
         leaderState = Pass;
         target = passTarget;
         passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
@@ -1319,7 +1319,7 @@ void CMessiDecisionNew::showDebug()
     CVector ballAcc = (ballVel - lastBallVel) * PARAM::Vision::FRAME_RATE;
     lastBallVel = ballVel;
     double ballPredictStopTime1 = BallModel::instance()->flatStopTime(pVision->ball().Vel().mod());
-    double ballPredictStopTime2 = BallSpeedModel::Instance()->timeForStop(pVision);
+    // double ballPredictStopTime2 = BallSpeedModel::Instance()->timeForStop(pVision);
     static double ballRealStopTime = 0;
     static double ballRecordTime = -1;
     QDateTime UTC(QDateTime::currentDateTimeUtc());
@@ -1332,7 +1332,7 @@ void CMessiDecisionNew::showDebug()
             ballRecordTime = -1;
         }
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ball: %1 %2 %3 %4 %5").arg(ballVel.mod(), 6, 'f', 2).arg(ballAcc.mod(), 6, 'f', 2).arg(ballPredictStopTime1, 6, 'f', 2).arg(ballPredictStopTime2, 6, 'f', 2).arg(ballRealStopTime, 6, 'f', 2).toLatin1(), COLOR_GREEN);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-2200) * (IS_RIGHT ? -1 : 1), QString("ball: %1 %2 %3 %4 %5").arg(ballVel.mod(), 6, 'f', 2).arg(ballAcc.mod(), 6, 'f', 2).arg(ballPredictStopTime1, 6, 'f', 2).arg(ballPredictStopTime2, 6, 'f', 2).arg(ballRealStopTime, 6, 'f', 2).toLatin1(), COLOR_GREEN);
     CVector leaderVel = pVision->ourPlayer(getLeaderNum()).RawVel();
     double leaderRotVel = pVision->ourPlayer(getLeaderNum()).RawRotVel();
     CVector leaderAcc = pVision->ourPlayer(getLeaderNum()).Acc();

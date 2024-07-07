@@ -1,4 +1,4 @@
-#include "ZGoalie.h"
+﻿#include "ZGoalie.h"
 #include "VisionModule.h"
 #include "parammanager.h"
 #include "geometry.h"
@@ -52,6 +52,7 @@ namespace{
     double get_defence_direction(const CGeoPoint&);
     bool checkCollision(const CVisionModule*,int,const CGeoSegment&);
     CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVisionT& me, int& mode);
+    double getNoneZeroTime(CGeoPoint final, const PlayerVisionT& me);
     bool DEBUG = true;
     // bool SIM_GAME = false;
 
@@ -73,8 +74,16 @@ namespace{
     double ang_i;
     double ang_d;
     double MAX_ROTATION_SPEED_GOALIE;
+    bool NewGoalie;
     bool USE_IMU;
     bool use_imu[PARAM::Field::MAX_PLAYER] = {};
+    int dangercnt = 0;
+    int dangerflag = 0;
+    int lastdangerflag = 0;
+    CGeoPoint DangerPoint;
+    double time_ball_factor = 2.5;
+    double acc_factor = 1.1;
+    double ang_factor = 2;
 }
 CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
@@ -88,6 +97,10 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/GoalieangI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_GOALIE,"CGotoPositionV2/MGoalieRotateSpeed",15);
+    ZSS::ZParamManager::instance()->loadParam(NewGoalie, "ZGoalie/NewGoalie", false);
+    ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 2.5);
+    ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
+    ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
     ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
@@ -218,6 +231,59 @@ void CZGoalie::plan(const CVisionModule* pVision){
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
+    if(danger_to_our_goal && NewGoalie){
+        const MobileVisionT Ball = pVision->ball();
+        double delT = -9999;
+        CGeoPoint testPoint = Ball.Pos();
+        double deltalength = 30;
+        for (int index = 0; index < 11; index++) {
+            if(_laststate == DANDER && dangercnt >= 10){
+                target_pos = DangerPoint;
+                if(DEBUG)
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250*10,-160*10),QString("DangerPoint : %1, %2")
+                                                .arg(DangerPoint.x())
+                                                .arg(DangerPoint.y())
+                                                .toLatin1(),0);
+                break;
+            }
+            testPoint = target_pos + Utils::Polar2Vector(deltalength * index, Ball.Vel().dir());
+            if (abs(testPoint.x()) > 5850 && !(target_pos == testPoint)){
+                dangercnt = 0;
+                break;
+            }
+            double time_ball_testpoint = BallSpeedModel::Instance()->timeForDist(Ball.Pos().dist(testPoint), pVision);
+            double time_to_testPoint = getNoneZeroTime(testPoint, self);
+            // if((delT > 0 && time_ball_testpoint - time_to_testPoint > delT) || (delT <= 0 && time_ball_testpoint - time_to_testPoint > delT && time_ball_testpoint - time_to_testPoint < 0) || (delT <= 0 && time_ball_testpoint - time_to_testPoint > 0)){
+            if(time_ball_testpoint - time_to_testPoint > delT){
+                delT = time_ball_testpoint - time_to_testPoint;
+                target_pos = testPoint;
+                DangerPoint = testPoint;
+                dangerflag = index;
+            }
+            if(DEBUG){
+                GDebugEngine::Instance()->gui_debug_x(testPoint,0);
+                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 200) */CGeoPoint(-4200, 200+index*200),QString("carT : %1")
+                                                    .arg(time_to_testPoint)
+                                                    .toLatin1(),0);
+                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-3000, 200+index*200),QString("ballT : %1")
+                                                    .arg(time_ball_testpoint)
+                                                    .toLatin1(),0);
+                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-1400, 200+index*200),QString("deltT : %1")
+                                                    .arg(-time_to_testPoint + time_ball_testpoint)
+                                                    .toLatin1(),0);
+            }
+        }
+        if(DEBUG)GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-4000, -3800),QString("dangercnt : %1")
+                                                .arg(dangercnt)
+                                                .toLatin1(),0);
+        if (lastdangerflag == dangerflag){
+            dangercnt++;
+        }
+        else{
+            dangercnt = 0;
+        }
+        lastdangerflag = dangerflag;
+    }
     bool need_clear = (in_our_penalty(ball,-16*10) && ball_vel < 50*10 && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
             || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
     bool need_dribble_back;
@@ -316,7 +382,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
         int mode = 0;
         rushSpeed = getNoneZeroSpeed(time_ball_point, target_pos, self, mode).rotate(-self.Dir());
         rushDir = target_pos.dist(self.Pos()) > 20?
-                    ((ball - self.Pos()).unit()*2+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
+                    ((ball - self.Pos()).unit()*ang_factor+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
         if(self.Pos().dist(ball)<PARAM::Vehicle::V2::PLAYER_SIZE)
             rushDir = ball_vel_dir + PARAM::Math::PI;
         DribbleStatus::Instance()->setDribbleCommand(player, 3);
@@ -340,6 +406,10 @@ void CZGoalie::plan(const CVisionModule* pVision){
         if(DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"NORMAL_STAND",0);
         setSubTask(PlayerRole::makeItGoto(player,stand_pos,stand_dir,flag));
     }
+    if(_laststate != _state){
+        dangercnt = 0;
+    }
+    _laststate = _state;
 
     if((kick_flag & PlayerStatus::DRIBBLE) && _state==CZGoalie::CLEAR){
         DribbleStatus::Instance()->setDribbleCommand(player, 3);
@@ -388,11 +458,21 @@ CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
 }
 namespace{
 
+double getNoneZeroTime(CGeoPoint final, const PlayerVisionT& me){
+    CVector me2target = final - me.Pos();
+    double startVel = me.Vel() * me2target.unit();
+    double wasteVel = me.Vel() * me2target.unit().rotate(M_PI/2.0);
+    double t = (-startVel + sqrt(pow(startVel, 2.0) + 2 * GOALIE_CAPABILITY.maxAccel * me2target.mod())) / GOALIE_CAPABILITY.maxAccel;
+    return t;
+}
+
 CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVisionT& me, int& mode) {
     CVector me2target = final - me.Pos();
     double startVel = me.Vel() * me2target.unit();
     double wasteVel = me.Vel() * me2target.unit().rotate(M_PI/2.0);
-    double needacc = (me2target.mod() - startVel * time_ball_point) * 2 / pow(time_ball_point, 2.0);
+    double factor = 0;
+    if (time_ball_point < 1 && NewGoalie) factor = time_ball_factor;
+    double needacc = (me2target.mod() - startVel * time_ball_point) * 2 * std::exp(factor * time_ball_point) / pow(time_ball_point, 2.0);
     double endVel = needacc * time_ball_point + startVel;
 //    wasteVel
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-180*10),QString("time: %1").arg(time_ball_point).toLatin1(),0);
@@ -416,6 +496,9 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
         }
 //        needacc = GOALIE_CAPABILITY.maxAccel;
         mode = 3;
+    }
+    if (NewGoalie){
+        needacc = 1.1 * (me2target.mod() - startVel * time_ball_point) * 2 * std::exp(factor * time_ball_point) / pow(time_ball_point, 2.0);
     }
     CVector crossVel = (startVel + needacc / PARAM::Vision::FRAME_RATE) * me2target.unit();
     CVector paralVel = std::copysign(std::fmax(std::abs(wasteVel) - GOALIE_CAPABILITY.maxAccel / PARAM::Vision::FRAME_RATE, 0), wasteVel) * me2target.unit().rotate(M_PI/2.0);

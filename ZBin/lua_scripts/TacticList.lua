@@ -92,6 +92,7 @@ gRefPlayTable = {
     "Ref/PenaltyKick/Ref_PenaltyKick_Aguero",
     "Ref/PenaltyDef/Ref_PenaltyDef",
     "Ref/PenaltyDef/Ref_PenaltyDef_Jack",
+    "Ref/PenaltyDef/Ref_PenaltyDef_DiegoAlves",
 -- KickOff
     "Ref/KickOffDef/Ref_KickOffDefV1",
     "Ref/KickOffDef/Ref_KickOffDef_6vs6",
