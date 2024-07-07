@@ -187,8 +187,9 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
     if (task().player.max_rot_speed!=0) wmax = task().player.max_rot_speed;
     if (style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) circleMode = Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
-    else if (circleMode = XaviTurn) circleMode = XaviTurn;
-    else if (circleMode = AroundTurnV2) circleMode = AroundTurnV2;
+    else if (style == XaviTurn) circleMode = XaviTurn;
+    else if (style == AroundTurnV2) circleMode = AroundTurnV2;
+    else if (style == XaviTurnV2) circleMode = XaviTurnV2;
     else circleMode = AroundTurn;
 
     _predictedTargetPos = task().player.pos;
@@ -212,7 +213,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
     CGeoPoint contact_l;
-    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn || style == AroundTurnV2)  //circle track
+    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn || style == AroundTurnV2 || style == XaviTurnV2)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
         const double radius_c = task().player.rotate_radius;
@@ -648,11 +649,12 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         CVector rot_unit = Utils::Polar2Vector(1, me2center.dir() + rotdir*PARAM::Math::PI/2);
 
         double acc, time_all, time_acc, time_dec, time_flat;
-        double acc_factor = fmax(2.0-0.9*log2(fabs(dir_dist)), 2.0);
+        double acc_factor = 1.5;
         double cur_vel_y = me.Vel() * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI/2);
         compute_motion_1d(vertical_dist, cur_vel_y, 0, MAX_ACC, MAX_ACC, vertical_vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y);
         double vy = cur_vel_y + acc*delt;
-        // if(fabs(dir_dist) < PARAM::Math::PI/4) vy /= 1.5;
+        // if(fabs(dir_dist) < PARAM::Math::PI/9) vy /= 2.0;
+        vy *= fmax(0.2,fmin(1.0,fabs(dir_dist)/(PARAM::Math::PI/10)));
         vy = vy > vertical_vmax ? vertical_vmax : vy;
         vy = vy < -vertical_vmax ? -vertical_vmax : vy;
 
@@ -780,6 +782,37 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         rotVel = rotVelNow + aw_real*delt;
         if (fabs(angle_dist)<0.2) rotVel /= 2.0;
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
+    }
+    else if (circleMode == XaviTurnV2) 
+    {
+        double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
+        double angle_dist = Utils::Normalize(circle_out_angle - me.Dir());
+        double x_dist = fabs(angle_dist * radius);
+
+        // x direction: planning
+        double acc, time_all, time_acc, time_dec, time_flat;
+        double acc_factor = isSim ? 1.5 : 1.0-0.1*log2(fabs(angle_dist));
+        double cur_vel_x = me.Vel() * Utils::Polar2Vector(1, me.Dir());
+        compute_motion_1d(-x_dist, cur_vel_x, 0, MAX_ACC, MAX_ACC, vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_X);
+        double vx = cur_vel_x + acc*delt;
+        if(fabs(angle_dist) < PARAM::Math::PI/9) vx /= 1.5;
+        vx = vx > vmax ? vmax : vx;
+        vx = vx < -vmax ? -vmax : vx;
+        CVector vx_vec = CVector(vx, 0);
+
+        // y direction: should be zero theoretically
+
+        // rot:
+        rotVel = vx / radius * (angle_dist > 0 ? 1 : -1);
+
+        nextSpeed = vx_vec;
+        
+
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vx: %1").arg(vx).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2400),QString("rotVel: %1").arg(rotVel).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2200),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2000),QString("angle_dist: %1").arg(angle_dist).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
     }
 
     //debug

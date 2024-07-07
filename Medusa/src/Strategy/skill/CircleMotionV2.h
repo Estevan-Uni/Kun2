@@ -11,6 +11,7 @@ enum circleMotionModeType {
     OnlyTrackLine,                              /* only track line */
     AroundTurn,                                 /* rotate around the target while heading towards the target with a fixed speed */
     AroundTurnV2,                               /* rotate around the target while heading towards the target, using planning of robot y dof */
+    XaviTurnV2,                                 /* rotate along the tangent of circle while heading along the target, using planning of robot x dof */
 };
 
 class CCircleMotionV2 : public CMotionTask{
