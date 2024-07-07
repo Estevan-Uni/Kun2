@@ -1,4 +1,4 @@
-﻿
+
 #include "GotoPosition.h"
 #include <utils.h>
 #include "skill/Factory.h"
@@ -56,7 +56,7 @@ namespace{
 
     const double TRANSLATION_ACC_LIMIT = 10000;
     double TRANSLATION_SPEED_LIMIT = 3500;
-    const double TRANSLATION_ROTATE_ACC_LIMIT = 50;
+    double TRANSLATION_ROTATE_ACC_LIMIT = 200;
 
 
     double stopBallAvoidDist = 500;
@@ -137,6 +137,7 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(Y_COMPENSATE_B,"CGotoPositionV2/YCompensateB",-0.1042);
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
+    ZSS::ZParamManager::instance()->loadParam(TRANSLATION_ROTATE_ACC_LIMIT,"CGotoPositionV2/RotateAccLimit",200); //下发角速度最大限制，守门员、后卫除外
 
     ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
