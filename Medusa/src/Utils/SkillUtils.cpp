@@ -1,4 +1,4 @@
-#include "SkillUtils.h"
+﻿#include "SkillUtils.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include "staticparams.h"
@@ -31,6 +31,11 @@ namespace {
     double TIME_FOR_THEIR_BOTH_KEEP = -0.1;
     double TIME_FOR_THEIR = -0.3;
     double TIME_FOR_JUDGE_HOLDING = 0.5;
+    double NORMAL_TOUCH_DIR = 60.0;
+    double NORMAL_CHASE_DIR = 45.0;
+    double RUSH_BALL_DIR = 24;       //车到球向量与球速线夹角小于这个值就rush
+    double RUSH_BALL_BUFFER_DIR = 50;
+    const double MIN_BALL_MOVING_VEL = 500;  // 球速小于这个值就算不在滚 //used to be 700 only in judgemode for challenge for the ball
     const double DELTA_T = 1.0 / PARAM::Vision::FRAME_RATE;
     double ourResponseTime = 0.1;//used to be 0.25
     double AVOID_PENALTY = 200;
@@ -40,6 +45,8 @@ namespace {
     bool CHASE_PREDICT_BALLBELONGS = false;
     bool ORIGIN_PREDICT = false;
     bool IS_RIGHT;
+    bool USE_INTER_TOUCH = false;
+    bool USE_NEW_STATIC = true;
     double markingLineMax;
     double directInterBallVel = 300;
     double waittime_coef;
@@ -52,8 +59,8 @@ namespace {
 
     // get ball mode
     typedef enum {
-        INTER,
-        CHASE
+        MAY_INTER,
+        MAY_CHASE
     } GETBALL_MODE;
 }
 SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipState(false) {
@@ -90,6 +97,12 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(CHASE_PREDICT_BALLBELONGS, "MessiNew/ChasePredictBallBelongs", false);
     ZSS::ZParamManager::instance()->loadParam(ORIGIN_PREDICT, "GetBall/OriginPredict", false);
     ZSS::ZParamManager::instance()->loadParam(directInterBallVel, "GetBall/directInterBallVel", 500);
+    ZSS::ZParamManager::instance()->loadParam(NORMAL_TOUCH_DIR, "GetBall/TouchAngle", 70.0);
+    ZSS::ZParamManager::instance()->loadParam(NORMAL_CHASE_DIR, "GetBall/ChaseAngle", 45.0);
+    ZSS::ZParamManager::instance()->loadParam(USE_INTER_TOUCH, "GetBall/USE_INTER_TOUCH", true);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_DIR, "GetBall/RushBallAngle", 30.0);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_BUFFER_DIR, "GetBall/RushBallBufferAngle", 45.0);
+    ZSS::ZParamManager::instance()->loadParam(USE_NEW_STATIC, "GetBall/USE_NEW_STATIC", true);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -1050,10 +1063,10 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                     (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300)
                 ) {
                     ourTime = ourChaseTime[i];
-                    ourMode = GETBALL_MODE::CHASE;
+                    ourMode = GETBALL_MODE::MAY_CHASE;
                 } else {
                     ourTime = ourInterTime[i];
-                    ourMode = GETBALL_MODE::INTER;
+                    ourMode = GETBALL_MODE::MAY_INTER;
                 }
 
                 if(ourTime < ourBestTime) {
@@ -1075,7 +1088,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
             // theirTime = theirInterTime[i] < theirChaseTime[i] ? theirInterTime[i] : theirChaseTime[i];
             // theirMode = theirInterTime[i] < theirChaseTime[i] ? GETBALL_MODE::INTER : GETBALL_MODE::CHASE;
             theirTime = theirInterTime[i];
-            theirMode = GETBALL_MODE::INTER;
+            theirMode = GETBALL_MODE::MAY_INTER;
 
             if(theirTime < theirBestTime) {
                 theirBestTime = theirTime;
@@ -1836,7 +1849,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
             available_points.push_back(testPoint);
             curPointValid = true;
 
-            GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_CYAN);
+            // GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_CYAN);
         }
 
         // if (curPointValid && !lastPointValid) {
@@ -2029,4 +2042,82 @@ void SkillUtils::iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos,
             GDebugEngine::Instance()->gui_debug_msg(predictPoint, QString("%1").arg(predictTime, 0, 'f', 2).toLatin1(), COLOR_USE_RGB, debug_color_rgb);
         }
     }
+}
+
+
+int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool wait_touch, bool rushMode, bool safeMode) {
+    auto me = pVision->ourPlayer(vecNum);
+    auto ball = pVision->ball();
+    CGeoPoint interPoint = getOurInterPoint(vecNum);
+    double interTime = getOurInterTime(vecNum);
+    bool frared = RobotSensor::Instance()->IsInfraredOn(vecNum);
+    int fraredOn = RobotSensor::Instance()->fraredOn(vecNum);
+    int fraredOff = RobotSensor::Instance()->fraredOff(vecNum);
+    // default
+    int getBallMode = GetBallModes::INTER;
+
+    if(getTheirHoldingPlayer() != -1)
+    {
+        return GetBallModes::ROBBERY;
+    }
+    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
+        if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
+            getBallMode = RUSH;
+        }
+        getBallMode = rushMode ? RUSH : STATIC;
+    //    getBallMode = STATIC;
+    }
+
+
+    if(wait_touch) {
+        return GetBallModes::WAIT_TOUCH;
+    }
+
+    if(USE_CHIPSOLVER) {
+        if(isInFlyTime()) {
+            return GetBallModes::CHIP;
+        }
+    }
+
+    /************** normal judge *******************/
+    CVector interPoint2target = targetPoint - interPoint;
+    double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
+    double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+
+    if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
+        if((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
+            ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
+            me.Pos().dist(ball.Pos()) < 40*10) {
+                // maintain the last state
+                getBallMode = lastGetBallMode;
+        } 
+        else if(USE_INTER_TOUCH) {
+            // intertouch cnt no use here
+            getBallMode = GetBallModes::INTER_TOUCH;
+        }
+    }
+    else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
+        getBallMode = GetBallModes::CHASE;
+    }
+
+    if(rushMode) {
+        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
+        double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
+        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
+            return GetBallModes::RUSH;
+        }
+        if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
+            return GetBallModes::RUSH;
+        }
+        if(lastGetBallMode == RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+            getBallMode = RUSH;
+        }
+    }
+
+    if(USE_NEW_STATIC && lastGetBallMode == STATIC && ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) {
+        getBallMode = STATIC;
+    }
+
+    return getBallMode;
+
 }

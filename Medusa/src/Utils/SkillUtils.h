@@ -1,4 +1,4 @@
-/**************************************
+﻿/**************************************
 * Skill 通用函数模块
 * Author: Wang
 * Created Date: 2018/5/2
@@ -23,6 +23,18 @@ enum {
 const std::string toStr[6] = {"Our", "Their", "Both", "OurHolding", "TheirHolding", "BothHolding"};
 }
 typedef int BallStateVar;
+namespace {
+    typedef enum {
+        WAIT_TOUCH,
+        STATIC,
+        INTER_TOUCH,
+        INTER,
+        CHASE,
+        RUSH,
+        CHIP,
+        ROBBERY
+    } GetBallModes;
+}
 class SkillUtils {
   public:
     SkillUtils();
@@ -167,6 +179,8 @@ class SkillUtils {
 
     //
     double detourCost(const CVisionModule* pVision, int robotNum, bool reverse=false);
+
+    int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
