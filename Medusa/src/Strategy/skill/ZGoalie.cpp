@@ -98,7 +98,7 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_GOALIE,"CGotoPositionV2/MGoalieRotateSpeed",15);
     ZSS::ZParamManager::instance()->loadParam(NewGoalie, "ZGoalie/NewGoalie", false);
-    ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 2.5);
+    ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 0);
     ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
     ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
@@ -248,7 +248,6 @@ void CZGoalie::plan(const CVisionModule* pVision){
             }
             testPoint = target_pos + Utils::Polar2Vector(deltalength * index, Ball.Vel().dir());
             if (abs(testPoint.x()) > 5850 && !(target_pos == testPoint)){
-                dangercnt = 0;
                 break;
             }
             double time_ball_testpoint = BallSpeedModel::Instance()->timeForDist(Ball.Pos().dist(testPoint), pVision);
@@ -276,7 +275,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
         if(DEBUG)GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-4000, -3800),QString("dangercnt : %1")
                                                 .arg(dangercnt)
                                                 .toLatin1(),0);
-        if (lastdangerflag == dangerflag){
+        if ((lastdangerflag == dangerflag) && dangerflag != 0){
             dangercnt++;
         }
         else{
