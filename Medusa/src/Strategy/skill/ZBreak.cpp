@@ -157,7 +157,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 double toTargetEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me2target.dir()));
                 double toMeEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me.Dir()));
 
-                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, enemy.Pos(), isChip, true);
+                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, enemy.Pos(), isChip);
                 bool enemyInFront = toMeEnemyDirDiff < PARAM::Math::PI/3;
                 bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
 
@@ -442,7 +442,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             {
                 auto enemy = pVision->theirPlayer(i);
                 if (me.Pos().dist(enemy.Pos()) > CHECK_OBSTCLE_DIST) continue;
-                canShoot &= checkCanKick(me.Pos(),final_target,enemy.Pos(),isChip,true);
+                canShoot &= checkCanKick(me.Pos(),final_target,enemy.Pos(),isChip);
             }
         }
 
@@ -501,23 +501,24 @@ namespace  {
         const auto projection_dist = (projection-enemy).mod();
         const auto to_projection_dist = (projection-ballPos).mod();
         const auto straight_dist = (enemy-ballPos).mod();
+        bool canKick = true;
         if(isChip){
             if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<3*PARAM::Vehicle::V2::PLAYER_SIZE){
                 if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
-                return false;
+                canKick = false;
             }
         }else{
             if(test_seg.IsPointOnLineOnSegment(projection) &&
-                projection_dist<std::max(/*straight_dist*0.28,*/0.0,4.5*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
+                projection_dist<std::max(/*straight_dist*0.28,*/0.0,2.0*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
                 ){
-                return false;
+                canKick = false;
             }
             if (VERBOSE) {
-                GDebugEngine::Instance()->gui_debug_line(enemy,projection,COLOR_GREEN);
+                GDebugEngine::Instance()->gui_debug_line(enemy,projection,canKick ? COLOR_GREEN : COLOR_RED);
                 GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_PURPLE);
             }
         }
-        return true;
+        return canKick;
     }
 
     CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint,const bool isChip,bool& canShoot,bool& needBreakThrough){
