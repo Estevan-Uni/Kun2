@@ -730,6 +730,7 @@ void CUDAModule::calculateSelfPass() {
     {
         return;
     }
+    if (!this->pVision->ourPlayer(neymar).Valid() || !Utils::IsInField(selfPassFinalPos)) return;
     int i,j;
     ball->x = this->pVision->ball().Pos().x();
     ball->y = this->pVision->ball().Pos().y();
@@ -748,7 +749,6 @@ void CUDAModule::calculateSelfPass() {
     float dist_ball2target = sqrt(pow(target.x-predictBallPos.x, 2) + pow(target.y-predictBallPos.y, 2));
     int sample_num = int(dist_ball2target/FOOT_DIST + 1);
     nType result[sample_num * STEP_NUM * PLAYER_NUM];
-    if (!this->pVision->ourPlayer(neymar).Valid() || !Utils::IsInField(selfPassFinalPos)) return;
     selfPassPoints.clear();
     for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         players[i].Pos.x = this->pVision->ourPlayer(i).Pos().x();
