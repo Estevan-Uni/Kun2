@@ -77,7 +77,8 @@ local initVariable = function()
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
     far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 400))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
-    transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
+    -- transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
+    transparent_pos = CGeoPoint:new_local(2000, 0)
 	BACK_KICK     = false
 	MIDDLE_KICK   = false
     BREAK = false
@@ -179,7 +180,7 @@ end
 
 local Debug = function()
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
-    -- --debugEngine:gui_debug_msg(TARGET_POS(), "Target")
+    debugEngine:gui_debug_msg(TARGET_POS(), "Target")
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), BREAK and "BREAK" or "TOUCH", 3)
@@ -303,7 +304,8 @@ firstState = "initState",
 
 ["Wait"] = {
     switch = function()
-        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toTargetDist("Receiver") < 1200,10,5*param.frameRate) then
+        -- if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toPointDist("Receiver", TARGET_POS) < 1200,10,5*param.frameRate) then
+        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and player.toTargetDist("Receiver") < 1200 then
             return "Kick"
         end
         if cond.isGameOn() then
@@ -379,7 +381,7 @@ firstState = "initState",
         end
     end,
     Leader   = task.continue(),
-    Receiver = task.zget(SHOOT_POS, _, 6300, flag.kick),  --task.zbreak(_,6300,false),
+    Receiver = task.zbreak(_,6300,false),  --task.zget(SHOOT_POS, _, 6300, flag.kick),
     Assister = DefendTask(8),
     Middle   = DefendTask(7),
     Tier     = DefendTask(6),
