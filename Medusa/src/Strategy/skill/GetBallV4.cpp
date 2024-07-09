@@ -420,6 +420,24 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     //                        run_dist = 10.0;
     //                    }
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+
+                        // do not avoid their vehicle when close to ball
+                        std::vector<int> enemiesAroundBall;
+                        bool enemyBlockBall = false;
+                        if(WorldModel::Instance()->getEnemyAmountInArea(ball.Pos(), 1000, enemiesAroundBall, 0)) {
+                            for(auto enemyNum : enemiesAroundBall) {
+                                auto enemy = pVision->theirPlayer(enemyNum);
+                                CVector ball2enemy = enemy.Pos() - ball.Pos();
+                                CVector ball2Me = me.Pos() - ball.Pos();
+                                double enemyBlockAngle = fabs(Utils::Normalize(ball2enemy.dir() - ball2Me.dir()));
+                                if(enemyBlockAngle < PARAM::Math::PI/3.0) {
+                                    enemyBlockBall = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if(!enemyBlockBall && me2Ball.mod() < 1000 && me.RawVel().mod() < 1500) newTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                         newTask.player.angle = target_angle;
