@@ -72,7 +72,7 @@ namespace{
         //保持传球点的最大帧数
         const int MAX_KEEP_PASS_CNT = 60;
         //保持selfpass分数和最终目标点的最大帧数
-        const int DRIBBLE_INTERVAL = 20;
+        const int DRIBBLE_INTERVAL = 15;
         //wang lijie add，保持直接传球的信息
         const int MAX_DIRECT_CNT = 35;
     }
@@ -862,9 +862,9 @@ void CMessiDecisionNew::generateReceiverAndPos() {
             ZCUDAModule::instance()->setReceiver(receiverNum);
         }
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -600), QString("after need runpos update").arg(leaderNum).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -200), QString("ReceiverNum: %1").arg(receiverNum).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -400), QString("leaderNum: %1").arg(leaderNum).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1200), QString("after need runpos update").arg(leaderNum).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1400), QString("ReceiverNum: %1").arg(receiverNum).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1600), QString("leaderNum: %1").arg(leaderNum).toLatin1(), 2);
     // 意外情况处理:拿不到点时leader还在上一个receiverPos
     static int inValidPosCnt = 0;
     static const double CLOSE_DIST = 1000;
@@ -884,7 +884,12 @@ void CMessiDecisionNew::generateReceiverAndPos() {
     }
     //receiver's running pos when leader is dribbling
     if(canDribble){
-        receiverPos = dribbleTarget;
+        double dist1 = STATIC_POS[0].dist(pVision->ourPlayer(leaderNum).Pos());
+        double dist2 = STATIC_POS[1].dist(pVision->ourPlayer(leaderNum).Pos());
+        if(dist1 > CLOSE_DIST && dist2 > CLOSE_DIST)
+            receiverPos = dist1 < dist2 ? STATIC_POS[0] : STATIC_POS[1];
+        else
+            receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[0] : STATIC_POS[1];
     }
     //receiver's running pos when leader is directly passing
     if(canDirectPass){
@@ -1232,12 +1237,15 @@ void CMessiDecisionNew::generatePassInfo(){
 //生成盘带信息
 void CMessiDecisionNew::generateDribbleInfo(){
     //计算能否盘带推进，生成推进的目标点信息
-    if(ONLY_SELFPASS){
-        dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
-    }
-    else if(cycle - lastCalculateDribbleCycle > RECALCULATE::DRIBBLE_INTERVAL){
+    
+    if(cycle - lastCalculateDribbleCycle > RECALCULATE::DRIBBLE_INTERVAL && !NO_SELFPASS){
         PASS::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
         dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
+        if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
+            double length = leaderPos.dist(getFinalSelfPassPos());
+            CGeoPoint wVector = CGeoPoint((getFinalSelfPassPos().x() - leaderPos.x()) / length , (getFinalSelfPassPos().y() - leaderPos.y()) / length);
+            dribbleTarget = CGeoPoint(leaderPos.x() + 1200 * wVector.x(), leaderPos.y() + 1200 * wVector.y());
+        }
         lastCalculateDribbleCycle = cycle;
     }
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
@@ -1259,7 +1267,6 @@ void CMessiDecisionNew::generateDribbleInfo(){
         canPass = false;
         canDirectPass = false;
     }
-    getFinalSelfPassPos();
 }
 
 //Muller running
@@ -1325,6 +1332,11 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
         finalPos = finalSelfPassPosCandidates[2];
         finalSafeDist = rightDist;
     }
+    if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
+        int up = leaderPos.y() > 0 ? 1 : -1;
+        finalPos = CGeoPoint(5000, 3300 * up);
+    }
+    GDebugEngine::Instance()->gui_debug_msg(finalPos, QString("FinalSelfPassPos").toLatin1(), COLOR_CYAN);
     return finalPos;
 }
 
