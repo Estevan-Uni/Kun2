@@ -317,7 +317,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         // std::vector<int> enemyVec;
         // WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), MARKING_DIST*1.5, enemyVec, 0);
         if (USE_MARKING &&
-            markingCnt < 350 &&
+            markingCnt < 260 &&
             !Utils::InOurPenaltyArea(me.Pos(), 1000) && // do not mark near our penalty area
             ZSkillUtils::instance()->getTheirHoldingPlayer() == -1 &&
             leaderState != CMessiDecisionNew::LeaderStates::Shoot &&

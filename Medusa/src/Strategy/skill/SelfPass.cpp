@@ -195,7 +195,8 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
 
     if (replan_flag)
     {
-        next_pos = ZCUDAModule::instance()->getBestSelfPass();
+        // next_pos = ZCUDAModule::instance()->getBestSelfPass();
+        next_pos = MessiDecisionNew::Instance()->getDribbleTarget();
         next_q = ZCUDAModule::instance()->getBestSelfPassQ();
         replan_flag = false;
     }
