@@ -507,8 +507,8 @@ namespace  {
                 return false;
             }
         }else{
-            if(test_seg.IsPointOnLineOnSegment(projection) &&
-                projection_dist<std::max(/*straight_dist*0.28,*/0.0,4.5*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
+            if(test_seg.IsPointOnLineOnSegment(projection) &&    //4.5
+                projection_dist<std::max(/*straight_dist*0.28,*/0.0, 1.0*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
                 ){
                 return false;
             }

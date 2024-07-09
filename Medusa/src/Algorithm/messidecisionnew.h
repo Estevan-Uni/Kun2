@@ -55,8 +55,7 @@ public:
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
     bool kickOffDirect(); // wang lijie add
-    bool keeperComeOut(){return goalieComeOut;}
-    bool getTheyChip(){return theyChip;}
+    bool getMeShoot(){return meShoot;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -111,7 +110,6 @@ private:
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
-    int goalieNum;
     int cycle;
     int lastRecomputeCycle;
     int lastCalculatePassCycle;
@@ -133,7 +131,6 @@ private:
     int inValidShootCnt;
     int lastReceiverNum;
     int leftFlag; //wang lijie 
-    int theirPenaltyKicker;
     int Lukaku;            // wang lijie add 2024.6.1
     int Lautaro;           // wang lijie add 2024.6.1
     int sideWay;          // wang lijie add, for side counter, 1 or -1 represent left or right
@@ -154,8 +151,6 @@ private:
     bool meShoot;
     bool zbackJudgeFlag;
     bool normalCanKick;
-    bool goalieComeOut;
-    bool theyChip;
     bool backGetBall;
     bool changeLeader;
     bool isTouching;

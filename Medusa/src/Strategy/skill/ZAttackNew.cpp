@@ -143,7 +143,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     bool needkick = MessiDecisionNew::Instance()->getCanKick();
     bool needchip = MessiDecisionNew::Instance()->getIsFlat();
     bool forcekick = MessiDecisionNew::Instance()->getCanKickNow();
-
+    bool meShoot = MessiDecisionNew::Instance()->getMeShoot();
     // get inter time
     auto ourInterTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
     auto ourChaseTime = ZSkillUtils::instance()->getOurChaseTime(robotNum);
@@ -198,7 +198,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             // decide to shoot goal
             case CMessiDecisionNew::LeaderStates::Shoot: {
                 // can shoot goal
-                if (needkick || forcekick) {
+                if ((needkick || forcekick) && !meShoot) {
                     nextTaskMode = TaskMode::ZGET;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }

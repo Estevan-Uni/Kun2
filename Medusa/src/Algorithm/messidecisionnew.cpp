@@ -112,7 +112,7 @@ namespace{
     bool NO_DIRECT = false;
     bool ONLY_SELFPASS = false;
     double DIRECT_POWER = 0.78;
-    int LautaroRunThreshold = 300;
+    int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
 }
 CMessiDecisionNew::CMessiDecisionNew()
@@ -145,9 +145,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , canDirectPass(false)
     , canKickNow(false)
     , normalCanKick(false)
-    , theyChip(false)
     , buffer(200)
-    , goalieNum(14)
     , lastRecomputeCycle(0)
     , lastChangeReceiverCycle(-9999)
     , lastChangeLeaderCycle(-9999)
@@ -162,7 +160,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , messCycle(0)
     , smallBallRound(CGeoPoint(0, 0), 500)
     , bigBallRound(CGeoPoint(0, 0), 800)
-    , LautaroRound(CGeoPoint(0, 0), 600)
+    , LautaroRound(CGeoPoint(0, 0), 500)
     , flatPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , flatShootPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
     , chipPassPos(CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, 0))
@@ -200,8 +198,6 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(USE_CHIP_SOLVER, "MessiNew/useChipSolver", true);
         ZSS::ZParamManager::instance()->loadParam(DIRECT_POWER, "MessiNew/directPower", 0.78);
         ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "MessiNew/aggressiveDef", false);
-        ZSS::ZParamManager::instance()->loadParam(theirPenaltyKicker, "MessiNew/theirPenaltyKicker", 14);
-        ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 7);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
         ZSS::ZParamManager::instance()->loadParam(keepLeaderState, "MessiNew/keepLeaderState", false);
@@ -1398,6 +1394,7 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(sideCounterRunPos, QString("SIDEPOS").toLatin1(), COLOR_GREEN);
     }
     GDebugEngine::Instance()->gui_debug_line(CGeoPoint(chipLine, -4500), CGeoPoint(chipLine, 4500), COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4200, 2000), QString("meShoot %1").arg(meShoot).toLatin1(), COLOR_GREEN);
 
 
 }
@@ -1537,14 +1534,14 @@ bool CMessiDecisionNew::LautaroNeedRun(){
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         if(pVision->theirPlayer(i).Valid()){
             CGeoPoint theirPlayerPos = pVision->theirPlayer(i).Pos();
-            if(LautaroRound.inRound(theirPlayerPos)){
+            if(LautaroRound.inRound(theirPlayerPos) && pVision->ourPlayer(Lautaro).Pos().dist(LautaroWaitPos) < 300){
                 return true;
             }
         }
         //wanglijie note, 避免重复跑位，空间压缩
         if(pVision->ourPlayer(i).Valid()){
             CGeoPoint ourPlayerPos = pVision->ourPlayer(i).Pos();
-            if(LautaroRound.inRound(ourPlayerPos)){
+            if(ourPlayerPos.dist(pVision->ourPlayer(Lautaro).Pos()) < 500){
                 return true;
             }
         }

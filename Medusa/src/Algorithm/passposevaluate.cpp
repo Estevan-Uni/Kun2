@@ -101,7 +101,7 @@ namespace  {
     {
     const double wClosestEnemyDist = 0.3f;
     const double wDistToLukaku = 0.1f;
-    const double wFront = 0.05f;
+    const double wFront = 0.12f;
     const double wShootAngle = 0.1f;
     const double wLukakuCanPass = 0.2f;
     const double wEnemyInCircle = 0.3f;
