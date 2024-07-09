@@ -94,7 +94,6 @@ private:
     void generateOtherRunPos();
     void updateLeaderWaitPos();
     void judgeChaoticSituation(); //wanglijie add
-    void judgePenalty(); //wanglijie add
     void judgeBackGetBall();
     void judgeOneHighOneFast();
     void chooseSide();
@@ -126,6 +125,8 @@ private:
     int lastPassCycle;
     int lastDribbleCycle;
     int lastLautaroRunCycle;
+    int lastDirectCycle;
+    int lastCounterCycle;
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
     int inValidPassCnt;
@@ -136,6 +137,8 @@ private:
     int Lukaku;            // wang lijie add 2024.6.1
     int Lautaro;           // wang lijie add 2024.6.1
     int sideWay;          // wang lijie add, for side counter, 1 or -1 represent left or right
+    int getBallMode;
+    int sideCounterReceiver;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -148,7 +151,6 @@ private:
     bool canKickNow;
     bool keepLeaderState;
     bool isFlat; 
-    bool canKickReceiver;
     bool meShoot;
     bool zbackJudgeFlag;
     bool normalCanKick;
@@ -156,6 +158,8 @@ private:
     bool theyChip;
     bool backGetBall;
     bool changeLeader;
+    bool isTouching;
+    bool forceChip;
     double passVel;
     double dribbleDistance;
     double shootVelLimit;  //射门球速上限

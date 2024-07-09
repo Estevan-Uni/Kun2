@@ -1,4 +1,4 @@
-#include "passposevaluate.h"
+﻿#include "passposevaluate.h"
 #include "staticparams.h"
 #include "Global.h"
 #include "ShootRangeList.h"
