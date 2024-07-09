@@ -230,7 +230,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
 
             CVector me2ball_vel = (ballPos-me.RawPos()).unit();
             // double meDirRatio = fmin(500, me2ball_vel.mod())/500;
-            double meDirRatio = 0.2;
+            double meDirRatio = 0.5;
             double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
     //        target_angle = (pVision->getCycle() - kick_cycle < 5) ? locked_angle : target_angle;
             CGeoLine target_line(ballPos, target_angle);

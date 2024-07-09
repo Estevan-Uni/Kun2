@@ -650,7 +650,9 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
 
         double acc, time_all, time_acc, time_dec, time_flat;
         double acc_factor = 1.5;
-        double cur_vel_y = me.Vel() * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI/2);
+        double raw_vel_factor = 0.2;
+        CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
+        double cur_vel_y = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI/2);
         compute_motion_1d(vertical_dist, cur_vel_y, 0, MAX_ACC, MAX_ACC, vertical_vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y);
         double vy = cur_vel_y + acc*delt;
         // if(fabs(dir_dist) < PARAM::Math::PI/9) vy /= 2.0;
@@ -913,21 +915,21 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
-    double rot_decay_limit = PARAM::Math::PI/10;
-    double y_decay_limit = 40;
+    double rot_decay_limit = PARAM::Math::PI/25;
+    double y_decay_limit = 2;
     double decay_rot = fmax(0, fabs(deltheta_l)-rot_decay_limit);
-    double rot_decay_factor = fmin(1.0, (M_PI-fabs(Utils::Normalize(decay_rot)))/M_PI);
+    double rot_decay_factor = fmax(fmin(1.0, (M_PI/4-fabs(Utils::Normalize(decay_rot)))/(M_PI/4)), 0.0);
     double decay_y = fmax(0,vn1_vec.mod() - y_decay_limit);
-    double y_decay_factor = fmax(fmin(1.0, fabs(1500-decay_y)/1500), 0.3);
+    double y_decay_factor = fmax(fmin(1.0, fabs(50-decay_y)/50), 0.1);
 
     // if is closer to the target, then enhance the effect of factor
-    double to_target_dist = mepro_l.dist(contact_l);
+    double to_target_dist = mepro_l.dist(pVision->ball().Pos());
     double dist_factor = fmin(1.0, to_target_dist / 2000);
-    rot_decay_factor *= (1-dist_factor) * rot_decay_factor + dist_factor;
-    y_decay_factor *= (1-dist_factor) * y_decay_factor + dist_factor;
+    rot_decay_factor = (1-dist_factor) * rot_decay_factor + dist_factor;
+    y_decay_factor = (1-dist_factor) * y_decay_factor + dist_factor;
 
 
-    v_alongline = me.Vel()*target_dir.unit()+aw_real*delt/*  * rot_decay_factor * y_decay_factor */;
+    v_alongline = me.Vel()*target_dir.unit()+aw_real*delt * rot_decay_factor * y_decay_factor;
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l);
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+rotVel * delt));
     // vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
