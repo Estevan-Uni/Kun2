@@ -55,8 +55,7 @@ public:
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
     bool kickOffDirect(); // wang lijie add
-    bool keeperComeOut(){return goalieComeOut;}
-    bool getTheyChip(){return theyChip;}
+    bool getMeShoot(){return meShoot;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -94,7 +93,6 @@ private:
     void generateOtherRunPos();
     void updateLeaderWaitPos();
     void judgeChaoticSituation(); //wanglijie add
-    void judgePenalty(); //wanglijie add
     void judgeBackGetBall();
     void judgeOneHighOneFast();
     void chooseSide();
@@ -112,7 +110,6 @@ private:
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
-    int goalieNum;
     int cycle;
     int lastRecomputeCycle;
     int lastCalculatePassCycle;
@@ -126,16 +123,19 @@ private:
     int lastPassCycle;
     int lastDribbleCycle;
     int lastLautaroRunCycle;
+    int lastDirectCycle;
+    int lastCounterCycle;
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
     int inValidPassCnt;
     int inValidShootCnt;
     int lastReceiverNum;
     int leftFlag; //wang lijie 
-    int theirPenaltyKicker;
     int Lukaku;            // wang lijie add 2024.6.1
     int Lautaro;           // wang lijie add 2024.6.1
     int sideWay;          // wang lijie add, for side counter, 1 or -1 represent left or right
+    int getBallMode;
+    int sideCounterReceiver;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;
@@ -148,14 +148,13 @@ private:
     bool canKickNow;
     bool keepLeaderState;
     bool isFlat; 
-    bool canKickReceiver;
     bool meShoot;
     bool zbackJudgeFlag;
     bool normalCanKick;
-    bool goalieComeOut;
-    bool theyChip;
     bool backGetBall;
     bool changeLeader;
+    bool isTouching;
+    bool forceChip;
     double passVel;
     double dribbleDistance;
     double shootVelLimit;  //射门球速上限

@@ -395,7 +395,7 @@ void CUDAModule::calculateBestPass() {
                     flatPassInfo = passScores;
                 }
                 if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
-                    && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+                    && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
                     if (passScore > bestDirectQ) {
                         bestDirectQ = passScore;
                         bestDirectPoint = candidate;
@@ -413,8 +413,7 @@ void CUDAModule::calculateBestPass() {
                 bestFlatShootVel = result[i * PLAYER_NUM].Vel;
                 flatShootInfo = shootScores;
             }
-            if (shootScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
-                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 4)
+            if (shootScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)&& fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
                 if (shootScore > bestDirectQ) {
                     bestDirectQ = shootScore;
                     bestDirectPoint = candidate;
@@ -833,102 +832,85 @@ void CUDAModule::calculateSelfPass() {
 //        GDebugEngine::Instance()->gui_debug_points(pointsValid, COLOR_YELLOW);
         GDebugEngine::Instance()->gui_debug_points(pointsInvalid, COLOR_BLUE);
     }
-//    printf("c/c++ program:%ld\n",getCurrentTime());
-//    printf("----------\n");
 }
-//void CUDAModule::calculateBestPosition() {
-//    static Point bestPosition[16];
-//    //由于这个函数只需要我方接球车的信息，所以直接把前12个车位给对方车
-//    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-//        players[i].Pos.x = this->pVision->theirplayer(i ).Pos().x();
-//        players[i].Pos.y = this->pVision->theirplayer(i ).Pos().y();
-//        players[i].Vel.x = this->pVision->theirplayer(i ).VelX();
-//        players[i].Vel.y = this->pVision->theirplayer(i ).VelY();
-//        players[i].isValid = this->pVision->theirplayer(i ).Valid();
-//    }
-//    //把下标为12的player设置为
-//    players[PARAM::Field::MAX_PLAYER].Pos.x = this->pVision->ourPlayer(this->receiver).Pos().x();
-//    players[PARAM::Field::MAX_PLAYER].Pos.y = this->pVision->ourPlayer(this->receiver).Pos().y();
-//    players[PARAM::Field::MAX_PLAYER].Vel.x = this->pVision->ourPlayer(this->receiver).VelX();
-//    players[PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->ourPlayer(this->receiver).VelY();
-//    players[PARAM::Field::MAX_PLAYER].isValid = this->pVision->ourPlayer(this->receiver).Valid();
-//    ball->x = this->pVision->Ball().Pos().x();
-//    ball->y = this->pVision->Ball().Pos().y();
 
-//    PosScore(players, ball, bestPosition);
-//    for(int i = 0; i < 16; i++) {
-//        this->bestScorePosition[i] = CGeoPoint(bestPosition[i].x, bestPosition[i].y);
-//        if(show_run_pos)
-//            GDebugEngine::Instance()->gui_debug_x(this->bestScorePosition[i], COLOR_GREEN);
-//    }
-//    for(int i = 1; i <= 16; i++) {
-//        if(show_run_pos)
-//            GDebugEngine::Instance()->gui_debug_msg(getBestPosition(i), QString::number(i).toLatin1(), COLOR_RED);
-//    }
-//}
+//add by wang lijie，directpass计算应该实时计算，频率更高
+void CUDAModule::calculateDirectPass(){
+    int i,j;
+    static nType result[2 * POINT_TYPES* PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
+    bestDirectPoint = CGeoPoint(9999, 9999);
+    bestDirectQ = -9999;
 
-//CGeoPoint CUDAModule::getBestPosition(int i) {
-//    i = i < 1 ? 1 : i;
-//    i = i > 16 ? 16 : i;
-//    i -= 1;
-//    int block_Y = i % 4;
-//    int block_X = 3 - i / 4;
-//    float Unit_Y = PARAM::Field::PITCH_WIDTH / 4;
-//    float Unit_X = PARAM::Field::PITCH_LENGTH / 4;
-//    float Left_x = block_X * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Right_x = (block_X + 1) * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Top_y = (block_Y + 1) * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float Down_y = block_Y * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
+    for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        players[i].Pos.x = this->pVision->ourPlayer(i).Pos().x();
+        players[i].Pos.y = this->pVision->ourPlayer(i).Pos().y();
+        players[i].Vel.x = this->pVision->ourPlayer(i).VelX();
+        players[i].Vel.y = this->pVision->ourPlayer(i).VelY();
+        //printf("(vx,vy):(%f,%f)\n",players[i].Vel.x,players[i].Vel.y);
+        players[i].isValid = this->pVision->ourPlayer(i).Valid();
+        players[i].dir = this->pVision->ourPlayer(i).Dir();
+        //判断禁区和后卫
+        if(Utils::InOurPenaltyArea(this->pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))
+            players[i].isValid = false;
+        if(TaskMediator::Instance()->isGoalie(i))
+            players[i].isValid = false;
+    }
+    for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        players[i + PARAM::Field::MAX_PLAYER].Pos.x = this->pVision->theirPlayer(i).Pos().x();
+        players[i + PARAM::Field::MAX_PLAYER].Pos.y = this->pVision->theirPlayer(i).Pos().y();
+        players[i + PARAM::Field::MAX_PLAYER].Vel.x = this->pVision->theirPlayer(i).VelX();
+        players[i + PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->theirPlayer(i).VelY();
+        players[i + PARAM::Field::MAX_PLAYER].isValid = this->pVision->theirPlayer(i).Valid();
+        players[i + PARAM::Field::MAX_PLAYER].dir = this->pVision->theirPlayer(i).Dir();
+        //判断禁区和后卫
+        if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), SP_IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
+            players[i + PARAM::Field::MAX_PLAYER].isValid = false;
+        //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
+    }
 
-////    if(show_run_pos){
-////        CGeoPoint p1(Left_x, Top_y);
-////        CGeoPoint p2(Left_x, Down_y);
-////        CGeoPoint p3(Right_x, Top_y);
-////        CGeoPoint p4(Right_x, Down_y);
-////        GDebugEngine::Instance()->gui_debug_line(p1, p2);
-////        GDebugEngine::Instance()->gui_debug_line(p1, p3);
-////        GDebugEngine::Instance()->gui_debug_line(p4, p2);
-////        GDebugEngine::Instance()->gui_debug_line(p3, p4);
-////    }
+    players[leader].isValid = false;
 
-////    std::cout << Left_x << " " << Right_x << " " << Down_y << " " << Top_y << std::endl;
-//    for(int j = 0; j < 16; j++) {
-//        if(this->bestScorePosition[j].x() >= Left_x && this->bestScorePosition[j].x() <= Right_x && this->bestScorePosition[j].y() <= Top_y && this->bestScorePosition[j].y() >= Down_y) {
-//            return this->bestScorePosition[j];
-//        }
-//    }
-//    return CGeoPoint(0,0);
-//}
+    ball->x = leaderPos.x();
+    ball->y = leaderPos.y();
 
-//CGeoPoint CUDAModule::getBestRunPos(int areaNum) {
-//    areaNum = areaNum < 1 ? 1 : areaNum;
-//    areaNum = areaNum > 16 ? 16 : areaNum;
-//    areaNum -= 1;
-//    int block_Y = areaNum % 4;
-//    int block_X = 3 - areaNum / 4;
-//    float Unit_Y = PARAM::Field::PITCH_WIDTH / 4;
-//    float Unit_X = PARAM::Field::PITCH_LENGTH / 4;
-//    float Left_x = block_X * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Right_x = (block_X + 1) * Unit_X - PARAM::Field::PITCH_LENGTH / 2;
-//    float Top_y = (block_Y + 1) * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float Down_y = block_Y * Unit_Y - PARAM::Field::PITCH_WIDTH / 2;
-//    float buffer = 20;
+    BestPass(players, ball, result, leader, THEIR_RESPONSE_TIME, THEIR_CHIP_RESPONSE_TIME, IS_SIMULATION);
+    static bool passValid[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][2];
 
-//    int enemyNum = 0;
-//    if (enemyNum < WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, -buffer)) {
-//        enemyNum = WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, -buffer);
-//    } else if (enemyNum > WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, buffer)) {
-//        enemyNum = WorldModel::Instance()->getEnemyAmountInArea(Left_x, Right_x, Top_y, Down_y, buffer);
-//    }
-//    if (enemyNum > 1) enemyNum = 2;
-//    switch (enemyNum) {
-//    case 1:
-
-//        break;
-//    case 2:
-
-//        break;
-//    default:
-
-//        break;
-//    }
+    for(i = 0; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; ++i){
+        ///// i%POINT_TYPES==0 接球车周围撒的点，i%POINT_TYPES==1 传球车前面撒的点
+        passValid[i][0] = passValid[i][1] = true;
+        for(j = 0; j < PLAYER_NUM; ++j){
+            if(result[i * PLAYER_NUM + j].isValid == 0)
+                passValid[i][0] = 0;
+            if(result[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM + i * PLAYER_NUM + j].isValid == 0)
+                passValid[i][1] = 0; 
+        }
+    }
+    double flatQ = -9999;
+    for(i = 0; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; i++) {
+        if(result[i * PLAYER_NUM].interTime < 10 && result[i * PLAYER_NUM].interTime > 0) {
+            CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+            float vel = result[i * PLAYER_NUM].Vel;
+            float dir = result[i * PLAYER_NUM].dir;
+            double interTime = result[i * PLAYER_NUM].interTime;
+            if(passValid[i][0] && (PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
+            passPoints.push_back(result[i * PLAYER_NUM]);
+        
+            std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+            float passScore = passScores.front();
+            if (passScore > flatQ) {
+                flatQ = passScore;
+            }
+            if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
+                if (passScore > bestDirectQ) {
+                    bestDirectQ = passScore;
+                    bestDirectPoint = candidate;
+                    bestDirectNum = result[i * PLAYER_NUM].playerIndex;
+                    bestDirectVel = result[i *  PLAYER_NUM].Vel;
+                }
+            }
+        
+        }
+    }
+}

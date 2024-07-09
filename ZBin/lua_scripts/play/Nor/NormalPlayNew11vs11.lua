@@ -58,6 +58,13 @@ local function sideCounterPos()
     return sPos
 end
 
+local function middlePickPos()
+    local mPos = function ()
+        return messinew:getMiddlePickupPos()
+    end
+    return mPos
+end
+
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
@@ -193,7 +200,7 @@ local generateDefendTask = function()
         matchStr = matchStr..")("
     end
     if useDoubleStriker then
-        table.insert(defendTaskTable, task.goCmuRush(threat1,player.toBallDir,_,DSS))
+        table.insert(defendTaskTable, task.goCmuRush(LautaroRunPos(),player.toBallDir,_,DSS))
         if curindex > 8 then
             matchStr = matchStr..")"
             return
@@ -260,16 +267,14 @@ local generateAttackTask = function()
     -- for three attacker at least
     if curindex <= 8 then
         if useDoubleStriker then
-            if player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000 then
-                matchStr = matchStr..subStr[curindex]
-                curindex = curindex + 1
-                table.insert(attackTaskTable, task.zdrag(FixPos[1]))
-            end
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex + 1
+            table.insert(attackTaskTable, task.zdrag(LautaroRunPos()))
             if curindex <= 8 and (player.toPointDist("Leader", FixPos[1]) > 1000 or player.toPointDist("Receiver", FixPos[1]) > 1000) then
                 matchStr = matchStr..subStr[curindex]
                 curindex = curindex + 1
                 -- table.insert(attackTaskTable, task.zdrag(FixPos[2]))
-                table.insert(attackTaskTable, task.goCmuRush(LautaroRunPos(), player.toBallDir,_,DSS))
+                table.insert(attackTaskTable, task.goCmuRush(FixPos[1], player.toBallDir,_,DSS))
             end
         else
             matchStr = matchStr..subStr[curindex]
@@ -442,7 +447,7 @@ local function receiverTask (p,F)
             return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         end
         if MessiStateToString() == "Counter" then
-            return task.goCmuRush(messinew:getMiddlePickupPos(),player.toBallDir,_,DSS)
+            return task.goCmuRush(sideCounterPos(),player.toBallDir,_,DSS)
         end
         if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
@@ -639,18 +644,18 @@ firstState = "GetBall",
     switch = function ()
         return ourBallJumpCond()
     end,
-    Leader   = task.zget(sideCounterPos(), _, getPassVel(), getFlag()),
+    Leader   = leaderTask(), --task.zget(sideCounterPos(), _, getPassVel(), getFlag()),
     Receiver = receiverTask(),
-    Tier     = task.goCmuRush(sideCounterPos(), player.toBallDir,_,DSS),
-    Middle   = attackTask(2),
-    Defender = attackTask(3),
-    Assister = attackTask(4),
-    Special  = attackTask(5),
-    Breaker  = attackTask(6),
-    Fronter  = attackTask(7),
-    Center   = attackTask(8),
+    Tier     = task.goCmuRush(middlePickPos(), player.toBallDir,_,DSS),
+    Middle   = defendTask(1),
+    Defender = defendTask(2),
+    Assister = defendTask(3),
+    Special  = defendTask(4),
+    Breaker  = defendTask(5),
+    Fronter  = defendTask(6),
+    Center   = defendTask(7),
     Goalie   = task.zgoalie(goaliePassPos(), 5000),
-    match    = "{LATR}(CMD)[FBS]",
+    match    = "{LR}(TMD)(ASB)(FC)", --"{LATR}(CMD)[FBS]",
 },
 
 ["fix"] = {

@@ -95,6 +95,7 @@ class CUDAModule {
         return length*1000;}
     float calRotateTime(CGeoPoint candi);
     void calculateBestPass();
+    void calculateDirectPass();
     void calculateSelfPass();
 //    void calculateBestPosition();
     void setLeader(int _leader) { leader = _leader; }
