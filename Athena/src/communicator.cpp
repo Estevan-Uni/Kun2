@@ -93,7 +93,9 @@ void Communicator::receiveCommand(int t) {
                 ZSS::ZSimModule::instance()->sendSim(t, commands);
             }
             else {
-                ZSS::ZActionModule::instance()->sendLegacy(t, commands);                
+                receiveMutex.lock();
+                ZSS::ZActionModule::instance()->sendLegacy(t, commands);
+                receiveMutex.unlock();
             }
         }
     }

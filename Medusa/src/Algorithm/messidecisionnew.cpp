@@ -202,31 +202,51 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
         ZSS::ZParamManager::instance()->loadParam(keepLeaderState, "MessiNew/keepLeaderState", false);
         ZSS::ZParamManager::instance()->loadParam(SIDE_COUNTER, "MessiNew/SIDE_COUNTER", false);
+        ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 1);
     }
 
 
 void CMessiDecisionNew::generateAttackDecision()
-{
+{               
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,200),QString("1 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
     //更新视觉
     registerVision(vision);
     //更新cycle
     updateCycle();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,400),QString("2 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 判断攻守状态
     judgeState();
+     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,600),QString("3 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 处理GC指令
     processGCCommand();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,800),QString("4 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 选择leader
     chooseLeader();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1000),QString("5 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
     judgeAttackState();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1200),QString("6 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 计算射门点、传球点等信息   //wanglijie note 2023.1.21 receiverpos and other's running pos included
     generateTarget();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1400),QString("7 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 判断leader状态
     judgeLeaderState();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1600),QString("8 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 一高一快双前锋
     judgeOneHighOneFast();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1800),QString("9 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 边路反击
     judgeSideCounter();
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,2000),QString("10 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
+
     // 打印debug信息
     showDebug();
 }
@@ -493,12 +513,13 @@ void CMessiDecisionNew::chooseLeader()
 {
     changeLeader = false;
     backGetBall = false;
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600, -600) * (IS_RIGHT ? -1 : 1), QString("Is Goalie: %1 ").arg(TaskMediator::Instance()->isGoalie(goalieNum)).toLatin1(), COLOR_ORANGE);
     //wang lijie add, 球到我方禁区前，后卫判断出来拿球，成为leader
-    if(messiState !=  MessiStates::Counter) //wang lijie add, 防止反击时后卫拿球出现匹配问题，同时给接应车更多的到位时间
+    if(messiState !=  MessiStates::Counter){ //wang lijie add, 防止反击时后卫拿球出现匹配问题，同时给接应车更多的到位时间
         judgeBackGetBall();
-
+    }
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble) { 
+    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && receiverNum != goalieNum) { 
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
@@ -513,7 +534,7 @@ void CMessiDecisionNew::chooseLeader()
         double bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
         for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
             // player valid, not goalie, not back or back need get ball
-            if(pVision->ourPlayer(i).Valid() && (!TaskMediator::Instance()->isBack(i) || backGetBall) && !TaskMediator::Instance()->isGoalie(i)){
+            if(pVision->ourPlayer(i).Valid() && (!TaskMediator::Instance()->isBack(i) || backGetBall) && i != goalieNum){
                 CGeoSegment me2ball(pVision->ourPlayer(i).Pos(), vision->ball().Pos());
                 const auto theirBest = ZSkillUtils::instance()->getTheirBestPlayer();
                 CGeoPoint enemyproj = me2ball.projection(vision->theirPlayer(theirBest).Pos());
@@ -534,6 +555,7 @@ void CMessiDecisionNew::chooseLeader()
             }
         }
         if(leaderNum != bestInterPlayer){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,-800),QString("get ball change leader  pastLeader: %1 new best interplayer %2").arg(leaderNum).arg(bestInterPlayer).toLatin1(), COLOR_CYAN);
             changeLeader = true;
             leaderNum = bestInterPlayer;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
@@ -549,7 +571,7 @@ void CMessiDecisionNew::chooseLeader()
             double bestChipDist = 99999;
             double bestChipTime = 99999;
             for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if(pVision->ourPlayer(i).Valid() && (AGGRESSIVE_DEF || !TaskMediator::Instance()->isBack(i)) && !TaskMediator::Instance()->isGoalie(i)){
+                if(pVision->ourPlayer(i).Valid() && (AGGRESSIVE_DEF || !TaskMediator::Instance()->isBack(i)) && i != goalieNum){
                     CGeoPoint chipInterPoint = ZSkillUtils::instance()->getChipInterPoint(i);
                     double dist = pVision->ourPlayer(i).Pos().dist(chipInterPoint);
                     if(CHIP_SOLVER_DEBUG){
@@ -578,7 +600,7 @@ void CMessiDecisionNew::chooseLeader()
     //只剩一个车时，直接选为leader
     if(pVision->getValidNum() == 1  || !pVision->ourPlayer(leaderNum).Valid()){
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-            if(pVision->ourPlayer(i).Valid() && !TaskMediator::Instance()->isGoalie(i)){
+            if(pVision->ourPlayer(i).Valid() && i != goalieNum){
                 leaderNum = i;
                 break;
             }
@@ -908,7 +930,7 @@ void CMessiDecisionNew::generateReceiverAndPos() {
         }
     }
     //wang lijie add
-    if(TaskMediator::Instance()->isGoalie(receiverNum)){
+    if(receiverNum == goalieNum){
         receiverNum = -1;
     }
     // 判断当前是否改变receiver

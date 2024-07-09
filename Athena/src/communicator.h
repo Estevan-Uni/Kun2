@@ -33,6 +33,7 @@ class Communicator : public QObject {
     RobotCommands commandBuffer[PARAM::TEAMS];
     int networkInterfaceIndex;
     bool isSimulation;
+    QMutex receiveMutex;
 };
 typedef Singleton<Communicator> ZCommunicator;
 #endif // COMMUNICATOR_H

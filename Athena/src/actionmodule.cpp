@@ -319,7 +319,6 @@ void ActionModule::sendStartPacket(int t, int frequency) {
 
 void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     // this 't' is color
-    QMutexLocker locker(&sendMutex);
     auto& socket = sendSocket;
     int id = -1;
     if(t == team[0])

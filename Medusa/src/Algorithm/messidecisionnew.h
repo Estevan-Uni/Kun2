@@ -110,6 +110,7 @@ private:
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
+    int goalieNum;
     int cycle;
     int lastRecomputeCycle;
     int lastCalculatePassCycle;
