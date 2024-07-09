@@ -180,6 +180,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     //wanglijie add not necessary
     CrossOverPos = MessiDecisionNew::Instance()->getFinalSelfPassPos();
     CVector me2CrossOverPos = CrossOverPos - me.Pos();
+    CVector me2SelfpassNextPos = selfpass_NextPos - me.Pos();
     ZCUDAModule::instance()->setNeymar(robotNum);
     ZCUDAModule::instance()->setNeymarPos(CrossOverPos);
 
@@ -269,11 +270,11 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     // judge enemy around
     bool needAvoidEnemy = false;
     std::vector<int> enemyNumVec;
-    const double enemyCloseThres = fmin(2*me.Pos().dist(CrossOverPos), selfpassAvoidDist);
+    const double enemyCloseThres = fmin(2*me.Pos().dist(selfpass_NextPos), selfpassAvoidDist);
     if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), enemyCloseThres, enemyNumVec, 0)) {
         for (auto enemyNum : enemyNumVec) {
             if(Utils::InTheirPenaltyArea(pVision->theirPlayer(enemyNum).Pos(), 0)) continue;
-            bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me.Dir())) < selfpassAvoidAngle;
+            bool enemyInFront = fabs(Utils::Normalize((pVision->theirPlayer(enemyNum).Pos() - me.Pos()).dir() - me2SelfpassNextPos.dir())) < selfpassAvoidAngle;
             // bool enemyTooClose = pVision->theirPlayer(enemyNum).Pos().dist(me.Pos()) <= IGNORE_CLOSE_ENEMY_DIST;
             bool enemyTooClose = false;
             needAvoidEnemy = enemyInFront || enemyTooClose;
@@ -311,7 +312,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         bool enemyTooClose = false;
         if(needkick && needchip) enemyTooClose = me2enemy.mod() < MARKING_DIST;
         else enemyTooClose = me2enemy.mod() < MARKING_DIST;
-        bool enemyBlockTarget = enemyTooClose && fabs(Utils::Normalize(me2enemy.dir() - (nextTaskMode == TaskMode::ZSELFPASS ? me2CrossOverPos.dir() : me2target.dir()))) < markingAng;
+        bool enemyBlockTarget = enemyTooClose && fabs(Utils::Normalize(me2enemy.dir() - (nextTaskMode == TaskMode::ZSELFPASS ? me2SelfpassNextPos.dir() : me2target.dir()))) < markingAng;
         bool cannotKickInstantly = fabs(Utils::Normalize(me.Dir() - me2target.dir())) > PARAM::Math::PI/6 && (needkick || forcekick);
         // std::vector<int> enemyVec;
         // WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), MARKING_DIST*1.5, enemyVec, 0);
