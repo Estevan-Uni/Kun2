@@ -17,7 +17,7 @@
 #include <fstream>
 #include <cmath>
 CZPenaltyDef::CZPenaltyDef()
-{
+{   newCycle = false;
     penaltyDefCycle = 0;
     isFirstTime = true;
     startPenaltyDef = true;
@@ -36,6 +36,7 @@ CZPenaltyDef::CZPenaltyDef()
     threatenOver = false;
     cowerOver = false;
     distDiff = 0;
+    
     clearData();
 }
 
@@ -158,20 +159,22 @@ void CZPenaltyDef::showDebug(){
 void CZPenaltyDef::judgePenaltyDefCycle(){
     penaltyDefOver = false;
     currentRefereeMsg = vision->getCurrentRefereeMsg();
-    if(vision->ball().VelX() > 50){
+    if(((vision->ball().VelX() > 400 && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 300) || vision -> ball().Pos().x() < -PARAM::Field::PITCH_LENGTH) && newCycle){
         penaltyDefOver = true;
         penaltyDefCycle++;
+        newCycle = false;
     }
     if(currentRefereeMsg == "TheirPenaltyKick" && !vision->gameState().canEitherKickBall()){
         prepareDef = true;
     }
-    else if(currentRefereeMsg == "TheirPenaltyKick" && vision->gameState().canEitherKickBall()){
+    else if(currentRefereeMsg == "TheirPenaltyKick" && vision->gameState().canEitherKickBall() && !newCycle){
         startPenaltyDef = true;
         timerStarted = true;
         penaltyDefOver = false;
         prepareDef = false;
         inPenaltyDefCycle = true;
         threatenOver = false;
+        newCycle = true;
     }
     lastRefereeMsg = currentRefereeMsg;
 }

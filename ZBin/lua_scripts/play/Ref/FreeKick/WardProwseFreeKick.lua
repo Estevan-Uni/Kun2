@@ -405,7 +405,7 @@ firstState = "initState",
         end
         Debug()
     end,
-    Leader   = task.zfreekick(FLAT_POS, 3000,_, flag.kick),
+    Leader   = task.zfreekick(FLAT_POS, FLAT_POWER,_, flag.kick),
     Receiver = task.zdrag(FLAT_POS),
     Assister = task.goCmuRush(CGeoPoint(4500, 2000), player.toBallDir, _, DSS_FLAG),  --3个continue
     Middle   = task.goCmuRush(CGeoPoint(4000, 0), player.toBallDir, _, DSS_FLAG),
@@ -421,7 +421,7 @@ firstState = "initState",
 
 ["PrepareFlat"] = {
     switch = function()
-        if player.toTargetDist("Leader") < 200 and player.toTargetDist("Receiver") < 200 then
+        if player.toTargetDist("Leader") < 200 and player.toTargetDist("Receiver") < 1000 then
             return "FlatPass"
         end
         Debug()
