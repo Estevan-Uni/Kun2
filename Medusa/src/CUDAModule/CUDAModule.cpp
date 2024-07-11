@@ -901,8 +901,8 @@ void CUDAModule::calculateDirectPass(){
             if (passScore > flatQ) {
                 flatQ = passScore;
             }
-            if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir)
-                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
+            if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir, false, 0.2)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3.5)
                 if (passScore > bestDirectQ) {
                     bestDirectQ = passScore;
                     bestDirectPoint = candidate;
