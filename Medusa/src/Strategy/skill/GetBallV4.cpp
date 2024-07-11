@@ -733,10 +733,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         bool fast_approach = false;
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
+        bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
         if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && 
             me2Ball.mod()<200*10/* old 100*10 */ && 
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && 
             fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
+            interBehindProjection &&
             fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
