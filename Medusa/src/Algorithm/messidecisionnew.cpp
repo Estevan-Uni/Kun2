@@ -74,7 +74,7 @@ namespace{
         //保持selfpass分数和最终目标点的最大帧数
         const int DRIBBLE_INTERVAL = 15;
         //wang lijie add，保持直接传球的信息
-        const int MAX_DIRECT_CNT = 35;
+        const int MAX_DIRECT_CNT = 40;
     }
     bool CHIP_GETBALL_DEBUG;
     bool AGGRESSIVE_DEF = true;
@@ -208,45 +208,26 @@ CMessiDecisionNew::CMessiDecisionNew()
 
 void CMessiDecisionNew::generateAttackDecision()
 {               
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,200),QString("1 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
     //更新视觉
     registerVision(vision);
     //更新cycle
     updateCycle();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,400),QString("2 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 判断攻守状态
     judgeState();
-     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,600),QString("3 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 处理GC指令
     processGCCommand();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,800),QString("4 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 选择leader
     chooseLeader();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1000),QString("5 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
     judgeAttackState();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1200),QString("6 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 计算射门点、传球点等信息   //wanglijie note 2023.1.21 receiverpos and other's running pos included
     generateTarget();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1400),QString("7 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 判断leader状态
     judgeLeaderState();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1600),QString("8 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 一高一快双前锋
     judgeOneHighOneFast();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,1800),QString("9 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 边路反击
     judgeSideCounter();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,2000),QString("10 Leader %1").arg(leaderNum).toLatin1(), COLOR_GREEN);
-
     // 打印debug信息
     showDebug();
 }
@@ -513,9 +494,8 @@ void CMessiDecisionNew::chooseLeader()
 {
     changeLeader = false;
     backGetBall = false;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600, -600) * (IS_RIGHT ? -1 : 1), QString("Is Goalie: %1 ").arg(TaskMediator::Instance()->isGoalie(goalieNum)).toLatin1(), COLOR_ORANGE);
     //wang lijie add, 球到我方禁区前，后卫判断出来拿球，成为leader
-    if(messiState !=  MessiStates::Counter){ //wang lijie add, 防止反击时后卫拿球出现匹配问题，同时给接应车更多的到位时间
+    if(messiState !=  MessiStates::Counter && (leaderPos.x() >= 1000 || pVision->ball().Pos().x() >= 0)){ //wang lijie add, 防止反击时后卫拿球出现匹配问题，同时给接应车更多的到位时间
         judgeBackGetBall();
     }
     // 传球，切换leader为receiver
@@ -541,7 +521,6 @@ void CMessiDecisionNew::chooseLeader()
                 CVector enemy2ballLine = enemyproj - vision->theirPlayer(theirBest).Pos();
                 double interTime = ZSkillUtils::instance()->getOurInterTime(i);
                 double newInterPointDist = pVision->ourPlayer(i).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(i));
-                // GDebugEngine::Instance()->gui_debug_msg(pVision->ourPlayer(i).Pos()+CVector(100,0), QString("%1").arg(interTime).toLatin1(), 2);
                 // not select player blocked by enemy
                 if(me2ball.IsPointOnLineOnSegment(enemyproj) && enemy2ballLine.mod() < 1200){
                     interTime += 0.5;
@@ -555,7 +534,6 @@ void CMessiDecisionNew::chooseLeader()
             }
         }
         if(leaderNum != bestInterPlayer){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-600,-800),QString("get ball change leader  pastLeader: %1 new best interplayer %2").arg(leaderNum).arg(bestInterPlayer).toLatin1(), COLOR_CYAN);
             changeLeader = true;
             leaderNum = bestInterPlayer;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
@@ -589,7 +567,6 @@ void CMessiDecisionNew::chooseLeader()
             if(leaderNum != bestChipPlayer && bestChipPlayer != -1){
                 changeLeader = true;
                 leaderNum = bestChipPlayer;
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,400),"New Leader for Chip!!!", COLOR_PURPLE);
             }
         }
     }
@@ -650,10 +627,17 @@ void CMessiDecisionNew::judgeAttackState(){
 //计算射门点、传球点等信息
 void CMessiDecisionNew::generateTarget()
 {   
+    //开球策略选择
+    if(vision->getCurrentRefereeMsg() == "OurKickOff"){
+        kickOffDirect();
+    }
+    //任意球策略选择
+    else if(vision->getCurrentRefereeMsg() == "OurDirectKick" || vision->getCurrentRefereeMsg() == "OurIndirectKick"){
+        freeKickFlatPass();
+    }
+    //inter touch时生成信息延时
     getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode);
     isTouching = (getBallMode == GetBallModes::INTER_TOUCH);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(500, 2400), QString("isTouching %1").arg(isTouching).toLatin1(), 2);
-
     //计算射门点
     generateShootInfo();
     //计算传球点
@@ -867,26 +851,20 @@ bool CMessiDecisionNew::needRunPosUpdate() {
 // 计算Receiver跑位点
 void CMessiDecisionNew::generateReceiverAndPos() {
     int lastReceiverNum = receiverNum;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -200), QString("ReceiverNum: %1").arg(receiverNum).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -400), QString("leaderNum: %1").arg(leaderNum).toLatin1(), 2);
     if(needRunPosUpdate()){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -600), QString("in need runpos update").arg(leaderNum).toLatin1(), 2);
         if(!isTouching){
             ZCUDAModule::instance()->calculateBestPass();
         }
         pickupPos = judgePickUpPos();
         ZCUDAModule::instance()->setLeader(leaderNum);
         ZCUDAModule::instance()->setLeaderPos(leaderPos);
-        if(cycle - lastChangeReceiverCycle > MIN_CHANGE_RECEIVER_INTERVAL || leaderNum == receiverNum || !pVision->ourPlayer(receiverNum).Valid()){
+        if(cycle - lastChangeReceiverCycle > MIN_CHANGE_RECEIVER_INTERVAL || !pVision->ourPlayer(receiverNum).Valid()){
             ZCUDAModule::instance()->setReceiver(-1);
         }
         else{
             ZCUDAModule::instance()->setReceiver(receiverNum);
         }
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1200), QString("after need runpos update").arg(leaderNum).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1400), QString("ReceiverNum: %1").arg(receiverNum).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, -1600), QString("leaderNum: %1").arg(leaderNum).toLatin1(), 2);
     // 意外情况处理:拿不到点时leader还在上一个receiverPos
     static int inValidPosCnt = 0;
     static const double CLOSE_DIST = 1000;
@@ -983,7 +961,6 @@ void CMessiDecisionNew::generateShootInfo(){
             canShoot = true;  //wang lijie add
         }
     }
-    kickOffDirect();
 }
 
 // 选择混乱状态下的接球点，包括边路传中
@@ -1006,7 +983,6 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
         CGeoPoint chipPickPos = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
         sideChipPos[i] = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
         WorldModel::Instance()->getEnemyAmountInArea(chipPickPos, 400 + i * 50, enemyNum, 0);
-        GDebugEngine::Instance()->gui_debug_msg(chipPickPos, QString("num: %1").arg(enemyNum.size()).toLatin1(), 2);
         if(enemyNum.size() == 0){
             chipPickOK = true;
             enemyNum.clear();
@@ -1204,7 +1180,7 @@ void CMessiDecisionNew::generatePassInfo(){
     }
     // 计算能否直接传球
     canDirectPass = false;   //wang lijie notes 直接传球应当在防守反击，撞墙配合时使用
-    if((cycle - lastDirectCycle > RECALCULATE::MAX_DIRECT_CNT && !(canKick && leaderState == Pass)) || PASS::directPassQ < 0){
+    if((cycle - lastDirectCycle > RECALCULATE::MAX_DIRECT_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::directPassQ < 0){
         ZCUDAModule::instance()->calculateDirectPass();
         lastDirectCycle = cycle;
     }
@@ -1274,7 +1250,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     //wang lijie change
     bool forceSelfPass = pVision->getValidNum() <= 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
-    maxScore = max(maxScore, PASS::directPassQ);
+    maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);
     if(PASS::selfPassScore > maxScore + PASS::CHOOSE_SELFPASS_DIFF){
         canDribble = true;
         canPass = false;
@@ -1282,7 +1258,6 @@ void CMessiDecisionNew::generateDribbleInfo(){
     }
     else if(PASS::selfPassScore < maxScore - PASS::CHOOSE_SELFPASS_DIFF){
         canDribble = false;
-        canDirectPass = false;
     }
     if(forceSelfPass){
         canDribble = true;
@@ -1407,8 +1382,8 @@ void CMessiDecisionNew::showDebug()
 
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
     if(isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_ORANGE);
     else if(!isFlat)
