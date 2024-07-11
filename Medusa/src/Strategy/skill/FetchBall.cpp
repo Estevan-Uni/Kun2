@@ -110,7 +110,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("state:%1, chip:%2").arg(fraredOn).arg(cnt).toLatin1(), COLOR_WHITE);
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GetBall", COLOR_WHITE);
             notDribble = false;
-            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::RUSH, target, CGeoPoint(9999,9999), 0, 5));
+            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::RUSH|PlayerStatus::DRIBBLE, target, CGeoPoint(9999,9999), 0, 5));
         }
         else{//have ball
             // qDebug() << "Have ball";
