@@ -46,6 +46,20 @@ local SHOOT_POS = function()
     return messinew:getKickOffPos()
 end
 
+local directShoot = function()
+	local direct = function()
+		return messinew:kickOffDirect()	
+	end
+	return direct
+end
+
+local upFlag = function(rand)
+	if(rand == 1) then
+		return -1
+	else
+		return 1
+	end
+end
 gPlayTable.CreatePlay{
 firstState = "initial",
 
@@ -94,10 +108,10 @@ firstState = "initial",
 
 ["Getdir"] = {
 	switch = function ()
-        if messinew:kickOffDirect() then
+        if directShoot()() then
             return "PrepareDirect"
         else 
-            return "PreparePass"
+            return "avoid"
         end
 	end,
 	Leader   = task.staticGetBall(SHOOT_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -116,11 +130,31 @@ firstState = "initial",
 
 ["PreparePass"] = {
 	switch = function ()
-		if player.toTargetDist("Leader") < 200 and player.toPointDir(SHOOT_POS(), "Leader") < 0.2 then
+		if player.toTargetDist("Leader") < 200 and player.toPointDist("Leader", CGeoPoint:new_local(200, 0)) < 200 then
 			return "Pass"
 		end
 	end,
 	Leader   = task.staticGetBall(KICKOFF_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+	Assister = task.continue(),
+	Special  = task.continue(),
+	Center   = task.continue(),
+	Fronter  = task.continue(),
+	Middle   = task.continue(),
+	Defender = task.continue(),
+	Receiver = task.continue(),
+	Breaker  = task.continue(),
+	Tier     = task.continue(),
+	Goalie   = task.zgoalie(),
+	match    = "{LASCFMDRBT}"
+},
+
+["avoid"] = {
+	switch = function ()
+		if player.toTargetDist("Leader") < 200 then
+			return "PreparePass"
+		end
+	end,
+	Leader   = task.goCmuRush(CGeoPoint:new_local(-300, 0),player.toBallDir,_,DSS_FLAG),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),

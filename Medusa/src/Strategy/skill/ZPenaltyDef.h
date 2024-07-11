@@ -59,6 +59,7 @@ private:
     bool isCowering;
     bool threatenOver;
     bool cowerOver;
+    bool newCycle;
     std::chrono::time_point<std::chrono::steady_clock> startTime; //计时器开始时间
     penaltyDefModes defMode;
     penaltyDefModes lastMode;
