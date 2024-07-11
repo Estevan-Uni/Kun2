@@ -285,6 +285,7 @@ void CVisionModule::checkCommand() {
 
 void  CVisionModule::udpSend() {
     //udp start
+    QMutexLocker locker(&udpSendMutex);
     auto detectionBall = detectionFrame.mutable_balls();
     ReceiveVisionMessage result = GlobalData::instance()->maintain[0];
     if (result.ballSize > 0) {
