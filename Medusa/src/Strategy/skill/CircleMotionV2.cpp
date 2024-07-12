@@ -915,23 +915,24 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
-    double rot_decay_limit = PARAM::Math::PI/25;
-    double y_decay_limit = 2;
+    double rot_decay_limit = PARAM::Math::PI/20;
+    double y_decay_limit = 10;
     double decay_rot = fmax(0, fabs(deltheta_l)-rot_decay_limit);
-    double rot_decay_factor = fmax(fmin(1.0, (M_PI/4-fabs(Utils::Normalize(decay_rot)))/(M_PI/4)), 0.0);
+    double rot_decay_factor = fmax(fmin(1.0, (M_PI-fabs(Utils::Normalize(decay_rot)))/(M_PI)), 0.0);
     double decay_y = fmax(0,vn1_vec.mod() - y_decay_limit);
-    double y_decay_factor = fmax(fmin(1.0, fabs(50-decay_y)/50), 0.1);
+    double y_decay_factor = fmax(fmin(1.0, fabs(500-decay_y)/500), 0.1);
 
     // if is closer to the target, then enhance the effect of factor
     double to_target_dist = mepro_l.dist(pVision->ball().Pos());
-    double dist_factor = fmin(1.0, to_target_dist / 2000);
+    double dist_factor = fmin(1.0, fmax(to_target_dist-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,0.0) / 500);
     rot_decay_factor = (1-dist_factor) * rot_decay_factor + dist_factor;
     y_decay_factor = (1-dist_factor) * y_decay_factor + dist_factor;
 
 
-    v_alongline = me.Vel()*target_dir.unit()+aw_real*delt * rot_decay_factor * y_decay_factor;
+    v_alongline = (me.Vel()*target_dir.unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
+    double vel_comp = globalImu && use_imu[vecNum] ? 0 : rotVel * delt;
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l);
-    CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+rotVel * delt));
+    CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+vel_comp));
     // vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
     vn_vec = vn_vec.rotate(-me.Dir());  //use imu
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("vn_vec 3:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
