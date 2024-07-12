@@ -13,7 +13,7 @@ function ZPenaltyDef(task)
     end
 
     matchPos = function()
-            return pos.goaliePos()
+            return CGeoPoint:new_local(0, 0)
     end
 
     return execute, matchPos
