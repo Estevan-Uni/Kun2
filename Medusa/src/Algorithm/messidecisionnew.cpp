@@ -111,7 +111,6 @@ namespace{
     bool NO_SELFPASS = false;
     bool NO_DIRECT = false;
     bool ONLY_SELFPASS = false;
-    double DIRECT_POWER = 0.78;
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
 }
@@ -196,7 +195,6 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_FLAT_DIFF, "MessiNew/chooseFlatDiff", 0);
         ZSS::ZParamManager::instance()->loadParam(PASS::CHOOSE_SELFPASS_DIFF, "MessiNew/chooseSelfPassDiff", 5);
         ZSS::ZParamManager::instance()->loadParam(USE_CHIP_SOLVER, "MessiNew/useChipSolver", true);
-        ZSS::ZParamManager::instance()->loadParam(DIRECT_POWER, "MessiNew/directPower", 0.78);
         ZSS::ZParamManager::instance()->loadParam(AGGRESSIVE_DEF, "MessiNew/aggressiveDef", false);
         ZSS::ZParamManager::instance()->loadParam(shootVelLimit, "MessiNew/shootVelLimit", 6500);
         ZSS::ZParamManager::instance()->loadParam(DOUBLE_STRIKER, "MessiNew/DOUBLE_STRIKER", false);
@@ -1225,8 +1223,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if(PASS::directPassQ > PASS::flatPassQ * PASS::DIRECT_PASS_THRESHOLD && PASS::directPassQ > PASS::chipPassQ * PASS::DIRECT_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && directSafe){
         canDirectPass = true;
         canKickNow = true;
-        // directPassVel = ZCUDAModule::instance()->getBestDirectVel() * DIRECT_POWER;
-        directPassVel = BallModel::instance()->flatPassVel(pVision, directPassTarget, receiverNum, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
+        directPassVel = BallModel::instance()->flatPassVel(pVision, directPassTarget, receiverNum, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR) * 0.85;
         receiverNum = ZCUDAModule::instance()->getBestDirectNum();
         receiverPos = directPassTarget;
     }
