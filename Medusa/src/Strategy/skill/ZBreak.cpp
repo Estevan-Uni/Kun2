@@ -42,8 +42,8 @@ namespace {
     const int ANGEL_MOD[MOD_NUM+1] = {0,4,8};
     const int RADIUS = PARAM::Vehicle::V2::PLAYER_SIZE*1.4;
     const int MOVE_RADIUS = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip = false,const bool VERBOSE=false);
-    CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint ,const bool isChip,bool& canShoot,bool& needBreakThrough);
+    bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip = false,bool isShootGoal = false,const bool VERBOSE=false);
+    CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint ,const bool isChip,bool& canShoot,bool& needBreakThrough, bool isShootGoal = false);
 }
 
 CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
@@ -157,7 +157,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 double toTargetEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me2target.dir()));
                 double toMeEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me.Dir()));
 
-                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, enemy.Pos(), isChip);
+                bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, enemy.Pos(), isChip,shootGoal);
                 bool enemyInFront = toMeEnemyDirDiff < PARAM::Math::PI/3;
                 bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
 
@@ -442,7 +442,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             {
                 auto enemy = pVision->theirPlayer(i);
                 if (me.Pos().dist(enemy.Pos()) > CHECK_OBSTCLE_DIST) continue;
-                canShoot &= checkCanKick(me.Pos(),final_target,enemy.Pos(),isChip);
+                canShoot &= checkCanKick(me.Pos(),final_target,enemy.Pos(),isChip,shootGoal);
             }
         }
 
@@ -495,7 +495,7 @@ CPlayerCommand* CZBreak::execute(const CVisionModule* pVision) {
 
 namespace  {
     //calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
-    bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip,const bool VERBOSE){
+    bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip, const bool isShootGoal,const bool VERBOSE){
         const CGeoSegment test_seg(ballPos,target);
         const auto projection = test_seg.projection(enemy);
         const auto projection_dist = (projection-enemy).mod();
@@ -509,7 +509,8 @@ namespace  {
             }
         }else{
             if(test_seg.IsPointOnLineOnSegment(projection) &&
-                projection_dist<std::max(/*straight_dist*0.28,*/0.0,2.0*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE
+                (isShootGoal && (projection_dist<std::max(/*straight_dist*0.28,*/0.0,1.0*RADIUS) && to_projection_dist > 0.5*PARAM::Vehicle::V2::PLAYER_SIZE) ||
+                 !isShootGoal && (projection_dist<std::max(/*straight_dist*0.28,*/0.0,2.0*RADIUS) && to_projection_dist > 0.6*PARAM::Vehicle::V2::PLAYER_SIZE))
                 ){
                 canKick = false;
             }
@@ -521,7 +522,7 @@ namespace  {
         return canKick;
     }
 
-    CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint,const bool isChip,bool& canShoot,bool& needBreakThrough){
+    CGeoPoint calc_point(const CVisionModule* pVision, const int vecNumber,const CGeoPoint& target ,const CGeoPoint& dribblePoint,const bool isChip,bool& canShoot,bool& needBreakThrough, bool isShootGoal){
         static double PREDICT_ENEMY_FRAME = ZSS::ZParamManager::instance()->value("ZBreak/predictEnemyFrame",1.5).toDouble();
         canShoot = false;
         std::vector<CZBreak::GeneratedPoint> test_points;
@@ -566,7 +567,7 @@ namespace  {
                 if(test_seg.IsPointOnLineOnSegment(projection)){
                     test_g_point.enemyInterDist = std::min(test_g_point.enemyInterDist,projection_dist);
                 }
-                test_g_point.canKick &= checkCanKick(test_point,target,test_enemy,isChip);
+                test_g_point.canKick &= checkCanKick(test_point,target,test_enemy,isChip,isShootGoal);
             }
         }
 
@@ -585,7 +586,7 @@ namespace  {
 
         canShoot = true;
         for(auto& test_enemy : enemy_points){
-            canShoot &= checkCanKick(move_point,target,test_enemy,isChip,true);
+            canShoot &= checkCanKick(move_point,target,test_enemy,isChip,isShootGoal,true);
         }
         GDebugEngine::Instance()->gui_debug_msg(move_point,canShoot?"1":"0",6);
         return bestPoint.point;
