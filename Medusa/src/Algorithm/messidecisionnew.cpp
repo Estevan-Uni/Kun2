@@ -1089,23 +1089,23 @@ void CMessiDecisionNew::generatePassInfo(){
     if(!isFlat && Utils::InTheirPenaltyArea(receiverPos, 1000) && receiverPos.x() > riskPosX && leaderPosition.x() > riskPassX){
         canPass = true;
         normalCanKick = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 400), QString("in penalty area").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 400), QString("in penalty area").toLatin1(), COLOR_GREEN);
 
     }
     //非自传的平射点
     else if(isFlat && ZSkillUtils::instance()->validShootPos(pVision, leaderPosition, normalPassVel, receiverPos, interTime2, RECALCULATE::THEIR_RESPONSE_TIME, RECALCULATE::IGNORE_CLOSE_ENEMY_DIST, true, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)){
         canPass = true;
         normalCanKick = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 800), QString("can shoot after pass").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 800), QString("can shoot after pass").toLatin1(), COLOR_GREEN);
     }
     //挑射点
     else if (!isFlat && ZSkillUtils::instance()->validChipPos(pVision, leaderPosition, normalPassVel, receiverPos, RECALCULATE::THEIR_CHIP_RESPONSE_TIME, RECALCULATE::IGNORE_THEIR_GUARD, INTER_DEBUG)){
         canPass = true;
         normalCanKick = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 600), QString("can chip after pass").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 600), QString("can chip after pass").toLatin1(), COLOR_GREEN);
     }
     else if(pVision->ball().Pos().x() < chipLine){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 200), QString("smaller than chipLine").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 200), QString("smaller than chipLine").toLatin1(), COLOR_GREEN);
         normalCanKick = true;
     }
     else if(isTouching){
@@ -1113,7 +1113,7 @@ void CMessiDecisionNew::generatePassInfo(){
         normalCanKick = true;
     }
     else if(pVision->ourPlayer(receiverNum).Pos().dist(passTarget) < 1500){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 2200), QString("receiver near target").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 2200), QString("receiver near target").toLatin1(), COLOR_GREEN);
         normalCanKick = true;
     }
     //判断传球点是否非法
@@ -1134,15 +1134,15 @@ void CMessiDecisionNew::generatePassInfo(){
     //can't pass cases
     bool distantChip = (pVision->ourPlayer(leaderNum).Pos().dist(passTarget) > 4500);
     if(!isFlat && pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 3000 && !distantChip){ //Jack note, avoid distant flat pass
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1000), QString("too distant").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1000), QString("too distant").toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 1000) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > 1.5 * BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget))){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check").toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     if(!isFlat&&!Utils::IsInField(passTarget, 300)){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1400), QString("out of field").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1400), QString("out of field").toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     // NO KICK计数
@@ -1161,7 +1161,7 @@ void CMessiDecisionNew::generatePassInfo(){
         isFlat = false;
         canPass = true;
         canKick = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1800), QString("long time no kick").toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1800), QString("long time no kick").toLatin1(), COLOR_GREEN);
         }
     if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !normalCanKick){
             inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;
@@ -1370,12 +1370,12 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(dribbleTarget, QString("DribbleTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(chipPassPos, QString("ChipPassPos").toLatin1(), COLOR_PURPLE)   ;
     GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
-    GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
+    // GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(target, QString("Target").toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
+    // GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("leftFlag: %1").arg(leftFlag).toLatin1(), COLOR_GREEN);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("leftFlag: %1").arg(leftFlag).toLatin1(), COLOR_GREEN);
 
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();
@@ -1386,8 +1386,8 @@ void CMessiDecisionNew::showDebug()
     else if(!isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), RECALCULATE::recomputeCondition.toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2800), QString("cycle %1").arg(cycle).toLatin1(), 2);
-    GDebugEngine::Instance()->gui_debug_msg(leaderWaitPos, QString("LeaderWaitPos").toLatin1(), COLOR_GREEN);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2800), QString("cycle %1").arg(cycle).toLatin1(), 2);
+    // GDebugEngine::Instance()->gui_debug_msg(leaderWaitPos, QString("LeaderWaitPos").toLatin1(), COLOR_GREEN);
     if(DOUBLE_STRIKER){
         GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_arc(LautaroWaitPos , 600, 0, 360, 4, 0);
@@ -1401,7 +1401,9 @@ void CMessiDecisionNew::showDebug()
     }
     GDebugEngine::Instance()->gui_debug_line(CGeoPoint(chipLine, -4500), CGeoPoint(chipLine, 4500), COLOR_ORANGE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4200, 2000), QString("meShoot %1").arg(meShoot).toLatin1(), COLOR_GREEN);
-
+    if(NO_SHOOT){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 400), QString("Man, Are You Fucking Using NoShoot in Match?????????????????????????").toLatin1(), COLOR_GREEN);
+    }
 
 }
 
