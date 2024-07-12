@@ -30,7 +30,8 @@
 
 // 全局指针，用于在 handleSignal 中访问
 QQmlApplicationEngine *g_engine = nullptr;
-
+namespace ZSS {
+}
 void handleSignal(int signal) {
     qDebug() << "Signal" << signal << "received. Handling...";
 
@@ -86,13 +87,16 @@ void qmlRegister() {
     qmlRegisterType<Interaction>("ZSS", 1, 0, "Interaction");
     qmlRegisterType<Interaction4Field>("ZSS", 1, 0, "Interaction4Field");
     qmlRegisterType<RefBoxCommand>("ZSS", 1, 0, "RefBoxCommand");
+    qmlRegisterType<GameState>("ZSS", 1, 0, "GameState");
+//    qmlRegisterType<RefereeBox>("ZSS", 1, 0, "RefereeBox"); 
     qmlRegisterSingletonType<RefereeBox>("ZSS", 1, 0, "RefereeBoxInstance", &qinstance<RefereeBox>);
-
+  
     qmlRegisterType<ParamInterface>("ZSS", 1, 0, "ParamModel");
     qmlRegisterType<DocumentHandler>("ZSSDocument", 1, 0, "DocumentHandler");
     qmlRegisterType<ViewerInterface>("ZSS", 1, 0, "ViewerInterface");
     qmlRegisterType<LogSlider>("ZSS", 1, 0, "LogSlider");
     qmlRegisterType<LogEventLabel>("ZSS", 1, 0, "LogEventLabel");
+    //qmlRegisterType<Test>("ZSS", 1, 0, "Test");
     qmlRegisterSingletonType<MessageInfo>("ZSS", 1, 0, "MessageInfo", &MessageInfo::instance);
     qmlRegisterSingletonType<rec_slider>("ZSS", 1, 0, "RecSlider", &rec_slider::instance);
     ZCommunicator::instance();
@@ -102,6 +106,7 @@ void qmlRegister() {
     ChipSolver::instance();
     GameControllerInterface::instance();
     ZGamepadMonitor::instance();
+//    AutoShootFit::instance();
 }
 
 int main(int argc, char *argv[]) {
@@ -110,6 +115,7 @@ int main(int argc, char *argv[]) {
     std::signal(SIGABRT, handleSignal);
     std::signal(SIGSEGV, handleSignal);
     std::signal(SIGFPE, handleSignal);
+
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QGuiApplication app(argc, argv);
     app.setOrganizationName("ZJUNLICT");
@@ -117,7 +123,9 @@ int main(int argc, char *argv[]) {
     qmlRegister();
     app.setFont(QFont("Microsoft YaHei", 9));
     QQmlApplicationEngine engine;
+
     g_engine = &engine; // 设置全局引擎指针
+    
     engine.load(QUrl(QLatin1String("qrc:/src/qml/main.qml")));
     return app.exec();
 }
