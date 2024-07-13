@@ -26,6 +26,7 @@ CZPenaltyDef::CZPenaltyDef()
     directComeOut = false;
     theyChip = false;
     theyCanChip = false;
+    theyCantChip = false;
     theyChipWhenThreaten = false;
     threatenAndCower = false;
     prepareDef = false;
@@ -36,7 +37,8 @@ CZPenaltyDef::CZPenaltyDef()
     threatenOver = false;
     cowerOver = false;
     distDiff = 0;
-    
+    ZSS::ZParamManager::instance()->loadParam(distDiff, "PenaltyDef/distDiff", 200);
+    ZSS::ZParamManager::instance()->loadParam(theyCantChip, "PenaltyDef/theyCantChip", false);
     clearData();
 }
 
@@ -180,6 +182,10 @@ void CZPenaltyDef::judgePenaltyDefCycle(){
 }
 
 void CZPenaltyDef::judgePenaltyDefMode(){
+    if(theyCantChip){
+        defMode = DIRECT_COMEOUT;
+        return;
+    }
     if(isFirstTime){
         defMode = THREATEN_COWER;
     }
