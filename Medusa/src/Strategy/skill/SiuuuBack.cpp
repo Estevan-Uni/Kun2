@@ -38,7 +38,6 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
     GuardTask.player.flag &= PlayerStatus::USE_DIR;
-    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0, 100), QString("siuuuback dir:%1").arg(me.RawDir()).toLatin1());
     if(me.RawDir()<M_PI/3.0 && me.RawDir()>-M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
     if(guardNum == 2){

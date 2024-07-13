@@ -1,4 +1,4 @@
-﻿#include "GetBallV4.h"
+#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -436,7 +436,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                 }
                             }
                         }
-                        if(!enemyBlockBall && me2Ball.mod() < 1000 && me.RawVel().mod() < 1500) newTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+                        if(!enemyBlockBall && me2Ball.mod() < 1000 && me.RawVel().mod() < 1100) {
+                            newTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+                            // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "NOT_AVOID_THEIR_VEHICLE", COLOR_YELLOW);
+                        }
 
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
@@ -454,12 +457,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             newTask.player.vel = CVector(0,0);
                         }
                         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
-
-                        if(IF_DEBUG) {
-                            GDebugEngine::Instance()->gui_debug_x(newTask.player.pos,COLOR_GREEN);
-                            GDebugEngine::Instance()->gui_debug_line(newTask.player.pos,newTask.player.pos+Utils::Polar2Vector(4000,target_angle),COLOR_GREEN);
-                            GDebugEngine::Instance()->gui_debug_msg(newTask.player.pos,"rush_pos",COLOR_GREEN);
-                        }
                     }
                 }
                 else
@@ -649,22 +646,22 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         }
 
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("alpha: %1").arg(alpha).toLatin1(), COLOR_YELLOW);
-
         getballTask.player.angle = (targetPoint - me.RawPos()).dir() + alpha;
 
 
-        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos(getballTask.player.angle), me.RawPos().y() + 600*sin(getballTask.player.angle)), COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos((targetPoint - me.RawPos()).dir()), me.RawPos().y() + 600*sin((targetPoint - me.RawPos()).dir())), 10, 255255255);
-
+        
         CVector projection2Me = me.RawPos() - ballLineProjection;
         getballTask.player.pos = interPoint + Utils::Polar2Vector(-98/*-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*/, getballTask.player.angle);
 
         // double interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
         double me2ProT = predictedTime(me, ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle));
-        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), QString("me2ProT:%1").arg(me2ProT).toLatin1(), COLOR_CYAN);
         double ball2proT = (ball.Vel().mod() - std::sqrt(ball.Vel().mod()*ball.Vel().mod() - 2 * FRICTION * (ball.RawPos() - ballLineProjection).mod())) / FRICTION;
-        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, PARAM::Math::PI/1.5), QString("ball2proT:%1 %2 %3").arg(ball2proT).arg(ball.Vel().mod()*ball.Vel().mod()).arg(FRICTION * (ball.RawPos() - ballLineProjection).mod()).toLatin1(), COLOR_CYAN);
+        if(IF_DEBUG) {
+            // intertouch debug
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*0.7, -PARAM::Math::PI/1.5), QString("tc:%1 %2 %3").arg(me2ProT,3,'f',2).arg(ball2proT,3,'f',2).arg(alpha,3,'f',2).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos(getballTask.player.angle), me.RawPos().y() + 600*sin(getballTask.player.angle)), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(me.RawPos(), CGeoPoint(me.RawPos().x() + 600*cos((targetPoint - me.RawPos()).dir()), me.RawPos().y() + 600*sin((targetPoint - me.RawPos()).dir())), 10, 255255255);
+        }
 
         bool FORCE_PROJ_INTER = false;
 
@@ -785,7 +782,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
                 // else getballTask.player.angle = me2Ball.dir();//面向球截球
                 getballTask.player.angle = me2Ball.dir();//面向球截球
-                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
+                if(IF_DEBUG && USE_FAST_APPROACH) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
             }
 
             if(IF_DEBUG && fast_approach) {

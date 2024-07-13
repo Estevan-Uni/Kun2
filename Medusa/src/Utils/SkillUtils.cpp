@@ -1,4 +1,4 @@
-﻿#include "SkillUtils.h"
+#include "SkillUtils.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include "staticparams.h"
@@ -987,7 +987,6 @@ void SkillUtils::generatePredictInformation(const CVisionModule* pVision) {
             holdBallEnemy = -1;
     }
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,1000),QString("holdballenemy:%1").arg(holdBallEnemy).toLatin1());
 }
 
 double SkillUtils::getPredictTime(int num) {
@@ -1315,9 +1314,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         ballState = ZBallState::BothHolding;
 
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-200), QString("OurBestTime %1 TheirBestTime %2").arg(ourBestTime).arg(theirBestTime).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-400), QString("OurBestMode %1 TheirBestMode %2").arg(ourBestMode ? "CHASE" : "INTER").arg(theirBestMode ? "CHASE" : "INTER").toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2+20), QString("OurBest %1 %2 %3 TheirBest %4 %5 %6").arg(ourBestRobot).arg(ourBestMode ? "CHASE" : "INTER").arg(ourBestTime,3,'f',2).arg(theirBestRobot).arg(theirBestMode ? "CHASE" : "INTER").arg(theirBestTime,3,'f',2).toLatin1());
 //    if(bothHolding)
 //        ballState = ZBallState::BothHolding;
 //    else if(ourHolding)
@@ -1328,15 +1325,18 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     // poccession rate calculation
     static long long poccessionTime = 0;
     static long long notPoccessionTime = 0;
-    if(ballState == ZBallState::Our || ballState == ZBallState::OurHolding) {
-        poccessionTime += 1;
-    }
-    else if(ballState == ZBallState::Their || ballState == ZBallState::TheirHolding) {
-        notPoccessionTime += 1;
+    std::string curRefMsg = pVision->getCurrentRefereeMsg();
+    if((curRefMsg != "GameHalt" && curRefMsg != "GameStop" && curRefMsg != "GameHalt" && curRefMsg != "TheirBallPlacement" && curRefMsg != "OurBallPlacement") || curRefMsg == "") {
+        if(ballState == ZBallState::Our || ballState == ZBallState::OurHolding) {
+            poccessionTime += 1;
+        }
+        else if(ballState == ZBallState::Their || ballState == ZBallState::TheirHolding) {
+            notPoccessionTime += 1;
+        }
     }
     double poccessionRate = (double)poccessionTime / (poccessionTime + notPoccessionTime);
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-600), QString("Poccession Rate %1").arg(poccessionRate).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-150), QString("Poccession Rate %1").arg(poccessionRate,3,'f',2).toLatin1());
 
     // ballstate filter, currently useless
     // static int theirCount = 0;

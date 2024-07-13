@@ -1379,6 +1379,10 @@ void CMessiDecisionNew::showDebug()
 
     if(REF_DEBUG)
         RefereeBoxInterface::Instance()->showDebug();
+        double VECTOR = IS_RIGHT ? -1 : 1;
+        int curBotsNum = pVision->getValidNum() + (pVision->ourPlayer(goalieNum).Valid() ? 1 : 0);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 2200)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 200)*VECTOR), QString("                   InPlay: %1").arg(curBotsNum).toLatin1(), COLOR_GRAY);
+        if(curBotsNum < RefereeBoxInterface::Instance()->getMaxPlayer()) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint((-PARAM::Field::PITCH_LENGTH/2 + 2200)*VECTOR, (-PARAM::Field::PITCH_WIDTH/2 + 400)*VECTOR), "More bots allowed!!" ,COLOR_GREEN, 0, 130, 62);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -500), QString("FlatFreeKick %1").arg(freeKickFlatPass()).toLatin1(), 2);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -700), QString("KickOffdirect %1").arg(kickOffDirect()).toLatin1(), 2);
     if(isFlat)

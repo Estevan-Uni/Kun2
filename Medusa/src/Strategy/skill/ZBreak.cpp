@@ -1,4 +1,4 @@
-﻿#include <fmt/core.h>
+#include <fmt/core.h>
 #include "ZBreak.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
@@ -118,8 +118,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
     // calculate move point
     move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
 
-    if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(move_point, QString("move_point").toLatin1());
-
     TaskT grabTask(task());
     /*********************** judge mode ********************/
     if(fraredOn > 20 /*|| needBreakThrough*/) {
@@ -186,7 +184,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
     /*********************** set subTask ********************/
     if(grabMode == SIDEMOVE) {
         if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Side Move", COLOR_CYAN);
-        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5), QString("rot to ang:%1").arg(canShoot&&setKick).toLatin1(), COLOR_CYAN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_arc(move_point, 8*10, 0.0, 360.0, COLOR_GREEN);
         if(VERBOSE) GDebugEngine::Instance()->gui_debug_line(dribblePoint, move_point, COLOR_ORANGE);
 
@@ -470,7 +467,6 @@ void CZBreak::plan(const CVisionModule* pVision) {
         if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
             if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
             else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,70*10),QString("s! : %1").arg(power).toLatin1(),COLOR_WHITE);
         }
     }
 

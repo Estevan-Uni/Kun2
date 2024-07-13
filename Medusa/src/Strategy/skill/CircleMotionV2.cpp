@@ -79,7 +79,9 @@ CCircleMotionV2::CCircleMotionV2()
 
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 3000);
-    // ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/Debug", false);
+    ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/DebugMsg", false);
+    ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_state, "CircleMotion/DebugState", false);
+    ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_plot, "CircleMotion/DebugPlot", false);
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
     ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
@@ -138,8 +140,8 @@ CCircleMotionV2::CCircleMotionV2()
         trackLine_DistController.set_param(Kp_dist_l_real, Ki_dist_l_real, Kd_dist_l_real, -vnmax, vnmax);
     }
 
-    trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
-    trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
+    // trackCircle_AngController.enable_file_output(true, "trackCircleAng.txt");
+    // trackCircle_DistController.enable_file_output(true, "trackCircleDist.txt");
     // trackLine_AngController.enable_file_output(true, "trackLineAng.txt");
     // trackLine_DistController.enable_file_output(true, "trackLineDist.txt");
 }
@@ -713,7 +715,9 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             GDebugEngine::Instance()->gui_debug_x(me_stable_pos, 0);
             GDebugEngine::Instance()->gui_debug_x(me_target_pos, 1);
             GDebugEngine::Instance()->gui_debug_x(me_future_pos, COLOR_GREEN);
-
+        }
+        if (show_CircleMotionV2_msg) 
+        {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vx: %1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2400),QString("vy: %1 %2 %3 %4").arg(cur_vel_y).arg(acc*delt).arg(rotdir).arg(dir_dist).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2200),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
@@ -805,16 +809,18 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         // y direction: should be zero theoretically
 
         // rot:
-        rotVel = vx / radius * (angle_dist > 0 ? 1 : -1);
+        rotVel = (cur_vel_x + acc*delt*6) / radius * (angle_dist > 0 ? 1 : -1);
 
         nextSpeed = vx_vec;
         
-
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vx: %1").arg(vx).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2400),QString("rotVel: %1").arg(rotVel).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2200),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2000),QString("angle_dist: %1").arg(angle_dist).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
+        if (show_CircleMotionV2_msg)
+        {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vx: %1").arg(vx).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2400),QString("rotVel: %1").arg(rotVel).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2200),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2000),QString("angle_dist: %1").arg(angle_dist).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
+        }
     }
 
     //debug
@@ -867,7 +873,6 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
         // rotVel = trackLine_AngController.control(deltheta_l, 0);
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-200),QString("rot:%1 %2").arg(deltheta_l*Kp_angle_l_real).arg(D_theta*Kd_angle_l_real).toLatin1());
     
     // calculate vy compensate
     CGeoLine targetline_l(contact_l,target_angle_l);
@@ -888,9 +893,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         GDebugEngine::Instance()->gui_debug_x(me_future_pos, COLOR_GREEN);
     }
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-600),QString("vn1_vec:%1 %2").arg(vn1_vec.x()).arg(vn1_vec.y()).toLatin1());
     CVector D_vn = vn1_vec - vn0_vec;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-400),QString("D_vn:%1 %2").arg(D_vn.x()).arg(D_vn.y()).toLatin1());
     if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
     // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     CVector vn_vec;
@@ -904,12 +907,9 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     }
     // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1200),QString("vn_vec 1:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     vn0_vec = vn1_vec;
-    if (vn_vec.mod()>= vnmax) vn_vec = vn_vec.unit()*vnmax;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1000),QString("vn_vec 2:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     //calculate vx
-    double a_factor = 1.5, vel_factor = 1.5; //vel_factor used to be 2.8
+    double a_factor = 3.5, vel_factor = 3.5; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.unit(), v_closetarget, MAX_ACC, MAX_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     double v_alongline;
@@ -935,21 +935,13 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+vel_comp));
     // vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
     vn_vec = vn_vec.rotate(-me.Dir());  //use imu
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("vn_vec 3:%1 %2").arg(vn_vec.x()).arg(vn_vec.y()).toLatin1());
     // compose nextSpeed
     nextSpeed = v_along_local_vec + vn_vec;
     //temp
     if (nextSpeed.y() > vnmax) nextSpeed.setVector(nextSpeed.x(), vnmax);
     else if (nextSpeed.y() < -vnmax) nextSpeed.setVector(nextSpeed.x(), -vnmax);
-    //debug
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1800),QString("nextSpeed:%1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2 %3 %4 %5 %6").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).arg(me.Vel()*target_dir.unit()).arg(aw_real*delt).arg(me.Vel().mod()).arg(me.RawVel().mod()).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("aw_real:%1").arg(aw_real).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("decay_factor:%1 %2").arg(rot_decay_factor).arg(y_decay_factor).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200),QString("cs:%1 %2 %3").arg(decay_rot).arg(decay_y).arg(dist_factor).toLatin1());
 
-
-    GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, COLOR_CYAN);
+    
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);
@@ -963,6 +955,12 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     }
     if (show_CircleMotionV2_msg)
     {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1800),QString("nextSpeed:%1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2 %3 %4 %5 %6").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).arg(me.Vel()*target_dir.unit()).arg(aw_real*delt).arg(me.Vel().mod()).arg(me.RawVel().mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("aw_real:%1").arg(aw_real).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("decay_factor:%1 %2").arg(rot_decay_factor).arg(y_decay_factor).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200),QString("cs:%1 %2 %3").arg(decay_rot).arg(decay_y).arg(dist_factor).toLatin1());
+
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2800),QString("contact.x: %1").arg(contact_l.x()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2600),QString("contact.y: %1").arg(contact_l.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("target_angle_l: %1").arg(target_angle_l).toLatin1());
