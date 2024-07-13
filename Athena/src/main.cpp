@@ -28,56 +28,7 @@
 #include <QProcess>
 #include <QDebug>
 
-// 全局指针，用于在 handleSignal 中访问
-QQmlApplicationEngine *g_engine = nullptr;
 namespace ZSS {
-}
-void handleSignal(int signal) {
-    qDebug() << "Signal" << signal << "received. Handling...";
-
-    if (g_engine) {
-        QObject *rootObject = g_engine->rootObjects().first();
-        // 查找 interaction 对象
-        QObject *interaction = rootObject->findChild<QObject*>("interaction");
-        if (interaction) {
-            // 调用 controlMonitor(false) 关闭守护进程
-            qDebug() << "Found interaction object. Calling controlMonitor(false)...";
-            QMetaObject::invokeMethod(interaction, "controlMonitor", Q_ARG(bool, false));
-        } else {
-            qDebug() << "Interaction object not found!";
-        }
-    } else {
-        qDebug() << "Global engine pointer is null!";
-    }
-
-    // 使用 pgrep 找到 ProcessAlive.sh 的 PID
-    QProcess pgrepProcess;
-    pgrepProcess.start("pgrep -f ProcessAlive.sh");
-    if (!pgrepProcess.waitForStarted()) {
-        qDebug() << "Failed to start pgrep process!";
-        return;
-    }
-
-    if (!pgrepProcess.waitForFinished()) {
-        qDebug() << "pgrep process did not finish properly!";
-        return;
-    }
-
-    QByteArray pgrepOutput = pgrepProcess.readAllStandardOutput();
-    if (pgrepOutput.isEmpty()) {
-        qDebug() << "ProcessAlive.sh not found!";
-        return;
-    }
-
-    QString pidString = QString(pgrepOutput).trimmed();
-    qDebug() << "ProcessAlive.sh PID:" << pidString;
-
-    // 使用 kill 命令终止 ProcessAlive.sh 进程
-    int result = QProcess::execute("kill " + pidString);
-    qDebug() << "Kill command result:" << result;
-
-    // 退出程序
-    std::exit(signal);
 }
 
 void qmlRegister() {
@@ -110,12 +61,6 @@ void qmlRegister() {
 }
 
 int main(int argc, char *argv[]) {
-    std::signal(SIGTERM, handleSignal);
-    std::signal(SIGINT, handleSignal);
-    std::signal(SIGABRT, handleSignal);
-    std::signal(SIGSEGV, handleSignal);
-    std::signal(SIGFPE, handleSignal);
-
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QGuiApplication app(argc, argv);
     app.setOrganizationName("ZJUNLICT");
@@ -123,9 +68,6 @@ int main(int argc, char *argv[]) {
     qmlRegister();
     app.setFont(QFont("Microsoft YaHei", 9));
     QQmlApplicationEngine engine;
-
-    g_engine = &engine; // 设置全局引擎指针
-    
     engine.load(QUrl(QLatin1String("qrc:/src/qml/main.qml")));
     return app.exec();
 }
