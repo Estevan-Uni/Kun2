@@ -1,4 +1,4 @@
-#include "GetBallV4.h"
+﻿#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -58,7 +58,7 @@ const int STATIC_TOUCH = 2;
 int staticMode = STATIC_GET;
 int lastStaticMode = STATIC_GET;
 const double directGetBallDist = 35*10;               // 直接冲上去拿球的距离
-const double directGetBallDirLimit = PARAM::Math::PI / 180*20;
+const double directGetBallDirLimit = PARAM::Math::PI / 180*10;
 int FraredBuffer = 30;
 
 // touch param
@@ -386,7 +386,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         double ballStaticVel = 20;
                         if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - _lastCycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
                             double rushAng = fabs(Utils::Normalize((newRushStartPos - ball.RawPos()).dir() - ball2Me.dir()));   // rush over the ball, reset the start pos
-                            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), fmt::format("rushAng: {0:.2f}", rushAng).c_str(), COLOR_YELLOW);
                             if((newRushStartPos == CGeoPoint(-9999,-9999) || (!(newRushStartPos == CGeoPoint(-9999,-9999)) && rushAng > PARAM::Math::PI / 4.0)) && Utils::IsInField(me.RawPos()))
                                 newRushStartPos = me.RawPos();
                         }
@@ -845,16 +844,19 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     /******************static get ball**************/
     if (getBallMode == GetBallModes::STATIC) {
         if(ballplacement || !USE_NEW_STATIC) {
+        // if(!ballplacement && !USE_NEW_STATIC) {  // for weak dribble fetchball
             //        GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_YELLOW);
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Static", COLOR_WHITE);
             getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
             if(!ballplacement && (Utils::InOurPenaltyArea(ball.RawPos(), 0) || (me2Ball.mod() < 50*10 && fabs(Utils::Normalize(me.RawDir() - me2Ball.dir())) > PARAM::Math::PI/8))) {
-                double me2BallDirDiff = Utils::Normalize(me2Ball.dir() - finalDir);
+                CVector ball2target = targetPoint-ball.RawPos();
+                double me2BallDirDiff = Utils::Normalize(me2Ball.dir() - ball2target.dir());
+                double meDirDiff = Utils::Normalize(me.Dir()-ball2target.dir());
                 bool isInDirectGetBallCircle = me.RawPos().dist(ball.RawPos()) < directGetBallDist && me.RawPos().dist(ball.RawPos()) > PARAM::Vehicle::V2::PLAYER_SIZE + 5 * 10;    //是否在直接冲上去拿球距离之内
-                bool isGetBallDirReached = fabs(me2BallDirDiff) < directGetBallDirLimit;
+                bool isGetBallDirReached = fabs(me2BallDirDiff) < directGetBallDirLimit && fabs(meDirDiff) < directGetBallDirLimit;
                 canGetBall = isInDirectGetBallCircle && isGetBallDirReached;     //重要布尔量:是否能直接上前拿球
                 bool fraredGetball = fraredOn > 10;
-                if (!canGetBall && me2Ball.mod() < 300 && !fraredGetball) needAvoidBall = true;
+                if ((!canGetBall && me2Ball.mod() < 300 && !fraredGetball) || me2Ball.mod() > 600) needAvoidBall = true;
                 else needAvoidBall = false;
                 staticDir = getStaticDir(pVision, staticDir);
 
@@ -864,7 +866,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         double avoidDir = Utils::Normalize(ball2Me.dir() + staticDir * PARAM::Math::PI / 4);
                         getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(30*10, avoidDir);
                     } else {
-                        double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + PARAM::Field::BALL_SIZE + 1;
+                        double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*2 + PARAM::Field::BALL_SIZE + 1;
                         if (fabs(me2BallDirDiff) < 0.2) {
                             getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist - 5*10, Utils::Normalize(finalDir - PARAM::Math::PI));
                         } else {
@@ -1213,7 +1215,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     //是否吸球
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
-        DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);  //3 before japan
+        DribbleStatus::Instance()->setDribbleCommand(robotNum, DRIBBLE_POWER);  //3 before japan
     }
     //    GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_BLACK);
     //是否射门
