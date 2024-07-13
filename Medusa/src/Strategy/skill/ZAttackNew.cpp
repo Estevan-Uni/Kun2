@@ -1,4 +1,4 @@
-﻿#include "ZAttackNew.h"
+#include "ZAttackNew.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "RobotSensor.h"
@@ -232,10 +232,10 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 if(verbose) {
                     // enemyInFront detect area
                     GDebugEngine::Instance()->gui_debug_arc(me.Pos(), selfpassAvoidDist, Utils::Normalize(me.Dir() - selfpassAvoidAngle) / PARAM::Math::PI * 180, 2*selfpassAvoidAngle / PARAM::Math::PI * 180, COLOR_ORANGE);
-                    GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() - selfpassAvoidAngle), COLOR_ORANGE);
-                    GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() + selfpassAvoidAngle), COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(IGNORE_CLOSE_ENEMY_DIST, me.Dir() - selfpassAvoidAngle), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() - selfpassAvoidAngle), COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_line(me.Pos()+Utils::Polar2Vector(IGNORE_CLOSE_ENEMY_DIST, me.Dir() + selfpassAvoidAngle), me.Pos()+Utils::Polar2Vector(selfpassAvoidDist, me.Dir() + selfpassAvoidAngle), COLOR_ORANGE);
                     // enemyTooClose detect area
-                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), IGNORE_CLOSE_ENEMY_DIST, 0, 360, COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_arc(me.Pos(), IGNORE_CLOSE_ENEMY_DIST, Utils::Normalize(me.Dir() + selfpassAvoidAngle) / PARAM::Math::PI * 180, 360-2*selfpassAvoidAngle / PARAM::Math::PI * 180, COLOR_ORANGE);
                 }
             } break;
 
