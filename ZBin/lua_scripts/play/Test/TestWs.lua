@@ -75,8 +75,8 @@ end
 gPlayTable.CreatePlay{
 
 -- firstState = "LineMotionBack",
-firstState = "Chase1",
--- firstState = "circleMotionBack",
+-- firstState = "Chase1",
+firstState = "circleMotionBack",
 
 ["ready"] = {
   switch = function()
@@ -167,7 +167,7 @@ firstState = "Chase1",
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
   -- Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(-6000,4000)),
+  Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
   match = ""
 },
 
@@ -180,7 +180,7 @@ firstState = "Chase1",
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
   -- Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(6000,4000)),
+  Kicker = task.zget(CGeoPoint:new_local(6000,4000),_,0),
   match = ""
 },
 

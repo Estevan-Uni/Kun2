@@ -5,7 +5,7 @@ local STATIC    = 0
 local CHASE      = 1
 local INTER_TOUCH = 2
 local DRIBBLE   = 3
-local zget_mode = STATIC
+local zget_mode = DRIBBLE
 
 local mode_fixed = true
 
@@ -76,13 +76,13 @@ end
 
 local function getFlag()
     local flag = function ()
-        local f = flag.dribble + flag.safe + flag.rush
+        local f = flag.dribble + flag.safe + flag.rush + flag.kick
         -- if messinew:needChip() then
         --     f = f + flag.chip
         -- end
-        if messinew:getCanKick() then
-            f = f + flag.kick
-        end
+        -- if messinew:getCanKick() then
+        --     f = f + flag.kick
+        -- end
         -- if zget_mode == INTER_TOUCH and messinew:needChip
         --     f = f + flag.chip
         -- end
@@ -184,7 +184,7 @@ firstState = "init",
             return "shoot"
         end
     end,
-    Assister = task.zget(get_pass_target(),_,getPassVel(),getFlag(),_,0.5),
+    Assister = task.zget(get_pass_target(),_,getPassVel(),getFlag(),_,1),
     Leader = task.goCmuRush(get_kicker_pos(),math.pi,_,flag.allow_dss),
     match = "{LA}"
 },
@@ -200,7 +200,7 @@ firstState = "init",
     -- Assister = task.substitution(),
     Assister = ASSISTER_TASK,
     -- Leader = task.zget(get_shoot_target(),_,_,flag.kick),
-    Leader = task.zget(get_shoot_target(),_,500,getFlag()),
+    Leader = task.zget(get_shoot_target(),_,1000,getFlag()),
     match = "{LA}"
 },
 
