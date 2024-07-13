@@ -1,4 +1,4 @@
-﻿#include "ZGoalie.h"
+#include "ZGoalie.h"
 #include "VisionModule.h"
 #include "parammanager.h"
 #include "geometry.h"
@@ -358,7 +358,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
             playerTask.player.kickpower = -9999*10;
             playerTask.player.chipkickpower = -9999*10;
             playerTask.player.rotdir = int(power);
-            playerTask.player.kickprecision = -1;
+            playerTask.player.kickprecision = 20;
             playerTask.player.kick_flag |= PlayerStatus::NO_RUSH;
             setSubTask(TaskFactoryV2::Instance()->GetBallV4(playerTask));
         }

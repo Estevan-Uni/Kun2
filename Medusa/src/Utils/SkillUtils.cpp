@@ -1,4 +1,4 @@
-#include "SkillUtils.h"
+﻿#include "SkillUtils.h"
 #include "parammanager.h"
 #include "GDebugEngine.h"
 #include "staticparams.h"
