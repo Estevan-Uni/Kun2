@@ -97,6 +97,7 @@ private:
     void judgeOneHighOneFast();
     void chooseSide();
     void judgeSideCounter(); //wang lijie add, 边路反击
+    void judgeShootFace();
     bool needRunPosUpdate();   
     bool needRunPos();
     bool LautaroNeedRun();
@@ -126,6 +127,7 @@ private:
     int lastLautaroRunCycle;
     int lastDirectCycle;
     int lastCounterCycle;
+    int lastShootTheirFaceCycle;
     int messTime; //wang lijie add 2023.1.5
     int messCycle;
     int inValidPassCnt;
@@ -136,7 +138,9 @@ private:
     int Lautaro;           // wang lijie add 2024.6.1
     int sideWay;          // wang lijie add, for side counter, 1 or -1 represent left or right
     int getBallMode;
+    int enemyFace;
     int sideCounterReceiver;
+    bool shootingTheirFace;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;
     bool CHIP_SOLVER_DEBUG;

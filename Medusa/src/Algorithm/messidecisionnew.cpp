@@ -52,6 +52,7 @@ namespace{
         int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
         float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
         int SHOOT_OVER_PASS_THRESHOLD = 70;
+        int SHOOT_THEIR_FACE_THRESHOLD = 70;
         int NO_KICK_CNT = 0;
         int MAX_NO_KICK = 5;
         double bufferTime = 0.4;
@@ -100,6 +101,7 @@ namespace{
     bool INTER_DEBUG;
     bool DOUBLE_STRIKER = true;   //wlj add, 双前锋
     bool SIDE_COUNTER = false;    //wlj add, 边路反击
+    bool SHOOT_THEIR_FACE = false; //wlj add, 射对方脸换任意球
     bool NO_SHOOT = false;
     bool MESSI_DEBUG = true;
     bool REF_DEBUG = true;
@@ -113,6 +115,7 @@ namespace{
     bool ONLY_SELFPASS = false;
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
+    int keepTheirFaceCnt = 60;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -201,6 +204,8 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(keepLeaderState, "MessiNew/keepLeaderState", false);
         ZSS::ZParamManager::instance()->loadParam(SIDE_COUNTER, "MessiNew/SIDE_COUNTER", false);
         ZSS::ZParamManager::instance()->loadParam(goalieNum, "MessiNew/ourGoalie", 1);
+        ZSS::ZParamManager::instance()->loadParam(SHOOT_THEIR_FACE, "MessiNew/shootTheirFace", false);
+        ZSS::ZParamManager::instance()->loadParam(PASS::SHOOT_THEIR_FACE_THRESHOLD, "MessiNew/shootTheirFaceThreshold", 70);
     }
 
 
@@ -732,6 +737,14 @@ void CMessiDecisionNew::judgeLeaderState()
         canDirectPass = false;
         canKick = normalCanKick;
     }
+    else if(shootingTheirFace){
+        leaderState = Shoot;
+        canPass = false;
+        target = pVision->theirPlayer(enemyFace).Pos();
+        canKick = true;
+        isFlat = true;
+        passVel = shootVelLimit;
+    }
     // 能直接传球
     else if(canDirectPass && !ONLY_CHIP && !NO_DIRECT){
         canPass = false;
@@ -958,6 +971,10 @@ void CMessiDecisionNew::generateShootInfo(){
             shootTarget = ShootModule::Instance()->getCurrentShootPos(pVision, leaderPos, leaderNum);
             canShoot = true;  //wang lijie add
         }
+    }
+    if(cycle - lastShootTheirFaceCycle > keepTheirFaceCnt && !canShoot){
+        lastShootTheirFaceCycle = cycle;
+        judgeShootFace();
     }
 }
 
@@ -1404,6 +1421,10 @@ void CMessiDecisionNew::showDebug()
     if(NO_SHOOT){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 400), QString("Man, Are You Fucking Using NoShoot in Match?????????????????????????").toLatin1(), COLOR_GREEN);
     }
+    if(shootingTheirFace){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(leaderPos.x() + 200, leaderPos.y() + 200), QString("shooting their face!!").toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 4200), QString("shooting their face %1").arg(shootingTheirFace).toLatin1(), COLOR_GREEN);
+    }
 
 }
 
@@ -1636,4 +1657,28 @@ void CMessiDecisionNew::judgeSideCounter(){
     }
     lastCounterCycle = cycle;
     
+}
+//wang lijie add, 判断射对方脸
+void CMessiDecisionNew::judgeShootFace(){
+    shootingTheirFace = false;
+    if(!SHOOT_THEIR_FACE || leaderPos.x() <= -PARAM::Field::PITCH_LENGTH /12 || vision->ball().Pos().x() <= -PARAM::Field::PITCH_LENGTH / 12 
+    || leaderPos.x() >= PARAM::Field::PITCH_LENGTH / 6 || vision->ball().Pos().x() >= PARAM::Field::PITCH_LENGTH / 6){
+        shootingTheirFace = false;
+        return;
+    }
+    if(PASS::maxPassScore <= PASS::SHOOT_THEIR_FACE_THRESHOLD && PASS::selfPassScore <= PASS::SHOOT_THEIR_FACE_THRESHOLD && !canShoot && !canDirectPass){
+        double closestDist = 10000;
+        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+            if(pVision->theirPlayer(i).Valid()){
+                double dist = pVision->theirPlayer(i).Pos().dist(vision->ball().Pos());
+                if(dist < closestDist){
+                    closestDist = dist;
+                    enemyFace = i;
+                }
+            }
+        }
+        if(closestDist <= 1000){
+            shootingTheirFace = true;
+        }
+    }
 }
