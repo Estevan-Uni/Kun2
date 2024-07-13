@@ -85,7 +85,7 @@ namespace{
     //避免射门后马上改变leader
     const int MIN_CHANGE_LEADER_INTERVEL = 10;
     //改变接球车的最小间隔
-    const int MIN_CHANGE_RECEIVER_INTERVAL = 60;
+    const int MIN_CHANGE_RECEIVER_INTERVAL = 30;
     // 传球失败时的截球时间差
     const int WRONG_LEADER_INTERTIME = 2;
     // 判断球在禁区前静止,ZBACK车辆可以拿球的时长  zak add
@@ -862,7 +862,7 @@ bool CMessiDecisionNew::needRunPosUpdate() {
 // 计算Receiver跑位点
 void CMessiDecisionNew::generateReceiverAndPos() {
     int lastReceiverNum = receiverNum;
-    if(needRunPosUpdate()){
+    if(needRunPosUpdate() && leaderState != LeaderStates::Dribble){
         if(!isTouching){
             ZCUDAModule::instance()->calculateBestPass();
         }
