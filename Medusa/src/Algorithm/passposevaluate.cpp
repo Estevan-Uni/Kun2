@@ -90,11 +90,11 @@ namespace  {
     // wanglijie add 2024/5/8 for flat functional freekick
     namespace FREE_KICK_FLAT_PARAM
     {
-    const double wCanFlat = 0.5f;
+    const double wCanFlat = 0.4f;
     const double wNextShoot = 0.2f;
     const double wDist = 0.2f;
     const double wBack = 0.05f;
-    const double wTouchAngle = 0.25f;
+    const double wTouchAngle = 0.15f;
     } // namespace FREE_KICK_FLAT_PARAM
     
     namespace LAUTARO_WAIT_PARAM
