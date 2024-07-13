@@ -836,6 +836,10 @@ void CUDAModule::calculateSelfPass() {
 
 //add by wang lijie，directpass计算应该实时计算，频率更高
 void CUDAModule::calculateDirectPass(){
+
+    if(leader == -1)
+        return;
+
     int i,j;
     static nType result[2 * POINT_TYPES* PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
     bestDirectPoint = CGeoPoint(9999, 9999);
