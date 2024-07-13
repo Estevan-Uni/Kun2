@@ -19,6 +19,7 @@ constexpr double DEBUG_TEXT_HIGH = 50;
 int BPFraredOn = 60;
 CGeoPoint ballLast = CGeoPoint(0,0);
 const double pushSpeed = 1000;
+bool WEAK_DRIBBLE_FETCH = true;
 bool isSim;
 }
 
@@ -82,7 +83,9 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     }
     if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
-    if(!Utils::IsInField(ballPos, -1.0 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
+    double in_field_factor = -1.0;
+    if(WEAK_DRIBBLE_FETCH) in_field_factor = 4.0;
+    if(!Utils::IsInField(ballPos, in_field_factor * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
         if(fraredOn < BPFraredOn && fraredOff > 20){//not have ball
             if(goBackBall){
                 CGeoPoint gotoPoint = Utils::MakeInField(ballPos, 2*PARAM::Vehicle::V2::PLAYER_SIZE);
@@ -101,7 +104,9 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         else{//have ball
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "MakeInField", COLOR_WHITE);
             // setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 500, 2, 500, 2, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));  //before japan
-            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 400, 1.5, 400, 1.5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+            double make_in_field_factor = 3.0;
+            if(WEAK_DRIBBLE_FETCH) make_in_field_factor = 6.0;
+            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, make_in_field_factor*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 400, 1.5, 400, 1.5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
         }
     }
     else{
@@ -110,7 +115,10 @@ void CFetchBall::plan(const CVisionModule* pVision) {
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("state:%1, chip:%2").arg(fraredOn).arg(cnt).toLatin1(), COLOR_WHITE);
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GetBall", COLOR_WHITE);
             notDribble = false;
-            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::RUSH|PlayerStatus::DRIBBLE, target, CGeoPoint(9999,9999), 0, 5));
+            int getball_flag = PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::DRIBBLE;
+            if(WEAK_DRIBBLE_FETCH) getball_flag |= PlayerStatus::NO_RUSH;
+            else getball_flag |= PlayerStatus::RUSH;
+            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, getball_flag, target, CGeoPoint(9999,9999), 0, 5));
         }
         else{//have ball
             // qDebug() << "Have ball";
@@ -161,13 +169,21 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     if (inDubins){
                         inDubins = false;
                     }
-                    // qDebug() << "Adjust angle\n";
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
+                    if(WEAK_DRIBBLE_FETCH) {
+                        CGeoPoint leave_pos = ball.Pos() + Utils::Polar2Vector(2*PARAM::Vehicle::V2::PLAYER_SIZE, (ball.Pos() - target).dir());
+                        CVector pos2Ball = ball.Pos() - leave_pos;
+                        notDribble = true;
+                        setSubTask(PlayerRole::makeItGoto(vecNumber, leave_pos, pos2Ball.dir(), CVector(0, 0), 0, 1000, 0, 1000, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY));
+                    }
+                    else {
+                        // qDebug() << "Adjust angle\n";
+                        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
 
-                    notDribble = false;
-                    carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
-                    medirstatic = (target - me.Pos()).dir();
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 0, 600, 0, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                        notDribble = false;
+                        carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
+                        medirstatic = (target - me.Pos()).dir();
+                        setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 0, 600, 0, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    }
                 }
                 else{
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal CirCle Motion", COLOR_WHITE);
@@ -177,9 +193,18 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                         cur_pushSpeed = 0;
                     }
                     else{
-                        cur_pushSpeed += pushSpeed / 60;
-                        if(cur_pushSpeed > pushSpeed){
-                            cur_pushSpeed = pushSpeed;
+                        CVector ball2target = target - ballPos;
+                        if(ball2target.mod() < 600) {
+                            cur_pushSpeed = ball2target.mod() / 600 * pushSpeed;
+                            if(cur_pushSpeed < 10){
+                                cur_pushSpeed = 10;
+                            }
+                        }
+                        else {
+                            cur_pushSpeed += pushSpeed / 60;
+                            if(cur_pushSpeed > pushSpeed){
+                                cur_pushSpeed = pushSpeed;
+                            }
                         }
                     }
 
