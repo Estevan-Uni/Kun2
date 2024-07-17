@@ -18,7 +18,8 @@
 #include "GetLuaData.h"
 #include "SkillUtils.h"
 #include "messidecision.h"
-#include "messidecisionnew.h""
+#include "messidecisionnew.h"
+#include "passChanllenge.h"
 #include "defencesquence.h"
 #include "ZJUmotion.h"
 //#include "XBoxControl.h"
@@ -36,6 +37,7 @@ extern SkillUtils* skillUtils;
 extern CDefenceInfo* defenceInfo;
 extern CMessiDecision* messi;
 extern CMessiDecisionNew* messinew;
+extern CPassRectangle* passrec;
 //extern CGetLuaData* getluadata;
 extern CDefenceSquence* defenceSquence;
 extern CZJUmotion* zjumotion;

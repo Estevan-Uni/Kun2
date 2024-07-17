@@ -1,0 +1,20 @@
+$#include "VisionModule.h"
+$#include "singleton.h"
+$#include "WorldModel.h"
+$#include "runpos.h"
+$#include "passChanllenge.h"
+
+class CPassRectangle
+{
+    CPassRectangle();
+    double getPassVel();
+    std::string getLeaderState();
+    void registerVision(const CVisionModule* pVision);
+    void generatePassDecision();
+    void showDebug();
+    int getLeaderNum();
+    int getReceiverNum();
+    CGeoPoint getTarget();
+    CGeoPoint getOtherPos(int i);
+    CGeoPoint getLeaderPos(); 
+};
