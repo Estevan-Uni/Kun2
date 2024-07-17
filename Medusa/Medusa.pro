@@ -285,6 +285,7 @@ INCLUDEPATH += \
 SOURCES += \
     src/Algorithm/areadividing.cpp \
     src/Algorithm/messidecisionnew.cpp \
+    src/Algorithm/passChanllenge.cpp \
     src/Algorithm/pid_controller.cpp \
     src/Algorithm/BallSpeedModel.cpp \
     src/Algorithm/BallStatus.cpp \
@@ -486,6 +487,7 @@ SOURCES += \
 HEADERS += \
     src/Algorithm/areadividing.h \
     src/Algorithm/messidecisionnew.h \
+    src/Algorithm/passChanllenge.h \
     src/Algorithm/pid_controller.h \
     src/Algorithm/BallSpeedModel.h \
     src/Algorithm/BallStatus.h \
@@ -741,4 +743,5 @@ unix:!macx{
 #export LD_LIBRARY_PATH
 
 DISTFILES += \
-    src/LuaModule/messinew.pkg
+    src/LuaModule/messinew.pkg \
+    src/LuaModule/passrec.pkg
