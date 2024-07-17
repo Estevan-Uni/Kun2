@@ -20,6 +20,7 @@
 #include "Semaphore.h"
 #include "messidecision.h"
 #include "messidecisionnew.h"
+#include "passChanllenge.h"
 #include <CUDAModule/CUDAModule.h>
 #include <QDebug>
 extern Semaphore vision_to_decision;
@@ -167,5 +168,6 @@ void CDecisionModule::calculateModuleRun(){
     ZSkillUtils::instance()->run(_pVision);
     //MessiDecision::Instance()->generateAttackDecision(_pVision);
     MessiDecisionNew::Instance()->generateAttackDecision();
+	passRectangle::Instance()->generatePassDecision();
 	runSelfPass.Signal();
 }

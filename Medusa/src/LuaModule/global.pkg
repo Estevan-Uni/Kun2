@@ -18,3 +18,4 @@ CMessiDecisionNew* messinew;
 CDefenceSquence* defenceSquence;
 //XBoxControl* xboxControl;
 CGamepadMonitor* gamepadMonitor;
+CPassRectangle* passrec;

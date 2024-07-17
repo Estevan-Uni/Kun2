@@ -248,4 +248,5 @@ gTestPlayTable = {
     "Test/TestReguZbreak",
     "Test/TestPenalty",
     "Test/IMUTest",
+    "Test/passchanllenge",
 }

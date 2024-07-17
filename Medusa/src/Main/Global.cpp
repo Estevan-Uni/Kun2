@@ -21,6 +21,7 @@ CDefenceSquence* defenceSquence;
 CZJUmotion* zjumotion;
 //XBoxControl* xboxControl;
 CGamepadMonitor* gamepadMonitor;
+CPassRectangle* passrec;
 void initializeSingleton()
 {
 	vision        = VisionModule::Instance();
@@ -40,4 +41,5 @@ void initializeSingleton()
     zjumotion = CZJUMotion::Instance();
     //xboxControl = XboxControl::Instance();
     gamepadMonitor = GamepadMonitor::Instance();
+    passrec = passRectangle::Instance();
 }

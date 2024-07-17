@@ -15,7 +15,7 @@ Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 -- gTestPlay = "TestZGET"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
-gTestPlay = "TestLineUp"
+gTestPlay = "passchanllenge"
 
 
 gRoleFixNum = {
