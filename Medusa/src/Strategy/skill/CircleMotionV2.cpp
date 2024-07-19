@@ -1,4 +1,4 @@
-#include "CircleMotionV2.h"
+﻿#include "CircleMotionV2.h"
 #include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
@@ -37,6 +37,8 @@ namespace  {
     double Kp_dist_l_real = 5;
     double Ki_dist_l_real = 0;
     double Kd_dist_l_real = 5;
+
+    double TRACKLINE_ACC = 4000;
     
 
     // trackcircle
@@ -79,6 +81,7 @@ CCircleMotionV2::CCircleMotionV2()
 
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 3000);
+    ZSS::ZParamManager::instance()->loadParam(TRACKLINE_ACC, "CGotoPositionV2/MNormalAcc", 4000);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/DebugMsg", false);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_state, "CircleMotion/DebugState", false);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_plot, "CircleMotion/DebugPlot", false);
@@ -912,18 +915,18 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
     vn0_vec = vn1_vec;
     //calculate vx
-    double a_factor = 3.5, vel_factor = 3.5; //vel_factor used to be 2.8
+    double a_factor = 1.5, vel_factor = 2.0; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
-    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.unit(), v_closetarget, MAX_ACC, MAX_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.unit(), v_closetarget, TRACKLINE_ACC, TRACKLINE_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
-    double rot_decay_limit = PARAM::Math::PI/20;
-    double y_decay_limit = 10;
+    double rot_decay_limit = PARAM::Math::PI/16;
+    double y_decay_limit = 30;
     double decay_rot = fmax(0, fabs(deltheta_l)-rot_decay_limit);
     double rot_decay_factor = fmax(fmin(1.0, (M_PI-fabs(Utils::Normalize(decay_rot)))/(M_PI)), 0.0);
     double decay_y = fmax(0,vn1_vec.mod() - y_decay_limit);
-    double y_decay_factor = fmax(fmin(1.0, fabs(500-decay_y)/500), 0.1);
+    double y_decay_factor = fmax(fmin(1.0, fabs(200-decay_y)/200), 0.3);
 
     // if is closer to the target, then enhance the effect of factor
     double to_target_dist = mepro_l.dist(pVision->ball().Pos());
