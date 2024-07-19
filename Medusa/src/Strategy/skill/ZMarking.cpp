@@ -63,7 +63,7 @@ void CZMarking::plan(const CVisionModule* pVision){
 
     double theta_2 = atan2(meVn, meVt);
     double meVelDir = Utils::Normalize(theta_2 + me2ball.dir());//速度线 = 夹角 + 球线
-    double meVelMod = 100*10;//sqrt(meVn*meVn + meVt*meVt);
+    double meVelMod = 250*10;//sqrt(meVn*meVn + meVt*meVt);
     if(enemy.Vel().mod() <  50*10) meVelMod = 0;
 //    if(Utils::InOurPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE) || Utils::InTheirPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE)) meVelMod = 0;
 //    GDebugEngine::Instance()->gui_debug_line(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), MarkingTask.player.pos, COLOR_ORANGE);
