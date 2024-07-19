@@ -120,7 +120,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     TaskT grabTask(task());
     /*********************** judge mode ********************/
-    if(fraredOn > 20 /*|| needBreakThrough*/) {
+    if(fraredOn > 30 /*|| needBreakThrough*/) {
         grabMode = SIDEMOVE;
     } else if(fraredOff > 7) {
         grabMode = DRIBBLE;
@@ -220,7 +220,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.path_plan_circle_center = dribblePoint;
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
         grabTask.player.use_dir = false;
-        grabTask.player.need_rot_to_angle = canShoot && setKick;
+        grabTask.player.need_rot_to_angle = (canShoot && setKick) || shootGoal;
         // if(staticMode) {
         //     double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
         //     grabTask.player.pos = ball.Pos();
@@ -508,28 +508,27 @@ namespace  {
             if(isShootGoal) {
                 proj_factor = 1.0;
                 to_proj_factor = 0.5;
+                // proj_factor = 2.0;
+                // to_proj_factor = 0.6;
             }
             else {
                 proj_factor = 2.0;
                 to_proj_factor = 0.6;
             }
             bool enemyMayBlock = projection_dist<std::max(/*straight_dist*0.28,*/0.0,proj_factor*RADIUS);
-            bool enemyTooClose = to_projection_dist < to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;
+            // bool enemyTooClose = to_projection_dist > to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;
+            bool enemyInWay = to_projection_dist > to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;
             if(test_seg.IsPointOnLineOnSegment(projection) &&
-                enemyMayBlock && enemyTooClose){
+                enemyMayBlock && enemyInWay){
                 canKick = false;
-            }
-            if (VERBOSE) {
-                if(enemyMayBlock){
+
+                if (VERBOSE) {
                     GDebugEngine::Instance()->gui_debug_line(enemy,projection,COLOR_RED);
                     GDebugEngine::Instance()->gui_debug_msg(enemy+CVector(-100,100), "BLOCK!!",COLOR_ORANGE);
+                    GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_PURPLE);
                 }
-                if(enemyTooClose){
-                    GDebugEngine::Instance()->gui_debug_line(enemy,ballPos, COLOR_RED);
-                    GDebugEngine::Instance()->gui_debug_msg(enemy+CVector(-100,100), "TOO CLOSE!!",COLOR_ORANGE);
-                }
-                GDebugEngine::Instance()->gui_debug_msg(enemy,fmt::format("{:.2f},{:.2f}",projection_dist/RADIUS,projection_dist/straight_dist).c_str(),COLOR_PURPLE);
             }
+            
         }
         return canKick;
     }
