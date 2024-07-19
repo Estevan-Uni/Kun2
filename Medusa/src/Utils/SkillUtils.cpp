@@ -238,7 +238,8 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 CGeoPoint myPos = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? ballLineProjection : me.Pos();
                 CVector myVel = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? CVector(0,0) : me.Vel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
-                meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
+                // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
+                meArriveTime = predictedTime(myPos, myVel, testPoint);
             }
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
@@ -2060,7 +2061,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     {
         return GetBallModes::ROBBERY;
     }
-    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || (lastGetBallMode==STATIC && fraredOff < 5)) {
+    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5)) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
             getBallMode = RUSH;
         }
