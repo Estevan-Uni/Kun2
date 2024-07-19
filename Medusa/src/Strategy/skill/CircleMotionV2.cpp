@@ -1,4 +1,4 @@
-﻿#include "CircleMotionV2.h"
+#include "CircleMotionV2.h"
 #include "CommandFactory.h"
 #include "VisionModule.h"
 #include "WorldDefine.h"
@@ -651,11 +651,12 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         CVector rot_unit = Utils::Polar2Vector(1, me2center.dir() + rotdir*PARAM::Math::PI/2);
 
         double acc, time_all, time_acc, time_dec, time_flat;
-        double acc_factor = 1.5;
-        double raw_vel_factor = 0.2;
+        double acc_factor = isSim ? 2.0 : 0.7;  // temp 2.0 0.7
+        double raw_vel_factor = 0.4;
         CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
         double cur_vel_y = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI/2);
-        compute_motion_1d(vertical_dist, cur_vel_y, 0, MAX_ACC, MAX_ACC, vertical_vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y);
+        if(fabs(cur_vel_y) < 1.0) cur_vel_y = 0.0;
+        compute_motion_1d(vertical_dist, cur_vel_y, 0, 4000, 4000, vertical_vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y); // vel factor 1.0 4000 4000
         double vy = cur_vel_y + acc*delt;
         // if(fabs(dir_dist) < PARAM::Math::PI/9) vy /= 2.0;
         vy *= fmax(0.2,fmin(1.0,fabs(dir_dist)/(PARAM::Math::PI/10)));
@@ -666,14 +667,15 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
         CVector vy_vec = CVector(0, vy);
         
         // rot: pid control
-        double future_t = delt * 10/*  * fmax(vy / vertical_vmax, 0.1) */; // 10s
+        double dir_comp = fabs(dir_dist) > M_PI/2 ? M_PI - fabs(dir_dist) : fabs(dir_dist);
+        double future_t = delt * 10 * fmin(1.0,fmax((fabs(dir_comp)/PARAM::Math::PI*2), 0.1)); // 10s
         double me_future_angle_comp = (cur_vel_y*future_t + 0.5*acc*future_t*future_t) / radius;
         CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, me2center.dir() - me_future_angle_comp + PARAM::Math::PI);
         double target_angle_l = (center - me_future_pos).dir();
         CVector me_dir = Utils::Polar2Vector(1,me.Dir());
         CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
 
-        if(globalImu && use_imu[vecNum]) {
+        if(globalImu && use_imu[vecNum] && !isSim) {
             imu_flag = true;
             rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
         }
@@ -722,6 +724,7 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2400),QString("vy: %1 %2 %3 %4").arg(cur_vel_y).arg(acc*delt).arg(rotdir).arg(dir_dist).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2200),QString("nextSpeed: %1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2000),QString("rotVel: %1").arg(rotVel).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("rotComp: %1").arg(future_t/delt).toLatin1());
         }
     }
     else if (circleMode == XaviTurn)
