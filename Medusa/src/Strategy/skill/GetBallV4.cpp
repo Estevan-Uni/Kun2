@@ -1,4 +1,4 @@
-#include "GetBallV4.h"
+﻿#include "GetBallV4.h"
 #include "GDebugEngine.h"
 #include <VisionModule.h>
 #include "skill/Factory.h"
@@ -361,7 +361,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             bool rushDirFix = false;
 
-            if(fraredOn < 10){  // 10
+            if(fraredOn < 20){  // 10
                 if (NEW_RUSH)
                 {
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
@@ -415,7 +415,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                         RUSH_ACC+FRICTION/2.0, RUSH_ACC-FRICTION/2.0, RUSH_MAX_SPEED, 1.0, 1.0,
                                         traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                                         MOVE_X, ACCURATE);
-                        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.75;
+                        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
     //                    if(me.Pos().dist(ball.Pos()) < 300){
     //                        run_dist = 10.0;
@@ -518,7 +518,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 //change temp
                 TaskT newTask(getballTask);
                 // PUSHTURN
-                // double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
+                double radius = PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE;
                 // double radius = me2Ball.mod();
                 double vecDir = me.Dir();
                 if(ball.Vel().mod() > 400){
@@ -526,7 +526,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 CVector meVec = Utils::Polar2Vector(1, vecDir);
                 double angleDiff = (targetPoint - me.RawPos()).theta(meVec);
-                double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;   // aroundturnv2
+                // double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;   // aroundturnv2
                 // double radius = 150;    //xaviturnv2
                 CGeoPoint rot_center = ball.Valid() ? ball.Pos() : me.Pos()+Utils::Polar2Vector(radius, me.Dir())    /*+(me.Pos() - ball.Pos())*/  /*+ meVec*radius*/ /*+ meVec.rotate(rotdir*PARAM::Math::PI/2).unit()*radius*1.0*/;
                 newTask.player.rotdir = 0;
@@ -1317,13 +1317,14 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     }
     else if (needkick && (getBallMode == GetBallModes::WAIT_TOUCH || getBallMode == GetBallModes::INTER_TOUCH /*|| lastGetBallMode == INTER_TOUCH*/) && fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0) {
         if(power > 0.1){
+            if(getBallMode == GetBallModes::INTER_TOUCH && Utils::InTheirPenaltyArea(targetPoint,0)) power *= 0.95;
             if(!chip) KickStatus::Instance()->setKick(robotNum, power);
             else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);
         }
     }
 
     // kick condition
-    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5),QString("kc:%1 %2 %3 %4 %5").arg(needkick).arg(needforcekick).arg(power).arg(orig_power).arg(fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0).toLatin1(),COLOR_YELLOW);
+    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5),QString("kc:%1 %2 %3 %4 %5 %6").arg(needkick).arg(needforcekick).arg(power).arg(orig_power).arg(fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0).arg(chip).toLatin1(),COLOR_YELLOW);
 
     //    }
 

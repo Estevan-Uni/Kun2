@@ -61,10 +61,13 @@ private:
     bool needAvoidBall;
     bool canGetBall;
     bool canForwardShoot;
+    bool staticFlag;
     int fraredOn;
     int fraredOff;
     int staticDir;
+    int staticTurnDir;
     int interTouchCnt;
+    int tigersRotCnt;
 //    double interTimes[FILTER_NUM] = {0};
 //    double interPointXs[FILTER_NUM] = {0};
 //    double interPointYs[FILTER_NUM] = {0};
