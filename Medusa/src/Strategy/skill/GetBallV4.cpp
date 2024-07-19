@@ -812,7 +812,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     }
     /*******************get ball out of their mouth!!!******************/
     if (getBallMode == GetBallModes::ROBBERY) {
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
         const PlayerVisionT& theirHoldingPlayer = pVision->theirPlayer(ZSkillUtils::instance()->getTheirHoldingPlayer());
         CGeoPoint ballPos = ball.Valid() ? ball.Pos() : theirHoldingPlayer.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, theirHoldingPlayer.Dir());
         double dir = theirHoldingPlayer.Dir();
@@ -821,26 +821,76 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         double targetDir = Utils::Normalize(PARAM::Math::PI + dir);
         CVector me2enemy = theirHoldingPlayer.Pos() - me.Pos();
         double scrapeBallLimit = 80;
-        double scrapeAng = fmax(0, fmin(scrapeBallLimit, fraredOn-10)) * PARAM::Math::PI / (4*scrapeBallLimit);
+        double scrapeAng = fmax(0, fmin(scrapeBallLimit, fraredOn-10)) * PARAM::Math::PI / (3*scrapeBallLimit);
         if(fabs(Utils::Normalize(targetDir - mydir)) > PARAM::Math::PI / 6 || fabs(Utils::Normalize(me2Ball.dir() - targetDir)) > PARAM::Math::PI / 6){
             getballTask.player.pos = ballPos + offset;
             getballTask.player.angle = Utils::Normalize(me2Ball.dir());
         }
+        else if(fraredOn > 10) {
+            getballTask.player.pos = ballPos + offset * 4;
+            getballTask.player.angle = Utils::Normalize((targetPoint-me.Pos()).dir());
+        }
         else{
             getballTask.player.pos = ballPos;
-            getballTask.player.angle = Utils::Normalize(targetDir + scrapeAng);
+            getballTask.player.angle = Utils::Normalize(targetDir /* + scrapeAng */);
         }
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.8, -PARAM::Math::PI/1.5), QString("ScrapeAng:%1").arg(scrapeAng).toLatin1(), COLOR_YELLOW);
         GDebugEngine::Instance()->gui_debug_arc(ballPos, 300, 0, 360, COLOR_YELLOW);
-        if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300 && 
-            fabs(Utils::Normalize(ball2Me.dir() - theirHoldingPlayer.Dir())) < PARAM::Math::PI / 2) // decrease chance to crash on other bot, but may rob ball reluctantly
-            setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
-        else
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
-                                                CVector(0,0),0,
-                                                400*10, 30,
-                                                400*10, 60, //max speed
-                                                getballTask.player.flag));
+        bool USE_TIGERS_ROB = false;
+        if(!USE_TIGERS_ROB) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend", COLOR_YELLOW);
+            if((ballPos - me.Pos()).mod() < 300 && me.Vel().mod() < 1300 && 
+                fabs(Utils::Normalize(ball2Me.dir() - theirHoldingPlayer.Dir())) < PARAM::Math::PI / 2) // decrease chance to crash on other bot, but may rob ball reluctantly
+                setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
+            else
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
+                                                    CVector(0,0),0,
+                                                    400*10, 30,
+                                                    400*10, 60, //max speed
+                                                    getballTask.player.flag));
+        }
+        else {
+            if((ballPos - me.Pos()).mod() < 600 && me.Vel().mod() < 1300) {
+                tigersRotCnt += theirHoldingPlayer.RotVel() > 0 ? 1 : -1;
+                
+                if(fabs(Utils::Normalize(ball2Me.dir() - theirHoldingPlayer.Dir())) >= PARAM::Math::PI / 2 && fabs(tigersRotCnt) > 14) {
+                    double rot_r = 200;
+                    double ball2TouchPosDir = theirHoldingPlayer.Dir();
+                    double ball2MeDir = ball2Me.dir();
+                    double rotDiff = ball2TouchPosDir - ball2MeDir;
+                    if(rotDiff > PARAM::Math::PI) rotDiff -= 2 * PARAM::Math::PI;
+                    if(rotDiff < -PARAM::Math::PI) rotDiff += 2 * PARAM::Math::PI;
+                    double rotdir = (rotDiff > 0) ? 1 : -1;
+                    getballTask.player.pos = theirHoldingPlayer.Pos();
+                    getballTask.player.angle = Utils::Normalize(theirHoldingPlayer.Dir()+M_PI);
+                    getballTask.player.rotate_radius = rot_r;
+                    getballTask.player.style = AroundTurnV2;
+                    getballTask.player.dribble_power = DRIBBLE_POWER;
+                    getballTask.player.max_rot_speed = IS_SIMULATION ? 30 : 30;
+                    getballTask.player.max_speed = IS_SIMULATION ? 4000 : 4000;
+                    // getballTask.player.rotdir = rotdir;
+                    getballTask.player.rotdir = tigersRotCnt > 0 ? -1 : 1;
+                    getballTask.player.flag = PlayerStatus::NOT_AVOID_THEIR_VEHICLE | PlayerStatus::MIN_DSS;
+                    getballTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+
+                    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(getballTask));
+
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), QString("RobTigers:%1").arg(tigersRotCnt).toLatin1(), COLOR_ORANGE);
+                }
+                else { // decrease chance to crash on other bot, but may rob ball reluctantly
+                    setSubTask(PlayerRole::makeItSimpleGoto(robotNum, getballTask.player.pos, getballTask.player.angle, 0));
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "SimpleRob", COLOR_YELLOW);
+                }
+            }
+            else {
+                setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle,
+                                                    CVector(0,0),0,
+                                                    400*10, 30,
+                                                    400*10, 60, //max speed
+                                                    getballTask.player.flag));
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "SmartRob", COLOR_YELLOW);
+            }
+        }
     }
 
     /******************static get ball**************/
