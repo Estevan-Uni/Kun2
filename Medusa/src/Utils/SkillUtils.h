@@ -180,7 +180,7 @@ class SkillUtils {
     //
     double detourCost(const CVisionModule* pVision, int robotNum, bool reverse=false);
 
-    int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
+    int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool chip, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);

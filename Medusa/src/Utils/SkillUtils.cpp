@@ -1323,21 +1323,21 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
 //    else if(theirHolding)
 //        ballState = ZBallState::TheirHolding;
 
-    // poccession rate calculation
-    static long long poccessionTime = 0;
-    static long long notPoccessionTime = 0;
+    // possession rate calculation
+    static long long possessionTime = 0;
+    static long long notpossessionTime = 0;
     std::string curRefMsg = pVision->getCurrentRefereeMsg();
     if((curRefMsg != "GameHalt" && curRefMsg != "GameStop" && curRefMsg != "GameHalt" && curRefMsg != "TheirBallPlacement" && curRefMsg != "OurBallPlacement") || curRefMsg == "") {
         if(ballState == ZBallState::Our || ballState == ZBallState::OurHolding) {
-            poccessionTime += 1;
+            possessionTime += 1;
         }
         else if(ballState == ZBallState::Their || ballState == ZBallState::TheirHolding) {
-            notPoccessionTime += 1;
+            notpossessionTime += 1;
         }
     }
-    double poccessionRate = (double)poccessionTime / (poccessionTime + notPoccessionTime);
+    double possessionRate = (double)possessionTime / (possessionTime + notpossessionTime);
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-150), QString("Poccession Rate %1").arg(poccessionRate,3,'f',2).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-150), QString("possession Rate %1").arg(possessionRate,3,'f',2).toLatin1());
 
     // ballstate filter, currently useless
     // static int theirCount = 0;
@@ -2046,7 +2046,7 @@ void SkillUtils::iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos,
 }
 
 
-int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool wait_touch, bool rushMode, bool safeMode) {
+int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool chip, bool wait_touch, bool rushMode, bool safeMode) {
     auto me = pVision->ourPlayer(vecNum);
     auto ball = pVision->ball();
     CGeoPoint interPoint = getOurInterPoint(vecNum);
@@ -2093,7 +2093,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
                 // maintain the last state
                 getBallMode = lastGetBallMode;
         } 
-        else if(USE_INTER_TOUCH) {
+        else if(USE_INTER_TOUCH && !chip) {
             // intertouch cnt no use here
             getBallMode = GetBallModes::INTER_TOUCH;
         }

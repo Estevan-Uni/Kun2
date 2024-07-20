@@ -72,6 +72,9 @@ namespace {
     bool USE_MARKING = true;
     double MARKING_DIST = 800;
     double MARKING_ANGLE = PARAM::Math::PI/2.2;
+
+    // only use zget
+    bool USE_ZGET = false;
 }
 
 CZAttackNew::CZAttackNew() : fraredOn(0) {
@@ -103,6 +106,7 @@ CZAttackNew::CZAttackNew() : fraredOn(0) {
     ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_ANGLE, "GetBall/RushBallAngle", 40);
     ZSS::ZParamManager::instance()->loadParam(MARKING_DIST, "ZAttackNew/MARKING_DIST", 800);
     ZSS::ZParamManager::instance()->loadParam(MARKING_ANGLE, "ZAttackNew/MARKING_ANGLE", 80);
+    ZSS::ZParamManager::instance()->loadParam(USE_ZGET,"MessiNew/USE_ZGET", false);
 
     // USE_STEP = isYellow ? false : true;
 }
@@ -214,7 +218,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             // decide to pass to teammate
             case CMessiDecisionNew::LeaderStates::Pass: {
                 // nextTaskMode = TaskMode::ZBREAK;
-                if (theirInterTime < theirInterThres)      //wang lijie note, can be loaded to data board
+                if (theirInterTime < theirInterThres || (!needkick && (fraredOn > 7)))      //wang lijie note, can be loaded to data board
                     nextTaskMode = TaskMode::ZBREAK;
                 else
                     nextTaskMode = TaskMode::ZGET;
@@ -386,6 +390,12 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
     // default current task mode
     if(currentTaskMode == TaskMode::NO_TASK) {
+        currentTaskMode = nextTaskMode;
+    }
+
+    // special case: only use getball
+    if(USE_ZGET && currentTaskMode != TaskMode::ZMARKING) {
+        nextTaskMode = TaskMode::ZGET;
         currentTaskMode = nextTaskMode;
     }
 

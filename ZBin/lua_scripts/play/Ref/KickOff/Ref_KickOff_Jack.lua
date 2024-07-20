@@ -154,7 +154,7 @@ firstState = "initial",
 			return "PreparePass"
 		end
 	end,
-	Leader   = task.goCmuRush(CGeoPoint:new_local(-300, 0),player.toBallDir,_,DSS_FLAG),
+	Leader   = task.goCmuRush(CGeoPoint:new_local(-300, 0),player.toBallDir,_,flag.free_kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -199,7 +199,7 @@ firstState = "initial",
 			return "exit"
 		end
 	end,
-	Leader   = task.zget(SHOOT_POS,_,6300,flag.kick + flag.force_kick),
+	Leader   = task.zget(SHOOT_POS,_,5500,flag.kick + flag.force_kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -236,10 +236,10 @@ firstState = "initial",
 ["SecondPass"] = {
 	switch = function ()
 		if player.kickBall("Assister") or player.kickBall("Special") then
-			fixTime = cp.toTargetTime(PASS_POS) * 0.5
+			fixTime = cp.toTargetTime(PASS_POS) * 0.3
 			return "Fix"
 		end
-		if bufcnt(true, 350) then
+		if bufcnt(true, 200) then
 			return "exit"
 		end
 	end,

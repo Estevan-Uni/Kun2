@@ -44,7 +44,6 @@ CZPenaltyDef::CZPenaltyDef()
 
 
 void CZPenaltyDef::plan(const CVisionModule* pVision){
-
     //打印调试信息
     showDebug();
     //判断点球防守的阶段
@@ -168,7 +167,7 @@ void CZPenaltyDef::judgePenaltyDefCycle(){
     currentRefereeMsg = vision->getCurrentRefereeMsg();
     if(((vision->ball().VelX() > 150 && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 300) ||
         vision -> ball().Pos().x() < -PARAM::Field::PITCH_LENGTH ||
-         (fabs(vision->ball().VelX()) < 100  && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 230) || duration > 11) && newCycle){
+         (fabs(vision->ball().VelX()) < 100  && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 230)) && newCycle){
         penaltyDefOver = true;
         penaltyDefCycle++;
         newCycle = false;
@@ -228,7 +227,6 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         break;
     }
     case penaltyDefModes::THREATEN_COWER : {
-
         if(!threatenOver){
             isThreatening = true;
         }
@@ -248,7 +246,7 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         forceZGoalie = theyChip || !needZget;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(500, 500), QString("ballVelX %1").arg(vision->ball().VelX()).toLatin1(), 2);
         if(isThreatening && !threatenOver && !needZget && (fabs(vision->ball().VelX()) >= 400 || vision->ball().Pos().x() < 1900)){
-            setSubTask(PlayerRole::makeItGoto(keeperNum, CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 300, 0), 0));
+            setSubTask(PlayerRole::makeItGoto(keeperNum, CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 50, 0), 0));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1800), QString("threaten").toLatin1(), 2);     
 
         }
@@ -269,7 +267,7 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1000), QString("need zget").toLatin1(), 2);     
 
         }
-        if(vision->ourPlayer(keeperNum).Pos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 200, 0)) <= 200){
+        if(vision->ourPlayer(keeperNum).Pos().dist(CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 50, 0)) <= 200){
             threatenOver = true;
             isThreatening = false;
             cowerOver = false;

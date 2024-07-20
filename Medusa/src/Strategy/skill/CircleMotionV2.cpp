@@ -789,10 +789,11 @@ void CCircleMotionV2::trackCircle(const CGeoPoint& center, const double radius, 
             dot_vw*=1.2;
         }
         double aw_real, time_acc, time_dec, time_flat, time_all;
-        double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+        // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+        double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
         rotVel = rotVelNow + aw_real*delt;
-        if (fabs(angle_dist)<0.2) rotVel /= 2.0;
+        if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
         nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
     }
     else if (circleMode == XaviTurnV2) 
@@ -924,7 +925,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double rot_decay_limit = PARAM::Math::PI/16;
     double y_decay_limit = 30;
     double decay_rot = fmax(0, fabs(deltheta_l)-rot_decay_limit);
-    double rot_decay_factor = fmax(fmin(1.0, (M_PI-fabs(Utils::Normalize(decay_rot)))/(M_PI)), 0.0);
+    double rot_decay_factor = fmax(fmin(1.0, ((M_PI/2)-fabs(Utils::Normalize(decay_rot)))/(M_PI/2)), 0.0);
     double decay_y = fmax(0,vn1_vec.mod() - y_decay_limit);
     double y_decay_factor = fmax(fmin(1.0, fabs(200-decay_y)/200), 0.3);
 

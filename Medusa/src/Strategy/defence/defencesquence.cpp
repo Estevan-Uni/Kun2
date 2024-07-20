@@ -55,8 +55,8 @@ CDefenceSquence::CDefenceSquence()
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(MarkingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
     leftFlag = IS_RIGHT ? -1 : 1;
-    MarkingLine *= leftFlag;
-    MarkingLineMax *= leftFlag;
+    // MarkingLine *= leftFlag;
+    // MarkingLineMax *= leftFlag;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         enemyThreat[i].num = i;
     }

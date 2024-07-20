@@ -175,7 +175,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                         CGeoPoint leave_pos = ball.Pos() + Utils::Polar2Vector(2*PARAM::Vehicle::V2::PLAYER_SIZE, (ball.Pos() - target).dir());
                         CVector pos2Ball = ball.Pos() - leave_pos;
                         notDribble = true;
-                        setSubTask(PlayerRole::makeItGoto(vecNumber, leave_pos, me2ball.dir(), CVector(0, 0), 0, 1000, 0, 1000, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY));
+                        setSubTask(PlayerRole::makeItGoto(vecNumber, leave_pos, me2ball.dir(), CVector(0, 0), 0, 1000, 0, 1000, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY | PlayerStatus::DODGE_BALL));
 
                         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Leave Ball", COLOR_BLUE);
                     }

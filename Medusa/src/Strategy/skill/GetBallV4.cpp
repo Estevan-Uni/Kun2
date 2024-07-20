@@ -267,7 +267,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
     /********* 判断方式 **********/
     // judgeMode(pVision);
-    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, isTouch, rushMode, safeMode);
+    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
 
 //    getBallMode = ball.Vel().mod()<500?RUSH:INTER;
     /*****************决策执行********************/
@@ -321,7 +321,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             waitPoint = CGeoPoint(99999,99999);
             isTouch = false;
             // judgeMode(pVision);
-            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, isTouch, rushMode, safeMode);
+            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
         }
         else if (canInterceptBall) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Wait Touch", COLOR_YELLOW);
@@ -332,7 +332,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         } else {
             isTouch = false;
             // judgeMode(pVision);//随你咋办
-            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, isTouch, rushMode, safeMode);
+            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
         }
     }
     /***************** rush *****************/
@@ -371,7 +371,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     if(USE_RUSH_DIR_FIX && (me.RawPos().dist(ball.RawPos()) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && rushAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && ball.Valid() && fixDirDiff < PARAM::Math::PI/2.0) {
                         // fix direction
                         // double fixDir = me2Ball.dir();
-                        CVector ball_bel_uint = ball.Vel().mod() > 20 ? ball.Vel().unit() : me2Ball.unit();
+                        CVector ball_bel_uint = ball.Vel().mod() > 50 ? ball.Vel().unit() : me2Ball.unit();
                         CVector fixVel = fmax(20, ball.Vel().mod()*0.8)*ball_bel_uint;
                         rushDirFix = true;
                         setSubTask(PlayerRole::makeItGoto(robotNum, ball.RawPos(), fixDir, fixVel, 0, kick_flag));
@@ -1317,7 +1317,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     }
     else if (needkick && (getBallMode == GetBallModes::WAIT_TOUCH || getBallMode == GetBallModes::INTER_TOUCH /*|| lastGetBallMode == INTER_TOUCH*/) && fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0) {
         if(power > 0.1){
-            if(getBallMode == GetBallModes::INTER_TOUCH && Utils::InTheirPenaltyArea(targetPoint,0)) power *= 0.95;
+            if(getBallMode == GetBallModes::INTER_TOUCH && Utils::InTheirPenaltyArea(targetPoint,0)) power *= 0.975;
             if(!chip) KickStatus::Instance()->setKick(robotNum, power);
             else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);
         }

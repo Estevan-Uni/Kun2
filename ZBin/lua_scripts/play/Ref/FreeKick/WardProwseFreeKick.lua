@@ -495,9 +495,9 @@ firstState = "initState",
         if cond.isGameOn() then
             return "exit"
         end
-        if bufcnt(not messinew:canDirectKick(), 30) then
-            return "Judge"
-        end
+        -- if bufcnt(not messinew:canDirectKick(), 30) then
+        --     return "Judge"
+        -- end
         Debug()
 	end,
 	Leader   = task.zget(pos.getPassPos(), _, 6300, flag.kick + flag.safe + flag.norush + flag.force_kick),

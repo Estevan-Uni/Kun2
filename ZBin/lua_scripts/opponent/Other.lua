@@ -16,9 +16,9 @@ if playerNum == 6 then
 		-- Shootout    = "Ref_BIG_penalty2021",
 		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
 		PenaltyKick = "Ref_PenaltyKick",
-		PenaltyDef  = "Ref_PenaltyDef",
+		PenaltyDef  = "Ref_PenaltyDef_DiegoAlves",
 
-		NorPlay     = "NormalPlayMessi_6vs6",
+		NorPlay     = "NormalPlayNew11vs11",
 
 		Stop   		= "Ref_StopZMarking_6vs6",
 		Placement   = "Ref_BallPlace2Stop_6vs6",
@@ -53,13 +53,13 @@ elseif playerNum == 11 then
 	gOppoConfig = {
 		--KickOff     = "Ref_KickOff_11vs11",
 		-- KickOff = "Ref_KickOff_offensive",     --wang lijie add
-		KickOff = "Ref_KickOff_Jack", 
-		-- KickOff = "Ref_KickOff_Direct",
+		-- KickOff = "Ref_KickOff_Jack", 
+		KickOff = "Ref_KickOff_Direct",
 		KickOffDef  = "Ref_KickOffDef_11vs11",	
 
 		--FreeKick    = "Ref_FreeKick_11vs11",
-		-- FreeKick    = "Ref_FreeKick_Tigers",		
-		FreeKick = "WardProwseFreeKick",
+		FreeKick    = "Ref_FreeKick_Tigers",		
+		-- FreeKick = "WardProwseFreeKick",
 		-- FreeKick = "Ref_FreeKick_Flat",
 		FreeKickDef = "Ref_FreeKickDef_11vs11",
 
@@ -70,8 +70,8 @@ elseif playerNum == 11 then
 		-- PenaltyKick = "Ref_PenaltyKick",
 		PenaltyKick = "Ref_PenaltyKick_Aguero",
 		--PenaltyDef  = "Ref_PenaltyDef",
-		PenaltyDef = "Ref_PenaltyDef",
-		-- PenaltyDef = "Ref_PenaltyDef_DiegoAlves",
+		-- PenaltyDef = "Ref_PenaltyDef",
+		PenaltyDef = "Ref_PenaltyDef_DiegoAlves",
 		--NorPlay     = "NormalPlayMessi_11vs11",
 		NorPlay     = "NormalPlayNew11vs11",
 

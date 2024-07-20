@@ -140,6 +140,8 @@ private:
     int getBallMode;
     int enemyFace;
     int sideCounterReceiver;
+    int sideMessLine;
+    int messWaitTime;
     bool shootingTheirFace;
     bool DEBUG_SWITCH;
     bool USE_CHIP_SOLVER;

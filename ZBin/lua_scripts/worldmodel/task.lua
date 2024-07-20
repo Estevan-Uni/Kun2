@@ -746,7 +746,9 @@ function noneZeroRush(p, d, a, f, r, v)
 end
 
 function substitution()
-	local p = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
+	local targetX = -200
+	local targetY = IS_RIGHT and param.pitchWidth / 2 - 100 or -param.pitchWidth / 2 + 100
+	local p = CGeoPoint:new_local(targetX, targetY)
 	local idir = 0
 	local f= flag.allow_dss + flag.avoid_stop_ball_circle
 	local mexe, mpos = GoCmuRush{pos = p, dir = idir, acc = nil, flag = f,rec = nil,vel = nil}

@@ -1,4 +1,4 @@
-/************************************************************************/
+﻿/************************************************************************/
 /* Copyright (c) CSC-RL, Zhejiang University							*/
 /* Team:			SSL-ZJUNlict										*/
 /* HomePage: http://www.nlict.zju.edu.cn/ssl/WelcomePage.html			*/
@@ -168,6 +168,6 @@ void CDecisionModule::calculateModuleRun(){
     ZSkillUtils::instance()->run(_pVision);
     //MessiDecision::Instance()->generateAttackDecision(_pVision);
     MessiDecisionNew::Instance()->generateAttackDecision();
-	passRectangle::Instance()->generatePassDecision();
+    //passRectangle::Instance()->generatePassDecision();
 	runSelfPass.Signal();
 }

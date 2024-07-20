@@ -39,6 +39,7 @@ private:
     int last_mode;
     int fraredOn;
     int fraredOff;
+    int movePointCycle;
     CGeoPoint dribblePoint;
     CGeoPoint move_point;
     double rotdir;

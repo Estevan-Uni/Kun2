@@ -110,7 +110,7 @@ bool CZPenaltyKick::keeperComeOut(){
 }
 
 bool CZPenaltyKick::needChip(){
-    if(keeperComeOut() && !Utils::InTheirPenaltyArea(vision->theirPlayer(keeperNum).Pos(), 0)){
+    if(keeperComeOut() && !Utils::InTheirPenaltyArea(vision->theirPlayer(keeperNum).Pos(), 700)){
         return true;
     }
     else{

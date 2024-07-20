@@ -26,8 +26,8 @@ namespace PARAM {
         /* Player */
         const double MAX_PLAYER_SIZE = 180;
         // 6vs6
-//        const double PITCH_LENGTH = 9000;                 // 场地长
-//        const double PITCH_WIDTH = 6000;                  // 场地宽
+    //    const double PITCH_LENGTH = 9000;                 // 场地长
+    //    const double PITCH_WIDTH = 6000;                  // 场地宽
         // 8vs8 & 11vs11
         const double PITCH_LENGTH = 12000;                 // 场地长
         const double PITCH_WIDTH = 9000;                  // 场地宽
@@ -67,7 +67,7 @@ namespace PARAM {
         const double MaxDribbleDist = 500; // 最大带球距离, 0代表没有限制
     }
     namespace Vision{
-        const double FRAME_RATE = 73;
+        const double FRAME_RATE = 70;
     }
     namespace Latency{
         // 下面分开的部分是给server作仿真用的

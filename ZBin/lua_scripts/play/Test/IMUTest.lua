@@ -20,7 +20,7 @@ local randomDir = {
 local forbidonPos = {
     CGeoPoint:new_local(5500, 2000),
     CGeoPoint:new_local(4000, 0),
-    CGeoPoint:new_local(5800, 4500),
+    CGeoPoint:new_local(-6000, 0),
 }
 
 local carID_list = {15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}
@@ -51,7 +51,7 @@ end
 local getRandomPoint = function()
     return function()
         if randomflag == 1 then
-            r2 = math.random(-4500, 4500) -- 将范围从-1到1更改为-4000到4000
+            r2 = math.random(-2100, 2100) -- 将范围从-1到1更改为-4000到4000
             if r2 < 1850 and r2 > -1850 then
                 r1 = math.random(1000, 4000)
             else
@@ -146,13 +146,13 @@ gPlayTable.CreatePlay {
 
     -- firstState = "goRandomPos", --全场地随机跑点测试
     -- firstState = "TurnArr", --原地旋转角度PID测试
-    -- firstState = "goForbidon", --禁区边缘跑点测试
-    firstState = "goRandomPos2",
+    firstState = "goForbidon", --禁区边缘跑点测试
+    -- firstState = "goRandomPos2",
 
     ["goRandomPos"] = {
         switch = function()
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000, 1800), t, string.format("%d", t))
-            if (bufcnt(player.pos(12):dist(randompoint) < 50, 30)) then
+            if (bufcnt(player.pos(1):dist(randompoint) < 50, 30)) then
                 return "upDateRandomPos"
             end
         end,
@@ -174,7 +174,7 @@ gPlayTable.CreatePlay {
     ["goRandomPos2"] = {
         switch = function()
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000, 1800), t, string.format("%d", t))
-            if (bufcnt(player.pos(12):dist(randompoint) < 50, 30) or bufcnt(true, 150)) then
+            if (bufcnt(player.pos(1):dist(randompoint) < 50, 30) or bufcnt(true, 100)) then
                 return "upDateRandomPos2"
             end
         end,
@@ -196,11 +196,12 @@ gPlayTable.CreatePlay {
     ["goForbidon"] = {
         switch = function()
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000, 1800), t, string.format("%d", t))
-            if (bufcnt(player.pos(4):dist(forbidonPos[3]) < 50, 30)) then
+            if (bufcnt(player.pos(2):dist(forbidonPos[3]) < 50, 30)) then
                 return "goForbidon2"
             end
         end,
-        Kicker = task.goCmuRush(forbidonPos[3], 0, _, false),
+        -- Kicker = task.goCmuRush(forbidonPos[3], 0, _, false),
+        Goalie = task.goCmuRush(forbidonPos[3], 0, _, false),
         match = ""
     },
 

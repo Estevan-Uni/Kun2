@@ -71,9 +71,9 @@ local function getPassVel()
             return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.76
+            return messinew:getPassVel() * 0.825
         end
-        return messinew:getPassVel() * 0.89 --
+        return messinew:getPassVel() * 0.845 --
     end
     return vel
 end
@@ -600,7 +600,7 @@ firstState = "GetBall",
     Breaker  = defendTask(7),
     Fronter  = defendTask(8),
     Center   = defendTask(9),
-    Goalie   = task.zgoalie(goaliePassPos()),
+    Goalie   = task.zgoalie(goaliePassPos(), 4000),
     match    = getMatch,
 },
 
@@ -618,7 +618,7 @@ firstState = "GetBall",
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
-    Goalie   = task.zgoalie(goaliePassPos(), 5000),
+    Goalie   = task.zgoalie(goaliePassPos(), 4000),
     match    = getMatch,
 },
 
@@ -636,7 +636,7 @@ firstState = "GetBall",
     Breaker  = attackTask(6),
     Fronter  = attackTask(7),
     Center   = attackTask(8),
-    Goalie   = task.zgoalie(goaliePassPos(), 5000),
+    Goalie   = task.zgoalie(goaliePassPos(), 4000),
     match    = getMatch,
 },
 
@@ -654,7 +654,7 @@ firstState = "GetBall",
     Breaker  = defendTask(5),
     Fronter  = defendTask(6),
     Center   = defendTask(7),
-    Goalie   = task.zgoalie(goaliePassPos(), 5000),
+    Goalie   = task.zgoalie(goaliePassPos(), 4000),
     match    = "{LR}(TMD)(ASB)(FC)", --"{LATR}(CMD)[FBS]",
 },
 

@@ -37,6 +37,7 @@ namespace {
         QUICKKICK = 6
     };
     int maxFrared = 210;
+    int MOVEPOINT_UPDATE_INTERVAL = 30;
     const double DEBUG_TEXT_HIGH = 23*10;
     const int MOD_NUM = 2;
     const int ANGEL_MOD[MOD_NUM+1] = {0,4,8};
@@ -62,6 +63,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(aroundBallTurnMode,"ZBreak/aroundBallTurnMode",false);
     ZSS::ZParamManager::instance()->loadParam(USE_QUICK_KICK,"ZBreak/USE_QUICK_KICK",true);
     ZSS::ZParamManager::instance()->loadParam(pushMode,"ZBreak/pushMode",true);
+    ZSS::ZParamManager::instance()->loadParam(MOVEPOINT_UPDATE_INTERVAL, "ZBreak/MPInterVal", 30);
     // ZSS::ZParamManager::instance()->loadParam(MARKING_DIST, "ZAttackNew/MARKING_DIST", 800);
     // ZSS::ZParamManager::instance()->loadParam(MARKING_ANGLE, "ZAttackNew/MARKING_ANGLE", PARAM::Math::PI/2.2);
 
@@ -116,7 +118,11 @@ void CZBreak::plan(const CVisionModule* pVision) {
     fraredOff = RobotSensor::Instance()->fraredOff(vecNumber);
 
     // calculate move point
-    move_point = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+    CGeoPoint realTimeMovePoint = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+    if(pVision->getCycle() - movePointCycle > MOVEPOINT_UPDATE_INTERVAL) {
+        move_point = realTimeMovePoint;
+        movePointCycle = pVision->getCycle();
+    }
 
     TaskT grabTask(task());
     /*********************** judge mode ********************/
@@ -492,6 +498,10 @@ CPlayerCommand* CZBreak::execute(const CVisionModule* pVision) {
 namespace  {
     //calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
     bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const CGeoPoint& enemy,const bool isChip, const bool isShootGoal,const bool VERBOSE){
+
+        // do not check their goalie
+        if(Utils::InTheirPenaltyArea(enemy, -20)) return true;
+
         const CGeoSegment test_seg(ballPos,target);
         const auto projection = test_seg.projection(enemy);
         const auto projection_dist = (projection-enemy).mod();

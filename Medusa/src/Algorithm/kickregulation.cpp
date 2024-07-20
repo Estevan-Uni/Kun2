@@ -53,8 +53,8 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     const auto ballVel = vision->ball().Vel();// ball velocity from vision
     const auto raw_ballVel = vision->ball().RawVel();
     //??? PLAYER_CENTER_TO_BALL_CENTER is not constant value 
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
     //calculate ball rotate velocity contribute to robot, coeficent: coef4RealRotVel
 
@@ -240,7 +240,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const auto ballVel = vision->ball().Vel();
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-        const auto meDir = me.Dir();
+        const auto meDir = me.RawDir();
         // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France

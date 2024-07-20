@@ -27,10 +27,10 @@ namespace  {
     const float wDist = 0.15f;             //0.15f;
     // const float wPassLineDist = 0.1;
     const float wAvailableAngle = 0.2;
-    const float wTurnAngle = 0.1; //0.1;
-    const float wClosestEnemyDist = 0.10f;
+    const float wTurnAngle = 0.15; //0.1;
+    const float wClosestEnemyDist = 0.2f;
     const float wUnderPass = 0;  //0
-    const float wPenaltyCorner = 0.2f;
+    const float wPenaltyCorner = 0.05f;
     const float wArcTop = 0.2f;
     }
     //zak add: fit tiki-taka 2023/4/6
@@ -90,11 +90,11 @@ namespace  {
     // wanglijie add 2024/5/8 for flat functional freekick
     namespace FREE_KICK_FLAT_PARAM
     {
-    const double wCanFlat = 0.4f;
+    const double wCanFlat = 0.2f;
     const double wNextShoot = 0.15f;
-    const double wDist = 0.25f;
+    const double wDist = 0.4f;
     const double wBack = 0.05f;
-    const double wTouchAngle = 0.15f;
+    const double wTouchAngle = 0.1f;
     } // namespace FREE_KICK_FLAT_PARAM
     
     namespace LAUTARO_WAIT_PARAM

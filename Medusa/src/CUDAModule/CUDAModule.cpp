@@ -254,6 +254,9 @@ void CUDAModule::reset() {
 }
 
 void CUDAModule::calculateBestPass() {
+
+    if(this->pVision->getValidNum() <= 1) return;
+
     int i,j;
     static nType result[2 * POINT_TYPES* PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
     //传球方式*撒点方式*传球球员*传球角度*传球距离*防守球员
@@ -290,8 +293,8 @@ void CUDAModule::calculateBestPass() {
             players[i + PARAM::Field::MAX_PLAYER].isValid = false;
         //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
     }
-
-    players[leader].isValid = false;
+    if(leader >= 0)
+        players[leader].isValid = false;
 
     ball->x = leaderPos.x();
     ball->y = leaderPos.y();
@@ -906,7 +909,7 @@ void CUDAModule::calculateDirectPass(){
                 flatQ = passScore;
             }
             if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir, false, 0.2)
-                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3.5)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
                 if (passScore > bestDirectQ) {
                     bestDirectQ = passScore;
                     bestDirectPoint = candidate;

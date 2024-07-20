@@ -37,7 +37,7 @@ extern SkillUtils* skillUtils;
 extern CDefenceInfo* defenceInfo;
 extern CMessiDecision* messi;
 extern CMessiDecisionNew* messinew;
-extern CPassRectangle* passrec;
+// extern CPassRectangle* passrec;
 //extern CGetLuaData* getluadata;
 extern CDefenceSquence* defenceSquence;
 extern CZJUmotion* zjumotion;

@@ -5,6 +5,7 @@ local far_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local fake_pos = CGeoPoint:new_local(0,0)
+local mid_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 local transparent_pos = CGeoPoint:new_local(0,0)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
@@ -22,6 +23,7 @@ local STOP_BALL_PLACE = true
 local BP_FINISH = false
 local BREAK = false
 local RAND_RANGE = 300
+local SHOOT_VEL = CGetSettings("Shoot/FlatKickMax","Int")
 
 local NEAR_POS = function ()
 	return near_pos
@@ -77,6 +79,7 @@ local initVariable = function()
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
     far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 400))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
+    mid_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1300, 0)
     -- transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
     transparent_pos = CGeoPoint:new_local(2000, 0)
 	BACK_KICK     = false
@@ -101,24 +104,54 @@ local computeTime = function()
     if TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 80 then    --ensure basic holding time
-        HOLDING_CNT = 80
+    if HOLDING_CNT < 70 then    --ensure basic holding time
+        HOLDING_CNT = 70
     end
 end
 
 local chooseTarget = function()
     local distNear = enemy.distToPoint(near_pos)
     local distFar = enemy.distToPoint(far_pos)
+    local distMid = enemy.distToPoint(mid_pos)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0,300), distNear)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0,400),distNear)
-    if distNear > distFar then
-        target_pos = near_pos
-        pick_pos = far_pos
-        BREAK = true
+    -- far and near
+    -- if distNear > distFar then
+    --     target_pos = near_pos
+    --     pick_pos = far_pos
+    --     BREAK = true
+    -- else
+    --     target_pos = far_pos
+    --     pick_pos = near_pos
+    --     BREAK = true
+    -- end
+
+    -- only far
+    -- target_pos = far_pos
+    -- pick_pos = near_pos
+    -- BREAK = true
+    -- three toPoint
+
+    if distNear > distFar + 100 then
+        if distMid < distFar then
+            target_pos = mid_pos
+            pick_pos = near_pos
+            BREAK = true
+        else
+            target_pos = far_pos
+            pick_pos = mid_pos
+            BREAK = true
+        end
     else
-        target_pos = far_pos
-        pick_pos = near_pos
-        BREAK = true
+        if distMid < distNear + 100 then
+            target_pos = mid_pos
+            pick_pos = near_pos
+            BREAK = true
+        else
+            target_pos = near_pos
+            pick_pos = mid_pos
+            BREAK = true
+        end
     end
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
@@ -129,7 +162,7 @@ local chooseTarget = function()
         target_pos = messinew:freeKickPos()
         BREAK = false
     end
-    kickPower = cp.toTarget(target_pos, 0.83)
+    kickPower = cp.toTarget(target_pos, 0.636)
 end
 
 local KICKER_TASK = function()
@@ -176,6 +209,12 @@ local DefendTask = function(num)
 end
 local SHOOT_POS = function()
     return messinew:getShootTarget()
+end
+
+local directShoot = function()
+    local d
+    d = messinew:canDirectKick()
+    return d
 end
 
 local Debug = function()
@@ -279,6 +318,9 @@ firstState = "initState",
 
 ["Judge"] = {
 	switch = function()
+        if directShoot() then
+            return "prepareDirect"
+        end
 		if bufcnt(true, 10) then
             computeTime()
             return "Wait"
@@ -302,10 +344,55 @@ firstState = "initState",
     match    = "{LRDFCBSAMT}"
 },
 
+["prepareDirect"] = {
+    switch = function()
+        -- if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toPointDist("Receiver", TARGET_POS) < 1200,10,5*param.frameRate) then
+        if math.abs(player.toPointDir(SHOOT_POS(), "Leader") - player.dir("Leader")) < 0.15 then
+            return "directShoot"
+        end
+        if cond.isGameOn() then
+            return "exit"
+        end
+        Debug()
+    end,
+	Leader   = task.staticGetBall(SHOOT_POS, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+    Receiver = task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG),
+    Assister = task.goCmuRush(PICK_POS(3), player.toBallDir, _, DSS_FLAG),
+	Middle   = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(PICK_POS(2), player.toBallDir, _, DSS_FLAG),
+	Breaker  = DefendTask(5),
+    Special  = DefendTask(4),
+    Defender = DefendTask(3),
+    Fronter  = DefendTask(2),
+	Center   = DefendTask(1),
+	Goalie   = task.zgoalie(),
+	match    = "{LRDFCBSAMT}"
+},
+
+["directShoot"] = {
+    switch = function()
+        if player.kickBall("Leader") or bufcnt(true, 5*param.frameRate) then
+            return "exit"
+        end
+        --Debug()
+    end,
+    Leader   = task.zget(SHOOT_POS, _, SHOOT_VEL, flag.kick + flag.safe + flag.norush + flag.force_kick),    Receiver = task.goCmuRush(TARGET_POS, player.toBallDir, _, DSS_FLAG),
+    Assister = task.goCmuRush(PICK_POS(3), player.toBallDir, _, DSS_FLAG),
+	Middle   = task.goCmuRush(PICK_POS(1), player.toBallDir, _, DSS_FLAG),
+	Tier     = task.goCmuRush(PICK_POS(2), player.toBallDir, _, DSS_FLAG),
+	Breaker  = DefendTask(5),
+    Special  = DefendTask(4),
+    Defender = DefendTask(3),
+    Fronter  = DefendTask(2),
+	Center   = DefendTask(1),
+	Goalie   = task.zgoalie(),
+	match    = "{LRDFCBSAMT}"
+},
+
 ["Wait"] = {
     switch = function()
         -- if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and bufcnt(player.toPointDist("Receiver", TARGET_POS) < 1200,10,5*param.frameRate) then
-        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and player.toTargetDist("Receiver") < 1200 then
+        if bufcnt(true, HOLDING_CNT, 5*param.frameRate) and player.toTargetDist("Receiver") < 1530 then
             return "Kick"
         end
         if cond.isGameOn() then
@@ -381,7 +468,7 @@ firstState = "initState",
         end
     end,
     Leader   = task.continue(),
-    Receiver = task.zbreak(_,6300,false),  --task.zget(SHOOT_POS, _, 6300, flag.kick),
+    Receiver = task.zget(SHOOT_POS, _, SHOOT_VEL, flag.kick),  --task.zbreak(_,6300,false),  --task.zget(SHOOT_POS, _, 6300, flag.kick),
     Assister = DefendTask(8),
     Middle   = DefendTask(7),
     Tier     = DefendTask(6),

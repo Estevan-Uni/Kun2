@@ -235,9 +235,9 @@ void CZGoalie::plan(const CVisionModule* pVision){
         const MobileVisionT Ball = pVision->ball();
         double delT = -9999;
         CGeoPoint testPoint = Ball.Pos();
-        double deltalength = 30;
-        for (int index = 0; index < 11; index++) {
-            if(_laststate == DANDER && dangercnt >= 10){
+        double deltalength = 40;
+        for (int index = 0; index < 16; index++) {
+            if(_laststate == DANDER && dangercnt >= 8){
                 target_pos = DangerPoint;
                 if(DEBUG)
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250*10,-160*10),QString("DangerPoint : %1, %2")
@@ -283,7 +283,7 @@ void CZGoalie::plan(const CVisionModule* pVision){
         }
         lastdangerflag = dangerflag;
     }
-    bool need_clear = (in_our_penalty(ball,-16*10) && ball_vel < 50*10 && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
             || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
