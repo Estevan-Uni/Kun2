@@ -44,6 +44,7 @@ CZPenaltyDef::CZPenaltyDef()
 
 
 void CZPenaltyDef::plan(const CVisionModule* pVision){
+
     //打印调试信息
     showDebug();
     //判断点球防守的阶段
@@ -54,10 +55,14 @@ void CZPenaltyDef::plan(const CVisionModule* pVision){
     keeperNum = task().executor;
     //对方点球手
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-        if(vision->theirPlayer(i).Valid() && !Utils::InTheirPenaltyArea(vision->theirPlayer(i).Pos(), 0)){
+        if(vision->theirPlayer(i).Valid() && !Utils::InTheirPenaltyArea(vision->theirPlayer(i).Pos(), 0) && vision->theirPlayer(i).Pos().dist(vision->ball().Pos()) <= 700){
             kickerNum = i;
             break;
         }
+    }
+    // 挑球判断
+    if(ZSkillUtils::instance()->isInFlyTime()){
+        theyCanChip = true;
     }
     //开始规划防守
     //准备防守，还没normalstart
@@ -154,14 +159,16 @@ void CZPenaltyDef::showDebug(){
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 2200), QString("theyChip %1").arg(theyChip).toLatin1(), 2);       
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3400), QString("isFirstTime %1").arg(isFirstTime).toLatin1(), 2);      
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3600), QString("defMode %1").arg(defMode).toLatin1(), 2);      
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 2000), QString("penaltyDefCycle").arg(penaltyDefCycle).toLatin1(), 2);     
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 2000), QString("penaltyDefCycle %1").arg(penaltyDefCycle).toLatin1(), 2);     
 
 }
 
 void CZPenaltyDef::judgePenaltyDefCycle(){
     penaltyDefOver = false;
     currentRefereeMsg = vision->getCurrentRefereeMsg();
-    if(((vision->ball().VelX() > 400 && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 300) || vision -> ball().Pos().x() < -PARAM::Field::PITCH_LENGTH) && newCycle){
+    if(((vision->ball().VelX() > 150 && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 300) ||
+        vision -> ball().Pos().x() < -PARAM::Field::PITCH_LENGTH ||
+         (fabs(vision->ball().VelX()) < 100  && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 230) || duration > 11) && newCycle){
         penaltyDefOver = true;
         penaltyDefCycle++;
         newCycle = false;
@@ -187,7 +194,7 @@ void CZPenaltyDef::judgePenaltyDefMode(){
         return;
     }
     if(isFirstTime){
-        defMode = THREATEN_COWER;
+        defMode = DIRECT_COMEOUT;
     }
     else{
         if(!data[penaltyDefCycle - 1].theyCanChip){
@@ -221,6 +228,7 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         break;
     }
     case penaltyDefModes::THREATEN_COWER : {
+
         if(!threatenOver){
             isThreatening = true;
         }
@@ -236,9 +244,10 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         if(Utils::InOurPenaltyArea(vision->ball().Pos(), 1000) && vision->ourPlayer(keeperNum).Pos().dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)) <= 500){
             needZget = false;
         }
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 800), QString("needZget %1").arg(needZget).toLatin1(), 2);     
-        forceZGoalie = theyChip || !needZget; 
-        if(isThreatening && !threatenOver && !needZget){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 800), QString("needZget %1").arg(needZget).toLatin1(), 2);
+        forceZGoalie = theyChip || !needZget;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(500, 500), QString("ballVelX %1").arg(vision->ball().VelX()).toLatin1(), 2);
+        if(isThreatening && !threatenOver && !needZget && (fabs(vision->ball().VelX()) >= 400 || vision->ball().Pos().x() < 1900)){
             setSubTask(PlayerRole::makeItGoto(keeperNum, CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 300, 0), 0));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1800), QString("threaten").toLatin1(), 2);     
 
@@ -247,11 +256,11 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
             setSubTask(PlayerRole::makeItGoto(keeperNum, CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2, 0), 0));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1600), QString("cower").toLatin1(), 2);     
         }
-        else{
+        else if(vision->ball().Pos().x() < 1900){
             setSubTask(PlayerRole::makeItZGoalie(keeperNum, CGeoPoint(0, 0), 3000, kickFlag));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1400), QString("normal zgoalie").toLatin1(), 2);     
         }
-        if(theyChip || Utils::InOurPenaltyArea(vision->ball().Pos(), 1000)){
+        if((theyChip || Utils::InOurPenaltyArea(vision->ball().Pos(), 1000))){
             setSubTask(PlayerRole::makeItZGoalie(keeperNum, CGeoPoint(0, 0), 3000, kickFlag));
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 1200), QString("chip force zgoalie").toLatin1(), 2);     
         }
