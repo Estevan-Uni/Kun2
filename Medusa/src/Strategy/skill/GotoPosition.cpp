@@ -56,7 +56,7 @@ namespace{
 
     const double TRANSLATION_ACC_LIMIT = 10000;
     double TRANSLATION_SPEED_LIMIT = 3500;
-    const double TRANSLATION_ROTATE_ACC_LIMIT = 50;
+    double TRANSLATION_ROTATE_ACC_LIMIT = 200;
 
 
     double stopBallAvoidDist = 500;
@@ -137,6 +137,7 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(Y_COMPENSATE_B,"CGotoPositionV2/YCompensateB",-0.1042);
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
+    ZSS::ZParamManager::instance()->loadParam(TRANSLATION_ROTATE_ACC_LIMIT,"CGotoPositionV2/RotateAccLimit",200); //下发角速度最大限制，守门员、后卫除外
 
     ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
@@ -249,7 +250,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     final.SetPos(target);
     final.SetDir((playerFlag & (PlayerStatus::TURN_AROUND_FRONT)) ? self.Dir() : task().player.angle);
     if(needBreakRotate) {
-        auto res = ZSkillUtils::instance()->holdBallDir(pVision, vecNumber);
+        auto res = ZSkillUtils::instance()->holdBallDir(pVision, vecNumber, task().player.angle);
         double dir = res ? res.value() : task().player.angle;
         GDebugEngine::Instance()->gui_debug_line(vecPos,vecPos+Utils::Polar2Vector(300,dir),0);
         if(dir < 1e4){
@@ -292,7 +293,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             QDateTime UTC(QDateTime::currentDateTimeUtc());
             realTime[vecNumber] = (UTC.toMSecsSinceEpoch() - startTime[vecNumber])/1000.0;
         }
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0),QString("uT: %1, eT: %2").arg(realTime[vecNumber],3).arg(expectedTime[vecNumber],3).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,0),QString("uT: %1, eT: %2, bias: %3").arg(realTime[vecNumber],3).arg(expectedTime[vecNumber],3).arg(expectedTime[vecNumber]-realTime[vecNumber],3).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(100,100),QString("eTotal: %1, eNow: %2").arg(realTime[vecNumber]+usedtime,3).arg(usedtime,3).toLatin1());
     }
 
@@ -330,7 +331,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // 靠近系数调整，用于解决到点晃动的问题 [7/2/2011 cliffyin]
     double alpha = 1.0;
     if (dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
-        alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);
+        alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
     }
 
     CVector localVel = (globalVel*alpha).rotate(-self.Dir());		// 车自己坐标系里面的速度

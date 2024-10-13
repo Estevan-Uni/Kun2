@@ -1,6 +1,7 @@
 #ifndef SELFPASS_H
 #define SELFPASS_H
 #include <skill/PlayerTask.h>
+#include <vector>
 class CSelfPass: public CStatedTask
 {
 public:
@@ -11,7 +12,6 @@ public:
         return false;
     }
     CGeoPoint generateRandomPos(const CVisionModule* pVision);
-    CGeoPoint generateCandiPos(const CVisionModule* pVision);
     CGeoPoint getSelfPassPos() { return next_pos; }
     double getSelfPassQ() { return next_q; }
 
@@ -21,5 +21,18 @@ private:
     double next_q;
     bool replan_flag;
     int last_cycle;
+    int lastFraredCycle;
+    int fraredOn;
+    int fraredOff;
+    bool isRainbowKick;
+    int taskMode;
+    int lastTaskMode;
+    int avoidEnemyNum;
+    double rainbowDist;
+    bool hasGotBall;
+    CGeoPoint sideMovePos, startCenter;
+    CGeoPoint sideMovePosRealTime;
+    CGeoPoint rainbowEnd;
+    std::vector<CGeoPoint> candi_pos;
 };
 #endif // SELFPASS_H

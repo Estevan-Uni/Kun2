@@ -94,11 +94,24 @@ void RefereeBox::receiveCommands() {
 }
 
 void RefereeBox::sendCommands() {
+    QMutexLocker locker(&commandMutex);
     long size = _ssl_referee.ByteSizeLong();
+    if(size <= 0) {
+        qDebug() << "Athena:refereebox.cpp - wrong size of ssl_referee";
+        return;
+    }
     QByteArray buffer(size,0);
-    _ssl_referee.SerializeToArray(buffer.data(), buffer.size());
+    if (!_ssl_referee.SerializeToArray(buffer.data(), buffer.size())) {
+        qDebug() << "Athena:refereebox.cpp - serialize error";
+        return;
+    }
+    if(!sendSocket) {
+        qDebug() << "Athena:refereebox.cpp - sendSocket is null";
+        return;
+    }
+    const static QHostAddress address(ZSS::LOCAL_ADDRESS);  // may cause segmentation fault here!!
     sendSocket->writeDatagram(buffer.data(), buffer.size(),
-                                 QHostAddress(ZSS::LOCAL_ADDRESS), _zss_port);
+                                 address, _zss_port);
     sendSocket->writeDatagram(buffer.data(), buffer.size(),
-                                 QHostAddress(ZSS::LOCAL_ADDRESS), _zss_port+1);
+                                 address, _zss_port+1);
 }

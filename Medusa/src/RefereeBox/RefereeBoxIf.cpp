@@ -139,24 +139,26 @@ void CRefereeBoxInterface::receivingLoop() {
 
             static unsigned char former_cmd_index = 0;
             cmd_index = command_counter;
+            refereeMutex.lock();
             if (cmd_index != former_cmd_index) {
                 former_cmd_index = cmd_index;    // 更新上一次指令得标志值
                 std::cout << " cmd : " << playModePair[cmd].ch << std::endl;
                 if( cmd != PMNone ) {
-                    refereeMutex.lock();
+                    
                     _playMode = cmd;
                     _blueGoalNum = (int)blue.score();
                     _yellowGoalNum = (int)yellow.score();
                     _blueGoalie = (int)blue.goalkeeper();
                     _yellowGoalie = (int)yellow.goalkeeper();
                     _remainTime =(unsigned short)(stage_time_left / 1000000);
-                    refereeMutex.unlock();
+                    
                     std::cout << "Protobuf Protocol: RefereeBox Command : " << cmd << " what : " << playModePair[cmd].what << std::endl;
                     std::cout << "Stage_time_left : "<< _remainTime << " Goals for blue : "<<_blueGoalNum
                     << " Goals for yellow : "<< _yellowGoalNum << std::endl;
                 }
             }
             lastMessage = ssl_referee;
+            refereeMutex.unlock();
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
@@ -219,9 +221,25 @@ void CRefereeBoxInterface::showDebug()
         std::cout << "refereebox is fucked !!!!! command : " << _next_command << std::endl;
         nextCmd = PMHalt;break;
     }
-    // std::cout << ssl_referee.DebugString() << std::endl;
-    for(int i = 0; i < lastMessage.game_events_size(); i++){
-        GameEvent lastEvent = lastMessage.game_events(lastMessage.game_events_size() - 1);
+
+    // for(int i = 0;i< lastMessage.game_events_size();i++) {
+    //     // iterate and print last message
+    //     GameEvent event = lastMessage.game_events(i);
+    //     int event_type = event.type();
+    //     int origin_size = event.origin_size();
+    //     long timestamp = event.created_timestamp();
+    //     qDebug() << "------- id:" << i << " -------";
+    //     qDebug() << "event type:" << event_type << ", orign_size:" << origin_size << ", timestamp:" << timestamp;
+    //     for(int j = 0;j < origin_size;j++) {
+    //         std::string origin = event.origin(j);
+    //         qDebug() << origin.c_str();
+    //     }
+    // }
+
+    // qDebug() << "refereebox debug checkpoint";
+
+    if(lastMessage.game_events_size() >= 1){
+        GameEvent lastEvent = lastMessage.game_events(lastMessage.game_events_size() - 1);  // segmentation fault!! 
         eventNumber = lastEvent.type();
         triggeredBot = -1;
         victimBot = -1;
@@ -362,6 +380,150 @@ void CRefereeBoxInterface::showDebug()
                 break;
         }
     }
+
+    // std::cout << ssl_referee.DebugString() << std::endl;
+    // for(int i = 0; i < lastMessage.game_events_size(); i++){
+    //     GameEvent lastEvent = lastMessage.game_events(lastMessage.game_events_size() - 1);  // segmentation fault!!
+    //     eventNumber = lastEvent.type();
+    //     triggeredBot = -1;
+    //     victimBot = -1;
+    //     triggeredTeam = 0;
+    //     explanation.clear();
+    //     // get relevant information using event case
+    //     // from ssl_gc_game_event.proto, discard deprecated fields
+    //     switch(lastEvent.event_case()){
+    //         case GameEvent::EventCase::kBallLeftFieldGoalLine:
+    //             triggeredTeam = lastEvent.ball_left_field_goal_line().by_team();
+    //             triggeredBot = lastEvent.ball_left_field_goal_line().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBallLeftFieldTouchLine:
+    //             triggeredTeam = lastEvent.ball_left_field_touch_line().by_team();
+    //             triggeredBot = lastEvent.ball_left_field_touch_line().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kAimlessKick:
+    //             triggeredTeam = lastEvent.aimless_kick().by_team();
+    //             triggeredBot = lastEvent.aimless_kick().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kAttackerTooCloseToDefenseArea:
+    //             triggeredTeam = lastEvent.attacker_too_close_to_defense_area().by_team();
+    //             triggeredBot = lastEvent.attacker_too_close_to_defense_area().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kDefenderInDefenseArea:
+    //             triggeredTeam = lastEvent.defender_in_defense_area().by_team();
+    //             triggeredBot = lastEvent.defender_in_defense_area().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBoundaryCrossing:
+    //             triggeredTeam = lastEvent.boundary_crossing().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kKeeperHeldBall:
+    //             triggeredTeam = lastEvent.keeper_held_ball().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kBotDribbledBallTooFar:
+    //             triggeredTeam = lastEvent.bot_dribbled_ball_too_far().by_team();
+    //             triggeredBot = lastEvent.bot_dribbled_ball_too_far().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotPushedBot:
+    //             triggeredTeam = lastEvent.bot_pushed_bot().by_team();
+    //             triggeredBot = lastEvent.bot_pushed_bot().violator();
+    //             victimBot = lastEvent.bot_pushed_bot().victim();
+    //             break;
+    //         case GameEvent::EventCase::kBotHeldBallDeliberately:
+    //             triggeredTeam = lastEvent.bot_held_ball_deliberately().by_team();
+    //             triggeredBot = lastEvent.bot_held_ball_deliberately().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotTippedOver:
+    //             triggeredTeam = lastEvent.bot_tipped_over().by_team();
+    //             triggeredBot = lastEvent.bot_tipped_over().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kAttackerTouchedBallInDefenseArea:
+    //             triggeredTeam = lastEvent.attacker_touched_ball_in_defense_area().by_team();
+    //             triggeredBot = lastEvent.attacker_touched_ball_in_defense_area().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotKickedBallTooFast:
+    //             triggeredTeam = lastEvent.bot_kicked_ball_too_fast().by_team();
+    //             triggeredBot = lastEvent.bot_kicked_ball_too_fast().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotCrashUnique:
+    //             triggeredTeam = lastEvent.bot_crash_unique().by_team();
+    //             triggeredBot = lastEvent.bot_crash_unique().violator();
+    //             victimBot = lastEvent.bot_crash_unique().victim();
+    //             break;
+    //         case GameEvent::EventCase::kBotCrashDrawn:
+    //             triggeredBot = lastEvent.bot_crash_drawn().bot_blue();
+    //             victimBot = lastEvent.bot_crash_drawn().bot_yellow();
+    //             break;
+    //         case GameEvent::EventCase::kDefenderTooCloseToKickPoint:
+    //             triggeredTeam = lastEvent.defender_too_close_to_kick_point().by_team();
+    //             triggeredBot = lastEvent.defender_too_close_to_kick_point().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotTooFastInStop:
+    //             triggeredTeam = lastEvent.bot_too_fast_in_stop().by_team();
+    //             triggeredBot = lastEvent.bot_too_fast_in_stop().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kBotInterferedPlacement:
+    //             triggeredTeam = lastEvent.bot_interfered_placement().by_team();
+    //             triggeredBot = lastEvent.bot_interfered_placement().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kPossibleGoal:
+    //             triggeredTeam = lastEvent.possible_goal().by_team();
+    //             triggeredBot = lastEvent.possible_goal().kicking_bot();
+    //             break;
+    //         case GameEvent::EventCase::kInvalidGoal:
+    //             triggeredTeam = lastEvent.invalid_goal().by_team();
+    //             triggeredBot = lastEvent.invalid_goal().kicking_bot();
+    //             explanation = lastEvent.invalid_goal().message();
+    //             break;
+    //         case GameEvent::EventCase::kAttackerDoubleTouchedBall:
+    //             triggeredTeam = lastEvent.attacker_double_touched_ball().by_team();
+    //             triggeredBot = lastEvent.attacker_double_touched_ball().by_bot();
+    //             break;
+    //         case GameEvent::EventCase::kPlacementSucceeded:
+    //             triggeredTeam = lastEvent.placement_succeeded().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kPenaltyKickFailed:
+    //             triggeredTeam = lastEvent.penalty_kick_failed().by_team();
+    //             explanation = lastEvent.penalty_kick_failed().reason();
+    //             break;
+    //         case GameEvent::EventCase::kNoProgressInGame:
+    //             break;
+    //         case GameEvent::EventCase::kPlacementFailed:
+    //             triggeredTeam = lastEvent.placement_failed().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kMultipleCards:
+    //             triggeredTeam = lastEvent.multiple_cards().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kMultipleFouls:
+    //             triggeredTeam = lastEvent.multiple_fouls().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kBotSubstitution:
+    //             triggeredTeam = lastEvent.bot_substitution().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kTooManyRobots:
+    //             triggeredTeam = lastEvent.too_many_robots().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kChallengeFlag:
+    //             triggeredTeam = lastEvent.challenge_flag().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kChallengeFlagHandled:
+    //             triggeredTeam = lastEvent.challenge_flag_handled().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kEmergencyStop:
+    //             triggeredTeam = lastEvent.emergency_stop().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kUnsportingBehaviorMinor:
+    //             triggeredTeam = lastEvent.unsporting_behavior_minor().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kUnsportingBehaviorMajor:
+    //             triggeredTeam = lastEvent.unsporting_behavior_major().by_team();
+    //             break;
+    //         case GameEvent::EventCase::kPrepared:
+    //             break;
+    //         case GameEvent::EventCase::EVENT_NOT_SET:
+    //             break;
+    //         default:
+    //             break;
+    //     }
+    // }
     
     if(isYellow && lastMessage.has_yellow()){
         score = lastMessage.yellow().score();

@@ -3,6 +3,17 @@
 #include <skill/PlayerTask.h>
 #include "pid_controller.h"
 
+// Motion Mode
+enum circleMotionModeType {
+    XaviTurn,                                   /* rotate along the tangent of circle while heading along the target with a fixed speed */
+    TrackLine,                                  /* track line */
+    Cristiano_Ronaldo_dos_Santos_Aveiro_Turn,   /* planning on rot dof, quick rotate to target */
+    OnlyTrackLine,                              /* only track line */
+    AroundTurn,                                 /* rotate around the target while heading towards the target with a fixed speed */
+    AroundTurnV2,                               /* rotate around the target while heading towards the target, using planning of robot y dof */
+    XaviTurnV2,                                 /* rotate along the tangent of circle while heading along the target, using planning of robot x dof */
+};
+
 class CCircleMotionV2 : public CMotionTask{
 public:
     CCircleMotionV2();
@@ -58,6 +69,8 @@ private:
     bool keep_danger;
     CVector vn0_vec;
     double deltheta_l_0;
+    CVector dist_err_vec_0;
+    bool imu_flag;
 
     // pid controller
     pid_controller trackLine_AngController, trackLine_DistController;

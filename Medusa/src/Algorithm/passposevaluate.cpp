@@ -5,6 +5,9 @@
 #include "RefereeBoxIf.h"
 #include "parammanager.h"
 #include "CUDAModule.h"
+#include "areadividing.h"
+#include <random>
+#include "ShootModule.h""
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
@@ -23,10 +26,12 @@ namespace  {
     namespace PASS_PARAM {
     const float wDist = 0.15f;             //0.15f;
     // const float wPassLineDist = 0.1;
-    const float wAvailableAngle = 0.1;
-    const float wTurnAngle = 0.1; //0.1;
-    const float wClosestEnemyDist = 0.10f;
-    const float wUnderPass = 0;  //0.15
+    const float wAvailableAngle = 0.2;
+    const float wTurnAngle = 0.15; //0.1;
+    const float wClosestEnemyDist = 0.2f;
+    const float wUnderPass = 0;  //0
+    const float wPenaltyCorner = 0.05f;
+    const float wArcTop = 0.2f;
     }
     //zak add: fit tiki-taka 2023/4/6
     namespace SUPPORT_PARAM {
@@ -52,7 +57,7 @@ namespace  {
     }
     // 任意球的参数
     namespace FREE_KICK_PARAM {
-    const float wShootAngle = 0.3f;
+    const float wShootAngle = 0.15f;
     const float wClosestEnemyDist = 0.15f;
     const double wDist = 0.25f;
     const float wRefracAngle = 0.2f;
@@ -73,6 +78,38 @@ namespace  {
     const float wShootAngle = 0.3f;
     const float wGuardTime = 0.07f;
     }
+    //wanglijie add 2023/11/25
+    namespace TRANSITION_PARAM {
+    const double wAreaMatch = 0.4f;
+    const double wEnemyNumber = 0.6f;
+    const double wBallOut = 0.3f;
+    const double wTurnAngle = 0.1f;
+    const float wAvailableAngle = 0.1f;
+    const double wDist = 0.1f;
+    }
+    // wanglijie add 2024/5/8 for flat functional freekick
+    namespace FREE_KICK_FLAT_PARAM
+    {
+    const double wCanFlat = 0.2f;
+    const double wNextShoot = 0.15f;
+    const double wDist = 0.4f;
+    const double wBack = 0.05f;
+    const double wTouchAngle = 0.1f;
+    } // namespace FREE_KICK_FLAT_PARAM
+    
+    namespace LAUTARO_WAIT_PARAM
+    {
+    const double wClosestEnemyDist = 0.3f;
+    const double wDistToLukaku = 0.1f;
+    const double wFront = 0.12f;
+    const double wShootAngle = 0.1f;
+    const double wLukakuCanPass = 0.2f;
+    const double wEnemyInCircle = 0.3f;
+    const double wBallDist = 0.2f;
+    const double wSide = 0.2f;
+    } // namespace LAUTARO_WAIT_PARAM
+
+
 }
 CPassPosEvaluate::CPassPosEvaluate(){
     ZSS::ZParamManager::instance()->loadParam(FREEKICK_RANGE, "FreeKick/range", 3000);
@@ -180,14 +217,14 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     CVector leaderToBall = ballPos - leaderPos;
     CVector leaderToPassPos = p0 - leaderPos;
     CVector passPosToSelfPassDest = ZCUDAModule::instance()->getSelfPassFinalPos() - p0;
-    float selfPassAngleDiff = leaderToPassPos.dir() - vision->ourPlayer(MessiDecision::Instance()->leaderNum()).Dir();
+    float selfPassAngleDiff = leaderToPassPos.dir() - vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir();
     float turnAngle = fabs(leaderToBall.dir() - leaderToPassPos.dir());
     float turnAngle4SelfPass = fabs(selfPassAngleDiff);
     turnAngle = turnAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle : turnAngle;
     turnAngle4SelfPass = turnAngle4SelfPass > PARAM::Math::PI ? 2*PARAM::Math::PI - turnAngle4SelfPass : turnAngle4SelfPass;
     if(ballPos.x() < leaderPos.x()) turnAngle = PARAM::Math::PI;
-    float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel() > 0 ?  
-                        0 : fabs(vision->ourPlayer(MessiDecision::Instance()->leaderNum()).RotVel());
+    float reverseTurn = selfPassAngleDiff * vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).RotVel() > 0 ?  
+                        0 : fabs(vision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).RotVel());
     float nextTurnAngle = fabs(leaderToPassPos.dir() - passPosToSelfPassDest.dir());
     float passDist = leaderToPassPos.mod();
     // zak add: for supporter, calculate a score considering making next pass
@@ -197,7 +234,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(!vision->ourPlayer(i).Valid())
             continue;
-        if(i == MessiDecision::Instance()->leaderNum()) continue;
+        if(i == MessiDecisionNew::Instance()->getLeaderNum()) continue;
         CVector candidateToTeammate = vision->ourPlayer(i).Pos() - p0;
         float angle = fabs(candidateToTeammate.dir() - leaderToPassPos.dir());
         angle = angle > PARAM::Math::PI ? 2*PARAM::Math::PI - angle : angle;
@@ -256,7 +293,15 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
             }
         }
     }
-
+    //Jack adds, for threatening passing
+    double inArcTop = 0;
+    double inPenaltyCorner = 0;
+    if(candidate.x() >= 3700 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) {
+        inArcTop = 0.5;
+    }
+    if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()>= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
+        inPenaltyCorner = 0.5;
+    }
     float sectorScore;
     float candiDir = RUNPOS_PARAM::maxSectorDir;
     float candiDist = RUNPOS_PARAM::maxSectorDist;
@@ -277,7 +322,175 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
             }
         }
     }
-    // zak add: avoid dangerous pass in backfield
+
+    // wanglijie add 2023/11/25
+    //计算区域匹配的权重
+    double AreaMatchWeight = 0.0;
+    int leaderArea = divideArea(leaderPos);
+    int p0Area = divideArea(p0);
+    AreaMatchWeight = calculateAreaMatchWeight(p0Area);
+    // 计算区域中敌人的数量
+    int AreaEnemyNum = 0;
+    
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(!vision->theirPlayer(i).Valid())
+            continue;
+        if(divideArea(vision->theirPlayer(i).Pos()) == leaderArea)
+            AreaEnemyNum++;
+    }
+    double areaEnemyWeight;
+    if(AreaEnemyNum == 0){
+        areaEnemyWeight = 1.0;
+    }
+    if(AreaEnemyNum == 1){
+        areaEnemyWeight = 0.8;
+    }
+    if(AreaEnemyNum >= 2){
+        areaEnemyWeight = 1 / AreaEnemyNum;
+    }
+
+    //caculate BallOut
+    //用p0所在区域的相邻区域的地方车数量与下一传威胁来表征出球系数表征
+    float ballOutWeight = 0;
+    int NearbyAreaEnemyNum = 0;
+    double ballOutSecurity = 0.0;
+    switch (p0Area)
+    {
+    case backSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleMidWayArea) + calculateAreaEnemyNum(middleSideWayArea);
+        break;
+    case middleSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(frontSideWayArea) + calculateAreaEnemyNum(middleMidWayArea);
+        break;
+    case frontSideWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontMidWayArea);
+        break;
+    case backMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(middleMidWayArea);
+        break;
+    case middleMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontMidWayArea);
+        break;
+    case frontMidWayArea:
+        NearbyAreaEnemyNum = calculateAreaEnemyNum(middleSideWayArea) + calculateAreaEnemyNum(frontSideWayArea);
+        break;
+    }
+    if(NearbyAreaEnemyNum <= 2){
+        ballOutSecurity = 1.0;
+    }
+    if(NearbyAreaEnemyNum >= 6){
+        ballOutSecurity = 0.0;
+    }
+    if(NearbyAreaEnemyNum > 2 && NearbyAreaEnemyNum < 6){
+        ballOutSecurity = 1 / NearbyAreaEnemyNum;
+    }
+
+    float w1 = 0.7;
+    float w2 = 0.3;
+    ballOutWeight = w1 * ballOutSecurity + w2 * nextPassThreat;
+
+    //wang lijie add, free kick flat
+    double nextShoot = 1;
+    double firstPassDist = 0;
+    double canFlat = 0;
+    double backCoe = 0;
+    double touchAngle = 0;
+    CGeoPoint nextPoint = candidate;
+    CGeoLine passLine = CGeoLine(ballPos, candidate);
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->theirPlayer(i).Pos().dist(passLine.projection(vision->theirPlayer(i).Pos())) < 100) {
+            canFlat = -9999;
+            break;
+        }
+        canFlat = 1;
+    }
+    double interTime = 0.0;
+    //nextShoot = ShootModule::Instance()->canShootFrom(vision, candidate, interTime) ? 1 : 0;
+    double shootDist = candidate.dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0));
+    if(shootDist >= PARAM::Field::PITCH_LENGTH / 3) {
+        nextShoot -= (shootDist - PARAM::Field::PITCH_LENGTH / 3) / (PARAM::Field::PITCH_LENGTH / 3);
+    }
+    firstPassDist = candidate.dist(vision->ball().Pos());
+    if(firstPassDist <= PARAM::Field::PITCH_LENGTH / 16 || firstPassDist >= PARAM::Field::PITCH_LENGTH / 3) {
+        firstPassDist = -9999;
+    }
+    firstPassDist = firstPassDist / 4000;
+    backCoe = (ballPos.x() - candidate.x()) / 1500;
+    CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
+    CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
+    if(ballPos.y() > 0) {
+        // 计算 candidate 和 ballPos 的向量
+        double dx1 = candidate.x() - ballPos.x() ;
+        double dy1 = candidate.y() - ballPos.y();
+        // 计算 candidate 和 shootP1 的向量
+        double dx2 = shootP1.x() - candidate.x();
+        double dy2 = shootP1.y() - candidate.y();
+        // 计算两个向量的夹角
+        touchAngle = acos((dx1 * dx2 + dy1 * dy2) / (sqrt(dx1 * dx1 + dy1 * dy1) * sqrt(dx2 * dx2 + dy2 * dy2)));
+    }
+    else{
+        // 计算 candidate 和 ballPos 的向量
+        double dx1 = candidate.x() - ballPos.x() ;
+        double dy1 = candidate.y() - ballPos.y();
+        double dx2 = shootP2.x() - candidate.x();
+        double dy2 = shootP2.y() - candidate.y();
+
+        // 计算 candidate 和 shootP2 的向量
+       
+
+        // 计算两个向量的夹角
+        touchAngle = acos((dx1 * dx2 + dy1 * dy2) / (sqrt(dx1 * dx1 + dy1 * dy1) * sqrt(dx2 * dx2 + dy2 * dy2)));
+    }
+        //std::cout << "touchAngle: " << touchAngle << std::endl;
+
+    if(touchAngle > PARAM::Math::PI / 3){
+        touchAngle = -0.5;
+    } 
+    else{
+        touchAngle = 1 - touchAngle / (PARAM::Math::PI / 3);
+    }
+    //std::cout << "touchAngleFliter: " << touchAngle << std::endl;
+    //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), QString("touch夹角: %1").arg(touchAngle).toLatin1(), COLOR_GREEN);
+
+
+    // const double wClosestEnemyDist = 0.2f;
+    // const double wDistToLukaku = 0.2f;
+    // const double wFront = 0.2f;
+    // const double wShootAngle = 0.1f;
+    // const double wLukakuCanPass = 0.3f;
+    // const double wEnemyInCircle = 0.2f;
+    double distToLukaku = 0;
+    double frontThreaten = 0;
+    double LukakuCanPass = 0;
+    int EnemyInCircle = 0;
+    double ballDist = 0;
+    double sideDist = 0;
+    CGeoPoint LukakuPos = CGeoPoint(3800, 1800);
+    distToLukaku = candidate.dist(LukakuPos) / 2300;
+    if(distToLukaku < 800){
+        distToLukaku = -100;
+    }
+    frontThreaten = (candidate.x() - 2200) / 3000;
+    CGeoLine LukakuPassLine = CGeoLine(LukakuPos, candidate);
+    LukakuCanPass = 1;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->theirPlayer(i).Pos().dist(LukakuPassLine.projection(vision->theirPlayer(i).Pos())) < 100) {
+            LukakuCanPass = 0;
+            break;
+        }
+    }
+    vector<int> enemyNum;
+    WorldModel::Instance()->getEnemyAmountInArea(candidate, 500, enemyNum, 0);   
+    if(enemyNum.size() == 0){
+        EnemyInCircle = 1;
+        enemyNum.clear();
+    } 
+    ballDist = candidate.dist(ballPos) / 3000;
+    if(fabs(candidate.y()) >= 2000 && fabs(candidate.y())<= 3000){
+        sideDist = 1;
+    }
+
+    //zak add: avoid dangerous pass in backfield
     float frontPassScore = candidate.x() - leaderPos.x();
 
     // 归一化
@@ -309,19 +522,23 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     switch (mode) {
     case PASS:
         totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
-                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass;
+                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPenaltyCorner + PASS_PARAM::wArcTop;
         scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
                         //  + PASS_PARAM::wPassLineDist * passLineDist
                         + PASS_PARAM::wAvailableAngle * availableAngle
                         + PASS_PARAM::wTurnAngle * turnAngle
                         + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + PASS_PARAM::wUnderPass * underPass));
+                        + PASS_PARAM::wUnderPass * underPass
+                        + PASS_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + PASS_PARAM::wArcTop * inArcTop));
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
         // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wArcTop * inArcTop);
         break;
     case SHOOT:
         totalWeight = SHOOT_PARAM::wShootAngle + SHOOT_PARAM::wRefracAngle
@@ -462,6 +679,39 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
         scores.push_back(1/totalWeight * 100 * SELF_PASS_PARAM::wTurnAngle4SelfPass * turnAngle4SelfPass);
         break;
+    //wanglijie add 2023/10/4
+    case TRANSITION:
+        totalWeight = TRANSITION_PARAM::wAreaMatch + TRANSITION_PARAM::wEnemyNumber + TRANSITION_PARAM::wBallOut + TRANSITION_PARAM::wTurnAngle + TRANSITION_PARAM::wAvailableAngle;
+        scores.push_back(1/totalWeight * 100 * (TRANSITION_PARAM::wAreaMatch * AreaMatchWeight + TRANSITION_PARAM::wEnemyNumber * areaEnemyWeight + TRANSITION_PARAM::wBallOut * ballOutWeight + TRANSITION_PARAM::wTurnAngle * turnAngle + TRANSITION_PARAM::wAvailableAngle * availableAngle));
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wEnemyNumber * areaEnemyWeight);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wBallOut * ballOutWeight);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * TRANSITION_PARAM::wAvailableAngle * availableAngle);
+        break;
+
+    //wanglijie add 2024/5/11
+   case FREE_KICK_FLAT:
+       totalWeight = FREE_KICK_FLAT_PARAM::wNextShoot + FREE_KICK_FLAT_PARAM::wDist + FREE_KICK_FLAT_PARAM::wCanFlat + FREE_KICK_FLAT_PARAM::wBack;
+       scores.push_back(1/totalWeight * 100 * (FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot + FREE_KICK_FLAT_PARAM::wDist * firstPassDist + FREE_KICK_FLAT_PARAM::wCanFlat * canFlat + FREE_KICK_FLAT_PARAM::wBack * backCoe));
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wDist * firstPassDist);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wCanFlat * canFlat);
+       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wBack * backCoe);
+       break;
+   case LAUTARO_WAIT:
+        totalWeight = LAUTARO_WAIT_PARAM::wClosestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku + LAUTARO_WAIT_PARAM::wFront + LAUTARO_WAIT_PARAM::wShootAngle + LAUTARO_WAIT_PARAM::wLukakuCanPass + LAUTARO_WAIT_PARAM::wEnemyInCircle;
+        scores.push_back(1/totalWeight * 100 * (LAUTARO_WAIT_PARAM::wClosestEnemyDist * closestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku * distToLukaku + 
+            LAUTARO_WAIT_PARAM::wFront * frontThreaten + LAUTARO_WAIT_PARAM::wShootAngle * shootAngle +
+                LAUTARO_WAIT_PARAM::wLukakuCanPass * LukakuCanPass + LAUTARO_WAIT_PARAM::wEnemyInCircle * EnemyInCircle + 
+                LAUTARO_WAIT_PARAM::wBallDist * ballDist + LAUTARO_WAIT_PARAM::wSide * sideDist));
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wDistToLukaku * distToLukaku);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wFront * frontThreaten);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wShootAngle * shootAngle);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wLukakuCanPass * LukakuCanPass);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wEnemyInCircle * EnemyInCircle);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wBallDist * ballDist);
+        scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wSide * sideDist);
     }
     return scores;
 }
@@ -586,6 +836,9 @@ std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints_static(){
         }
     }
     if(FREE_KICK_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("BUFDIST: %1").arg(freekickPointBuf).toLatin1(), COLOR_ORANGE);
+    // for(int i = 0; i< candidates.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_x(candidates[i],COLOR_ORANGE);
+    // }
     return candidates;
 }
 std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickPoints(){
@@ -637,7 +890,7 @@ bool CPassPosEvaluate::passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool is
     //zak change: allow pass back in the middle of the field 2023/4/6
     if(isFlat)
         return (leaderPos.x() < PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x())
-            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < 0);
+            || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 6 && candidate.x() < leaderPos.x() - 1300);
     else
         return ((leaderPos.x() < PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < leaderPos.x())
             || (leaderPos.x() > PARAM::Field::PITCH_LENGTH / 3 && candidate.x() < PARAM::Field::PITCH_LENGTH / 4));
@@ -709,4 +962,147 @@ bool CPassPosEvaluate::validSelfPass(CGeoPoint candidate, CGeoPoint leaderPos){
     if(!Utils::IsInField(candidate, 500)) return false;
     if(leaderPos.x() < PARAM::Field::PITCH_LENGTH/6 && candidate.x() < leaderPos.x()) return false;
     return true;
+}
+
+//wang lijie add, 生成任意球平传的候选点，平传后直接射门
+
+std::vector<CGeoPoint> CPassPosEvaluate::generateFreeKickFlatPoints(CGeoPoint ballPos){
+    vector<CGeoPoint> candidates;
+    int upflag = ballPos.y() > 0 ? 1 : -1;
+
+    // 中路传球直接射门传球点
+    CGeoPoint p1 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+    CGeoPoint p2 = CGeoPoint(PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 200, -PARAM::Field::PENALTY_AREA_WIDTH/2 * upflag);
+    //CGeoPoint p3 = ballPos.x() > 700 ? CGeoPoint(ballPos.x() - 700, 0) : ballPos;
+    CGeoPoint p3 = CGeoPoint(500, 0);
+
+    // 获取四边形的边界
+    double minX = std::min({p1.x(), p2.x(), p3.x(), ballPos.x()});
+    double maxX = std::max({p1.x(), p2.x(), p3.x(), ballPos.x()});
+    double minY = std::min({p1.y(), p2.y(), p3.y(), ballPos.y()});
+    double maxY = std::max({p1.y(), p2.y(), p3.y(), ballPos.y()});
+
+    // 计算区域的宽度和高度
+    double width = maxX - minX;
+    double height = maxY - minY;
+
+    // 计算每个方向上的点数（开方取整）
+    int numPointsX = std::sqrt(200);
+    int numPointsY = 200 / numPointsX;
+
+    // 计算每个方向上的步长
+    double stepX = width / (numPointsX - 1);
+    double stepY = height / (numPointsY - 1);
+
+    // 在每个步长位置生成点
+    for (int i = 0; i < numPointsX; ++i) {
+        for (int j = 0; j < numPointsY; ++j) {
+            double x = minX + i * stepX;
+            double y = minY + j * stepY;
+            CGeoPoint point(x, y);
+            // 检查点是否在右下角或右上角的三角形区域内
+            if (ballPos.y() > 0 && ballPos.x() > 200) {
+                // 如果 ballPos.y() 大于0，选择右下角的三角形
+                if (y <= (x - minX) * (maxY - minY) / (maxX - minX) + minY) {
+                    candidates.push_back(point);
+                }
+            } 
+            else if (ballPos.y() < 0 && ballPos.x() > 200){
+                // 如果 ballPos.y() 小于0，选择右上角的三角形
+                if (y >= (maxY - minY) * (1 - (x - minX) / (maxX - minX)) + minY) {
+                    candidates.push_back(point);
+                }
+            }
+        }
+    }
+
+    //边路渗透传球
+    CGeoPoint p_R1 = CGeoPoint(4000, upflag * 2000);
+    CGeoPoint p_R2 = CGeoPoint(4000, upflag * 4000);
+    CGeoPoint p_R3 = CGeoPoint(5500, upflag * 2000);
+    CGeoPoint p_R4 = CGeoPoint(5500, upflag * 4000);
+
+    // 获取四边形的边界
+    double minX_R = std::min({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+    double maxX_R = std::max({p_R1.x(), p_R2.x(), p_R3.x(), p_R4.x()});
+    double minY_R = std::min({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+    double maxY_R = std::max({p_R1.y(), p_R2.y(), p_R3.y(), p_R4.y()});
+
+    // 计算区域的宽度和高度
+    double width_R = maxX_R - minX_R;
+    double height_R = maxY_R - minY_R;
+
+    // 计算每个方向上的点数（开方取整）
+    int numPointsX_R = std::sqrt(30);
+    int numPointsY_R = 30 / numPointsX_R;
+
+    // 计算每个方向上的步长
+    double stepX_R = width_R / (numPointsX_R - 1);
+    double stepY_R = height_R / (numPointsY_R - 1);
+
+    // 在每个步长位置生成点
+    for (int i = 0; i < numPointsX_R; ++i) {
+        for (int j = 0; j < numPointsY_R; ++j) {
+            double x_R = minX_R + i * stepX_R;
+            double y_R = minY_R + j * stepY_R;
+            CGeoPoint point_R(x_R, y_R);
+            candidates.push_back(point_R);
+        }
+    }
+    // for(int i = 0; i < candidates.size(); i++){
+    //     GDebugEngine::Instance()->gui_debug_x(candidates[i], COLOR_ORANGE);
+    // }
+    return candidates;
+}
+
+//wanglijie add, 生成劳塔罗的跑位接应卢卡库的候选点
+std::vector<CGeoPoint> CPassPosEvaluate::generateLautaroWaitPoints(CGeoPoint LukakuStancePos){
+    CGeoPoint p1 = CGeoPoint(2200, 0);
+    CGeoPoint p2 = CGeoPoint(3900, 0);
+    CGeoPoint p3 = CGeoPoint(2200, -1800);
+    CGeoPoint p4 = CGeoPoint(3900, -1800);
+    CGeoPoint p5 = CGeoPoint(2200, -2100);
+    CGeoPoint p6 = CGeoPoint(5000, -2100);
+    CGeoPoint p7 = CGeoPoint(3200, -3600);
+    CGeoPoint p8 = CGeoPoint(5000, -3600); 
+    CGeoPoint p9 = CGeoPoint(3200, 2100);
+    CGeoPoint p10 = CGeoPoint(5000, 2100);
+    CGeoPoint p11 = CGeoPoint(3200, 3600);
+    CGeoPoint p12 = CGeoPoint(5000, 3600); 
+    CGeoPoint p13 = CGeoPoint(2200, 1800);
+    CGeoPoint p14 = CGeoPoint(3900, 1800);
+    vector<CGeoPoint> candidates;
+    std::vector<CGeoPoint> rectangle1 = generatePointsInRectangle(p1, p2, p3, p4, 50);
+    std::vector<CGeoPoint> rectangle2 = generatePointsInRectangle(p5, p6, p7, p8, 50);
+    std::vector<CGeoPoint> rectangle3 = generatePointsInRectangle(p9, p10, p11, p12, 50);
+    std::vector<CGeoPoint> rectangle4 = generatePointsInRectangle(p1, p2, p13, p14, 50);
+
+    
+
+    candidates.insert(candidates.end(), rectangle1.begin(), rectangle1.end());
+    candidates.insert(candidates.end(), rectangle2.begin(), rectangle2.end());
+    candidates.insert(candidates.end(), rectangle3.begin(), rectangle3.end());
+    candidates.insert(candidates.end(), rectangle4.begin(), rectangle4.end());
+
+
+    return candidates;
+}
+
+//在矩形中随机产生点， wang lijie add
+std::vector<CGeoPoint> CPassPosEvaluate::generatePointsInRectangle(CGeoPoint p1, CGeoPoint p2, CGeoPoint p3, CGeoPoint p4, int numPoints){
+    std::vector<CGeoPoint> candidates;
+    double minX = std::min({p1.x(), p2.x(), p3.x(), p4.x()});
+    double maxX = std::max({p1.x(), p2.x(), p3.x(), p4.x()});
+    double minY = std::min({p1.y(), p2.y(), p3.y(), p4.y()});
+    double maxY = std::max({p1.y(), p2.y(), p3.y(), p4.y()});
+    double stepX = (maxX - minX) / sqrt(numPoints); 
+    double stepY = (maxY - minY) / sqrt(numPoints); 
+
+    for(double x = minX; x <= maxX; x += stepX){
+        for(double y = minY; y <= maxY; y += stepY){
+            candidates.push_back(CGeoPoint(x, y));
+        }
+    }
+
+    return candidates;
 }

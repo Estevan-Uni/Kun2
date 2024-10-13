@@ -58,6 +58,9 @@ class CVector {
     double value(double angle) const {
         return mod() * std::cos(dir() - angle);
     }
+    double crossProductZ(const CVector& v) const { //wang lijie add 向量叉乘Z分量
+        return _x * v.y() - _y * v.x();
+    }
     CVector operator +(const CVector& v) const {
         return CVector(_x + v.x(), _y + v.y());
     }
@@ -434,6 +437,21 @@ class CGeoCirlce : public CGeoShape {
     double _radius;
     CGeoPoint _center;
 };
+//wang lijie add
+/*********************************************************************/
+/*                     CGeoSector                */
+/********************************************************************/
+class CGeoSector{
+  public:
+    CGeoSector(CGeoPoint c, double r, double a, double b): center(c), radius(r), angle(a), bisectorDirection(b){}
+    bool inSector(const CGeoPoint point);
+
+  private:
+    CGeoPoint center;
+    double radius;
+    double angle;
+    double bisectorDirection;
+};
 
 /************************************************************************/
 /*                      CGeoLineCircleIntersection                      */
@@ -526,4 +544,30 @@ class CGeoSegmentCircleIntersection {
     CGeoPoint _point1;
     CGeoPoint _point2;
 };
+
+/*********************************************************************/
+/*                     CGeoRound                 */
+/********************************************************************/
+class CGeoRound{
+  public:
+    CGeoRound(CGeoPoint c, double r): center(c), radius(r){}
+    bool inRound(const CGeoPoint point);
+    void setCenter(CGeoPoint c) {center = c;}
+  private:
+    CGeoPoint center;
+    double radius;
+};
+
+class CGeoQuadrangle{
+  public:
+    CGeoQuadrangle(CGeoPoint p1, CGeoPoint p2, CGeoPoint p3, CGeoPoint p4): _p1(p1), _p2(p2), _p3(p3), _p4(p4){}
+    bool inQuadrangle(const CGeoPoint point);
+
+  private:
+    CGeoPoint _p1;
+    CGeoPoint _p2;
+    CGeoPoint _p3;
+    CGeoPoint _p4;
+};
 #endif
+

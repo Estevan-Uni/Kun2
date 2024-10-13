@@ -39,11 +39,11 @@ local generateDefendTask = function()
     local blockAmount = 0
     local supportNum = defenceSquence:supportAmount()
     local ball2goal = ball.inOurPenaltyCheck(param.freeKickAvoidBallDist + param.playerRadius * 4)
-	if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
-		blockAmount = 2
-	else
-		blockAmount = 0
-	end
+	-- if ball2goal == false and math.abs(ball.posX()) < param.penaltyWidth / 2.0 then
+	-- 	blockAmount = 2
+	-- else
+	-- 	blockAmount = 0
+	-- end
     -- Leader
     if cond.ballPlaceFinish() then
 		BP_FINISH = true
@@ -116,17 +116,26 @@ local defendTask = function(index)
     end
 end
 
+local exit_flag = false
+
 gPlayTable.CreatePlay{
 
 firstState = "beginning",
 
 switch = function()
-	if cond.ballMoved() and not cond.isGameStop() then
-		return "exit"
-	end
-    if cond.isGameOn() then
-		return "exit"
-	end
+	-- if cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop" then
+	-- 	exit_flag = true
+	-- end
+    -- if cond.isGameOn() then
+	-- 	exit_flag = true
+	-- end
+    -- if bufcnt(exit_flag, 60) then   -- added by wzf temp, if bugs found, delete bufcnt
+    --     exit_flag = false
+    --     return "exit"
+    -- end
+    if (cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop") or cond.isGameOn() then
+        return "exit"
+    end
 	generateDefendTask()
 	if lastMatchStr ~= matchStr then
     	lastMatchStr = matchStr
@@ -136,6 +145,7 @@ switch = function()
     	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
     	return "beginning"
     end
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -1000), "exit_flag:" .. (exit_flag and 1 or 0))
 end,
 
 ["beginning"] = {

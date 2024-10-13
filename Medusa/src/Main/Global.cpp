@@ -1,4 +1,4 @@
-#include "Global.h"
+﻿#include "Global.h"
 
 CVisionModule*   vision;
 CKickStatus*    kickStatus;
@@ -15,11 +15,13 @@ CDefenceInfo* defenceInfo;
 //CSupportPos* supportPos;
 //CAssistPoint* assistPoint;
 CMessiDecision* messi;
+CMessiDecisionNew* messinew;
 //CGetLuaData* getluadata;
 CDefenceSquence* defenceSquence;
 CZJUmotion* zjumotion;
 //XBoxControl* xboxControl;
 CGamepadMonitor* gamepadMonitor;
+//CPassRectangle* passrec;
 void initializeSingleton()
 {
 	vision        = VisionModule::Instance();
@@ -32,11 +34,12 @@ void initializeSingleton()
     defenceInfo = DefenceInfo::Instance();
     messi = MessiDecision::Instance();
 //	getluadata = GetLuaData::Instance();
-    messi = MessiDecision::Instance();
+    messinew = MessiDecisionNew::Instance();
     guardpos = GuardPos::Instance();
     guardposV2 = GuardPosV2::Instance();
     defenceSquence = DefenceSquence::Instance();
     zjumotion = CZJUMotion::Instance();
     //xboxControl = XboxControl::Instance();
     gamepadMonitor = GamepadMonitor::Instance();
+    //passrec = passRectangle::Instance();
 }

@@ -39,7 +39,7 @@ firstState = "Prepare",
 
 ["Defend"] = {
     switch = function ()
-        if ball.posX() < -param.pitchLength / 4 or enemy.posX(kicker) < -param.pitchLength / 4 then
+        if ball.posX() < -param.pitchLength / 12 or enemy.posX(kicker) < -param.pitchLength / 12 then
             return "ComeOut"
         end
     end,
@@ -53,7 +53,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zgoalie(),
+	Goalie   = task.zgoalie(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
     match    = "{LRAFMCTBSD}"
 },
 
@@ -73,7 +73,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zget(_,_,_,flag.norush),
+	Goalie   = task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
     match    = "{LRAFMCTBSD}"
 },
 

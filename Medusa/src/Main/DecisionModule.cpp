@@ -1,4 +1,4 @@
-/************************************************************************/
+﻿/************************************************************************/
 /* Copyright (c) CSC-RL, Zhejiang University							*/
 /* Team:			SSL-ZJUNlict										*/
 /* HomePage: http://www.nlict.zju.edu.cn/ssl/WelcomePage.html			*/
@@ -19,7 +19,10 @@
 #include "LuaModule.h"
 #include "Semaphore.h"
 #include "messidecision.h"
+#include "messidecisionnew.h"
+#include "passChanllenge.h"
 #include <CUDAModule/CUDAModule.h>
+#include <QDebug>
 extern Semaphore vision_to_decision;
 Semaphore decision_to_action(0);
 Semaphore runSelfPass(0);
@@ -162,9 +165,9 @@ void CDecisionModule::PlanTasks()
 void CDecisionModule::calculateModuleRun(){
     //判断进攻车数量
     DefenceSquence::Instance()->update();
-
     ZSkillUtils::instance()->run(_pVision);
-    if (MessiDecision::Instance()->messiRun())
-        MessiDecision::Instance()->generateAttackDecision(_pVision);
-     runSelfPass.Signal();
+    //MessiDecision::Instance()->generateAttackDecision(_pVision);
+    MessiDecisionNew::Instance()->generateAttackDecision();
+    //passRectangle::Instance()->generatePassDecision();
+	runSelfPass.Signal();
 }

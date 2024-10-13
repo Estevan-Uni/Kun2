@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QUdpSocket>
+#include <QMutex>
 #include "singleton.hpp"
 #include "vision_detection.pb.h"
 #include "staticparams.h"
@@ -41,6 +42,7 @@ class CVisionModule : public QObject {
     bool isupdating;
     Vision_DetectionFrame detectionFrame;
     QString cameraSet[4];
+    QMutex udpSendMutex;
 };
 typedef Singleton <CVisionModule> VisionModule;
 #endif // __VISIONMODULE_H__

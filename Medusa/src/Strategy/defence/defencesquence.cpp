@@ -22,8 +22,10 @@ namespace FUTURE_CONSIDER {//采用类似zblock的预测方式，考虑对方sto
     const float WfutureTotal = 0.5;
 }
 bool debug = false;
-const double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
+bool IS_RIGHT = false;
+double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Field::PITCH_LENGTH / 10.;
 const int defenceAreaNum = 7;
+int leftFlag = 1;
 const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
     CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
@@ -33,7 +35,8 @@ const CGeoRectangle defenceRect[defenceAreaNum] = {
     CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
     CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
 };
-const double MarkingLineMax = -1000;
+//wang lijie corrects
+double MarkingLineMax = -PARAM::Field::PITCH_LENGTH/12.0; //1000 tigers
 bool GreaterSort(robotThreat a, robotThreat b) {
     return a.value > b.value;
 }
@@ -49,6 +52,11 @@ CGeoPoint pointRegulate(CGeoPoint p0) {
 CDefenceSquence::CDefenceSquence()
 {
     ZSS::ZParamManager::instance()->loadParam(debug,"Debug/defenceSquence", false);
+    ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
+    ZSS::ZParamManager::instance()->loadParam(MarkingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
+    leftFlag = IS_RIGHT ? -1 : 1;
+    // MarkingLine *= leftFlag;
+    // MarkingLineMax *= leftFlag;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         enemyThreat[i].num = i;
     }
@@ -383,36 +391,3 @@ void CDefenceSquence::confirmBestEnemy() {
         theirLeaderNum = bestInterPlayer;
     }
 }
-
-
-
-
-//    if (ourmark > 0) {//在考虑射门时，去除我防最近的盯人车
-//        vector<int>::iterator defender = find(ourPenaltyDefender.begin(),ourPenaltyDefender.end(),outmark);
-//        if (defender!=ourPenaltyDefender.end()&&
-//        (num!=theirLeaderNum||(num==theirLeaderNum and ourmark!= MessiDecision::Instance()->leaderNum())
-//                )
-//            )//对于对方的leader，不删除我方leader
-//        {
-//            deleteCar =1;
-//            CShootRangeList shootRangeList(vision,1,outmark,enemyPos);
-//            const CValueRangeList& shootRange = shootRangeList.getShootRange();
-//            if (shootRange.size() > 0) {
-//                auto bestRange = shootRange.getMaxRangeWidth();
-//                if(bestRange) {
-//                    shootAngle = bestRange->getWidth();
-//                }
-//            }
-//        }
-//    }
-//    if(!deleteCar){
-//        CShootRangeList shootRangeList(vision,1,0,enemyPos);
-//        const CValueRangeList& shootRange = shootRangeList.getShootRange();
-//        if (shootRange.size() > 0) {
-//            auto bestRange = shootRange.getMaxRangeWidth();
-//            if(bestRange) {
-//                shootAngle = bestRange->getWidth();
-//            }
-//        }
-//    }
-

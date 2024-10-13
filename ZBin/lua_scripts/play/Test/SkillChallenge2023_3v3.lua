@@ -1,27 +1,27 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 
 local leaderNum = function ()
-    return messi:leaderNum()
+    return messinew:getLeaderNum()
 end
 
 local receiverNum = function ()
-    return messi:receiverNum()
+    return messinew:getReceiverNum()
 end
 
 local function getPassPos()
     local rPos = function ()
-        return messi:passPos()
+        return messinew:getTarget()
     end
     return rPos
 end
 
 local function getPassVel()
     local vel = function ()
-        if messi:needChip() then 
-            return messi:passVel() * 0.86
+        if not messinew:getIsFlat() then 
+            return messinew:getPassVel() * 0.86
         end
 
-        return messi:passVel() * 0.83
+        return messinew:getPassVel() * 0.83
     end
     return vel
 end
@@ -40,10 +40,10 @@ end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
+        if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messi:needKick() then
+        if messinew:getCanKick() then
             f = f + flag.kick
         end
         return f

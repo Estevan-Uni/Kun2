@@ -8,27 +8,7 @@
 class CShootModule{
 public:
     CShootModule();
-    // bool generateShootDir(const int player=-1);
-    // bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0), const bool findBest = true);
-    // bool generateBestTarget(const CVisionModule *pVision, CGeoPoint &bestTarget, const int playerNum);
-    // double generateBestTimeDiff(const CVisionModule *pVision, const CGeoPoint &bestTarget, const CGeoPoint &pos = CGeoPoint(0, 0));
-//    bool  validShootPos(const CVisionModule* pVision, CGeoPoint shootPos, double ballVel, CGeoPoint target, double &interTime,
-//                       const double responseTime = 0, double ignoreCloseEnemyDist = -9999, bool ignoreTheirGoalie = false,
-//                       bool ignoreTheirGuard = false, bool DEBUG_MODE = false);
-    // bool canShoot(const CVisionModule *pVision, CGeoPoint shootPos);
-//---------内部接口-----------
-//     bool getKickValid ()  {return _kick_valid;}
-//     bool getCompensate () {return _is_compensated;}
-//     double getRawKickDir () {return _raw_kick_dir;}
-//     double getCompensateDir () {return _compensate_value;}
-//     double getRealKickDir () {return _real_kick_dir;}
-// //----------svm法计算补偿角度----------
-//     double calCompensate(double x, double y);
-// //----------对外接口----------
-//     double getSpeed(){return _needBallVel;}
-//     double getDir(){return _real_kick_dir;}
 
-//	void getData(double shoot_vel, double shoot_dir, double outdir);
 
     void generateShootInfo(const CVisionModule *pVision);
     bool theyCanShoot(const CVisionModule *pVision, const CGeoPoint &shootPos, const double &buffer=0.0);

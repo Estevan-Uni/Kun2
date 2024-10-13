@@ -51,6 +51,7 @@
 #include "FetchBall.h"
 #include "ZSupport.h"
 #include "ZAttack.h"
+#include "ZAttackNew.h"
 // #include "XBox.h"
 #include "ZCirclePass.h"
 #include "HoldBall.h"
@@ -68,6 +69,8 @@
 #include "SelfPass.h"
 #include "SiuuuBack.h"
 #include "GamepadControl.h"
+#include "ZPenaltyKick.h"
+#include "ZPenaltyDef.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -273,6 +276,9 @@ CPlayerTask* CTaskFactoryV2::ZAttack(const TaskT& task){
     return MakeTask<CZAttack>(task);
 }
 
+CPlayerTask* CTaskFactoryV2::ZAttackNew(const TaskT& task){
+    return MakeTask<CZAttackNew>(task);
+}
 // CPlayerTask* CTaskFactoryV2::XBox(const TaskT& task){
 //     return MakeTask<CXBox>(task);
 // }
@@ -313,6 +319,14 @@ CPlayerTask* CTaskFactoryV2::GamepadControl(const TaskT &task){
     return MakeTask<CGamepadControl>(task);
 }
 
+CPlayerTask* CTaskFactoryV2::ZPenaltyKick(const TaskT& task){
+    return MakeTask<CZPenaltyKick>(task);
+}
+
+
+CPlayerTask* CTaskFactoryV2::ZPenaltyDef(const TaskT& task) {
+    return MakeTask< CZPenaltyDef >(task);
+}
 //////////////////////////////////////////////////////////////////////////
 // define the namespace used to provide interface for task calling
 namespace PlayerRole {
@@ -779,6 +793,18 @@ namespace PlayerRole {
         return TaskFactoryV2::Instance()->ZAttack(playerTask);
     }
 
+    CPlayerTask* makeItZAttackNew(const int num, const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int kick_flag, const double precision) {
+        static TaskT playerTask;
+        playerTask.executor = num;
+        playerTask.player.pos = target;
+        playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir = power;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.kickprecision = precision;
+        return TaskFactoryV2::Instance()->ZAttackNew(playerTask);
+    }
+
     CPlayerTask* makeItZCirclePass(const int num, CGeoPoint target, const double power, const int kick_flag) {
         static TaskT playerTask;
         playerTask.executor = num;
@@ -920,5 +946,26 @@ namespace PlayerRole {
         playerTask.executor = num;
         playerTask.player.kick_flag = guardNum;
         return TaskFactoryV2::Instance()->SiuuBack(playerTask);
+    }
+
+    CPlayerTask* makeItZPenaltyKick(const int num, const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int kick_flag, const double precision) {
+        static TaskT playerTask;
+        playerTask.executor = num;
+        playerTask.player.pos = target;
+        playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir = power;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.kickprecision = precision;
+        return TaskFactoryV2::Instance()->ZPenaltyKick(playerTask);
+    }
+
+    CPlayerTask* makeItZPenaltyDef(const int runner,const CGeoPoint& pos,const int power,const int kick_flag){
+        static TaskT playerTask;
+        playerTask.executor = runner;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.pos = pos;
+        playerTask.player.kickpower = power;
+        return TaskFactoryV2::Instance()->ZPenaltyDef(playerTask);
     }
 }

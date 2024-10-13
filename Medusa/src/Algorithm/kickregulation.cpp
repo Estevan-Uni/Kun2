@@ -1,4 +1,4 @@
-#include <fmt/core.h>
+﻿#include <fmt/core.h>
 #include "kickregulation.h"
 #include "staticparams.h"
 #include "Global.h"
@@ -53,8 +53,8 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     const auto ballVel = vision->ball().Vel();// ball velocity from vision
     const auto raw_ballVel = vision->ball().RawVel();
     //??? PLAYER_CENTER_TO_BALL_CENTER is not constant value 
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
     //calculate ball rotate velocity contribute to robot, coeficent: coef4RealRotVel
 
@@ -216,9 +216,24 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
     return 0.0;
 }
 
+CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel, double needDir) {
+    auto& me = vision->ourPlayer(player);
+    const auto ballVel = vision->ball().Vel();
+    const double needVel = needBallVel;
+    const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
+    const auto meDir = me.Dir();
+    CVector meSupportVel = getRobotSupportVel(player);
+    CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+    return kickVel;
+}
+
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
     auto& me = vision->ourPlayer(player);
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
+        if(DEBUG_PRINT) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart, "Kr:incorrect direction", COLOR_GREEN);
+        }
         return 0.0;
     }
     if(!isChip){
@@ -226,16 +241,17 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         const auto meDir = me.RawDir();
-        //calculate ball velocity by vision data and robot data
+        // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
-        // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
-        const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+        // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
+        // const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);
 
         const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
-        const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
+        // const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
         // const double dirError = Utils::Normalize(meDir - kickVel.dir());
-        // const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
+        const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
         if(DEBUG_PRINT){
             const auto drawStart = me.Pos()+CVector(300,300);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);
@@ -244,10 +260,14 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
         const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
+        if(DEBUG_PRINT) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("Kr tolarance:%1 %2").arg(tolerance).arg(in_tolerance).toLatin1(), COLOR_GREEN);
+        }
         last_dirError = dirError;
         if(in_tolerance){ 
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
-            std::cout << "dirError:" << dirError << "\n" << "last_dirError" << last_dirError << " \ntolerance:" << tolerance << endl ;
+            //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
+            // std::cout << "dirError:" << dirError << "\n" << "last_dirError" << last_dirError << " \ntolerance:" << tolerance << endl ;
             if(kickVel.mod() > 1.2 * needBallVel)
                 return 1.2 * needBallVel;
             else if(kickVel.mod() < 0.8 * needBallVel)

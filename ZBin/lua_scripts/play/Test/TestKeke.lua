@@ -15,6 +15,7 @@ local max_power = 125
 local min_power = 35
 local low_power_threshold = 35
 local currentPower = min_power
+local step = 10
 
 local get_kicker_num = function()
 	return kicker_number
@@ -23,11 +24,11 @@ end
 local power = function()
     return function()
     	if not IS_SIMULATION then 
-    		currentPower = low_power_threshold + 10 * nkick
+    		currentPower = low_power_threshold + step * nkick
 			if IS_CHIP then
-				return low_power_threshold + 20 + 10 * nkick
+				return low_power_threshold + 20 + step * nkick
 			elseif currentPower <= max_power then
-				currentPower = low_power_threshold + 10 * nkick
+				currentPower = low_power_threshold + step * nkick
 			else
 				currentPower = min_power
 			end
@@ -49,11 +50,11 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(-3000, 0) or CGeoPoint:new_local(-1300,0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(-4000, 0) or CGeoPoint:new_local(-2500,0)
 
-local OFFSET = IS_CHIP and CVector:new_local(0,3000) or CVector:new_local(3000,2000)
+local OFFSET = IS_CHIP and CVector:new_local(0,3000) or CVector:new_local(500,3200)
 
-local ROBOT_OFFSET = IS_CHIP and CVector:new_local(400,0) or CVector:new_local(0,400)
+local ROBOT_OFFSET = IS_CHIP and CVector:new_local(400,0) or CVector:new_local(400,0)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
@@ -182,9 +183,11 @@ local KICKER_TASK = function()
 	local ball_dist = ball.toPointDist(wait_pos)
 	local dir_diff = Utils.Normalize(player.dir(kicker_number)-goto_dir)
 	local infraredOn = player.infraredCount(kicker_number)
+	debugEngine:gui_debug_msg(CGeoPoint(-4000,600),string.format("infraredOn:%.2f",infraredOn),3)
 
-	if ball_dist < 200 and infraredOn<=20 then --防止球在目标点但不在嘴里 fetchball不拿球
+	if ball_dist < 200 and infraredOn<=10 then --防止球在目标点但不在嘴里 fetchball不拿球
 		STATE = ONLY_GETBALL
+	
 	elseif player.kickBall(kicker_number) or infraredOn <= 2 then
 		STATE = FETCH_BALL
 	elseif infraredOn > 20 and dist < 200 then
@@ -212,7 +215,16 @@ local KICKER_TASK = function()
 	elseif STATE == WAIT_KICK then
 		return task.zget(target_pos,_,power(),KICK_FLAG)
 	elseif STATE == ONLY_GETBALL then
-		return task.zget(target_pos)
+		-- local only_getball_flag = flag.dribble + flag.rush
+		-- if bufcnt( math.abs(dir_diff) < math.pi/180*8, 20, 1000) and player.rotVel(kicker_number) < 0.2 then
+		-- 	only_getball_flag = only_getball_flag + KICK_FLAG
+		-- end
+		-- return task.zget(target_pos,_,power(),only_getball_flag)
+		if infraredOn < 10 then
+			return task.zget(target_pos)
+		else
+			return task.goCmuRush(wait_pos,goto_dir,_,flag.dribbling)
+		end
 	end
 end
 

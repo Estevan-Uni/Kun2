@@ -19,7 +19,7 @@ local USE_HELPER = true
 local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
---进攻防守测试开关，比赛不！！！要！！！开！！！
+--进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 local ATTACK_TEST = false
 local DEFEND_TEST = false
 
@@ -53,10 +53,10 @@ local function getPassVel()
             return messi:passVel()
         end
         if messi:needChip() then 
-            return messi:passVel() * 0.75
+            return messi:passVel() * 1.0  --
         end
 
-        return messi:passVel() * 0.79
+        return messi:passVel() * 1.0   --
     end
     return vel
 end

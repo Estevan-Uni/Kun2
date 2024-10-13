@@ -282,6 +282,11 @@ messi_dt=0
 needUpdateParameters=false
 selfpass_dt=1
 
+[MessiNew]
+NoShoot = false
+MessiDebug = true
+refDebug = true
+
 [ParamAdjustment]
 ShowInfo=false
 UseSavedResult=false

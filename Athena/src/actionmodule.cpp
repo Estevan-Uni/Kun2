@@ -198,9 +198,17 @@ void ActionModule::n_recvData(){
             continue;
         }
         int id = pb_status.robot_id();
+        if(id <0 || id >= PARAM::ROBOTNUM){
+            qDebug() << "wifi normal msg [id]("<< id <<") not correct" << team;
+            continue;
+        }
         if(source.toString() != _n_address[team][id]){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
+        }
+        short wheel_vel[4];
+        for (int j = 0; j < pb_status.wheel_encoder_size(); j++) {
+            wheel_vel[j] = pb_status.wheel_encoder(j);
         }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
         QDateTime UTC(QDateTime::currentDateTimeUtc());
@@ -221,6 +229,7 @@ void ActionModule::n_recvData(){
             GlobalData::instance()->robotInformation[team][id].imuDir = imu_data[10] / 360 * 2*M_PI;
             GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_data[6] / 360 * 2*M_PI;
             RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+            // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
         }
         short wheelVel[4];
         for (int i = 0; i < pb_status.wheel_encoder_size(); i++){
@@ -230,6 +239,9 @@ void ActionModule::n_recvData(){
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
+        if(NEED_SAVE_DATA && RobotSensor::instance()->MedusaOn){
+            saveData(team, id, last_receive_time[team][id], wheel_vel);
+        }
         GlobalData::instance()->robotInfoMutex.unlock();
         // qDebug() << "in actionmodule,n_recvdata: team=" << team << ", id=" << id << ", flat=" << GlobalData::instance()->robotInformation[team][id].flat << ", chip=" << GlobalData::instance()->robotInformation[team][id].chip;
         emit receiveRobotInfo(team, id);
@@ -338,14 +350,22 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
             }
             case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
                 auto robot_id = commands.command(i).robot_id();
+                if(robot_id<0 || robot_id>=PARAM::ROBOTNUM){
+                    qDebug() << "ERROR: robot_id not correct in wifi comm mode!" << robot_id;
+                    continue;
+                }
                 if(_n_address[id][robot_id] != ""){
                     ZSS::New::Robot_Command cmd;
                     cmd.CopyFrom(commands.command(i));
                     encodeWifiCmd(cmd,id/*(team)*/);
                     std::string data = cmd.SerializeAsString();
+                    if(data.size() <= 0){
+                        qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
+                        continue;
+                    }
 //                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
 //                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
-                    _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);
+                    _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
                 }else{
 //                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
                 }
@@ -483,9 +503,9 @@ void ActionModule::changeAddress(int team, int index){
 }
 
 void ActionModule::saveData(int team, int id, qint64 time, short *wheelVel){
-    std::ofstream file ("__temp__Receivedata",std::ios::app);
+    std::ofstream file ("__temp__Receivedata.txt",std::ios::app);
     if(file.is_open()){
-        file<<" "<<id<<" "<<" "<<time<<" "<<wheelVel[0]<<" "<<wheelVel[1]<<" "<<wheelVel[2]<<" "<<wheelVel[3]<<" "<<std::endl;
+        file<<" "<<team<<" "<<id<<" "<<" "<<time<<" "<<wheelVel[0]<<" "<<wheelVel[1]<<" "<<wheelVel[2]<<" "<<wheelVel[3]<<" "<<std::endl;
         file.close();
     }
     else {
@@ -701,7 +721,7 @@ double kickStandardization(int team, quint8 id, bool isNew, bool mode, quint16 p
     double min_power, max_power;
     QString key = "";
     QSettings read_ini("kickparam.ini", QSettings::IniFormat);
-    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
+    key = QString("Robot%1%2/%3_A").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");   // segmentation fault here !!!
     a = read_ini.value(key).toDouble();
     key = QString("Robot%1%2/%3_B").arg(id).arg(isNew ? "_New" : "").arg(mode ? "CHIP" : "FLAT");
     b = read_ini.value(key).toDouble();

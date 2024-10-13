@@ -285,6 +285,7 @@ void CVisionModule::checkCommand() {
 
 void  CVisionModule::udpSend() {
     //udp start
+    QMutexLocker locker(&udpSendMutex);
     auto detectionBall = detectionFrame.mutable_balls();
     ReceiveVisionMessage result = GlobalData::instance()->maintain[0];
     if (result.ballSize > 0) {
@@ -360,10 +361,10 @@ void  CVisionModule::udpSend() {
             robot->set_raw_rotate_vel(result.robot[team][id].rawRotateVel);
         }
     }
-    int size = detectionFrame.ByteSize();
-    QByteArray buffer(size, 0);
-    detectionFrame.SerializeToArray(buffer.data(), buffer.size());
     GlobalData::instance()->ctrlCMutex.lock();
+    int size = detectionFrame.ByteSize();
+    QByteArray buffer(size, 0); // segmentation fault here !!!
+    detectionFrame.SerializeToArray(buffer.data(), buffer.size());
     bool sw = GlobalData::instance()->ctrlC;
     GlobalData::instance()->ctrlCMutex.unlock();
     if(!sw) { //需要发两个端口以供对打

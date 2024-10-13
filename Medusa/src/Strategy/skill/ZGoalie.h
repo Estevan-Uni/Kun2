@@ -23,6 +23,7 @@ private:
         NORMAL
     };
     STATE _state;
+    STATE _laststate;
     int fraredOn;
     int fraredOff;
     bool lastNeedDribbleBack;

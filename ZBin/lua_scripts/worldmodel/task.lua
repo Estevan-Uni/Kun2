@@ -305,6 +305,47 @@ function zattack(target, waitpos, p, flag, precision)
 	return {mexe, mpos}
 end
 
+function zattackNew(target, waitpos, p, flag, precision)
+	local itarget
+	local iwaitpos
+	local ipower = p
+	local iflag = flag
+	local iprecision
+
+	if target ~= nil then
+		if type(target) == "string" then
+			itarget = function()
+				return player.pos(target)
+			end
+		else
+			itarget = target
+		end
+	else
+		itarget = CGeoPoint:new_local(param.pitchLength/2.0,0)
+	end
+
+	if type(waitpos) == "function" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "userdata" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "string" then
+		iwaitpos = function()
+			return player.pos(waitpos)
+		end
+	else
+		iwaitpos = CGeoPoint:new_local(9999*10,9999*10)
+	end
+
+	if precision ~= nil then
+		iprecision = precision
+	else
+		iprecision = -1
+	end
+
+	local mexe, mpos = ZAttackNew{target = itarget, waitpos = iwaitpos, power = ipower, flag = iflag, precision = iprecision}
+	return {mexe, mpos}
+end
+
 function holdball(t)
 	local mexe, mpos = HoldBall{target = t}
 	return {mexe, mpos}
@@ -609,7 +650,7 @@ end
 
 -- role为传球车
 function goPassPos(role, f)
-	local mexe, mpos = SmartGoto{ pos = messi:receiverPos(), dir = player.toShootOrRobot(role), flag = f}
+	local mexe, mpos = SmartGoto{ pos = messinew:getReceiverPos(), dir = player.toShootOrRobot(role), flag = f}
 	return {mexe, mpos}
 end
 
@@ -705,7 +746,9 @@ function noneZeroRush(p, d, a, f, r, v)
 end
 
 function substitution()
-	local p = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
+	local targetX = -200
+	local targetY = IS_RIGHT and param.pitchWidth / 2 - 100 or -param.pitchWidth / 2 + 100
+	local p = CGeoPoint:new_local(targetX, targetY)
 	local idir = 0
 	local f= flag.allow_dss + flag.avoid_stop_ball_circle
 	local mexe, mpos = GoCmuRush{pos = p, dir = idir, acc = nil, flag = f,rec = nil,vel = nil}
@@ -1344,4 +1387,61 @@ end
 function gamepadControl(n)
 	local mexe, mpos = GamepadControl{num = n}
 	return {mexe, mpos}
+end
+
+function zpenaltyKick(target, waitpos, p, flag, precision)
+	local itarget
+	local iwaitpos
+	local ipower = p
+	local iflag = flag
+	local iprecision
+
+	if target ~= nil then
+		if type(target) == "string" then
+			itarget = function()
+				return player.pos(target)
+			end
+		else
+			itarget = target
+		end
+	else
+		itarget = CGeoPoint:new_local(param.pitchLength/2.0,0)
+	end
+
+	if type(waitpos) == "function" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "userdata" then
+		iwaitpos = waitpos
+	elseif type(waitpos) == "string" then
+		iwaitpos = function()
+			return player.pos(waitpos)
+		end
+	else
+		iwaitpos = CGeoPoint:new_local(9999*10,9999*10)
+	end
+
+	if precision ~= nil then
+		iprecision = precision
+	else
+		iprecision = -1
+	end
+
+	local mexe, mpos = ZPenaltyKick{target = itarget, waitpos = iwaitpos, power = ipower, flag = iflag, precision = iprecision}
+	return {mexe, mpos}
+end
+
+function zpenaltyDef(target,p,f)
+    local ipower
+    local itarget = target or CGeoPoint:new_local(param.pitchLength/2.0,0)
+    local iflag = f or (flag.kick + flag.chip + flag.dribble)
+    local isChip = bit:_and(iflag,flag.chip)
+    if p ~= nil then
+        ipower = isChip == 0 and kp.specified(p) or cp.specified(p)
+    elseif target ~= nil then
+        ipower = isChip == 0 and kp.toTarget(itarget) or cp.toTarget(itarget)
+    else
+        ipower = isChip == 0 and 150*10 or 80*10
+    end
+    local mexe, mpos = ZPenaltyDef{pos = itarget, power = ipower, flag = iflag}
+    return {mexe, mpos}
 end

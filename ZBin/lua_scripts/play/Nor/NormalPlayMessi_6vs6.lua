@@ -11,16 +11,16 @@ local BUSDEFENSE = 0
 local KEEPBACKS = 1
 
 local leaderNum = function ()
-    return messi:leaderNum()
+    return messinew:getLeaderNum()
 end
 
 local receiverNum = function ()
-    return messi:receiverNum()
+    return messinew:getReceiverNum()
 end
 
 local function getPassPos()
     local rPos = function ()
-        return messi:passPos()
+        return messinew:getTarget()
     end
     return rPos
 end
@@ -30,7 +30,7 @@ local function goaliePassPos()
         if player.posX("Leader") > 0 and player.posX("Leader") < param.pitchLength then
             return player.pos("Leader")
         else
-            return messi:goaliePassPos()
+            return messinew:goaliePassPos()
         end
     end
     return gPos
@@ -38,18 +38,18 @@ end
 
 local function getPassVel()
     local vel = function ()
-        if messi:needChip() then 
+        if not messinew:getIsFlat() then 
             if IS_SIMULATION then
-                return messi:passVel()
+                return messinew:getPassVel()
             else
-                return messi:passVel() * 0.84
+                return messinew:getPassVel() * 0.84
             end
         end
 
         if IS_SIMULATION then
-            return messi:passVel()
+            return messinew:getPassVel()
         else
-            return messi:passVel() * 0.82
+            return messinew:getPassVel() * 0.82
         end
     end
     return vel
@@ -69,10 +69,10 @@ end
 local function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
+        if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messi:needKick() then
+        if messinew:getCanKick() then
             f = f + flag.kick
         end
         return f
@@ -81,7 +81,7 @@ local function getFlag()
 end
 
 local function ourBallJumpCond()
-    local state = messi:nextState()
+    local state = messinew:getMessiState()
     local attackerAmount = defenceSquence:attackerAmount()
     if attackerAmount < 0 then 
         attackerAmount = 0
@@ -175,7 +175,7 @@ end
 function ourBallJumpCondTest()
     local leader = leaderNum()
     local receiver = receiverNum()
-    local state = messi:nextState()
+    local state = messinew:getMessiState()
     if state == "fix" then
         gRoleNum["Leader"] = leader
         return "testFix"
@@ -203,7 +203,7 @@ end
 local function receiverTask (p,d)
     return function ()
     -- print("_ is :" , _)
-        if getOurNum() <= 3 and messi:nextState() == "GetBall" then 
+        if getOurNum() <= 3 and messinew:getMessiState() == "GetBall" then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         end
 

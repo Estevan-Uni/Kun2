@@ -19,12 +19,14 @@ constexpr double DEBUG_TEXT_HIGH = 50;
 int BPFraredOn = 60;
 CGeoPoint ballLast = CGeoPoint(0,0);
 const double pushSpeed = 1000;
+bool WEAK_DRIBBLE_FETCH = true;
 bool isSim;
 }
 
 CFetchBall::CFetchBall(){
     ZSS::ZParamManager::instance()->loadParam(BPFraredOn, "GetBall/FraredBuffer", 30);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(WEAK_DRIBBLE_FETCH, "GetBall/WeakDribbleFetch", false);
 }
 
 void CFetchBall::plan(const CVisionModule* pVision) {
@@ -82,8 +84,10 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     }
     if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
     /*********************** set subTask ********************/
-    if(!Utils::IsInField(ballPos, -1.5 * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
-        if(fraredOn < 2*BPFraredOn){//not have ball
+    double in_field_factor = -1.0;
+    if(WEAK_DRIBBLE_FETCH) in_field_factor = 4.0;
+    if(!Utils::IsInField(ballPos, in_field_factor * PARAM::Vehicle::V2::PLAYER_SIZE)){//ball out of field
+        if(fraredOn < BPFraredOn && fraredOff > 20){//not have ball
             if(goBackBall){
                 CGeoPoint gotoPoint = Utils::MakeInField(ballPos, 2*PARAM::Vehicle::V2::PLAYER_SIZE);
                 if((me.RawPos() - gotoPoint).mod() < 2 * 10){
@@ -100,16 +104,23 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         }
         else{//have ball
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "MakeInField", COLOR_WHITE);
-            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 500, 2, 500, 2, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+            // setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, 3*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 500, 2, 500, 2, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));  //before japan
+            double make_in_field_factor = 3.0;
+            if(WEAK_DRIBBLE_FETCH) make_in_field_factor = 6.0;
+            setSubTask(PlayerRole::makeItGoto(vecNumber, Utils::MakeInField(ballPos, make_in_field_factor*PARAM::Vehicle::V2::PLAYER_SIZE), me.Dir(), CVector(0, 0), 0, 400, 1.5, 400, 1.5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
         }
     }
     else{
-        if((fraredOff > 10 && cnt == 0))  /*&& !lastInfered*/ /*&& !WorldModel::Instance()->getBPFinish()*/{//not have ball
+        double fraredOffBuffer = WEAK_DRIBBLE_FETCH ? 30 : 10;
+        if((fraredOff > fraredOffBuffer && cnt == 0))  /*&& !lastInfered*/ /*&& !WorldModel::Instance()->getBPFinish()*/{//not have ball
             // qDebug() << fraredOn << '\n';
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("state:%1, chip:%2").arg(fraredOn).arg(cnt).toLatin1(), COLOR_WHITE);
             if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GetBall", COLOR_WHITE);
             notDribble = false;
-            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::RUSH, target, CGeoPoint(9999,9999), 0, 5));
+            int getball_flag = PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY|PlayerStatus::SAFE|PlayerStatus::DRIBBLE;
+            if(WEAK_DRIBBLE_FETCH) getball_flag |= PlayerStatus::NO_RUSH | PlayerStatus::KICK;
+            else getball_flag |= PlayerStatus::RUSH;
+            setSubTask(PlayerRole::makeItGetBallV4(vecNumber, getball_flag, target, CGeoPoint(9999,9999), 0, 5));
         }
         else{//have ball
             // qDebug() << "Have ball";
@@ -152,29 +163,61 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                         notDribble = true;
                     }
 //                    setSubTask(PlayerRole::makeItStop(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    // setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 300, 3, 100, 3, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
 //                    setSubTask(PlayerRole::makeItOpenRun(vecNumber, ))
                 }
-                else if ((me_to_target_anglediff > M_PI / 5 && !inDubins) || (inDubins && me_to_target_anglediff > M_PI / 2) ){
+                else if ((me_to_target_anglediff > M_PI / 8 && !inDubins) || (inDubins && me_to_target_anglediff > M_PI / 5/* 2 before japan */) ){
                     if (inDubins){
                         inDubins = false;
                     }
-                    // qDebug() << "Adjust angle\n";
-                    if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
+                    if(WEAK_DRIBBLE_FETCH) {
+                        CGeoPoint leave_pos = ball.Pos() + Utils::Polar2Vector(2*PARAM::Vehicle::V2::PLAYER_SIZE, (ball.Pos() - target).dir());
+                        CVector pos2Ball = ball.Pos() - leave_pos;
+                        notDribble = true;
+                        setSubTask(PlayerRole::makeItGoto(vecNumber, leave_pos, me2ball.dir(), CVector(0, 0), 0, 1000, 0, 1000, 0, PlayerStatus::AVOID_STOP_BALL_CIRCLE | PlayerStatus::NOT_AVOID_PENALTY | PlayerStatus::DODGE_BALL));
 
-                    notDribble = false;
-                    carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
-                    medirstatic = (target - me.Pos()).dir();
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 0, 600, 0, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Leave Ball", COLOR_BLUE);
+                    }
+                    else {
+                        // qDebug() << "Adjust angle\n";
+                        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Adjust angle", COLOR_BLUE);
+
+                        notDribble = false;
+                        carPos = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
+                        medirstatic = (target - me.Pos()).dir();
+                        setSubTask(PlayerRole::makeItGoto(vecNumber, me.Pos(), medirstatic, CVector(0, 0), 2, 600, 2, 100, 0, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                    }
                 }
                 else{
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 6, -PARAM::Math::PI/1.5), "Normal CirCle Motion", COLOR_WHITE);
+
+                    static double cur_pushSpeed = 0;
+                    if(!inDubins){
+                        cur_pushSpeed = 0;
+                    }
+                    else{
+                        CVector ball2target = target - ballPos;
+                        if(ball2target.mod() < 600) {
+                            cur_pushSpeed = ball2target.mod() / 600 * pushSpeed;
+                            if(cur_pushSpeed < 100){
+                                cur_pushSpeed = 100;
+                            }
+                        }
+                        else {
+                            cur_pushSpeed += pushSpeed / 60;
+                            if(cur_pushSpeed > pushSpeed){
+                                cur_pushSpeed = pushSpeed;
+                            }
+                        }
+                    }
 
                     if(verbose){
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "PushBall", COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*6, PARAM::Math::PI/1.5), QString("medir: %1").arg(me.Dir()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*8, PARAM::Math::PI/1.5), QString("dist: %1").arg((ballPos - target).mod()).toLatin1(), COLOR_WHITE);
                        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*10, PARAM::Math::PI/1.5), QString("dirflag: %1").arg(dirflag).toLatin1(), COLOR_WHITE);
+                       GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*12, PARAM::Math::PI/1.5), QString("cur_pushSpeed: %1").arg(cur_pushSpeed).toLatin1(), COLOR_WHITE);
                     }
                     inDubins = true;
                     notDribble = true;
@@ -186,7 +229,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     myTask.player.rotate_radius = 200;
                     myTask.player.style = 2; //style
                     myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
-                    myTask.player.vel = CVector(pushSpeed, 0).rotate(me.Dir());
+                    myTask.player.vel = CVector(cur_pushSpeed, 0).rotate(me.Dir());
                     myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
                     myTask.player.max_rot_speed = 5; //wmax
                     setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
@@ -210,7 +253,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
     /****************** other ***************/
     //    if (cnt < 30 && (me2ball.mod() < 50 || frared)) {
     if ((me2ball.mod() < 500 || frared) && cnt<= 50 && !notDribble) {
-        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
+        DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3); //3 before japan
     }
     else {
         DribbleStatus::Instance()->setDribbleCommand(vecNumber, 0);

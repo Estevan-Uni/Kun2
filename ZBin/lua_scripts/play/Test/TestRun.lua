@@ -1,8 +1,13 @@
 local testPos  = {
-	CGeoPoint:new_local(500,-500),
-	CGeoPoint:new_local(000,-500),
-	CGeoPoint:new_local(-500,500),
-	CGeoPoint:new_local(-1000,500)
+	-- CGeoPoint:new_local(500,-500),
+	-- CGeoPoint:new_local(000,-500),
+	-- CGeoPoint:new_local(-500,500),
+	-- CGeoPoint:new_local(-1000,500)
+	CGeoPoint:new_local(500,500),
+	CGeoPoint:new_local(000,500),
+	CGeoPoint:new_local(-500,1500),
+	CGeoPoint:new_local(-1000,1500)
+	
 }
 local vel = CVector:new_local(0, 0)
 local maxvel=0

@@ -20,6 +20,7 @@ inline int merge_command_type(int type, unsigned char dribble)
 const double RSPEED_DRIBBLEHIGH = 1;	// 当旋转速度大于此值使用
 
 const double ACTION_ERROR = 1.0; // 执行误差
+bool use_pidtest = false;
 }
 
 /************************************************************************/
@@ -28,10 +29,11 @@ const double ACTION_ERROR = 1.0; // 执行误差
 //CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag)
 //	: CPlayerCommand(number,dribble)
 //	,_rspeed(rspeed)
-CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag)
+CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag, double* Kp, double* Ki, double* Kd, bool testPID)
     : CPlayerCommand(number,dribble)
-    ,_rspeed(rspeed),_use_imu(useImu)
+    ,_rspeed(rspeed),_use_imu(useImu),_Kp(Kp),_Ki(Ki),_Kd(Kd)
 {
+    use_pidtest = testPID;
     const CRobotCapability* robotCap = RobotCapFactory::Instance()->getRobotCap(1, 1);
     CVector velocity(xspeed, yspeed);
 
@@ -57,9 +59,45 @@ CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double 
     _yspeed = velocity.y();
 }
 
+//CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, double (&Kp)[4], double (&Ki)[4], double (&Kd)[4], bool useImu, unsigned char dribble, int flag)
+//    : CPlayerCommand(number,dribble)
+//    ,_rspeed(rspeed),_use_imu(useImu),_Kp(Kp),_Ki(Ki),_Kd(Kd)
+//{
+//    use_pidtest = true;
+//    const CRobotCapability* robotCap = RobotCapFactory::Instance()->getRobotCap(1, 1);
+//    CVector velocity(xspeed, yspeed);
+
+//    // 把输出指令限制在小车的运动能力之内 added by qxz 08.06.07
+//    if (flag == 0) {
+//        if (number == TaskMediator::Instance()->goalie()) {
+//            if (velocity.mod() > robotCap->maxSpeedGoalie(0))
+//                velocity = Utils::Polar2Vector(robotCap->maxSpeedGoalie(0), velocity.dir());
+//        } else if (TaskMediator::Instance()->isBack(number)) {
+//            if (velocity.mod() > robotCap->maxSpeedBack(0))
+//                velocity = Utils::Polar2Vector(robotCap->maxSpeedBack(0), velocity.dir());
+//        } else {
+//            if (velocity.mod() > robotCap->maxSpeed(0))
+//                velocity = Utils::Polar2Vector(robotCap->maxSpeed(0), velocity.dir());
+//        }
+//    }
+//    else {
+//        if (velocity.mod() > robotCap->maxRushTranslationSpeed())
+//            velocity = Utils::Polar2Vector(robotCap->maxRushTranslationSpeed(), velocity.dir());
+//    }
+
+//    _xspeed = velocity.x();
+//    _yspeed = velocity.y();
+//}
+
 void CPlayerSpeedV2::execute(int realNum){
 //    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed());
-    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_imu());
+    if (!use_pidtest) {
+        CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_imu());
+    }else { //调试车轮控制PID参数用
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100, 100), QString("Test PID").toLatin1(), 4);
+        CCommandInterface::instance()->setPIDSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), Kp(), Ki(), Kd(), use_imu());
+    }
+
 }
 void CPlayerSpeedV2::toStream(std::ostream& os) const
 {

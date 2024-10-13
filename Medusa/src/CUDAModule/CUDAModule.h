@@ -10,6 +10,7 @@
 #include "VisionModule.h"
 #include <MultiThread.h>
 #include "geometry.h"
+#include <QMutex>
 
 typedef struct {
     float x, y;
@@ -55,8 +56,10 @@ class CUDAModule {
     ZSS_THREAD_FUNCTION void run();
     ZSS_THREAD_FUNCTION void calculateFreeKickPos();
     ZSS_THREAD_FUNCTION void drawScore();
+    ZSS_THREAD_FUNCTION void calculateLautaroWaitPos();
 //    CGeoPoint getBestPosition(int i);
     CGeoPoint getBestFreeKickPos(){ return bestFreeKickPos; }
+    CGeoPoint getFreeKickFlatPos(){ return freeKickFlatPos; }
     CGeoPoint getBestFlatPass(){ return bestFlatPassPos; }
     CGeoPoint getBestChipPass(){ return bestChipPassPos; }
     CGeoPoint getBestFlatShoot(){ return  bestFlatShootPos; }
@@ -64,6 +67,7 @@ class CUDAModule {
     CGeoPoint getBestSelfPass(){ return bestSelfPassPos;}
     CGeoPoint getSelfPassFinalPos(){ return selfPassFinalPos;}
     CGeoPoint getBestDirectPoint(){ return bestDirectPoint;}
+    CGeoPoint getBestLautaroWaitPos(){ return bestLautaroWaitPos;}
     float getBestSelfPassQ(){ return bestSelfPassQ; }
     float getBestFlatPassQ(){ return bestFlatPassQ; }
     float getBestChipPassQ(){ return bestChipPassQ; }
@@ -79,7 +83,7 @@ class CUDAModule {
     int getBestDirectNum(){ return bestDirectNum; }
     float getBestFlatPassVel() { return bestFlatPassVel; }
     float getBestFlatShootVel(){ return bestFlatShootVel;}
-    float getBestDirectVel(){ return bestDirectVel;}
+    float getBestDirectVel(){ return bestDirectVel;}  //* 0.78
     std::vector<float> getPassParameters(){return passParameters;}
     float getBestChipPassVel() {
         float time = 2 * bestChipPassVel * sin(54.29 / 180 * PARAM::Math::PI)/1000/9.8;
@@ -91,6 +95,7 @@ class CUDAModule {
         return length*1000;}
     float calRotateTime(CGeoPoint candi);
     void calculateBestPass();
+    void calculateDirectPass();
     void calculateSelfPass();
 //    void calculateBestPosition();
     void setLeader(int _leader) { leader = _leader; }
@@ -114,6 +119,8 @@ private:
     CGeoPoint bestSelfPassPos;
     CGeoPoint selfPassFinalPos;
     CGeoPoint bestDirectPoint;
+    CGeoPoint freeKickFlatPos; // wang lijie add 2024/5/8
+    CGeoPoint bestLautaroWaitPos; //wang lijie add 2024/6/1
     float bestSelfPassQ;
     float bestFlatPassQ;
     float bestChipPassQ;
@@ -152,6 +159,8 @@ private:
     std::vector<float> chipShootInfo;
 //    bool canRunDirect(const CGeoPoint start, const CGeoPoint end, float avoidDist);
 //    float rotateTime(float initDir, float finalDir);
+
+    QMutex mutex;
 };
 typedef Singleton<CUDAModule> ZCUDAModule;
 #endif //__CUDA_MODULE_H__

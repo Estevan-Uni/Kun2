@@ -230,3 +230,62 @@ CGeoSegmentCircleIntersection::CGeoSegmentCircleIntersection(const CGeoSegment& 
         intersection_size=0;
 	}
 }
+
+//wang lijie add
+bool CGeoSector::inSector(const CGeoPoint point){
+	double dx = point.x() - center.x();
+    double dy = point.y() - center.y();
+    double distance = sqrt(dx * dx + dy * dy);
+
+    if (distance > radius) {
+        return false; // point is outside the circle
+    }
+
+    double pointAngle = atan2(dy, dx) * 180 / M_PI; // convert to degrees
+    double startAngle = bisectorDirection - angle / 2;
+    double endAngle = bisectorDirection + angle / 2;
+
+        // normalize angles to [0, 360)
+    pointAngle = fmod(pointAngle + 360, 360);
+    startAngle = fmod(startAngle + 360, 360);
+    endAngle = fmod(endAngle + 360, 360);
+
+    if (startAngle < endAngle) {
+        return startAngle <= pointAngle && pointAngle <= endAngle;
+    } 
+	else { // sector crosses the 0/360 degree line
+        return startAngle <= pointAngle || pointAngle <= endAngle;
+    }
+}
+
+//wang lijie add 
+bool CGeoRound::inRound(const CGeoPoint point){
+	double dx = point.x() - center.x();
+	double dy = point.y() - center.y();
+	double distance = sqrt(dx * dx + dy * dy);
+	return distance <= radius;
+}
+
+//wang lijie add
+bool CGeoQuadrangle::inQuadrangle(const CGeoPoint point) {
+    // 计算向量
+    CVector v1(_p2.x() - _p1.x(), _p2.y() - _p1.y());
+    CVector v2(_p3.x() - _p2.x(), _p3.y() - _p2.y());
+    CVector v3(_p4.x() - _p3.x(), _p4.y() - _p3.y());
+    CVector v4(_p1.x() - _p4.x(), _p1.y() - _p4.y());
+
+    // 计算点到各顶点的向量
+    CVector vp1(point.x() - _p1.x(), point.y() - _p1.y());
+    CVector vp2(point.x() - _p2.x(), point.y() - _p2.y());
+    CVector vp3(point.x() - _p3.x(), point.y() - _p3.y());
+    CVector vp4(point.x() - _p4.x(), point.y() - _p4.y());
+
+    // 计算叉积的z分量
+    double z1 = v1.crossProductZ(vp1);
+    double z2 = v2.crossProductZ(vp2);
+    double z3 = v3.crossProductZ(vp3);
+    double z4 = v4.crossProductZ(vp4);
+
+    // 如果所有的叉积z分量都同号（即都大于0或都小于0），那么点在四边形内部
+    return (z1 > 0 && z2 > 0 && z3 > 0 && z4 > 0) || (z1 < 0 && z2 < 0 && z3 < 0 && z4 < 0);
+}

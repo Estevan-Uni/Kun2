@@ -2,26 +2,26 @@ local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
 USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 
 local leaderNum = function ()
-    return messi:leaderNum()
+    return messinew:getLeaderNum()
 end
 local receiverNum = function ()
-    return messi:receiverNum()
+    return messinew:getReceiverNum()
 end
 
 local function getPassPos()
     local rPos = function ()
-        return messi:passPos()
+        return messinew:getTarget()
     end
     return rPos
 end
 
 local function getPassVel()
     local vel = function ()
-        if messi:needChip() then 
-            return messi:passVel() * 0.85
+        if not messinew:getIsFlat() then 
+            return messinew:getPassVel() * 0.85
         end
 
-        return messi:passVel() * 0.85
+        return messinew:getPassVel() * 0.85
     end
     return vel
 end
@@ -35,10 +35,10 @@ end
 function getFlag()
     local flag = function ()
         local f = flag.dribble + flag.safe + flag.rush
-        if messi:needChip() then
+        if not messinew:getIsFlat() then
             f = f + flag.chip
         end
-        if messi:needKick() then
+        if messiNew:getCanKick() then
             f = f + flag.kick
         end
         return f
@@ -47,9 +47,9 @@ function getFlag()
 end
 
 local function ourBallJumpCond()
-    local state = messi:nextState()
+    local state = messinew:getMessiState()
 
-    if state == "Pass" then 
+    if state == 1 then 
         if ball.inOurPenaltyCheck(100) then
             return "GetBall"
         end
@@ -64,11 +64,11 @@ local function ourBallJumpCond()
         end
         return "Pass"
 
-    elseif state == "GetBall" then
+    elseif state == 2 then
         gRoleNum["Leader"] = leaderNum()
         return "GetBall"
 
-    elseif state == "fix" then
+    elseif state == 3 then
         gRoleNum["Leader"] = leaderNum()
         return "fix"
     end
@@ -79,7 +79,7 @@ function leaderTask (t, w, p, f)
         if USE_ZGET then
             return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
         else
-            return task.zattack(pos.getPassPos(), _, getPassVel(), getFlag())
+            return task.zattackNew(pos.getPassPos(), _, getPassVel(), getFlag())
         end
     end
 end
@@ -102,7 +102,7 @@ end
 
 function goaliePassPos()
     local gPos = function ()
-        return messi:goaliePassPos()
+        return messinew:goaliePassPos()
     end
     return gPos
 end

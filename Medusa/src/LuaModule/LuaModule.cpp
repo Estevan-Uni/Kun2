@@ -597,6 +597,23 @@ extern "C" int Skill_ZAttack(lua_State *L)
     return 0;
 }
 
+extern "C" int Skill_ZAttackNew(lua_State *L)
+{
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double wpx = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double wpy = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double power = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    int flag = LuaModule::Instance()->GetNumberArgument(7, NULL);
+    double precision = LuaModule::Instance()->GetNumberArgument(8, NULL);
+    CGeoPoint target = CGeoPoint(px, py);
+    CGeoPoint waitPos = CGeoPoint(wpx, wpy);
+    CPlayerTask* pTask = PlayerRole::makeItZAttackNew(runner, target, waitPos, power, flag, precision);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 // extern "C" int Skill_XBox(lua_State *L)
 // {
 //     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
@@ -1187,6 +1204,36 @@ extern "C" int Skill_GamepadControl(lua_State* L){
     return 0;
 }
 
+
+extern "C" int Skill_ZPenaltyKick(lua_State *L)
+{
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double wpx = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double wpy = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double power = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    int flag = LuaModule::Instance()->GetNumberArgument(7, NULL);
+    double precision = LuaModule::Instance()->GetNumberArgument(8, NULL);
+    CGeoPoint target = CGeoPoint(px, py);
+    CGeoPoint waitPos = CGeoPoint(wpx, wpy);
+    CPlayerTask* pTask = PlayerRole::makeItZPenaltyKick(runner, target, waitPos, power, flag, precision);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
+extern "C" int Skill_ZPenaltyDef(lua_State *L){
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    int power = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    int flag = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    CGeoPoint pos = CGeoPoint(px, py);
+    CPlayerTask* pTask = PlayerRole::makeItZPenaltyDef(runner, pos, power, flag);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 luaDef GUIGlue[] = 
 {
     {"SmartGotoPos",		Skill_SmartGotoPoint},
@@ -1243,6 +1290,7 @@ luaDef GUIGlue[] =
     {"CFetchBall",          Skill_FetchBall},
     {"CZBreak",          	Skill_ZBreak},
     {"CZAttack",          	Skill_ZAttack},
+    {"CZAttackNew",         Skill_ZAttackNew},
     // {"CXBox",               Skill_XBox},
     {"CZSupport",          	Skill_ZSupport},
     {"CHoldBall",           Skill_HoldBall},
@@ -1256,5 +1304,7 @@ luaDef GUIGlue[] =
     {"CZBack",              Skill_ZBack},
     {"CSiuuuBack",          Skill_SiuuuBack},
     {"CGamepadControl",     Skill_GamepadControl},
+    {"CZPenaltyKick",       Skill_ZPenaltyKick},
+    {"CZPenaltyDef",        Skill_ZPenaltyDef},
 	{NULL, NULL}
 };

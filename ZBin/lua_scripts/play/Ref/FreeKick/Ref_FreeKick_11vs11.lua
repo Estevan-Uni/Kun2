@@ -1,6 +1,6 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.free_kick
 local AFTER_KICK_FLAG = flag.allow_dss + flag.dodge_ball
-local pass_pos = messi:freeKickPos()
+local pass_pos = messinew:freeKickPos()
 local fake_pos = CGeoPoint:new_local(0,0)
 local pick_pos = CGeoPoint:new_local(0,0)
 local roll_pos = CGeoPoint:new_local(0,0)
@@ -90,7 +90,7 @@ local POWER = function ()
 end
 
 local initVariable = function()
-	pass_pos = messi:freeKickPos()
+	pass_pos = messinew:freeKickPos()
 	ball_pos = ball.placementPos()
 	if ball_pos:y() > 0 then
 		leftFlag = -1
@@ -334,7 +334,7 @@ firstState = "initState",
 
 ["Judge"] = {
 	switch = function()
-		CAN_DIRECT_SHOOT = messi:canDirectKick()
+		CAN_DIRECT_SHOOT = messinew:canDirectKick()
 		if bufcnt(true, 10) then
             if CAN_DIRECT_SHOOT then
                 return "PrepareDirect"
@@ -393,7 +393,7 @@ firstState = "initState",
         if cond.isGameOn() then
             return "exit"
         end
-        if bufcnt(not messi:canDirectKick(), 30) then
+        if bufcnt(not messinew:canDirectKick(), 30) then
             return "Judge"
         end
         Debug()
@@ -414,7 +414,7 @@ firstState = "initState",
 
 ["Wait"] = {
     switch = function()
-        if messi:canDirectKick() then
+        if messinew:canDirectKick() then
             return "DirectKick"
         end
         if bufcnt(true, HOLDING_CNT) and checkTarget() then

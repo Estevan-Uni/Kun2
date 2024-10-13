@@ -3,6 +3,7 @@
 #include <vector>
 #include "geometry.h"
 #include "singleton.hpp"
+#include "areadividing.h""
 enum EvaluateMode{
     PASS = 1,
     SHOOT = 2,
@@ -13,6 +14,9 @@ enum EvaluateMode{
     BACK_CHIP = 7,
     SHOOT_CHIP = 8,
     SELF_PASS = 9,
+    TRANSITION = 10,
+    FREE_KICK_FLAT = 11, // wang lijie add 
+    LAUTARO_WAIT = 12,  // wang lijie add
 };
 class CPassPosEvaluate {
 public:
@@ -20,6 +24,9 @@ public:
     std::vector<float> evaluateFunc(CGeoPoint candidate,CGeoPoint leaderPos, EvaluateMode mode);
     std::vector<CGeoPoint> generateFreeKickPoints();
     std::vector<CGeoPoint> generateFreeKickPoints_static();
+    std::vector<CGeoPoint> generateFreeKickFlatPoints(CGeoPoint ballPos); // wang lijie add
+    std::vector<CGeoPoint> generateLautaroWaitPoints(CGeoPoint LukakuStancePos); // wang lijie add
+    std::vector<CGeoPoint> generatePointsInRectangle(CGeoPoint p1, CGeoPoint p2, CGeoPoint p3, CGeoPoint p4, int numPoints); //wang lijie add
     bool passBack(CGeoPoint candidate,CGeoPoint leaderPos, bool isFlat);
     bool pass2lowThreat(CGeoPoint candidate,CGeoPoint leaderPos);
     bool passTooClose(CGeoPoint candidate,CGeoPoint leaderPos,bool selfPass);

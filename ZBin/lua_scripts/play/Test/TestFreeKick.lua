@@ -119,49 +119,18 @@ firstState = "initState",
 	Leader   = task.stop(),
 	Receiver = task.stop(),
     Assister = task.stop(),
-    Middle   = task.stop(),
-    Fronter  = task.stop(),
     Special  = task.stop(),
     Defender = task.stop(),
     Goalie   = task.zgoalie(),
-	match = "[LRAMSFD]"
+	match = "[LRASD]"
 },
--- ["GoCircle"] = { --用的时候需要仿照goline修改
--- 	switch = function()
--- 		freeKickDebug()
--- 		if bufcnt(
--- 			player.toTargetDist("Assister") <20 and 
--- 			player.toTargetDist("Fronter")  <20 and 
--- 			player.toTargetDist("Special")  <20 and 
--- 			player.toTargetDist("Defender") <20 and 
--- 			player.toTargetDist("Middle")   <20 and
--- 			player.toTargetDist("Receiver") <20
--- 			,20) then
--- 			pass_pos = messi:freeKickPos()
--- 			fake_pos = pos.getOtherPos(2)()
--- 			small_r = 280
--- 			return "comfirmReceiver"
--- 		end
--- 	end,
--- 	Leader   = KICKER_TASK(WAIT_POS),
--- 	Receiver = task.goSpeciPos(circlePosMove(6),player.toPointDir(WAIT_POS)),
---     Assister = task.goSpeciPos(circlePosMove(1),player.toPointDir(WAIT_POS)),
---     Middle   = task.goSpeciPos(circlePosMove(2),player.toPointDir(WAIT_POS)),
---     Fronter  = task.goSpeciPos(circlePosMove(3),player.toPointDir(WAIT_POS)),
---     Special  = task.goSpeciPos(circlePosMove(4),player.toPointDir(WAIT_POS)),
---     Defender = task.goSpeciPos(circlePosMove(5),player.toPointDir(WAIT_POS)),
---     Goalie   = task.zgoalie(),
--- 	match = "(L)[RAMFSD]"
--- },
 ["GoLine"] = {
 	switch = function()
 		freeKickDebug()
 		if bufcnt(
             player.toTargetDist("Assister") <200 and 
-            player.toTargetDist("Fronter")  <200 and 
             player.toTargetDist("Special")  <200 and 
             player.toTargetDist("Defender") <200 and 
-            player.toTargetDist("Middle")   <200 and
             player.toTargetDist("Receiver") <200
             ,20 ,100) then
 			STOP_BALL_PLACE = true
@@ -188,12 +157,10 @@ firstState = "initState",
 	Leader   = KICKER_TASK(WAIT_POS),
 	Receiver = task.goCmuRush(linePos(0), player.toBallDir, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(1), player.toBallDir, _, DSS_FLAG),
-	Middle   = task.goCmuRush(linePos(2), player.toBallDir, _, DSS_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), player.toBallDir, _, DSS_FLAG),
 	Special  = LEFTBACK_TASK(),
 	Defender = RIGHTBACK_TASK(),
 	Goalie   = task.zgoalie(),
-	match = "(L)[SD][RAMF]"
+	match = "(L)[SD][RA]"
 },
 ["comfirmReceiver"] = {
 	switch = function()
@@ -205,12 +172,10 @@ firstState = "initState",
 	Leader   = task.staticGetBall(WAIT_POS),
 	Receiver = task.goCmuRush(PASS_POS, player.toTheirGoalDir, _, DSS_FLAG),
 	Assister = task.continue(),
-	Middle   = task.continue(),
-	Fronter  = task.continue(),
 	Special  = LEFTBACK_TASK(),
 	Defender = RIGHTBACK_TASK(),
 	Goalie   = task.zgoalie(),
-	match = "{L}[R][SD][AMF]"
+	match = "{L}[R][SD][A]"
 },
 ["Judge"] = {
 	switch = function()
@@ -234,12 +199,10 @@ firstState = "initState",
 	Leader   = task.slowGetBall(PASS_POS, flag.dribble, false),
 	Receiver = task.goCmuRush(linePos(6), player.toBallDir, _, DSS_FLAG),
 	Assister = task.continue(),
-	Middle   = task.continue(),
-	Fronter  = task.continue(),
 	Special  = LEFTBACK_TASK(),
 	Defender = RIGHTBACK_TASK(),
 	Goalie   = task.zgoalie(),
-	match = "{LR}[SD][AMF]"
+	match = "{LR}[SD][A]"
 },
 ["DirectKick"] = {
 	switch = function()
@@ -251,8 +214,6 @@ firstState = "initState",
 	Leader   = task.zget(_, _, _, flag.kick + flag.safe),
 	Receiver = task.zsupport(),
 	Assister = task.zmarking("First"),
-	Middle   = task.zmarking("Second"),
-	Fronter  = task.goCmuRush(pos.getOtherPos(2), player.toBallDir, _, AFTER_KICK_FLAG),
 	Special  = task.zback(2, 1),
 	Defender = task.zback(2, 2),
 	Goalie   = task.zgoalie(),
@@ -268,12 +229,10 @@ firstState = "initState",
 	Leader   = task.slowGetBall(PASS_POS, flag.dribble, false),
 	Receiver = task.goCmuRush(PASS_POS, player.player.toTheirGoalDir),
 	Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
-	Middle   = task.continue(),
-	Fronter  = task.continue(),
 	Special  = LEFTBACK_TASK(),
 	Defender = RIGHTBACK_TASK(),
 	Goalie   = task.zgoalie(),
-	match = "{LR}[SD][AMF]"
+	match = "{LR}[SD][A]"
 },
 ["FixPass"] = {
 	switch = function()
@@ -291,12 +250,10 @@ firstState = "initState",
 	Leader   = task.zget(PASS_POS, _, _, flag.kick + flag.chip + flag.dribble + flag.safe),
 	Receiver = task.goCmuRush(PASS_POS, player.toTheirGoalDir),
 	Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, DSS_FLAG),
-	Middle   = task.continue(),
-	Fronter  = task.continue(),
 	Special  = LEFTBACK_TASK(),
 	Defender = RIGHTBACK_TASK(),
 	Goalie   = task.zgoalie(),
-	match = "{LR}[SD][AMF]"
+	match = "{LR}[SD][A]"
 },
 ["Fix"] = {
 	switch = function()
@@ -308,12 +265,10 @@ firstState = "initState",
 	Leader   = task.zget(PASS_POS, _, _, flag.kick + flag.chip + flag.dribble + flag.safe),
 	Receiver = task.goCmuRush(PASS_POS, player.toBallDir),
 	Assister = task.goCmuRush(FAKE_POS, player.toBallDir, _, AFTER_KICK_FLAG),
-	Middle   = task.goCmuRush(linePos(2), player.toBallDir, _, AFTER_KICK_FLAG),
-	Fronter  = task.goCmuRush(linePos(3), player.toBallDir, _, AFTER_KICK_FLAG),
 	Special  = task.zback(2, 1),
 	Defender = task.zback(2, 2),
 	Goalie   = task.zgoalie(),
-	match = "{LR}[SD][AMF]"
+	match = "{LR}[SD][A]"
 },
 ["Shoot"] = {
 	switch = function()
@@ -325,12 +280,10 @@ firstState = "initState",
 	Leader   = task.zsupport(),
 	Receiver = task.zattack(_, _, _, flag.kick + flag.safe),--task.zget(_, _, _, flag.kick + flag.safe),
 	Assister = task.zmarking("First"),
-	Middle   = task.zmarking("Second"),
-	Fronter  = task.goCmuRush(pos.getOtherPos(2), player.toBallDir, _, AFTER_KICK_FLAG),
 	Special  = task.zback(2, 1),
 	Defender = task.zback(2, 2),
 	Goalie   = task.zgoalie(),
-	match = "{R}[SD][LAMF]"
+	match = "{R}[SD][LA]"
 },
 
 name = "TestFreeKick",

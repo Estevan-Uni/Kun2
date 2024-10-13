@@ -13,13 +13,15 @@ local mode_fixed = true
 local get_assister_pos = function()
     return function()
         if zget_mode == STATIC then
-            return CGeoPoint:new_local(3000,500)
+            return CGeoPoint:new_local(1600,0)
         elseif zget_mode == CHASE then
             return CGeoPoint:new_local(-3900,-1700)
         elseif zget_mode == INTER_TOUCH then
-            return CGeoPoint:new_local(5500, -4000)
+            -- return CGeoPoint:new_local(3700, 0)
+            return CGeoPoint:new_local(3900, 2300)
+            -- return CGeoPoint:new_local(3300, 3800)
         elseif zget_mode == DRIBBLE then
-            return CGeoPoint:new_local(-3900,0)
+            return CGeoPoint:new_local(-2000,-4000)
         end
     end
 end
@@ -31,9 +33,10 @@ local get_kicker_pos = function()
         elseif zget_mode == CHASE then
             return CGeoPoint:new_local(-4000,0)
         elseif zget_mode == INTER_TOUCH then
-            return CGeoPoint:new_local(1200,0)
+            -- return CGeoPoint:new_local(2000,3000)
+            return CGeoPoint:new_local(5000,-2100)
         elseif zget_mode == DRIBBLE then
-            return CGeoPoint:new_local(0,0)
+            return CGeoPoint:new_local(-2800,-4100)
         end
     end
 end
@@ -46,14 +49,20 @@ local get_pass_target = function()
             return CGeoPoint:new_local(0,0)
         elseif zget_mode == INTER_TOUCH then
             return player.pos("Leader")
+            -- return CGeoPoint:new_local(3300, -4100)
         elseif zget_mode == DRIBBLE then
-            return player.pos("Leader")
+            -- return player.pos("Leader")
+            return CGeoPoint:new_local(-2000,0)
         end
     end
 end
 
 local get_shoot_target = function()
-    return CGeoPoint:new_local(6000,0)
+    if zget_mode == INTER_TOUCH then
+        -- return CGeoPoint:new_local(6000,2500)
+        return CGeoPoint:new_local(6000,0)
+    end
+    return CGeoPoint:new_local(-6000,0)
 end
 
 local update_mode = function()
@@ -67,14 +76,17 @@ end
 
 local function getFlag()
     local flag = function ()
-        local f = --[[ flag.dribble +  ]]flag.safe + flag.rush + flag.kick + flag.allow_dss
-        -- if messi:needChip() then
+        local f = flag.dribble + flag.safe + flag.rush + flag.kick
+        -- if messinew:needChip() then
         --     f = f + flag.chip
         -- end
-        -- if messi:needKick() then
+        -- if messinew:getCanKick() then
         --     f = f + flag.kick
         -- end
-        -- if messi:kickNow() then
+        -- if zget_mode == INTER_TOUCH and messinew:needChip
+        --     f = f + flag.chip
+        -- end
+        -- if messinew:getCanKickNow() then
         --     f = f + flag.force_kick
         -- end
         return f
@@ -85,13 +97,14 @@ end
 local function getPassVel()
     local vel = function ()
         if zget_mode == STATIC then
-            return messi:passVel()
+            return messinew:getPassVel()
         elseif zget_mode == CHASE then
-            return messi:passVel() * 0.55
+            return messinew:getPassVel() * 0.95
         elseif zget_mode == INTER_TOUCH then
-            return messi:passVel() * 1.2
+            return 4700
         elseif zget_mode == DRIBBLE then
-            return messi:passVel() * 0.8
+            -- return messinew:getPassVel() * 0.8
+            return 2700
         end
     end
     return vel
@@ -138,6 +151,14 @@ local quickFetch = function(pos, target)
     end
 end
 
+local ASSISTER_TASK  = function()
+    if zget_mode == STATIC then
+        return task.goCmuRush(CGeoPoint:new_local(1000,500))
+    else
+        return task.stop()
+    end
+end
+
 gPlayTable.CreatePlay{
 
 firstState = "init",
@@ -152,8 +173,8 @@ firstState = "init",
     end,
     -- Assister = task.fetchBall(get_assister_pos(),_,true),
     Assister = quickFetch(player.pos("Assister"), get_assister_pos()),
-    Leader = task.goCmuRush(get_kicker_pos(),player.toBallDir),
-    match = "{LA}"
+    Leader = task.goCmuRush(get_kicker_pos(),math.pi,_,flag.allow_dss+flag.dodge_ball),
+    match = "(LA)"
 },
 
 ["pass"] = {
@@ -163,8 +184,8 @@ firstState = "init",
             return "shoot"
         end
     end,
-    Assister = task.zget(get_pass_target(),_,getPassVel(),getFlag(),_,0.5),
-    Leader = task.goCmuRush(get_kicker_pos(),player.toBallDir),
+    Assister = task.zget(get_pass_target(),_,getPassVel(),getFlag(),_,1),
+    Leader = task.goCmuRush(get_kicker_pos(),math.pi,_,flag.allow_dss),
     match = "{LA}"
 },
 
@@ -176,11 +197,13 @@ firstState = "init",
             return "init"
         end
     end,
-    Assister = task.substitution(),
+    -- Assister = task.substitution(),
+    Assister = ASSISTER_TASK,
     -- Leader = task.zget(get_shoot_target(),_,_,flag.kick),
-    Leader = task.zget(get_shoot_target(),_,_,getFlag()),
+    Leader = task.zget(get_shoot_target(),_,1000,getFlag()),
     match = "{LA}"
 },
+
 
 name = "TestZGetNew",
 applicable ={

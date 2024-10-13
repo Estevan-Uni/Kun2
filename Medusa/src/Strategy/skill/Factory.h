@@ -91,6 +91,7 @@ public:
     CPlayerTask* ZSupport(const TaskT& task);
     CPlayerTask* ZBreak(const TaskT& task);
     CPlayerTask* ZAttack(const TaskT& task);
+    CPlayerTask* ZAttackNew(const TaskT& task);
     // CPlayerTask* XBox(const TaskT& task);
     CPlayerTask* Messi(const TaskT& task);
     CPlayerTask* ZCirclePass(const TaskT& task);
@@ -106,6 +107,9 @@ public:
     CPlayerTask* ZBack(const TaskT &task);
     CPlayerTask* SiuuBack(const TaskT &task);
     CPlayerTask* GamepadControl(const TaskT &task);
+    CPlayerTask* ZPenaltyKick(const TaskT& task);
+    CPlayerTask* ZPenaltyDef(const TaskT& task);
+
 protected:
 	template < class CTaskType >
 	CPlayerTask* MakeTask( const TaskT& task );
@@ -165,6 +169,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItZSupport(const int num);
     extern CPlayerTask* makeItZBreak(const int num,const CGeoPoint& target, const double power, const int flag, const double precision=-1, const bool is_penalty = false);
     extern CPlayerTask* makeItZAttack(const int num,const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int flag, const double precision=-1);
+    extern CPlayerTask* makeItZAttackNew(const int num,const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int flag, const double precision=-1);
     // extern CPlayerTask* makeItXBox(const int num, const CGeoPoint& target);
     extern CPlayerTask* makeItMessi(const int,const CGeoPoint& target,const double power = 100);
     extern CPlayerTask* makeItZCirclePass(const int num, CGeoPoint target, const double power, const int flag);
@@ -194,6 +199,9 @@ namespace PlayerRole{
                                     const CGeoPoint& waitPos);
     extern CPlayerTask* makeItZBack(const int num, const int guardNum, const int index, const double power, const int flag, const int defendNum);
     extern CPlayerTask* makeItSiuuuBack(const int num, const int guardNum);
+    extern CPlayerTask* makeItZPenaltyKick(const int num,const CGeoPoint& target, const CGeoPoint& waitPos, const double power, const int flag, const double precision=-1);
+    extern CPlayerTask* makeItZPenaltyDef(const int num,const CGeoPoint& pos,const int power,const int flag = 0);
+
 }
 
 #endif // _TASK_FACTORY_V2_H_

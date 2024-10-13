@@ -434,6 +434,8 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_line(tree[vecNumber].second[i].first.pos, tree[vecNumber].second[tree[vecNumber].second[i].second].first.pos, COLOR_YELLOW);
             GDebugEngine::Instance()->gui_debug_x(tree[vecNumber].second[i].first.pos, COLOR_YELLOW);
         }
+        GDebugEngine::Instance()->gui_debug_x(middlePoint, COLOR_BLUE);
+        GDebugEngine::Instance()->gui_debug_arc(middlePoint, 100, 0, 360, COLOR_RED);
     }
     if(DRAW_PRM){
         auto nodes = prmPlanner[vecNumber].getNodes();

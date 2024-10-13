@@ -42,6 +42,7 @@ gSkill = {
     "ZSupport",
     "ZBreak",
     "ZAttack",
+    "ZAttackNew",
     "ZCirclePass",
     "DribbleTurnKick",
     "InterceptTouch",
@@ -53,6 +54,8 @@ gSkill = {
     "ZHelper",
     "SiuuuBack",
     "GamepadControl",
+    "ZPenaltyKick",
+    "ZPenaltyDef",
 }
 
 gRefPlayTable = {
@@ -86,7 +89,10 @@ gRefPlayTable = {
     "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick",
+    "Ref/PenaltyKick/Ref_PenaltyKick_Aguero",
     "Ref/PenaltyDef/Ref_PenaltyDef",
+    "Ref/PenaltyDef/Ref_PenaltyDef_Jack",
+    "Ref/PenaltyDef/Ref_PenaltyDef_DiegoAlves",
 -- KickOff
     "Ref/KickOffDef/Ref_KickOffDefV1",
     "Ref/KickOffDef/Ref_KickOffDef_6vs6",
@@ -96,6 +102,9 @@ gRefPlayTable = {
     "Ref/KickOff/Ref_KickOff_6vs6",
     "Ref/KickOff/Ref_KickOff_8vs8",
     "Ref/KickOff/Ref_KickOff_11vs11",
+    "Ref/KickOff/Ref_KickOff_offensive",
+    "Ref/KickOff/Ref_KickOff_Direct",
+    "Ref/KickOff/Ref_KickOff_Jack",
 -- FreeKickDef
     "Ref/CornerDef/Ref_CornerDefV1",
     "Ref/CornerDef/Ref_CornerDefV2",
@@ -142,6 +151,8 @@ gRefPlayTable = {
     "Ref/FreeKick/Ref_FreeKick_8vs8",
     "Ref/FreeKick/Ref_FreeKick_11vs11",
     "Ref/FreeKick/Ref_FreeKick_Tigers",
+    "Ref/FreeKick/Ref_FreeKick_Flat",
+    "Ref/FreeKick/WardProwseFreeKick",
 }
 
 gBayesPlayTable = {
@@ -151,7 +162,8 @@ gBayesPlayTable = {
     "Nor/NormalPlayMessi",
     "Nor/NormalPlayMessi_6vs6",  
     "Nor/NormalPlayMessi_11vs11",
-    "Nor/NormalPlayMessi_8vs8",     
+    "Nor/NormalPlayMessi_8vs8",   
+    "Nor/NormalPlayNew11vs11",  
     -- "Nor/NormalPlay4"
 }
 
@@ -212,13 +224,28 @@ gTestPlayTable = {
     "Test/TestRegulationData",
     "Test/TestShootGoalie",
     "Test/TestAcc",
+    "Test/TestBallBoundingModel",
     "Test/TestBallModel",
     "Test/TestGoalie",
     "Test/TestPass",
     "Test/TestMinPower",
     "Test/TestGamepad",
+    "Test/TestNRobotPass",
+    "Test/TestLongShootAndFollowupShoot",
+    "Test/RunMilitaryBoxing",
+    "Test/Freekick",
+    "Test/TestNewMessi",
+    "Test/TestRectangle",
+    "Test/TestGoaliePassPos",
+    "Test/TestNewMessiAndZattackNew",
     "Test/TestZGetNew",
+    "Test/TestVecControl",
+    "Test/TestChip",
+    "Test/TestFlatBallOut",
     "Test/TestLineUp",
     "Test/TestChaseKick",
+    "Test/TestZGETTouch",
+    "Test/TestReguZbreak",
+    "Test/TestPenalty",
     "Test/IMUTest",
 }

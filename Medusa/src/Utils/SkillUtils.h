@@ -1,4 +1,4 @@
-/**************************************
+﻿/**************************************
 * Skill 通用函数模块
 * Author: Wang
 * Created Date: 2018/5/2
@@ -23,10 +23,24 @@ enum {
 const std::string toStr[6] = {"Our", "Their", "Both", "OurHolding", "TheirHolding", "BothHolding"};
 }
 typedef int BallStateVar;
+namespace {
+    typedef enum {
+        WAIT_TOUCH,
+        STATIC,
+        INTER_TOUCH,
+        INTER,
+        CHASE,
+        RUSH,
+        CHIP,
+        ROBBERY
+    } GetBallModes;
+}
 class SkillUtils {
   public:
     SkillUtils();
     ~SkillUtils();
+
+    bool isSimulation;
 
     //摩擦
     double FRICTION;
@@ -45,6 +59,18 @@ class SkillUtils {
 
     //获得敌方车的截球点
     CGeoPoint getTheirInterPoint(int);
+
+    //
+    double getOurChaseTime(int num) { return ourChaseTime[num]; }
+
+    //
+    double getTheirChaseTime(int num) { return theirChaseTime[num]; }
+
+    //
+    CGeoPoint getOurChasePoint(int num) { return ourChasePoint[num]; }
+
+    //
+    CGeoPoint getTheirChasePoint(int num) { return theirChasePoint[num]; }
 
     // whether ball is in fly time(chipsolver must calculate the result first!)
     bool isInFlyTime();
@@ -112,9 +138,15 @@ class SkillUtils {
         return ZBallState::toStr[ballState];
     }
 
+    std::string getFilteredBallStatus() {
+        return ZBallState::toStr[filteredBallState];
+    }
+
     int getTheirInterSequence(int pri){
         return theirInterSequence[pri].first;
     }
+
+    CGeoPoint getTheirPredictPos(int robotNum) { return theirPredictPos[robotNum]; }
 
     //计算immortalRush时间
     double getImmortalRushTime(const CVisionModule* pVision, int robotNum, CGeoPoint targetPos, double targetDir = 0);
@@ -123,7 +155,7 @@ class SkillUtils {
     CGeoPoint getMarkingPoint(CGeoPoint markingPos, CVector markingVel, double aMax, double dMax, double aRotateMax, double vMax, CGeoPoint protectPos);
 
     //计算多车包夹时转身角度
-    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum);
+    std::optional<double> holdBallDir(const CVisionModule* pVision, int robotNum, double targetAngle);
 
     bool predictedInterTimeV2(const CVector ballVel, const CGeoPoint ballPos, const PlayerVisionT me, CGeoPoint& interceptPoint, double& interTime, double responseTime=0);
 
@@ -133,6 +165,23 @@ class SkillUtils {
     //粗糙判断运动是否经过障碍物（我方车，敌方车，禁区）估算添加的时间
     double ObsTimeOffset(const CVisionModule* pVision, int playerNum, CGeoPoint start, CGeoPoint end, double r, bool checkTeammate);
 
+    // predict their pos
+    bool predictTheirPos(const CVisionModule* pVision, int robotNum, CGeoPoint& predictPos, double predictTime);
+
+    //
+    void generateChaseInformation(const CVisionModule* pVision);
+
+    //
+    bool predictedChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& chasePoint, double& chaseTime, double responseTime);
+
+    //
+    bool predictedTheirChaseTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime);
+
+    //
+    double detourCost(const CVisionModule* pVision, int robotNum, bool reverse=false);
+
+    int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool chip, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
+
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 
@@ -141,6 +190,8 @@ class SkillUtils {
 
     //生成预测截球的有关信息
     void generatePredictInformation(const CVisionModule* pVision);
+
+    void generatePredictPos(const CVisionModule* pVision);
 
     // check their goalie
     void updateTheirGoalie(const CVisionModule* pVision);
@@ -159,6 +210,18 @@ class SkillUtils {
     //所有敌方截球时间
     double theirInterTime[PARAM::Field::MAX_PLAYER];
 
+    //
+    CGeoPoint ourChasePoint[PARAM::Field::MAX_PLAYER];
+
+    //
+    double ourChaseTime[PARAM::Field::MAX_PLAYER];
+
+    //
+    CGeoPoint theirChasePoint[PARAM::Field::MAX_PLAYER];
+
+    //
+    double theirChaseTime[PARAM::Field::MAX_PLAYER];
+
     std::pair<int, double> theirInterSequence[PARAM::Field::MAX_PLAYER];
 
     //预测静止球以最大速度射出、敌方车最大速度加速的截球时间
@@ -173,6 +236,12 @@ class SkillUtils {
     // chip inter time
     double chipInterTime[PARAM::Field::MAX_PLAYER];
 
+    // preditcted position
+    CGeoPoint theirPredictPos[PARAM::Field::MAX_PLAYER];
+
+    // record enemies' acceleration, for the calculation of jerk
+    CVector theirLastAcc[PARAM::Field::MAX_PLAYER];
+
     // whether ball is in chip fly, include first chip fly and second chip fly
     bool _isInFlyTime;
 
@@ -183,9 +252,13 @@ class SkillUtils {
 
     void judgeChipResult(const CVisionModule* pVision);
 
-    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy;
+    void iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos, CVector vel, double offset);
 
-    BallStateVar ballState;
+    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
+    double ourBestTime, theirBestTime;
+    int ourBestMode, theirBestMode;
+
+    BallStateVar ballState, lastBallState, filteredBallState;
 };
 typedef Singleton<SkillUtils> ZSkillUtils;
 #endif

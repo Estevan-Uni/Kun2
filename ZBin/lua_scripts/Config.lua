@@ -8,12 +8,20 @@ IS_YELLOW = CGetSettings("ZAlert/IsYellow","Bool")
 IS_RIGHT = CGetSettings("ZAlert/IsRight", "Bool")
 DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
+Goalie = CGetSettings("MessiNew/ourGoalie","Int")
+-- gTestPlay = "TestRectangle"
+--gTestPlay = "TestNewMessi"
+-- gTestPlay = "TestZGetNew"
+-- gTestPlay = "TestZGET"
+-- gTestPlay = "TestForFrictionAuto"
+-- gTestPlay = "TestGoalie"
+gTestPlay = "passchanllenge"
 
-gTestPlay = "TestGoalie"
 
 gRoleFixNum = {
+        
         ["Kicker"]   = {},
-        ["Goalie"]   = {10},
+        ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
 
