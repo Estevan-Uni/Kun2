@@ -219,7 +219,6 @@ gTestPlayTable = {
     "Test/TestGamepad",
     "Test/TestZGetNew",
     "Test/TestLineUp",
-    "Test/TestSmoothGoto",
     "Test/TestChaseKick",
     "Test/IMUTest",
 }
