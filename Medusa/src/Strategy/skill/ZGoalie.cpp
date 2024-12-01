@@ -75,6 +75,7 @@ namespace{
     double ang_d;
     double MAX_ROTATION_SPEED_GOALIE;
     bool NewGoalie;
+    bool ATTACK_STAND;
     bool USE_IMU;
     bool use_imu[PARAM::Field::MAX_PLAYER] = {};
     int dangercnt = 0;
@@ -98,6 +99,7 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_GOALIE,"CGotoPositionV2/MGoalieRotateSpeed",15);
     ZSS::ZParamManager::instance()->loadParam(NewGoalie, "ZGoalie/NewGoalie", false);
+    ZSS::ZParamManager::instance()->loadParam(ATTACK_STAND, "ZGoalie/ATTACK_STAND", false);
     ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 0);
     ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
@@ -109,6 +111,352 @@ CZGoalie::CZGoalie():_state(NOTHING){
 //    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
     SAFE_ARRIVED_TIME = 0.01;
     ang_pid.set_param(ang_p, ang_i, ang_d, -MAX_ROTATION_SPEED_GOALIE, MAX_ROTATION_SPEED_GOALIE);
+}
+
+void CZGoalie::plan(const CVisionModule* pVision) {
+    // Update state 
+    if (pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1) {
+        _state = CZGoalie::NOTHING;
+    }
+
+    // Initialize variables
+    int player = task().executor;
+    double power = task().player.kickpower;//2000
+    int kick_flag = task().player.kick_flag;
+    auto& pos = task().player.pos;
+    
+    // Update frared status
+    bool frared = RobotSensor::Instance()->IsInfraredOn(player);
+    if (frared) {
+        fraredOn = std::min(fraredOn + 1, maxFrared);
+        fraredOff = 0;
+    } else {
+        fraredOn = 0;
+        fraredOff = std::min(fraredOff + 1, maxFrared);
+    }
+
+    // vision information
+    auto ball_valid = pVision->ball().Valid();
+    auto ball = ball_valid ? pVision->ball().RawPos() : pVision->ball().Pos();
+    auto ball_vel = pVision->ball().Vel().mod();
+    auto ball_vel_dir = pVision->ball().Vel().dir();
+    CGeoSegment ball_line = getBallLine(pVision, ball);
+    auto& self = pVision->ourPlayer(player);
+    auto& self_pos = self.Valid() ? self.RawPos() : self.Pos();
+
+    // fix ball missing in clear_ball
+    if(!ball_valid && in_our_penalty(self_pos,14*10) && fraredOn>4 && _state == CLEAR){
+        ball = self_pos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,self.Dir());
+    }
+
+    // Handle danger scenarios
+    CGeoPoint target_pos = calculateTargetPosition(pVision, ball, ball_line, self.Pos(), ball_vel_dir);
+    if(DEBUG) {
+        GDebugEngine::Instance()->gui_debug_x(target_pos,0);
+    }
+    CGeoLineLineIntersection danger_intersection(ball_line,GOAL_LINE);
+    bool danger_to_our_goal = danger_intersection.Intersectant() &&
+                            ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
+                            GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
+                            (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
+    if (danger_to_our_goal && NewGoalie) {
+        const MobileVisionT Ball = pVision->ball();
+        double delT = -9999;
+        CGeoPoint testPoint = Ball.Pos();
+        double deltalength = 40;
+
+        for (int index = 0; index < 16; index++) {
+            if (_laststate == DANGER && dangercnt >= 8) {
+                target_pos = DangerPoint;
+                if (DEBUG) {
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250 * 10, -160 * 10), QString("DangerPoint : %1, %2")
+                                                        .arg(DangerPoint.x())
+                                                        .arg(DangerPoint.y())
+                                                        .toLatin1(), 0);
+                }
+                break;
+            }
+
+            testPoint = target_pos + Utils::Polar2Vector(deltalength * index, Ball.Vel().dir());
+            if (abs(testPoint.x()) > 5850 && !(target_pos == testPoint)) {
+                break;
+            }
+
+            double time_ball_to_testpoint = BallSpeedModel::Instance()->timeForDist(Ball.Pos().dist(testPoint), pVision);
+            double time_car_to_testPoint = getNoneZeroTime(testPoint, self);
+
+            if (time_ball_to_testpoint - time_car_to_testPoint > delT) {
+                delT = time_ball_to_testpoint - time_car_to_testPoint;
+                target_pos = testPoint;
+                DangerPoint = testPoint;
+                dangerflag = index;
+            }
+
+            if (DEBUG) {
+                GDebugEngine::Instance()->gui_debug_x(testPoint, 0);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4200, 200 + index * 200), QString("carT : %1")
+                                                    .arg(time_car_to_testPoint)
+                                                    .toLatin1(), 0);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 200 + index * 200), QString("ballT : %1")
+                                                    .arg(time_ball_to_testpoint)
+                                                    .toLatin1(), 0);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1400, 200 + index * 200), QString("deltT : %1")
+                                                    .arg(-time_car_to_testPoint + time_ball_to_testpoint)
+                                                    .toLatin1(), 0);
+            }
+        }
+
+        if (DEBUG) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3800), QString("dangercnt : %1")
+                                                .arg(dangercnt)
+                                                .toLatin1(), 0);
+        }
+
+        if ((lastdangerflag == dangerflag) && dangerflag != 0) {
+            dangercnt++;
+        } else {
+            dangercnt = 0;
+        }
+        lastdangerflag = dangerflag;
+
+    }
+
+    // judge state and set up task
+    int flag = PlayerStatus::NOT_AVOID_PENALTY | PlayerStatus::NOT_AVOID_THEIR_VEHICLE | PlayerStatus::NOT_AVOID_OUR_VEHICLE;
+    if (pVision->gameState().ballPlacement()) {
+        flag |= PlayerStatus::AVOID_STOP_BALL_CIRCLE;
+    }
+    bool isShoot = isShooting(pVision);
+    bool collision = checkCollision(pVision,player,ball_line) && !in_our_penalty(ball, 0);
+    collision = false;
+    double time_ball_point = calculateTime_Ball(ball, target_pos, pVision);
+    double time_player_point = predictedTime(self, target_pos);
+    if(DEBUG) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10),QString("time: %1").arg(time_player_point).toLatin1(),0);
+        auto goalie = pVision->ourPlayer(player);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150),QString("vel: %1 %2 %3").arg(goalie.Vel().mod()).arg(goalie.VelX()).arg(goalie.VelY()).toLatin1(),0);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150*2),QString("acc: %1 %2 %3").arg(goalie.Acc().mod()).arg(goalie.AccX()).arg(goalie.AccY()).toLatin1(),0);
+    }
+
+    bool can_inter = danger_intersection.Intersectant() &&
+            GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
+            ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
+            (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
+    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
+    bool need_dribble_back;
+    if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
+        need_dribble_back = lastNeedDribbleBack;
+    }else {
+        need_dribble_back = in_our_penalty(ball,-16*10) && !in_our_penalty(ball,20*10);
+    }
+    lastNeedDribbleBack = need_dribble_back;
+    const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
+    bool need_stand_closer = (shouldDefend(enemy, ball_line, ball_vel,danger_to_our_goal) || shouldAttack(enemy, ball, ball_vel)) && !checkDanger(pVision);
+
+    // Clear ball
+    if (need_clear) {
+        _state = CZGoalie::CLEAR;
+        if (DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "CLEAR_BALL", 0);
+        if (need_dribble_back) {
+            if (DEBUG) {
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -140 * 10), QString("DRIBBLE_BACK : %1").arg(frared).toLatin1(), 0);
+            }
+            const CVector ball2self = (self_pos - ball);
+            const CVector ball2point = ((ball.y() > 0 ? RIGHT_PENALTY_CENTER : LEFT_PENALTY_CENTER) - ball);
+            const CGeoPoint dribble_pos(ball + ball2self.unit() * (PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER - 2 * 10));
+            const CGeoPoint dribble_back_pos(ball + ball2point.unit() * 30 * 10);
+            const CVector ball2target = (pos - ball);
+            const double dribble_back_dir = ball.x() < DRIBBLE_TARGET_X ? ball2target.dir() : Utils::Normalize(ball2target.dir());
+            DribbleStatus::Instance()->setDribbleCommand(player, 3);
+            if (fraredOn > 4) {
+            // setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,200*10,15,50*10,5,flag));
+                setSubTask(PlayerRole::makeItGoto(player, dribble_back_pos, dribble_back_dir, CVector(0, 0), 0, 100 * 10, 15, 30 * 10, 5, flag));
+            } else {
+                setSubTask(PlayerRole::makeItGoto(player, dribble_pos, Utils::Normalize(ball2self.dir() + PARAM::Math::PI), CVector(0, 0), 0, 300 * 10, 50, 200 * 10, 30, flag));
+            }
+        } else {
+            TaskT playerTask = task();
+            playerTask.player.kickpower = -9999 * 10;
+            playerTask.player.chipkickpower = -9999 * 10;
+            playerTask.player.rotdir = int(power);
+            playerTask.player.kickprecision = 20;
+            playerTask.player.kick_flag |= PlayerStatus::NO_RUSH;
+            setSubTask(TaskFactoryV2::Instance()->GetBallV4(playerTask));
+        }
+    }
+    // Zero velocity to intercept the ball
+    else if (can_inter && !collision && isShoot) {
+        _state = CZGoalie::INTER;
+        if (DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "ZERO_INTER", 0);
+        double target_dir = Utils::Normalize((ball - self.Pos()).dir());
+        KickStatus::Instance()->setChipKick(player, 2700);
+        setSubTask(PlayerRole::makeItGoto(player, target_pos, target_dir, flag));
+    }
+    // None zero velocity to save
+    else if (danger_to_our_goal && !collision && isShoot) {
+        _state = CZGoalie::DANGER;
+        int mode = 0;
+        rushSpeed = getNoneZeroSpeed(time_ball_point, target_pos, self, mode).rotate(-self.Dir());
+        rushDir = target_pos.dist(self.Pos()) > 20 
+                         ? ((ball - self.Pos()).unit() * ang_factor + (target_pos - self.Pos()).unit()).dir()
+                         : ball_vel_dir + PARAM::Math::PI;
+        if (self.Pos().dist(ball) < PARAM::Vehicle::V2::PLAYER_SIZE) {
+            rushDir = ball_vel_dir + PARAM::Math::PI;
+        }
+        DribbleStatus::Instance()->setDribbleCommand(player, 3);
+        if (pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0) {
+            KickStatus::Instance()->setChipKick(player, 2700);
+        }
+        if (DEBUG) {
+            GDebugEngine::Instance()->gui_debug_line(target_pos, target_pos + Utils::Polar2Vector(100, rushDir));
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "NONE_ZERO_SAVE", 0);
+        }
+        // setSubTask(PlayerRole::makeItSimpleGoto(player, target_pos, target_dir, target_vel, 0, flag));
+    }
+    // Attack stand
+    else if ((need_stand_closer || _state == CZGoalie::CLOSER) && (ATTACK_STAND)) {
+        _state = CZGoalie::CLOSER;
+        if (DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "ATTACK_STAND", 0);
+        const auto& enemy_inter_point =ZSkillUtils::instance()->getTheirInterPoint(ZSkillUtils::instance()->getTheirBestPlayer());
+        CGeoLineRectangleIntersection attack_intersection(CGeoLine(in_our_penalty(enemy_inter_point,-100*10) ? enemy_inter_point : enemy.Pos(), get_defence_direction(in_our_penalty(enemy_inter_point,-100*10) ? enemy_inter_point : enemy.Pos())),  ATTACK_RECTANGLE);
+        CGeoPoint attack_pos;
+        GDebugEngine::Instance()->gui_debug_arc(ZSkillUtils::instance()->getTheirInterPoint(ZSkillUtils::instance()->getTheirBestPlayer()), 20 ,0, 360);
+     if(attack_intersection.intersectant()){
+        if(enemy.Pos().dist2(attack_intersection.point1())<enemy.Pos().dist2(attack_intersection.point2()))
+            attack_pos = attack_intersection.point1();
+        else
+            attack_pos = attack_intersection.point2();
+    }else{
+        attack_pos = calculateStandPosition(ball, pVision);
+    }
+    double attack_dir = (ball-attack_pos).dir();
+        setSubTask(PlayerRole::makeItGoto(player, attack_pos, attack_dir, flag));
+    }
+    // Normal stand
+    else {
+        _state = CZGoalie::NORMAL;
+        if (DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "NORMAL_STAND", 0);
+        CGeoPoint stand_pos = calculateStandPosition(ball, pVision);
+        double stand_dir = (ball - stand_pos).dir();
+        setSubTask(PlayerRole::makeItGoto(player, stand_pos, stand_dir, flag));
+    }
+
+    // Update state tracking
+    if(_laststate != _state){
+        dangercnt = 0;
+    }
+    _laststate = _state;
+
+
+    if((kick_flag & PlayerStatus::DRIBBLE) && _state==CZGoalie::CLEAR){
+        DribbleStatus::Instance()->setDribbleCommand(player, 3);
+    }
+
+    // Debug state information
+    if(DEBUG) {
+        QString strState;
+        switch(_state){
+        case CZGoalie::CLEAR: strState = "clear"; break;
+        case CZGoalie::CLOSER: strState = "closer"; break;
+        case CZGoalie::DANGER: strState = "danger"; break;
+        case CZGoalie::INTER: strState = "inter"; break;
+        case CZGoalie::NORMAL: strState = "normal"; break;
+        default: strState = "nothing";
+        }
+        CGeoLine ballLeft(ball,LEFT_GOAL);
+        CGeoLine ballRight(ball,RIGHT_GOAL);
+        CGeoPoint saveLeft = ballLeft.projection(self.Pos());
+        CGeoPoint saveRight = ballRight.projection(self.Pos());
+//        double time_ball = BallSpeedModel::Instance()->timeForVelocityDist(6500*(LEFT_GOAL_POST-ball).unit(), ball.dist(saveLeft));
+//        int mode = 0;
+//        getNoneZeroSpeed(time_ball, saveLeft, self, mode);
+//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-240*10),
+//            QString("mode: %1").arg(mode).toLatin1(),0);
+        GDebugEngine::Instance()->gui_debug_arc(OUR_GOAL+CVector(-PARAM::Vehicle::V2::PLAYER_SIZE*2, PARAM::Field::GOAL_WIDTH/2), OUR_GOAL+CVector(PARAM::Vehicle::V2::PLAYER_SIZE*2, -PARAM::Field::GOAL_WIDTH/2), 0, 360);
+    }
+
+    // Update cycle and continue planning
+    _lastCycle = pVision->getCycle();
+    CStatedTask::plan(pVision);
+}
+
+CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
+    if (_state != CZGoalie::DANGER) return subTask()->execute(pVision);
+    CCommandFactory* pCmdFactory = CmdFactory::Instance();
+    const int vecNumber = task().executor;// 指向CommandFactoryV2的指针
+    DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
+    auto& self = pVision->ourPlayer(vecNumber);
+    bool use_imu_flag = USE_IMU && use_imu[vecNumber];
+    double rotVel = use_imu_flag? Utils::Normalize(rushDir + pVision->ourPlayer(vecNumber).ImuDirBias()) : ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
+    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
+                                                  rushSpeed.x(),
+                                                  rushSpeed.y(),
+                                                  rotVel/*Utils::Normalize(2 - task().player.dirBias)*/,
+                                                  use_imu_flag,
+                                                  2));
+}
+
+CGeoSegment CZGoalie::getBallLine(const CVisionModule* pVision, const CGeoPoint& ball) {
+    CGeoSegment ball_line(ball, BallSpeedModel::Instance()->posForTime(9999, pVision));
+    if (DEBUG) GDebugEngine::Instance()->gui_debug_line(ball_line.start(), ball_line.end(), COLOR_GREEN);
+    return ball_line;
+}
+
+CGeoPoint CZGoalie::calculateStandPosition(const CGeoPoint& ball, const CVisionModule* pVision) {
+    CGeoEllipse stand_ellipse(OUR_GOAL, PARAM::Vehicle::V2::PLAYER_SIZE * 2, PARAM::Field::GOAL_WIDTH / 2);
+    CGeoLineEllipseIntersection stand_intersection(CGeoLine(ball, get_defence_direction(ball)), stand_ellipse);
+    CGeoPoint stand_pos;
+
+    if (stand_intersection.intersectant()) {
+        stand_pos = (ball.dist2(stand_intersection.point1()) < ball.dist2(stand_intersection.point2())) 
+                    ? stand_intersection.point1() : stand_intersection.point2();
+        if (stand_pos.x() < MIN_X + PARAM::Vehicle::V2::PLAYER_SIZE) {
+            stand_pos.setX(MIN_X + PARAM::Vehicle::V2::PLAYER_SIZE);
+        }
+    } else {
+        stand_pos = CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE, 0);
+    }
+    return stand_pos;
+}
+
+CGeoPoint CZGoalie::calculateTargetPosition(const CVisionModule* pVision, const CGeoPoint& ball, const CGeoSegment& ball_line, const CGeoPoint& self_pos, double ball_vel_dir) {
+    CGeoLineRectangleIntersection intersection(ball_line, PENALTY);
+    auto& intersection_point1 = intersection.point1();
+    auto& intersection_point2 = intersection.point2();
+    CGeoPoint projection_pos = ball_line.projection(self_pos);
+    bool projection_inside_penalty = in_our_penalty(projection_pos) && (ball_vel_dir - (projection_pos - ball).dir()) < PARAM::Math::PI / 18;
+    
+    CGeoPoint target_pos = calculateStandPosition(ball, pVision);;
+    if (projection_inside_penalty) {
+        target_pos = projection_pos;
+    } else if (intersection.intersectant()) {
+        if (projection_pos.dist2(intersection_point1) < projection_pos.dist2(intersection_point2)) {
+            target_pos = (ball_vel_dir - (intersection_point1 - ball).dir() < PARAM::Math::PI / 18) ? intersection_point1 : intersection_point2;
+        } else {
+            target_pos = (ball_vel_dir - (intersection_point2 - ball).dir() < PARAM::Math::PI / 18) ? intersection_point2 : intersection_point1;
+        }
+    } 
+    return target_pos;
+}
+
+double CZGoalie::calculateTime_Ball(const CGeoPoint& ball, const CGeoPoint& target_pos, const CVisionModule* pVision) {
+    double time_ball_point = BallSpeedModel::Instance()->timeForDist(ball.dist(target_pos), pVision);
+    return time_ball_point < 0 ? 9999 : time_ball_point;
+}
+
+bool CZGoalie::shouldDefend(const PlayerVisionT& enemy, const CGeoSegment& ball_line, double ball_vel, bool danger_to_our_goal) {
+    const auto& enemy_projection = ball_line.projection(enemy.Pos());
+    const auto& enemy_dist_to_ball = (enemy_projection - enemy.Pos()).mod();
+    return ball_line.IsPointOnLineOnSegment(enemy_projection) && 
+           in_our_penalty(enemy.Pos(), -PARAM::Field::PENALTY_AREA_DEPTH) && 
+           !danger_to_our_goal && ball_vel > 50 * 10;
+}
+
+bool CZGoalie::shouldAttack(const PlayerVisionT& enemy, const CGeoPoint& ball, double ball_vel) {
+    return in_our_penalty(enemy.Pos(), -PARAM::Field::PENALTY_AREA_DEPTH) && 
+           ball_vel <= 50 * 10 && 
+           (ball - enemy.Pos()).mod() < 50 * 10;
 }
 
 bool CZGoalie::checkDanger(const CVisionModule* pVision){
@@ -132,329 +480,6 @@ bool CZGoalie::checkDanger(const CVisionModule* pVision){
     return false;
 }
 
-void CZGoalie::plan(const CVisionModule* pVision){
-    if (pVision->getCycle() - _lastCycle > PARAM::Vision::FRAME_RATE * 0.1) {
-        _state = CZGoalie::NOTHING;
-    }
-    int player = task().executor;
-    double power = task().player.kickpower;
-    // double power = 2000;
-    int kick_flag = task().player.kick_flag;
-    auto& pos = task().player.pos;
-
-    bool frared = RobotSensor::Instance()->IsInfraredOn(player);
-    if (frared) {
-        fraredOn = fraredOn >= maxFrared ? maxFrared : fraredOn + 1;
-        fraredOff = 0;
-    } else {
-        fraredOn = 0;
-        fraredOff = fraredOff >= maxFrared ? maxFrared : fraredOff + 1;
-    }
-
-    auto ball_valid = pVision->ball().Valid();
-    auto ball = ball_valid ? pVision->ball().RawPos() : pVision->ball().Pos();
-
-    auto ball_vel = pVision->ball().Vel().mod();
-    auto ball_vel_dir = pVision->ball().Vel().dir();
-    CGeoSegment ball_line(ball,BallSpeedModel::Instance()->posForTime(9999,pVision));
-    if(DEBUG) GDebugEngine::Instance()->gui_debug_line(ball_line.start(),ball_line.end(),COLOR_GREEN);
-    auto& self = pVision->ourPlayer(player);
-    auto& self_pos = self.Valid() ? self.RawPos() : self.Pos();
-
-    // fix ball missing in clear_ball
-    if(!ball_valid && in_our_penalty(self_pos,14*10) && fraredOn>4 && _state == CLEAR){
-        ball = self_pos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,self.Dir());
-    }
-
-    CGeoEllipse stand_ellipse(OUR_GOAL,PARAM::Vehicle::V2::PLAYER_SIZE*2,PARAM::Field::GOAL_WIDTH/2);
-    CGeoLineEllipseIntersection stand_intersection(CGeoLine(ball,get_defence_direction(ball)),stand_ellipse);
-    CGeoPoint stand_pos;
-    if(stand_intersection.intersectant()){
-        if(ball.dist2(stand_intersection.point1())<ball.dist2(stand_intersection.point2()))
-            stand_pos = stand_intersection.point1();
-        else
-            stand_pos = stand_intersection.point2();
-        if(stand_pos.x() < MIN_X + PARAM::Vehicle::V2::PLAYER_SIZE)
-            stand_pos.setX(MIN_X + PARAM::Vehicle::V2::PLAYER_SIZE);
-    }else{
-        stand_pos = CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+PARAM::Vehicle::V2::PLAYER_SIZE,0);
-    }
-    double stand_dir = (ball-stand_pos).dir();
-
-    CGeoLineRectangleIntersection intersection(ball_line, PENALTY);
-    auto& intersection_point1 = intersection.point1();
-    auto& intersection_point2 = intersection.point2();
-    CGeoPoint projection_pos = ball_line.projection(self_pos);
-    bool projection_inside_penalty = in_our_penalty(projection_pos) && (ball_vel_dir - (projection_pos - ball).dir()) < PARAM::Math::PI/18;
-    CGeoPoint target_pos = stand_pos;
-    double target_dir = 0;
-    if(projection_inside_penalty){
-        target_pos = projection_pos;
-    }else if(intersection.intersectant()){
-        if(projection_pos.dist2(intersection_point1) < projection_pos.dist2(intersection_point2))
-            target_pos = (ball_vel_dir - (intersection_point1 - ball).dir() < PARAM::Math::PI/18) ? intersection_point1 : intersection_point2;
-        else
-            target_pos = (ball_vel_dir - (intersection_point2 - ball).dir() < PARAM::Math::PI/18) ? intersection_point2 : intersection_point1;
-    }else{
-        target_pos = stand_pos;
-    }
-    if(DEBUG) GDebugEngine::Instance()->gui_debug_x(target_pos,0);
-    bool target_on_ball_line = ball_line.IsPointOnLineOnSegment(target_pos);
-    double time_ball_point = BallSpeedModel::Instance()->timeForDist(ball.dist(target_pos),pVision);
-    if(time_ball_point < 0) time_ball_point = 9999;
-    double time_player_point = predictedTime(self, target_pos);
-    CGeoLineLineIntersection danger_intersection(ball_line,GOAL_LINE);
-
-    bool can_inter = danger_intersection.Intersectant() &&
-            GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
-            ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
-            (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
-    if(DEBUG) {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10),QString("time: %1").arg(time_player_point).toLatin1(),0);
-        auto goalie = pVision->ourPlayer(player);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150),QString("vel: %1 %2 %3").arg(goalie.Vel().mod()).arg(goalie.VelX()).arg(goalie.VelY()).toLatin1(),0);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-200*10 - 150*2),QString("acc: %1 %2 %3").arg(goalie.Acc().mod()).arg(goalie.AccX()).arg(goalie.AccY()).toLatin1(),0);
-    }
-    /*GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-300*10,-200*10),QString("can_inter : %1, %2, %3, %4, %5")
-                                            .arg(danger_intersection.Intersectant())
-                                            .arg(GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()))
-                                            .arg(time_ball_point)
-                                            .arg(time_player_point)
-                                            .arg(self.Pos().dist(target_pos))
-                                            .toLatin1(),0); */
-
-//    CVector target_vel;
-//    predictRushSpeed(self,target_pos,time_ball_point+0.04,GOALIE_CAPABILITY,target_vel);
-
-    bool isShoot = isShooting(pVision);
-    bool danger_to_our_goal = danger_intersection.Intersectant() &&
-            ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
-            GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
-            (ball_vel_dir - (danger_intersection.IntersectPoint() - ball).dir()) < PARAM::Math::PI/18;
-    if(danger_to_our_goal && NewGoalie){
-        const MobileVisionT Ball = pVision->ball();
-        double delT = -9999;
-        CGeoPoint testPoint = Ball.Pos();
-        double deltalength = 40;
-        for (int index = 0; index < 16; index++) {
-            if(_laststate == DANDER && dangercnt >= 8){
-                target_pos = DangerPoint;
-                if(DEBUG)
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250*10,-160*10),QString("DangerPoint : %1, %2")
-                                                .arg(DangerPoint.x())
-                                                .arg(DangerPoint.y())
-                                                .toLatin1(),0);
-                break;
-            }
-            testPoint = target_pos + Utils::Polar2Vector(deltalength * index, Ball.Vel().dir());
-            if (abs(testPoint.x()) > 5850 && !(target_pos == testPoint)){
-                break;
-            }
-            double time_ball_testpoint = BallSpeedModel::Instance()->timeForDist(Ball.Pos().dist(testPoint), pVision);
-            double time_to_testPoint = getNoneZeroTime(testPoint, self);
-            // if((delT > 0 && time_ball_testpoint - time_to_testPoint > delT) || (delT <= 0 && time_ball_testpoint - time_to_testPoint > delT && time_ball_testpoint - time_to_testPoint < 0) || (delT <= 0 && time_ball_testpoint - time_to_testPoint > 0)){
-            if(time_ball_testpoint - time_to_testPoint > delT){
-                delT = time_ball_testpoint - time_to_testPoint;
-                target_pos = testPoint;
-                DangerPoint = testPoint;
-                dangerflag = index;
-            }
-            if(DEBUG){
-                GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 200) */CGeoPoint(-4200, 200+index*200),QString("carT : %1")
-                                                    .arg(time_to_testPoint)
-                                                    .toLatin1(),0);
-                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-3000, 200+index*200),QString("ballT : %1")
-                                                    .arg(time_ball_testpoint)
-                                                    .toLatin1(),0);
-                GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-1400, 200+index*200),QString("deltT : %1")
-                                                    .arg(-time_to_testPoint + time_ball_testpoint)
-                                                    .toLatin1(),0);
-            }
-        }
-        if(DEBUG)GDebugEngine::Instance()->gui_debug_msg(/* testPoint + CVector(200, 500) */CGeoPoint(-4000, -3800),QString("dangercnt : %1")
-                                                .arg(dangercnt)
-                                                .toLatin1(),0);
-        if ((lastdangerflag == dangerflag) && dangerflag != 0){
-            dangercnt++;
-        }
-        else{
-            dangercnt = 0;
-        }
-        lastdangerflag = dangerflag;
-    }
-    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
-    bool need_dribble_back;
-    if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
-        need_dribble_back = lastNeedDribbleBack;
-    }else {
-        need_dribble_back = in_our_penalty(ball,-16*10) && !in_our_penalty(ball,20*10);
-    }
-    lastNeedDribbleBack = need_dribble_back;
-    const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
-    const auto& enemy_projection = ball_line.projection(enemy.Pos());
-    const auto& enemy_dist_to_ball = (enemy_projection - enemy.Pos()).mod();
-    bool enemy_danger = ball_line.IsPointOnLineOnSegment(enemy_projection);
-    bool need_defense = enemy_danger && in_our_penalty(enemy.Pos(),-PARAM::Field::PENALTY_AREA_DEPTH) && !danger_to_our_goal && ball_vel > 50*10;
-    bool need_attack = in_our_penalty(enemy.Pos(),-PARAM::Field::PENALTY_AREA_DEPTH) && ball_vel <= 50*10 && (ball - enemy.Pos()).mod() < 50*10;
-    bool need_stand_closer = (need_defense || need_attack) && !checkDanger(pVision);
-//    bool need_stand_closer = false;
-    //    const auto& enemy_inter_point = ZSkillUtils::instance()->predictedTheirInterPoint(enemy.Pos(), ball);
-//    need_stand_closer = in_our_penalty(enemy_inter_point,-100);//test
-    const auto& enemy_inter_point =ZSkillUtils::instance()->getTheirInterPoint(ZSkillUtils::instance()->getTheirBestPlayer());
-    CGeoLineRectangleIntersection attack_intersection(CGeoLine(in_our_penalty(enemy_inter_point,-100*10) ? enemy_inter_point : enemy.Pos(), get_defence_direction(in_our_penalty(enemy_inter_point,-100*10) ? enemy_inter_point : enemy.Pos())),  ATTACK_RECTANGLE);
-//    CGeoPoint attack_pos;
-//    GDebugEngine::Instance()->gui_debug_arc(ZSkillUtils::instance()->getTheirInterPoint(ZSkillUtils::instance()->getTheirBestPlayer()), 20 ,0, 360);
-//    if(attack_intersection.intersectant()){
-//        if(enemy.Pos().dist2(attack_intersection.point1())<enemy.Pos().dist2(attack_intersection.point2()))
-//            attack_pos = attack_intersection.point1();
-//        else
-//            attack_pos = attack_intersection.point2();
-//    }else{
-//        attack_pos = stand_pos;
-//    }
-//    double attack_dir = (ball-attack_pos).dir();
-
-    const CVector ball2self = (self_pos - ball);
-    const CVector ball2point = ((ball.y()>0 ? RIGHT_PENALTY_CENTER : LEFT_PENALTY_CENTER)-ball);
-    const CGeoPoint dribble_pos(ball+ball2self.unit()*(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER-2*10));
-    const CGeoPoint dribble_back_pos(ball+ball2point.unit()*30*10);
-
-    // const double dribble_back_dir = ball.x()<DRIBBLE_TARGET_X ? ball2point.dir() : Utils::Normalize(ball2point.dir()+PARAM::Math::PI);
-    // by An
-    const CVector ball2target = (pos - ball);
-    const double dribble_back_dir = ball.x()<DRIBBLE_TARGET_X ? ball2target.dir() : Utils::Normalize(ball2target.dir());
-
-    bool collision = checkCollision(pVision,player,ball_line) && !in_our_penalty(ball, 0);
-    collision = false;
-//    if(can_inter){
-//        collision = ;
-//    }
-
-    int flag = PlayerStatus::NOT_AVOID_PENALTY | PlayerStatus::NOT_AVOID_THEIR_VEHICLE | PlayerStatus::NOT_AVOID_OUR_VEHICLE;
-    if(pVision->gameState().ballPlacement()){
-        flag |= PlayerStatus::AVOID_STOP_BALL_CIRCLE;
-    }
-
-    // clear ball
-    if(need_clear){
-        _state = CZGoalie::CLEAR;
-        if(DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"CLEAR_BALL",0);
-        if(need_dribble_back){
-            if(DEBUG){
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-140*10),QString("DRIBBLE_BACK : %1").arg(frared).toLatin1(),0);
-            }
-            DribbleStatus::Instance()->setDribbleCommand(player, 3);
-            if(fraredOn>4){DribbleStatus::Instance()->setDribbleCommand(player, 3);
-                // setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,200*10,15,50*10,5,flag));
-                setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,100*10,15,30*10,5,flag));//by An
-            }else{
-                setSubTask(PlayerRole::makeItGoto(player,dribble_pos,Utils::Normalize(ball2self.dir()+PARAM::Math::PI),CVector(0,0),0,300*10,50,200*10,30,flag));
-            }
-        }else{
-//            setSubTask(PlayerRole::makeItGetBallV4(player,kick_flag,pos,CGeoPoint(-9999*10,-9999*10),));
-            TaskT playerTask =  task();
-            playerTask.player.kickpower = -9999*10;
-            playerTask.player.chipkickpower = -9999*10;
-            playerTask.player.rotdir = int(power);
-            playerTask.player.kickprecision = 20;
-            playerTask.player.kick_flag |= PlayerStatus::NO_RUSH;
-            setSubTask(TaskFactoryV2::Instance()->GetBallV4(playerTask));
-        }
-    }
-    // zero velocity to inter the ball
-    else if(can_inter && !collision && isShoot){
-        _state = CZGoalie::INTER;
-        if(DEBUG) {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"ZERO_INTER",0);
-        }
-        target_dir = Utils::Normalize((ball-self.Pos()).dir());
-        KickStatus::Instance()->setChipKick(player, 2700);
-//        DribbleStatus::Instance()->setDribbleCommand(player, 3);
-        setSubTask(PlayerRole::makeItGoto(player,target_pos,target_dir,flag));
-    }
-    // none zero velocity to save
-    else if(danger_to_our_goal && !collision && isShoot){
-        _state = CZGoalie::DANDER;
-
-        int mode = 0;
-        rushSpeed = getNoneZeroSpeed(time_ball_point, target_pos, self, mode).rotate(-self.Dir());
-        rushDir = target_pos.dist(self.Pos()) > 20?
-                    ((ball - self.Pos()).unit()*ang_factor+(target_pos - self.Pos()).unit()).dir():ball_vel_dir + PARAM::Math::PI;
-        if(self.Pos().dist(ball)<PARAM::Vehicle::V2::PLAYER_SIZE)
-            rushDir = ball_vel_dir + PARAM::Math::PI;
-        DribbleStatus::Instance()->setDribbleCommand(player, 3);
-        if(pVision->ourPlayer(player).Dir() < M_PI / 2.0 && pVision->ourPlayer(player).Dir() > -M_PI / 2.0)
-            KickStatus::Instance()->setChipKick(player, 2700);
-        if(DEBUG) {
-            GDebugEngine::Instance()->gui_debug_line(target_pos, target_pos+Utils::Polar2Vector(100, rushDir));
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"NONE_ZERO_SAVE",0);
-        }
-//        setSubTask(PlayerRole::makeItSimpleGoto(player,target_pos,target_dir,target_vel,0,flag));
-    }
-    // attack stand
-//    else if(need_stand_closer || _state == CZGoalie::CLOSER){
-//        _state = CZGoalie::CLOSER;
-//        if(DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"ATTACK_STAND",0);
-//        setSubTask(PlayerRole::makeItGoto(player,attack_pos,attack_dir,flag));
-//    }
-    // normal stand
-    else{
-        _state = CZGoalie::NORMAL;
-        if(DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-160*10),"NORMAL_STAND",0);
-        setSubTask(PlayerRole::makeItGoto(player,stand_pos,stand_dir,flag));
-    }
-    if(_laststate != _state){
-        dangercnt = 0;
-    }
-    _laststate = _state;
-
-    if((kick_flag & PlayerStatus::DRIBBLE) && _state==CZGoalie::CLEAR){
-        DribbleStatus::Instance()->setDribbleCommand(player, 3);
-    }
-
-    if(DEBUG) {
-        QString strState;
-        switch(_state){
-        case CZGoalie::CLEAR: strState = "clear"; break;
-        case CZGoalie::CLOSER: strState = "closer"; break;
-        case CZGoalie::DANDER: strState = "danger"; break;
-        case CZGoalie::INTER: strState = "inter"; break;
-        case CZGoalie::NORMAL: strState = "normal"; break;
-        default: strState = "nothing";
-        }
-        CGeoLine ballLeft(ball,LEFT_GOAL);
-        CGeoLine ballRight(ball,RIGHT_GOAL);
-        CGeoPoint saveLeft = ballLeft.projection(self.Pos());
-        CGeoPoint saveRight = ballRight.projection(self.Pos());
-//        double time_ball = BallSpeedModel::Instance()->timeForVelocityDist(6500*(LEFT_GOAL_POST-ball).unit(), ball.dist(saveLeft));
-//        int mode = 0;
-//        getNoneZeroSpeed(time_ball, saveLeft, self, mode);
-//        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-240*10),
-//            QString("mode: %1").arg(mode).toLatin1(),0);
-        GDebugEngine::Instance()->gui_debug_arc(OUR_GOAL+CVector(-PARAM::Vehicle::V2::PLAYER_SIZE*2, PARAM::Field::GOAL_WIDTH/2), OUR_GOAL+CVector(PARAM::Vehicle::V2::PLAYER_SIZE*2, -PARAM::Field::GOAL_WIDTH/2), 0, 360);
-    }
-
-    _lastCycle = pVision->getCycle();
-    CStatedTask::plan(pVision);
-
-}
-CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
-    if (_state != CZGoalie::DANDER) return subTask()->execute(pVision);
-    CCommandFactory* pCmdFactory = CmdFactory::Instance();
-    const int vecNumber = task().executor;// 指向CommandFactoryV2的指针
-    DribbleStatus::Instance()->setDribbleCommand(vecNumber, 3);
-    auto& self = pVision->ourPlayer(vecNumber);
-    bool use_imu_flag = USE_IMU && use_imu[vecNumber];
-    double rotVel = use_imu_flag? Utils::Normalize(rushDir + pVision->ourPlayer(vecNumber).ImuDirBias()) : ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
-    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
-                                                  rushSpeed.x(),
-                                                  rushSpeed.y(),
-                                                  rotVel/*Utils::Normalize(2 - task().player.dirBias)*/,
-                                                  use_imu_flag,
-                                                  2));
-}
 namespace{
 
 double getNoneZeroTime(CGeoPoint final, const PlayerVisionT& me){
