@@ -32,6 +32,7 @@
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
     namespace STATE{
+        QString leaderChooseState = "";
         bool keepLeaderState = false;
         int changeShootCycle = 30;
         int changePassCycle = 10;
@@ -508,19 +509,24 @@ void CMessiDecisionNew::chooseLeader()
         judgeBackGetBall();
     }
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && receiverNum != goalieNum) { 
+    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && receiverNum != goalieNum && receiverNum != -1) { 
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
         changeLeader = true;
+        STATE::leaderChooseState = "PASS";
         if(leaderNum != -1) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1400) * (IS_RIGHT ? -1 : 1), QString("Is Ball Kicked OUT").toLatin1(), COLOR_ORANGE);
     }
 
     // 否则根据截球判断选择leader
     else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum) && cycle - lastChangeLeaderCycle >= 10) {
         int bestInterPlayer = leaderNum;
-        double bestInterTime = ZSkillUtils::instance()->getOurInterTime(leaderNum);
-        double bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
+        double bestInterTime = 99999;
+        double bestInterPointDist = 99999;
+        if (leaderNum != -1) {
+            bestInterTime = ZSkillUtils::instance()->getOurInterTime(leaderNum);
+            bestInterPointDist = pVision->ourPlayer(leaderNum).Pos().dist(ZSkillUtils::instance()->getOurInterPoint(leaderNum));
+        }
         for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
             // player valid, not goalie, not back or back need get ball
             if(pVision->ourPlayer(i).Valid() && (!TaskMediator::Instance()->isBack(i) || backGetBall) && i != goalieNum){
@@ -545,6 +551,7 @@ void CMessiDecisionNew::chooseLeader()
         if(leaderNum != bestInterPlayer){
             changeLeader = true;
             leaderNum = bestInterPlayer;
+            STATE::leaderChooseState = "INTER";
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
             if(backGetBall && TaskMediator::Instance()->isBack(leaderNum))
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Back Get Ball!!!", COLOR_WHITE);
@@ -576,6 +583,7 @@ void CMessiDecisionNew::chooseLeader()
             if(leaderNum != bestChipPlayer && bestChipPlayer != -1){
                 changeLeader = true;
                 leaderNum = bestChipPlayer;
+                STATE::leaderChooseState = "CHIP SOLVER";
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,600),"Chip Solver Change Leader!!!", COLOR_WHITE);
             }
         }
@@ -589,9 +597,14 @@ void CMessiDecisionNew::chooseLeader()
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
             if(pVision->ourPlayer(i).Valid() && i != goalieNum){
                 leaderNum = i;
+                STATE::leaderChooseState = "ONLY ONE PLAYER";
                 break;
             }
         }
+    }
+
+    if (!changeLeader) {
+        STATE::leaderChooseState = "NOT UPDATE";
     }
 }
 
@@ -830,7 +843,7 @@ bool CMessiDecisionNew::needRunPosUpdate() {
     }
     // 解決leader和receiver重合問題
     if(leaderNum == receiverNum){
-        RECALCULATE::recomputeCondition = "LEADER = RECEIVER";
+        RECALCULATE::recomputeCondition = QString("LEADER = RECEIVER = %1").arg(leaderNum);
         return true;
     }
     // leader拿到球的时候，判断此时传球点是否有效，排除射门的情况
@@ -1171,6 +1184,7 @@ void CMessiDecisionNew::generatePassInfo(){
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1000), QString("too distant").toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
+    // receiver 接不到球
     if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 1000) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > 1.5 * BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget))){
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check").toLatin1(), COLOR_GREEN);
         normalCanKick = false;
@@ -1275,8 +1289,12 @@ void CMessiDecisionNew::generateDribbleInfo(){
         dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
         if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
             double length = leaderPos.dist(getFinalSelfPassPos());
-            CGeoPoint wVector = CGeoPoint((getFinalSelfPassPos().x() - leaderPos.x()) / length , (getFinalSelfPassPos().y() - leaderPos.y()) / length);
-            dribbleTarget = CGeoPoint(leaderPos.x() + 1200 * wVector.x(), leaderPos.y() + 1200 * wVector.y());
+            // lhc changed 2025.2.18, used a more simple and understandable way
+                // the formmer way 
+                // CGeoPoint wVector = CGeoPoint((getFinalSelfPassPos().x() - leaderPos.x()) / length , (getFinalSelfPassPos().y() - leaderPos.y()) / length);
+                // CGeoPoint(leaderPos.x() + 1200 * wVector.x(), leaderPos.y() + 1200 * wVector.y());
+            CVector wVector = getFinalSelfPassPos() - leaderPos;
+            dribbleTarget = leaderPos + 1200 * wVector.unit();
         }
         lastCalculateDribbleCycle = cycle;
     }
@@ -1433,6 +1451,7 @@ void CMessiDecisionNew::showDebug()
     else if(!isFlat)
         GDebugEngine::Instance()->gui_debug_line(pVision->ball().Pos(), target, COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), RECALCULATE::recomputeCondition.toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2800), STATE::leaderChooseState.toLatin1(), 2);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2800), QString("cycle %1").arg(cycle).toLatin1(), 2);
     // GDebugEngine::Instance()->gui_debug_msg(leaderWaitPos, QString("LeaderWaitPos").toLatin1(), COLOR_GREEN);
     if(DOUBLE_STRIKER){

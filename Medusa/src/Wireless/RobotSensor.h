@@ -133,7 +133,7 @@ public:
         robotMsg[num].reset();
     }
 	// 小车是否产生红外信号，一般表示球在嘴前方
-    bool IsInfraredOn(int num)              { return robotMsg[num].infrared; }
+    bool IsInfraredOn(int num)              {if (num == -1) return false; else return robotMsg[num].infrared; }
 
     int fraredOn(int num) { return robotMsg[num].fraredOn; }
 

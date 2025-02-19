@@ -7,7 +7,7 @@
 #include "CUDAModule.h"
 #include "areadividing.h"
 #include <random>
-#include "ShootModule.h""
+#include "ShootModule.h"
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
