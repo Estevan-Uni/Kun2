@@ -509,7 +509,7 @@ void CMessiDecisionNew::chooseLeader()
         judgeBackGetBall();
     }
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && receiverNum != goalieNum && receiverNum != -1) { 
+    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && leaderState != LeaderStates::Shoot && receiverNum != goalieNum && receiverNum != -1) { 
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
@@ -603,8 +603,9 @@ void CMessiDecisionNew::chooseLeader()
         }
     }
 
-    if (!changeLeader) {
-        STATE::leaderChooseState = "NOT UPDATE";
+    if (leaderNum == -1) {
+        STATE::leaderChooseState = "NO LEADER";
+        return;
     }
 }
 
@@ -1017,20 +1018,21 @@ CGeoPoint CMessiDecisionNew::judgePickUpPos(){
 CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
     vector<int> enemyNum;
     int upFlag = pVision->ourPlayer(leaderNum).Pos().y() > 0 ? 1 : -1;
-    bool chipPickOK = false;
+    // bool chipPickOK = false;
     for(int i = 0; i < 5; i++){
         CGeoPoint chipPickPos = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
         sideChipPos[i] = CGeoPoint(sideChipPos[i].x(), sideChipPos[i].y() * upFlag);
         WorldModel::Instance()->getEnemyAmountInArea(chipPickPos, 400 + i * 50, enemyNum, 0);
         if(enemyNum.size() == 0){
-            chipPickOK = true;
+            // chipPickOK = true;
             enemyNum.clear();
             return chipPickPos;
         }
     }
-    if(!chipPickOK){
-        return CGeoPoint(3800 * leftFlag, 0);
-    }
+    return CGeoPoint(3800 * leftFlag, 0);
+    // if(!chipPickOK){
+    //     return CGeoPoint(3800 * leftFlag, 0);
+    // }
 }
 
 //混乱状态下的接球点
