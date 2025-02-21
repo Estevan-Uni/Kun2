@@ -416,6 +416,8 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     }
     firstPassDist = firstPassDist / 4000;
     backCoe = (ballPos.x() - candidate.x()) / 1500;
+
+    /* lhc commented 2025.2.21 not used
     CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
     CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
     if(ballPos.y() > 0) {
@@ -449,6 +451,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     else{
         touchAngle = 1 - touchAngle / (PARAM::Math::PI / 3);
     }
+    */
     //std::cout << "touchAngleFliter: " << touchAngle << std::endl;
     //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 3000), QString("touch夹角: %1").arg(touchAngle).toLatin1(), COLOR_GREEN);
 
