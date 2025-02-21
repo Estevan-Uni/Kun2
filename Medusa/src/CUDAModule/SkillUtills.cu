@@ -816,6 +816,20 @@ __device__ bool CUDA_ChipSecurityCheck(Point mePoint, Point ballPoint, Point tar
     return true;
 }
 
+/**
+ * @brief Calculates interception information for all players.
+ * 
+ * This function computes the interception points and times for all players in the game.
+ * It evaluates both flat and chip passes to determine the best interception points.
+ * 
+ * @param players Array of player structures containing position, velocity, and other attributes.
+ * @param ballPos Pointer to the current position of the ball.
+ * @param bestPass Array to store the best interception information for each player.
+ * @param leader Index of the leading player.
+ * @param theirFlatResponseTime Response time for flat passes.
+ * @param theirChipResponseTime Response time for chip passes.
+ * @param isSim Boolean indicating whether the simulation mode is active.
+ */
 __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType* bestPass, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim) {
 
     //printf("bushibawokao");
