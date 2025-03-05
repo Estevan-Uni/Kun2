@@ -1,21 +1,37 @@
 --暂停脚本，我方暂停与敌方暂停都会调用，左右需要side调整
 local TargetPosG  = CGeoPoint:new_local(-3800,0)
-local centerPoint = CGeoPoint:new_local(-3000,0)
+local centerPoint = IS_YELLOW and CGeoPoint:new_local(-150,4300) or CGeoPoint:new_local(-150,-4300)
 local ZHeight = 1400*1.414
 local ZWidth = 1400
 local posList = { -- 11 robot ,with position to format a uppercase 'Z' character
 	centerPoint,
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*1,math.pi/4),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*1,0),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*2,0),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*3,0),
+	
+	centerPoint + Utils.Polar2Vector(300*1,math.pi),
+	centerPoint + Utils.Polar2Vector(300*2,math.pi),
+	centerPoint + Utils.Polar2Vector(300*3,math.pi),
+	centerPoint + Utils.Polar2Vector(300*4,math.pi),
+	centerPoint + Utils.Polar2Vector(300*5,math.pi),
+	centerPoint + Utils.Polar2Vector(300*6,math.pi),
+	centerPoint + Utils.Polar2Vector(300*7,math.pi),
+	centerPoint + Utils.Polar2Vector(300*8,math.pi),
+	centerPoint + Utils.Polar2Vector(300*9,math.pi),
+	centerPoint + Utils.Polar2Vector(300*10,math.pi),
+	centerPoint + Utils.Polar2Vector(300*11,math.pi),
+	centerPoint + Utils.Polar2Vector(300*12,math.pi),
+	centerPoint + Utils.Polar2Vector(300*13,math.pi),
 
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*-1,math.pi/4),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*1,0),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*2,0),
-	centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*3,0),
+
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*1,math.pi/4),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*1,0),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*2,0),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*2,math.pi/4)+Utils.Polar2Vector(-ZWidth/3*3,0),
+
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*-1,math.pi/4),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*1,0),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*2,0),
+	-- centerPoint + Utils.Polar2Vector(ZHeight/2/2*-2,math.pi/4)+Utils.Polar2Vector(ZWidth/3*3,0),
 }
 local centerPoint = CGeoPoint:new_local(-1000,0)
 local validRobotNum = playerNum or 11
