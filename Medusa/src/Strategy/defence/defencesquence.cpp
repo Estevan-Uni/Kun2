@@ -172,7 +172,8 @@ void CDefenceSquence::update() {
         _lastUpDateCycle = _cycle;
 
     }
-
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4500), QString("dangerNum:%1").arg(dangerOrder.size()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4350), QString("attackerNum:%1").arg(_attackerAmount).toLatin1());
     if(debug) {
         int RGBvalue[8]= {25467101,252157154,249205173,200200169,131175155,22215683,222211140};
         int i = 0;
@@ -210,7 +211,7 @@ void CDefenceSquence::update() {
             GDebugEngine::Instance()->gui_debug_line(defenceRect[i]._point[3], defenceRect[i]._point[0], 5);
             GDebugEngine::Instance()->gui_debug_msg(defenceRect[defendRectNum[i].first]._center, QString("supportNum:%1").arg(defendRectNum[i].second).toLatin1());
         }
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4500), QString("dangerNum:%1").arg(dangerOrder.size()).toLatin1());
+        
     }
 }
 float CDefenceSquence::evaluateThreatBasic(CGeoPoint p0, int num = -1) { //num Debug用，后续再优化一下结构

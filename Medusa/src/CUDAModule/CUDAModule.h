@@ -68,12 +68,14 @@ class CUDAModule {
     CGeoPoint getSelfPassFinalPos(){ return selfPassFinalPos;}
     CGeoPoint getBestDirectPoint(){ return bestDirectPoint;}
     CGeoPoint getBestLautaroWaitPos(){ return bestLautaroWaitPos;}
+    CGeoPoint getBestWeakSidePos(){ return bestWeakSidePos;}
     float getBestSelfPassQ(){ return bestSelfPassQ; }
     float getBestFlatPassQ(){ return bestFlatPassQ; }
     float getBestChipPassQ(){ return bestChipPassQ; }
     float getBestFlatShootQ(){ return bestFlatShootQ; }
     float getBestChipShootQ(){ return bestChipShootQ; }
     float getBestDirectQ(){ return bestDirectQ; }
+    float getBestWeakSideQ(){ return bestWeakSideQ; }
 //    CGeoPoint getBestRunPos(int areaNum);
     int getBestFlatPassNum(){ return bestFlatPassNum; }
     int getBestChipPassNum(){ return  bestChipPassNum; }
@@ -81,9 +83,11 @@ class CUDAModule {
     int getBestChipShootNum(){ return bestChipShootNum; }
     int getBestFreePassNum(){ return bestFreePassNum; }
     int getBestDirectNum(){ return bestDirectNum; }
+    int getBestWeakSideNum(){ return bestWeakSideNum; }
     float getBestFlatPassVel() { return bestFlatPassVel; }
     float getBestFlatShootVel(){ return bestFlatShootVel;}
     float getBestDirectVel(){ return bestDirectVel;}  //* 0.78
+    float getBestWeakSideVel(){ return bestWeakSideVel;}
     std::vector<float> getPassParameters(){return passParameters;}
     float getBestChipPassVel() {
         float time = 2 * bestChipPassVel * sin(54.29 / 180 * PARAM::Math::PI)/1000/9.8;
@@ -97,6 +101,7 @@ class CUDAModule {
     void calculateBestPass();
     void calculateDirectPass();
     void calculateSelfPass();
+    void calculateWeakSidePass();
 //    void calculateBestPosition();
     void setLeader(int _leader) { leader = _leader; }
     void setLeaderPos(CGeoPoint leaderPos){ this->leaderPos = leaderPos; }
@@ -119,6 +124,7 @@ private:
     CGeoPoint bestSelfPassPos;
     CGeoPoint selfPassFinalPos;
     CGeoPoint bestDirectPoint;
+    CGeoPoint bestWeakSidePos;
     CGeoPoint freeKickFlatPos; // wang lijie add 2024/5/8
     CGeoPoint bestLautaroWaitPos; //wang lijie add 2024/6/1
     float bestSelfPassQ;
@@ -127,6 +133,7 @@ private:
     float bestFlatShootQ;
     float bestChipShootQ;
     float bestDirectQ;
+    float bestWeakSideQ;
     CGeoPoint bestScorePosition[16];
     int bestFlatPassNum;
     int bestChipPassNum;
@@ -134,11 +141,13 @@ private:
     int bestChipShootNum;
     int bestFreePassNum;
     int bestDirectNum;
+    int bestWeakSideNum;
     float bestFlatPassVel;
     float bestChipPassVel;
     float bestFlatShootVel;
     float bestChipShootVel;
     float bestDirectVel;
+    float bestWeakSideVel;
     int leader;
     CGeoPoint leaderPos;
     int receiver;

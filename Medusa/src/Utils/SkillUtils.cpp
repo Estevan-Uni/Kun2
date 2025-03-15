@@ -2123,3 +2123,67 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     return getBallMode;
 
 }
+
+int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
+{
+    int leftEnemyNum = 0;
+    int rightEnemyNum = 0;
+    int leftOurNum = 0;
+    int rightOurNum = 0;
+    
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++)
+    {
+        if(pVision->theirPlayer(i).Valid()) {
+            if (judgeSide(pVision->theirPlayer(i).Pos()) == LEFTSIDE) {
+                leftEnemyNum++;
+            } else if (judgeSide(pVision->theirPlayer(i).Pos()) == RIGHTSIDE) {
+                rightEnemyNum++;
+            }
+        }
+        if(pVision->ourPlayer(i).Valid() && pVision->ourPlayer(i).Pos().x() > 0)
+        {
+            if (judgeSide(pVision->ourPlayer(i).Pos()) == LEFTSIDE) {
+                leftOurNum++;
+            } else if (judgeSide(pVision->ourPlayer(i).Pos()) == RIGHTSIDE) {
+                rightOurNum++;
+            }
+        }
+    }
+    if (leftEnemyNum > rightEnemyNum) {
+        if (rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum) {
+            weakSide = RIGHTSIDE;            
+            return weakSide;
+        } else {
+            weakSide = NONESIDE;
+            return weakSide;
+        }
+    } else {
+        if (leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum) {
+            weakSide = LEFTSIDE;
+            return weakSide;
+        } else {
+            weakSide = NONESIDE;
+            return weakSide;
+        }
+    }
+}
+
+bool SkillUtils::isInWeakSideArea(CGeoPoint pos)
+{
+    if (judgeSide(pos) == weakSide) {
+        return true;
+    }
+    return false;
+}
+
+int SkillUtils::judgeSide(CGeoPoint pos)
+{
+    if (pos.x() >= -PARAM::Field::PITCH_LENGTH * 1 / 12) {
+        if (pos.y() >= PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
+            return LEFTSIDE;
+        } else if (pos.y() <= -PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
+            return RIGHTSIDE;
+        }
+    }
+    return NONESIDE;    
+}

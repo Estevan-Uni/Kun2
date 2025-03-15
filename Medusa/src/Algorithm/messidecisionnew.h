@@ -51,6 +51,7 @@ public:
     bool getIsFlat(){return isFlat;}
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
     bool getCanKickNow(){return canKickNow;} //wang lijie add 3.29, flag
+    bool getCanWeakSidePass(){return canWeakSidePass;} //liu hanchuan add 2025.3.7, flag
     bool canDirectKick();
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
@@ -126,6 +127,7 @@ private:
     int lastDribbleCycle;
     int lastLautaroRunCycle;
     int lastDirectCycle;
+    int lastWeakSideCycle;
     int lastCounterCycle;
     int lastShootTheirFaceCycle;
     int messTime; //wang lijie add 2023.1.5
@@ -150,6 +152,7 @@ private:
     bool canShoot; //wang lijie add 2023.1.5
     bool canPass;
     bool canDirectPass;
+    bool canWeakSidePass;
     bool canDribble;
     bool canKick;
     bool canKickNow;
@@ -170,6 +173,7 @@ private:
     double shootVel;
     double normalPassVel;
     double directPassVel;
+    double weakSidePassVel;
     double chipLine;
     MessiState messiState;
     MessiState lastMessiState;
@@ -179,6 +183,7 @@ private:
     CGeoPoint shootTarget;
     CGeoPoint passTarget;
     CGeoPoint directPassTarget;
+    CGeoPoint weakSideTarget;
     CGeoPoint target;
     CGeoPoint otherPos[11];
     CGeoPoint sideChipPos[5];  //wang lijie add
@@ -201,6 +206,7 @@ private:
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
     CGeoRound LautaroRound;
+    CGeoPoint chipReceive;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
 };
 

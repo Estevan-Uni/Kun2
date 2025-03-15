@@ -1,9 +1,9 @@
 local testPos = {
     CGeoPoint:new_local(0, 0),
-    CGeoPoint:new_local(-3000, 3000),
+    CGeoPoint:new_local(-3500, -1500),
     CGeoPoint:new_local(3000, -3000),  -- CGeoPoint:new_local(-2000, 3000),   
     CGeoPoint:new_local(-3000, -3000),
-    CGeoPoint:new_local(3000, 3000)
+    CGeoPoint:new_local(-3500, -3500)
 }
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 local translate_flag = 0
@@ -44,9 +44,9 @@ local translate = function (m, n)
     return function ()
         debugEngine:gui_debug_line(testPos[m],testPos[n],4)
         if translate_flag == 1 then
-            return testPos[m]
+            return task.goCmuRush(testPos[m], 0, _, DSS_FLAG, 0, CVector:new_local(0, 0))--testPos[m]
         else
-            return testPos[n]
+            return task.goCmuRush(testPos[n], math.pi, _, DSS_FLAG, 0, CVector:new_local(0, 0)) --testPos[n]
         end
     end
 end
@@ -80,18 +80,19 @@ local backPos = function (role)
 end
 
 gPlayTable.CreatePlay{
-    -- firstState = "translate",
+    firstState = "translate",
     -- firstState = "rotate",
-    -- firstState = "move",
-    firstState = "GetBall",
+    -- firstState = "rotateAndTranslate",
+    -- firstState = "GetBall",
     -- firstState = "passBall1",
     -- firstState = "goBack",
+    -- firstState = "sora",
     ["translate"] = {-- 两点平移
         switch = function ()
             t = t + 1
             debugEngine:gui_debug_msg(CGeoPoint(4000, 3500), string.format("Average Time: %f", t_total / count), 3)
             debugEngine:gui_debug_msg(CGeoPoint(4000, 3400), string.format("count: %d", count), 3)
-            if player.toTargetDist("Kicker") < 10 then
+            if player.toTargetDist("Kicker") < 100 then
                 if count_flag == 0 and count < 10 then
                     t_total = t_total + t - t_last
                     count = count + 1
@@ -105,7 +106,7 @@ gPlayTable.CreatePlay{
                 end
             end
         end,
-        Kicker = task.goCmuRush(translate(2, 3), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
+        Kicker = translate(2, 5), --task.goCmuRush(translate(2, 5), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
         match = "[K]"
         -- match = ""
     },
@@ -115,8 +116,9 @@ gPlayTable.CreatePlay{
             t = t + 1
             -- return "rotate"
         end,
-        Kicker = task.goCmuRush(testPos[2], real_time_rotate(300), _, flag.use_dir),
-        match = "[K]"
+        Kicker = task.goCmuRush(testPos[2], real_time_rotate(100), _, flag.use_dir),
+        -- match = "[K]"
+        match = ""
     },
 
     ["rotateAndTranslate"] = {-- 两点平移+自转
@@ -127,8 +129,8 @@ gPlayTable.CreatePlay{
                 return "rotateAndTranslate"
             end
         end,
-        Kicker = task.goCmuRush(translate(2, 3), real_time_rotate(100), _, DSS_FLAG),
-        match = "[K]"
+        Kicker = task.goCmuRush(translate(2, 5), real_time_rotate(100), _, DSS_FLAG),
+        match = ""
     },
 
     ["circle"] = {-- 圆圈平移
@@ -224,6 +226,12 @@ gPlayTable.CreatePlay{
         end,
         Kicker = task.goCmuRush(backPos("Kicker"), math.pi, _, DSS_FLAG, 1),
         match = "[K]"
+    },
+
+    ["sora"] = {
+        switch = function ()
+        end,
+        match = ""
     },
 
     name = "TestVecControl",

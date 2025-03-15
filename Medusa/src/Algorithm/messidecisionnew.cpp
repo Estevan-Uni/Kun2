@@ -45,7 +45,9 @@ namespace{
         double flatPassQ = -9999;
         double chipPassQ = -9999;
         double directPassQ = -9999;
+        double weakSidePassQ = -9999;
         double DIRECT_PASS_THRESHOLD = 0.98;
+        double WEAK_PASS_THRESHOLD = 1;
         int CHOOSE_FLAT_DIFF = 0;
         int CHOOSE_SELFPASS_DIFF = 5;
         int CHOOSE_SHOOT_THRESHOLD = 50;//60
@@ -77,6 +79,8 @@ namespace{
         const int DRIBBLE_INTERVAL = 15;
         //wang lijie add，保持直接传球的信息
         const int MAX_DIRECT_CNT = 40;
+        //liu hanchuan add，保持弱侧传球的信息
+        const int MAX_WEAKSIDE_CNT = 40;
     }
     bool CHIP_GETBALL_DEBUG;
     bool AGGRESSIVE_DEF = true;
@@ -97,8 +101,10 @@ namespace{
     // fixBuf的倍数
     double FIX_BUF_RATIO = 1;
     //射门时其他车的静态跑位点
-    const CGeoPoint STATIC_POS[2] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4)};
+    const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4),
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH * 0.45, PARAM::Field::PITCH_WIDTH * 0.28),
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH * 0.45, -PARAM::Field::PITCH_WIDTH * 0.28)};
     bool INTER_DEBUG;
     bool DOUBLE_STRIKER = true;   //wlj add, 双前锋
     bool SIDE_COUNTER = false;    //wlj add, 边路反击
@@ -115,11 +121,13 @@ namespace{
     bool NO_DIRECT = false;
     bool ONLY_SELFPASS = false;
     bool useZGet = false;
+    bool useWeakSidePass = false;
     bool sideSelfPass = false;
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
     int keepTheirFaceCnt = 60;
     double sideSelfPassDiff = 70;
+    int weakSide = 0;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -138,6 +146,7 @@ CMessiDecisionNew::CMessiDecisionNew()
     , chipLine(-2300)
     , needSubstitute(false)
     , leaderPos(-9999, -9999)
+    , chipReceive(-9999, -9999)
     , messCenter(0, 0)
     , pickupPos(0, 0)
     , receiverPos(STATIC_POS[0])
@@ -192,6 +201,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(NO_SHOOT, "MessiNew/NoShoot", false);
         ZSS::ZParamManager::instance()->loadParam(AREA_DEBUG, "MessiNew/areaDebug", true);
         ZSS::ZParamManager::instance()->loadParam(PASS::DIRECT_PASS_THRESHOLD, "MessiNew/directThreshold", 0.95);
+        ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_THRESHOLD, "MessiNew/weakThreshold", 1);
         ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
         ZSS::ZParamManager::instance()->loadParam(CIRCLE_DEBUG, "MessiNew/circleDebug", false);
         ZSS::ZParamManager::instance()->loadParam(USE_MESS, "MessiNew/useMess", true);
@@ -213,6 +223,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(messWaitTime, "MessiNew/messWaitTime", 60);
         ZSS::ZParamManager::instance()->loadParam(sideMessLine, "MessiNew/sideMessLine", 3500);
         ZSS::ZParamManager::instance()->loadParam(useZGet,"MessiNew/USE_ZGET", false);
+        ZSS::ZParamManager::instance()->loadParam(useWeakSidePass,"MessiNew/useWeakSidePass", false);
         ZSS::ZParamManager::instance()->loadParam(sideSelfPass,"MessiNew/SIDE_SELFPASS", false);
         ZSS::ZParamManager::instance()->loadParam(sideSelfPassDiff,"MessiNew/sideSelfPassDiff", 75);
 
@@ -519,7 +530,7 @@ void CMessiDecisionNew::chooseLeader()
     }
 
     // 否则根据截球判断选择leader
-    else if (messiState != MessiStates::Fix && !RobotSensor::Instance()->IsInfraredOn(leaderNum) && cycle - lastChangeLeaderCycle >= 10) {
+    else if (messiState != MessiStates::Fix && messiState != MessiStates::Mess && !RobotSensor::Instance()->IsInfraredOn(leaderNum) && cycle - lastChangeLeaderCycle >= 10 && !(leaderState == SHOOT && lastLeaderState == Dribble)) {
         int bestInterPlayer = leaderNum;
         double bestInterTime = 99999;
         double bestInterPointDist = 99999;
@@ -551,7 +562,11 @@ void CMessiDecisionNew::chooseLeader()
         if(leaderNum != bestInterPlayer){
             changeLeader = true;
             leaderNum = bestInterPlayer;
-            STATE::leaderChooseState = "INTER";
+            if (backGetBall){
+                STATE::leaderChooseState = "BACK GET BALL";
+            } else {
+                STATE::leaderChooseState = "INTERCEPT";
+            }
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
             if(backGetBall && TaskMediator::Instance()->isBack(leaderNum))
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,200),"Back Get Ball!!!", COLOR_WHITE);
@@ -583,7 +598,7 @@ void CMessiDecisionNew::chooseLeader()
             if(leaderNum != bestChipPlayer && bestChipPlayer != -1){
                 changeLeader = true;
                 leaderNum = bestChipPlayer;
-                STATE::leaderChooseState = "CHIP SOLVER";
+                STATE::leaderChooseState += " CHIP SOLVER";
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,600),"Chip Solver Change Leader!!!", COLOR_WHITE);
             }
         }
@@ -738,8 +753,8 @@ void CMessiDecisionNew::judgeLeaderState()
     }
     //wang lijie add, mess情况，挑球传递
     else if((messiState == MessiStates::Mess) && !canShoot && !meShoot && messTime >= messWaitTime && PASS::flatPassQ <= 85){  //wang lijie
-        passTarget = pickupPos;
-        receiverPos = passTarget;
+        // passTarget = pickupPos;
+        // receiverPos = passTarget;
         isFlat = false;
         leaderState = Pass;
         target = passTarget;
@@ -775,6 +790,15 @@ void CMessiDecisionNew::judgeLeaderState()
         passVel = directPassVel;
         receiverPos = directPassTarget;
         isFlat = true;
+    }
+    else if(canWeakSidePass && !NO_SHOOT){
+        canDribble = false;
+        leaderState = Pass;
+        canPass = true;
+        target = weakSideTarget;
+        canKick = true;
+        isFlat = false;
+        passVel = weakSidePassVel;
     }
     //能盘带
     else if(canDribble && !NO_SELFPASS && !useZGet){
@@ -920,12 +944,12 @@ void CMessiDecisionNew::generateReceiverAndPos() {
     }
     //receiver's running pos when leader is dribbling
     if(canDribble){
-        double dist1 = STATIC_POS[0].dist(pVision->ourPlayer(leaderNum).Pos());
-        double dist2 = STATIC_POS[1].dist(pVision->ourPlayer(leaderNum).Pos());
+        double dist1 = STATIC_POS[2].dist(pVision->ourPlayer(leaderNum).Pos());
+        double dist2 = STATIC_POS[3].dist(pVision->ourPlayer(leaderNum).Pos());
         if(dist1 > CLOSE_DIST && dist2 > CLOSE_DIST)
-            receiverPos = dist1 < dist2 ? STATIC_POS[0] : STATIC_POS[1];
+            receiverPos = dist1 < dist2 ? STATIC_POS[2] : STATIC_POS[3];
         else
-            receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[0] : STATIC_POS[1];
+            receiverPos = dist1 > CLOSE_DIST ? STATIC_POS[2] : STATIC_POS[3];
     }
     //receiver's running pos when leader is directly passing
     if(canDirectPass){
@@ -939,7 +963,7 @@ void CMessiDecisionNew::generateReceiverAndPos() {
             receiverNum = ZCUDAModule::instance()->getBestFlatPassNum();
         }
         else if(!isFlat){
-            receiverPos = passTarget;
+            receiverPos = chipReceive;
             receiverNum = ZCUDAModule::instance()->getBestChipPassNum();
         }
     }
@@ -1049,6 +1073,7 @@ CGeoPoint CMessiDecisionNew::judgeMessPickUpPos(){
 // 生成传球信息
 void CMessiDecisionNew::generatePassInfo(){
     normalCanKick = false;
+    forceChip = false;
     // variables
     CGeoPoint leaderPosition = pVision->ourPlayer(leaderNum).Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, pVision->ourPlayer(leaderNum).Dir());
     CGeoPoint receiverPosition = pVision->ourPlayer(receiverNum).Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, pVision->ourPlayer(receiverNum).Dir());
@@ -1115,10 +1140,18 @@ void CMessiDecisionNew::generatePassInfo(){
     //wanglijie note, chip pass
     else if(!isFlat && Utils::IsInField(chipPassPoint)){
         passTarget = chipPassPoint;
-        receiverPos = passTarget;
+        chipReceive = passTarget;
         receiverNum = ZCUDAModule::instance()->getBestChipPassNum();
         normalPassVel = BallModel::instance()->chipPassVel(pVision, passTarget);
-        if(Utils::InTheirPenaltyArea(passTarget, 0)){
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("bsbssbssbsbbssbsbsbssbsbsbssbs").toLatin1(), COLOR_GREEN);
+        if(Utils::InTheirPenaltyArea(chipReceive, 0)){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("in penalty areaaaaaaaaaaaaaa").toLatin1(), COLOR_GREEN);
+            CGeoPoint controlPoint = passTarget + Utils::Polar2Vector(9000, (passTarget - ballPosition).dir());
+            CGeoSegment passSeg(passTarget, controlPoint);
+            GDebugEngine::Instance()->gui_debug_msg(WorldModel::Instance()->penaltyIntersection(passSeg), QString("penalty intersection aaaaaaaaaaaaaaaaaaaaaaa").toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_x(WorldModel::Instance()->penaltyIntersection(passSeg));
+            chipReceive = WorldModel::Instance()->penaltyIntersection(passSeg) + Utils::Polar2Vector(PARAM::Field::MAX_PLAYER_SIZE, (passTarget - ballPosition).dir());
+            GDebugEngine::Instance()->gui_debug_msg(chipReceive, QString("sbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").toLatin1(), COLOR_GREEN);
             normalPassVel = shootVelLimit;
             passVel = shootVelLimit; //todo
         }
@@ -1162,7 +1195,7 @@ void CMessiDecisionNew::generatePassInfo(){
         normalCanKick = true;
     }
     else if(pVision->ourPlayer(receiverNum).Pos().dist(passTarget) < 1500){
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 2200), QString("receiver near target").toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 2200), QString("receiver near target").toLatin1(), COLOR_GREEN);
         normalCanKick = true;
     }
     //判断传球点是否非法
@@ -1228,7 +1261,7 @@ void CMessiDecisionNew::generatePassInfo(){
     }
     // 计算能否直接传球
     canDirectPass = false;   //wang lijie notes 直接传球应当在防守反击，撞墙配合时使用
-    if((cycle - lastDirectCycle > RECALCULATE::MAX_DIRECT_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::directPassQ < 0){
+    if((cycle - lastDirectCycle > RECALCULATE::MAX_WEAKSIDE_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::directPassQ < 0){
         ZCUDAModule::instance()->calculateDirectPass();
         lastDirectCycle = cycle;
     }
@@ -1280,6 +1313,63 @@ void CMessiDecisionNew::generatePassInfo(){
         receiverNum = ZCUDAModule::instance()->getBestDirectNum();
         receiverPos = directPassTarget;
     }
+
+    if (useWeakSidePass && (divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == middleMidWayArea)){
+        weakSide = ZSkillUtils::instance()->calculateWeakSideArea(vision); 
+        canWeakSidePass = false;   //wang lijie notes 直接传球应当在防守反击，撞墙配合时使用
+        if((cycle - lastWeakSideCycle > RECALCULATE::MAX_DIRECT_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::directPassQ < 0){
+            ZCUDAModule::instance()->calculateWeakSidePass();
+            lastWeakSideCycle = cycle;
+        }
+        PASS::weakSidePassQ = ZCUDAModule::instance()->getBestWeakSideQ();
+        weakSideTarget = ZCUDAModule::instance()->getBestWeakSidePos();
+
+        //lhc add, weakSideTarget check
+        bool weakSideSafe = true;
+        if(divideArea(weakSideTarget) == backMidWayArea || divideArea(weakSideTarget) == backSideWayArea){
+            weakSideSafe = false;
+        }
+        // else if(leaderPos.x() > 1000){
+        //     if((leaderPos.x() - weakSideTarget.x()) >= 500){
+        //         weakSideSafe = false;
+        //     }
+        //     else if(weakSideTarget.x() >= PARAM::Field::PITCH_LENGTH * 11 / 24){
+        //         weakSideSafe = false;
+        //     }
+        // }
+        // else if(leaderPos.dist(weakSideTarget) >= PARAM::Field::PITCH_LENGTH/2 || leaderPos.dist(weakSideTarget) <= PARAM::Field::PITCH_LENGTH / 12){
+        //     weakSideSafe = false;
+        // }
+        // else if(pVision->ourPlayer(receiverNum).Pos().dist(weakSideTarget) >= PARAM::Field::PITCH_LENGTH / 4){
+        //     weakSideSafe = false;
+        // }
+        // else if(fabs(leaderPos.x() - weakSideTarget.x()) <= 500){
+        //     weakSideSafe = false;
+        // }
+        // else if(divideArea(CGeoPoint(ballPosition.x(), ballPosition.y())) == frontSideWayArea && leaderPos.x() >= 4200){
+        //     weakSideSafe = false;
+        // }
+        // else if(fabs(pVision->ourPlayer(leaderNum).Dir() - atan2(weakSideTarget.y() - leaderPos.y(), weakSideTarget.x() - leaderPos.x())) >= PARAM::Math::PI / 4){
+        //     weakSideSafe = false;
+        // }
+        // else if(leaderPos.x() < -1000){
+        //     weakSideSafe = false;
+        // }
+        // else{
+        //     weakSideSafe = true;
+        // }
+    
+        if(PASS::weakSidePassQ > PASS::flatPassQ * PASS::WEAK_PASS_THRESHOLD && PASS::weakSidePassQ > PASS::chipPassQ * PASS::WEAK_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && weakSideSafe){
+            canWeakSidePass = true;
+            weakSidePassVel = BallModel::instance()->chipPassVel(pVision, weakSideTarget);
+            receiverNum = ZCUDAModule::instance()->getBestWeakSideNum();
+            receiverPos = weakSideTarget;
+        }
+    } else {
+        canWeakSidePass = false;
+        weakSideTarget = CGeoPoint(-9999, -9999);
+        PASS::weakSidePassQ = -9999;
+    }
 }
 
 //生成盘带信息
@@ -1305,6 +1395,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     bool forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && sideSelfPass);
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
     maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);
+    maxScore = max(maxScore, PASS::weakSidePassQ / PASS::WEAK_PASS_THRESHOLD);
     if(PASS::selfPassScore > maxScore + PASS::CHOOSE_SELFPASS_DIFF && !forceChip){
         canDribble = true;
         canPass = false;
@@ -1414,30 +1505,43 @@ double CMessiDecisionNew::getPosSafeDist(CGeoPoint candidate)
 
 void CMessiDecisionNew::showDebug()
 {
+    GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 4300, 0, 360, COLOR_PURPLE);
+    GDebugEngine::Instance()->gui_debug_arc(leaderPos, 4300, 0, 360, COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), QString("leader: %1  receiver: %2").arg(leaderNum).arg(receiverNum).toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canKickNow: %1 ").arg(canKickNow).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canKickNow: %1 WeakSidePassScore: %2").arg(canKickNow).arg(PASS::weakSidePassQ,3,'f',2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("SelfPassScore: %1 PassScore: %2 ShootScore: %3 DirectScore: %4").arg(PASS::selfPassScore,3,'f',2).arg(PASS::maxPassScore,3,'f',2).arg(PASS::maxShootScore,3,'f',2).arg(PASS::directPassQ,3,'f',2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2 normalCanKick %3  Flat: %4  Chip: %5").arg(isFlat).arg(canKick).arg(normalCanKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1000) * (IS_RIGHT ? -1 : 1), QString("leaderState: ").toLatin1() + getLeaderStateStr().c_str(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 2000) * (IS_RIGHT ? -1 : 1), QString("MessiState: ").toLatin1() + getMessiStateStr().c_str(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1200) * (IS_RIGHT ? -1 : 1), QString("passVel: %1").arg(passVel).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(leaderPos, QString("LeaderPos").toLatin1(), COLOR_CYAN);
+    GDebugEngine::Instance()->gui_debug_msg(receiverPos, QString("receiverPos").toLatin1(), COLOR_CYAN);
     GDebugEngine::Instance()->gui_debug_msg(passTarget, QString("PassTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(shootTarget, QString("ShootTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(dribbleTarget, QString("DribbleTarget").toLatin1(), COLOR_PURPLE);
+    GDebugEngine::Instance()->gui_debug_msg(weakSideTarget, QString("WeakSideTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(chipPassPos, QString("ChipPassPos").toLatin1(), COLOR_PURPLE)   ;
+    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 100, 0, 360, COLOR_RED)   ;
+    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 75, 0, 360, COLOR_RED)   ;
+    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 50, 0, 360, COLOR_RED)   ;
     GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
     // GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(target, QString("Target").toLatin1(), COLOR_GREEN);
-    // GDebugEngine::Instance()->gui_debug_msg(pickupPos, QString("Pickup").toLatin1(), COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(pickupPos + CVector(100, 100), QString("Pickup").toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1600) * (IS_RIGHT ? -1 : 1), QString("canShoot: %1 canPass: %2 canDribble %3 canDirectPass %4 canWeakPass %5").arg(canShoot).arg(canPass).arg(canDribble).arg(canDirectPass).arg(canWeakSidePass).toLatin1(), COLOR_GREEN);
     auto ball = pVision->ball();
     static CVector lastBallVel = ball.Vel();
     CVector ballAcc = (ball.Vel() - lastBallVel)*PARAM::Vision::FRAME_RATE;
     lastBallVel = ball.Vel();
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("ball: %1 %2").arg(ball.Vel().mod(),3,'f',0).arg(ballAcc.mod(),3,'f',0).toLatin1(), COLOR_GREEN);
-
+    if (weakSide == WeakSideArea::LEFTSIDE) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - 200, PARAM::Field::PITCH_WIDTH / 4) * (IS_RIGHT ? -1 : 1), QString("WeakSide: LEFT").toLatin1(), COLOR_GREEN);
+    } else if (weakSide == WeakSideArea::RIGHTSIDE) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2 - 200, -PARAM::Field::PITCH_WIDTH / 4) * (IS_RIGHT ? -1 : 1), QString("WeakSide: RIGHT").toLatin1(), COLOR_GREEN);
+    } else {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(PARAM::Field::PITCH_LENGTH / 5, 0) * (IS_RIGHT ? -1 : 1), QString("no WeakSide").toLatin1(), COLOR_GREEN);
+    }
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-1800) * (IS_RIGHT ? -1 : 1), QString("leftFlag: %1").arg(leftFlag).toLatin1(), COLOR_GREEN);
 
     if(REF_DEBUG)
@@ -1476,7 +1580,10 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(leaderPos.x() + 200, leaderPos.y() + 200), QString("shooting their face!!").toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 4200), QString("shooting their face %1").arg(shootingTheirFace).toLatin1(), COLOR_GREEN);
     }
-
+    for (int i = 0; i < 6; i++) {
+        GDebugEngine::Instance()->gui_debug_msg(otherPos[i], QString("OtherPos %1").arg(i).toLatin1(), COLOR_WHITE);
+    }
+    
 }
 
 string CMessiDecisionNew::getLeaderStateStr()

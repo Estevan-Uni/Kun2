@@ -132,7 +132,7 @@ local getKickerTask = function()
         else
             debugEngine:gui_debug_msg(CGeoPoint:new_local(0,400), "zget")
             kickerState = "zget"
-            return task.zget(getPos(receiver)(),_,messi:passVel()*0.42,getFlag(),_,1)
+            return task.zget(getPos(receiver)(),_,messinew:getPassVel()*0.42,getFlag(),_,1)
         end
     end
 end

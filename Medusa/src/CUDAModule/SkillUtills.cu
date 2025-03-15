@@ -859,8 +859,13 @@ __global__ void calculateAllInterInfoV10(Player* players, Point* ballPos, nType*
         catchPoint.y = players[catcherIndex].Pos.y + (distanceIndex + 2) * STEP_DIST * sinpi(2.0 * angleIndex / ANGLE_NUM);
     }
 
-    if(!IsInField(catchPoint) || IsInPenalty(catchPoint) || !players[catcherIndex].isValid){
+    if(!IsInField(catchPoint) || !players[catcherIndex].isValid){
         flatSecurity = chipSecurity = false;
+    } else if (IsInPenalty(catchPoint)) {
+        flatSecurity = chipSecurity = false;
+        if (catchPoint.x > 0 && (fabs(catchPoint.y) > PENALTY_WIDTH / 2 - 400 || catchPoint.x < PITCH_LENGTH / 2 - PENALTY_LENGTH + 100)) {
+            chipSecurity = true;
+        }
     }
 
     float catchtime = CUDA_predictedTime(players[catcherIndex].Pos.x, players[catcherIndex].Pos.y, catchPoint.x, catchPoint.y, players[catcherIndex].Vel.x, players[catcherIndex].Vel.y, False);
@@ -1072,6 +1077,129 @@ __global__ void calculateAllInterInfoforSelfPass(Player* players, Point* ballPos
     bestPass[offset].isValid = flatSecurity;
     bestPass[offset].Q = safe_score;
 }
+//lhc
+/**
+ * @brief Calculates interception information for all players.
+ * 
+ * This function computes the interception points and times for all players in the game.
+ * It evaluates both flat and chip passes to determine the best interception points.
+ * 
+ * @param players Array of player structures containing position, velocity, and other attributes.
+ * @param ballPos Pointer to the current position of the ball.
+ * @param bestPass Array to store the best interception information for each player.
+ * @param leader Index of the leading player.
+ * @param theirFlatResponseTime Response time for flat passes.
+ * @param theirChipResponseTime Response time for chip passes.
+ * @param isSim Boolean indicating whether the simulation mode is active.
+ */
+__global__ void calculateAllInterInfoWeakPass(Player* players, Point* ballPos, nType* bestPass, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim) {
+
+    //printf("bushibawokao");
+
+    int catcherIndex = blockIdx.x;
+    int angleIndex = blockIdx.y;
+    int distanceIndex =  threadIdx.x / POINT_TYPES / PLAYER_NUM;
+    int blockerIndex = threadIdx.x / POINT_TYPES % PLAYER_NUM;
+    int pointType = threadIdx.x % POINT_TYPES;
+    bool flatSecurity = true;
+    bool chipSecurity = true;
+    bool canInter;
+    float interTime = 0.0;
+    Point interPoint;
+
+    Point catchPoint;
+    if (pointType == 1) {
+        // -pi/6 - pi/6/(ANGLE_NUM/2)(7); 2-18*STEP_DIST2(225)
+        int disIdx = distanceIndex * (1 + angleIndex / (ANGLE_NUM / 2)); // 0~15
+        int angIdx = angleIndex % (ANGLE_NUM / 2); //0-6
+        catchPoint.x = players[leader].Pos.x + (disIdx + 2) * LEADER_STEP * cospi(players[leader].dir/(PI) - 1.0 / 6.0 + (1.0 / 3.0) * angIdx / (ANGLE_NUM / 2 - 1));
+        catchPoint.y = players[leader].Pos.y + (disIdx + 2) * LEADER_STEP * sinpi(players[leader].dir/(PI) - 1.0 / 6.0 + (1.0 / 3.0) * angIdx / (ANGLE_NUM / 2 - 1));
+    }
+    else {
+        // 0-2pi/ANGLE_NUM(14); 2-9*STEP_DIST(175)
+        catchPoint.x = players[catcherIndex].Pos.x + (distanceIndex + 2) * STEP_DIST * cospi(2.0 * angleIndex / ANGLE_NUM);
+        catchPoint.y = players[catcherIndex].Pos.y + (distanceIndex + 2) * STEP_DIST * sinpi(2.0 * angleIndex / ANGLE_NUM);
+    }
+
+    if(!IsInField(catchPoint) || !players[catcherIndex].isValid){
+        flatSecurity = chipSecurity = false;
+    } else if (IsInPenalty(catchPoint)) {
+        flatSecurity = chipSecurity = false;
+        if (catchPoint.x > 0 && (fabs(catchPoint.y) > PENALTY_WIDTH / 2 - 400 || catchPoint.x < PITCH_LENGTH / 2 - PENALTY_LENGTH + 100)) {
+            chipSecurity = true;
+        }
+    }
+
+    float catchtime = CUDA_predictedTime(players[catcherIndex].Pos.x, players[catcherIndex].Pos.y, catchPoint.x, catchPoint.y, players[catcherIndex].Vel.x, players[catcherIndex].Vel.y, False);
+    float ballLineDist = sqrt((catchPoint.x - ballPos->x) * (catchPoint.x - ballPos->x) + (catchPoint.y - ballPos->y) * (catchPoint.y - ballPos->y));
+    float ballLineAngle = atan2(catchPoint.y - ballPos->y, catchPoint.x - ballPos->x);
+    Vector ballFlatVel, ballChipVel;
+    float ballFlatSpeed = calculateFlatVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME, isSim);
+//    if (catcherIndex == leader) ballFlatSpeed = MIN_FLAT_VEL;
+//    if(leader != catcherIndex) ballFlatSpeed = calculateFlatVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME, isSim);
+//    else ballFlatSpeed = calculateFlatVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME + 0.5, isSim);
+//    printf("minspeed:%f\n", ballFlatSpeed);
+    if(players[catcherIndex].isValid && IsOutOfLimit(ballFlatSpeed, MAX_FLAT_VEL, MIN_FLAT_VEL, 0.05)){
+        //flatSecurity = false;
+        if(ballFlatSpeed > MAX_FLAT_VEL){
+            ballFlatSpeed = MAX_FLAT_VEL;
+//            ballFlatVel.x = ballFlatSpeed * cos(ballLineAngle);
+//            ballFlatVel.y = ballFlatSpeed * sin(ballLineAngle);
+//            CUDA_predictedFlatInterTime(players[catcherIndex].Pos,*ballPos,players[catcherIndex].Vel,ballFlatVel,
+//                                        INITIAL_VALUE, &catchPoint,&catchtime,OUR_RESPONSE_TIME,false,isSim);
+        }
+        else {
+            flatSecurity = false;
+        }
+    }
+    float ballChipSpeed = calculateChipVel(ballLineDist, catchtime + OUR_PREDICT_BUFFER_TIME, isSim);
+    if(IsOutOfLimit(ballChipSpeed, MAX_CHIP_VEL, MIN_CHIP_VEL, 0.05)){
+        if(ballChipSpeed > MAX_CHIP_VEL){
+            ballChipSpeed = MAX_CHIP_SPEED;
+        }
+        else {
+            chipSecurity = false;
+        }
+    }
+    ballFlatVel.x = ballFlatSpeed * cos(ballLineAngle);
+    ballFlatVel.y = ballFlatSpeed * sin(ballLineAngle);
+    ballChipVel.x = ballChipSpeed * cos(ballLineAngle);
+    ballChipVel.y = ballChipSpeed * sin(ballLineAngle);
+
+    int enemyRole = 0;
+    if(IsInPenalty(players[blockerIndex + PLAYER_NUM].Pos, 0))
+        enemyRole = 1;
+    else
+        if(IsInPenalty(players[blockerIndex + PLAYER_NUM].Pos, 300))
+            enemyRole = 2;
+    if(players[blockerIndex + PLAYER_NUM].isValid == 1 && flatSecurity){
+          flatSecurity = CUDA_FlatSecurityCheck(players[blockerIndex + PLAYER_NUM].Pos,*ballPos,catchPoint,players[blockerIndex + PLAYER_NUM].Vel,ballFlatVel,
+                         enemyRole,theirFlatResponseTime,IGNORE_DIST,IGNORE_GOALIE,IGNORE_GUARD,isSim);
+    }
+
+    if(players[blockerIndex + PLAYER_NUM].isValid == 1 && chipSecurity){
+          chipSecurity = CUDA_ChipSecurityCheck(players[blockerIndex + PLAYER_NUM].Pos,*ballPos,catchPoint,players[blockerIndex + PLAYER_NUM].Vel,ballChipVel,
+                         enemyRole,theirChipResponseTime,IGNORE_GUARD,isSim);
+    }
+    if(fabs(catchPoint.y) > 1400 && fabs(catchPoint.y) < 3500 && catchPoint.x > 0 && catchPoint.x < 4500) chipSecurity = true;
+    int offset = catcherIndex * ANGLE_NUM * DIST_NUM * PLAYER_NUM * POINT_TYPES + angleIndex * DIST_NUM * PLAYER_NUM * POINT_TYPES + distanceIndex * PLAYER_NUM * POINT_TYPES + pointType * PLAYER_NUM  + blockerIndex ;
+
+    bestPass[offset].interPos = catchPoint;
+    bestPass[offset].interTime = catchtime;
+    bestPass[offset].playerIndex = catcherIndex;
+    bestPass[offset].dir = ballLineAngle;
+    bestPass[offset].Vel = flatSecurity? ballFlatSpeed: 0;
+    bestPass[offset].isValid = flatSecurity;
+
+    offset += PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM * POINT_TYPES;
+
+    bestPass[offset].interPos = catchPoint;
+    bestPass[offset].interTime = catchtime;
+    bestPass[offset].playerIndex = catcherIndex;
+    bestPass[offset].dir = ballLineAngle;
+    bestPass[offset].Vel = chipSecurity? ballChipSpeed: 0;
+    bestPass[offset].isValid = chipSecurity;
+}
 
 //ws
 extern "C" void BestSelfPass(Player* players, Point* ball, Point target, Point predictBallPos, int sample_num, nType* result, int leader, double theirFlatResponseTime, bool isSim) {
@@ -1136,6 +1264,33 @@ extern "C" void BestPass(Player* players, Point* ball, nType* result, int leader
 //    printf("Time: %.5f ms\n", milliseconds);
     cudaFree(pointInfor);
 }
+
+extern "C" void BestWeakSidePass(Player* players, Point* ball, nType* result, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim) {
+    nType *pointInfor;
+    cudaMallocManaged((void**)&pointInfor, 2*POINT_TYPES*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM*sizeof(nType));//传球方式*撒点方式*传球球员*传球角度*传球距离*防守球员
+    dim3 blocks(PLAYER_NUM, ANGLE_NUM);
+    calculateAllInterInfoWeakPass <<<blocks, DIST_NUM * PLAYER_NUM * POINT_TYPES>>> (players,ball,pointInfor, leader, theirFlatResponseTime, theirChipResponseTime,isSim);
+    cudaDeviceSynchronize();
+    cudaError_t cudaStatus = cudaGetLastError();
+    if (cudaStatus != cudaSuccess){
+        printf("CUDA ERROR: %d\n", (int)cudaStatus);
+        printf("Error Name: %s\n", cudaGetErrorName(cudaStatus));
+        printf("Description: %s\n", cudaGetErrorString(cudaStatus));
+    }
+    for(int i = 0; i < 2*POINT_TYPES*PLAYER_NUM*ANGLE_NUM*DIST_NUM*PLAYER_NUM; ++i)
+        result[i] = pointInfor[i];
+    cudaFree(pointInfor);
+
+}
+
+
+
+
+
+
+
+
+
 //extern "0C" void PosScore(Player* players, Point* ballPos, Point* bestPositions) {
 //    scoreAndPoint *allScore;
 //    cudaMallocManaged((void**)&allScore, BLOCK_X_FOR_POS_SCORE * BLOCK_Y_FOR_POS_SCORE * THREAD_X_FOR_POS_SCORE * THREAD_Y_FOR_POS_SCORE * sizeof(scoreAndPoint));
