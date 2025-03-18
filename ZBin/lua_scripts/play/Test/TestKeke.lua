@@ -15,7 +15,7 @@ local max_power = 125
 local min_power = 35
 local low_power_threshold = 35
 local currentPower = min_power
-local step = 10
+local step = IS_CHIP and 5 or 10
 
 local get_kicker_num = function()
 	return kicker_number
