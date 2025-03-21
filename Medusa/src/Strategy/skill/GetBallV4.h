@@ -2,6 +2,7 @@
 #define _GET_BALL_V4_H__
 #include <skill/PlayerTask.h>
 #include <list>
+#include "pid_controller.h"
 /**********************************************************
 * Skill: GetBallV4
 * Description:拿球第四版

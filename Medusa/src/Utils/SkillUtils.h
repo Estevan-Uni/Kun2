@@ -32,7 +32,8 @@ namespace {
         CHASE,
         RUSH,
         CHIP,
-        ROBBERY
+        ROBBERY,
+        DANGER
     } GetBallModes;
     typedef enum {
         NONESIDE = 0,
@@ -194,6 +195,9 @@ class SkillUtils {
     bool isInWeakSideArea(CGeoPoint pos);
     
     int judgeSide(CGeoPoint pos);
+    
+    //预测球反弹点和反弹速度
+    bool predictBounceBall(const CVisionModule* pVision, const CGeoPoint targetPoint, CGeoPoint& bouncePoint, CVector& bounceVel);
 
   private:
     void calculateBallBelongs(const CVisionModule* pVision);

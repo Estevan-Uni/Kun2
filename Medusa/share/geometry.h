@@ -499,7 +499,7 @@ class CGeoEllipse: CGeoShape {
 };
 
 /************************************************************************/
-/*                      CGeoLineCircleIntersection                      */
+/*                      CGeoLineEllipseIntersection                      */
 /************************************************************************/
 class CGeoLineEllipseIntersection {
   public:

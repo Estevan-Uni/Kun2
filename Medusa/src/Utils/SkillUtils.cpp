@@ -2054,6 +2054,8 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     bool frared = RobotSensor::Instance()->IsInfraredOn(vecNum);
     int fraredOn = RobotSensor::Instance()->fraredOn(vecNum);
     int fraredOff = RobotSensor::Instance()->fraredOff(vecNum);
+    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
+    CGeoPoint ballLineProjection = ballLine.projection(me.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.RawDir()));
     // default
     int getBallMode = GetBallModes::INTER;
 
@@ -2080,16 +2082,24 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             return GetBallModes::CHIP;
         }
     }
-
     /************** normal judge *******************/
     CVector interPoint2target = targetPoint - interPoint;
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
     double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+    double velDiff = fabs(Utils::Normalize(ball.Vel().dir() - me.Vel().dir()));
+    CVector me2ball = ball.RawPos() - me.Pos();
+    double angleDiff = fabs(Utils::Normalize(me2ball.dir() - me.Vel().dir()));
+    CGeoSegment ballRay(ball.RawPos(), ball.RawPos() + Utils::Polar2Vector(99999, ball.Vel().dir()));
+    CGeoSegment meRay(me.Pos(), me.Pos() + Utils::Polar2Vector(99999, me.Vel().dir()));
 
-    if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
-        if((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
+    if((ball.Vel().mod() > 1500) && (interPoint-ballLineProjection).mod() > 4500 && (me.RawPos() - ballLineProjection).mod() > 800/*(me.RawPos() - interPoint).mod() > 2*(me.RawPos() - ballLineProjection).mod()*/) {
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), "case1", COLOR_YELLOW);
+        getBallMode = GetBallModes::DANGER;
+    }
+    else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
+        if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
-            me.Pos().dist(ball.Pos()) < 40*10) {
+            me.Pos().dist(ball.Pos()) < 40*10)) {
                 // maintain the last state
                 getBallMode = lastGetBallMode;
         } 
@@ -2101,8 +2111,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = GetBallModes::CHASE;
     }
-
-    if(rushMode) {
+    if(rushMode && lastGetBallMode != GetBallModes::DANGER) {
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
         double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
         if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
@@ -2119,6 +2128,11 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     if(USE_NEW_STATIC && lastGetBallMode == STATIC && ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) {
         getBallMode = STATIC;
     }
+    if(lastGetBallMode == GetBallModes::DANGER &&  velDiff > 45 * PARAM::Math::PI / 180 && (ballRay.IsSegmentsIntersect(meRay))){
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
+        getBallMode = DANGER;
+    }
+    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
 
     return getBallMode;
 
@@ -2186,4 +2200,82 @@ int SkillUtils::judgeSide(CGeoPoint pos)
         }
     }
     return NONESIDE;    
+}
+
+bool SkillUtils::predictBounceBall(const CVisionModule* pVision, const CGeoPoint targetPoint, CGeoPoint& bouncePoint, CVector& bounceVel){
+    double tol = 100;
+    const MobileVisionT ball = pVision->ball();
+    static const double ballAcc = FRICTION ;//球减速度
+    double n_coef = 0.5;//反弹衰减系数
+    double t_coef = 0.5;//摩擦衰减系数
+    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
+    if (!ball.Valid()) {//ball不存在
+        bouncePoint = targetPoint;
+        bounceVel = CVector(0,0);
+        return false;
+    }
+    //在边线反弹
+    if (abs(targetPoint.y()) == PARAM::Field::PITCH_WIDTH/2){                     
+        CGeoPoint topPoint(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PITCH_WIDTH/2);
+        CGeoPoint bottomPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2);
+        CGeoLine topLine(topPoint,0);
+        CGeoLine bottomLine(bottomPoint,0);
+        CGeoLineLineIntersection intersection(ballLine,bottomLine);
+        CGeoPoint testPoint = targetPoint;
+        if (ball.Vel().dir()<PARAM::Math::PI && ball.Vel().dir()>0){
+            intersection = CGeoLineLineIntersection(ballLine,topLine);
+        }
+        if (intersection.Intersectant()) {
+            testPoint = intersection.IntersectPoint();
+        } 
+        if (abs(testPoint.x()-targetPoint.x())<tol){
+            testPoint = targetPoint;
+        }
+        bouncePoint = testPoint;
+        double ball2boundry = (ball.Pos()-testPoint).mod();
+        double touchVel = 0;
+        bounceVel = CVector(0,0);
+        if ((ball.Vel().mod2()-2*ballAcc*ball2boundry)>0){
+            touchVel = std::sqrt(ball.Vel().mod2()-2*ballAcc*ball2boundry);
+            double alpha = ball.Vel().dir();
+            double touchVn = touchVel * sin(alpha);
+            double touchVt = touchVel * cos(alpha);
+            double bounceVn = touchVn * n_coef;
+            double bounceVt = touchVt * t_coef;
+            bounceVel = CVector(bounceVt, -bounceVn);
+        }
+        return true;
+    }
+    //在底线反弹
+    else{                                                                                
+        CGeoPoint leftPoint(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2);
+        CGeoPoint rightPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PITCH_WIDTH/2);
+        CGeoLine leftLine(leftPoint,PARAM::Math::PI/2);
+        CGeoLine rightLine(rightPoint,PARAM::Math::PI/2);
+        CGeoLineLineIntersection intersection(ballLine,leftLine);
+        CGeoPoint testPoint = targetPoint;
+        if (ball.Vel().dir()<PARAM::Math::PI/2 && ball.Vel().dir()>-PARAM::Math::PI/2){
+            intersection = CGeoLineLineIntersection(ballLine,rightLine);
+        }
+        if (intersection.Intersectant()) {
+            testPoint = intersection.IntersectPoint();
+        } 
+        if (abs(testPoint.y()-targetPoint.y())<tol){
+            testPoint = targetPoint;
+        }
+        bouncePoint = testPoint;
+        double ball2boundry = (ball.Pos()-testPoint).mod();
+        double touchVel = 0;
+        bounceVel = CVector(0,0);
+        if ((ball.Vel().mod2()-2*ballAcc*ball2boundry)>0){
+            touchVel = std::sqrt(ball.Vel().mod2()-2*ballAcc*ball2boundry);
+            double alpha = ball.Vel().dir();
+            double touchVn = touchVel * cos(alpha);
+            double touchVt = touchVel * sin(alpha);
+            double bounceVn = touchVn * n_coef;
+            double bounceVt = touchVt * t_coef;
+            bounceVel = CVector(-bounceVn, bounceVt);
+        }
+        return true;
+    }
 }

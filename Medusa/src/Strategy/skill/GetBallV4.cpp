@@ -22,6 +22,7 @@
 #include "CommandInterface.h"
 #include "CircleMotionV2.h"
 #include <fmt/format.h>
+#include <CommandFactory.h>
 
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
@@ -94,6 +95,7 @@ bool USE_CHIPSOLVER;
 bool CHIP_GETBALL_DEBUG;
 bool TEST_REGULATION;
 bool WEAK_DRIBBLE_FETCH;
+bool tackle = false;
 
 /* --------------------- other param --------------------- */
 
@@ -109,7 +111,7 @@ const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
 int low_speed_cnt = 0;
 double shoot_limit = 0;
 int DRIBBLE_POWER = 3;
-
+double resetflag = 0;
 
 }
 
@@ -152,6 +154,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(WEAK_DRIBBLE_FETCH, "GetBall/WeakDribbleFetch", false);
     // ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
+    ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", true);
     if (IS_SIMULATION) {
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
         aroundTurnBuffer = 30;
@@ -639,7 +642,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         */
 
         double alpha = beta/2;
-        double e = 0.5;
+        double e = 0.5;//e增大touch角度逆时针偏                  
 
         for (int j = 0; j < 5; j++) {
             // alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
@@ -807,7 +810,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         }
         if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE))
             getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos,2*PARAM::Vehicle::V2::PLAYER_SIZE,preDir.dir());
-
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
@@ -1283,6 +1285,15 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
 
+    /******************nonzero get ball**************/
+    if(getBallMode == GetBallModes::DANGER && tackle){
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Nonzero Inter", COLOR_YELLOW);
+        getballTask.player.kickpower = resetflag;
+        setSubTask(PlayerRole::makeItNonzeroInter(robotNum, getballTask.player.pos, getballTask.player.kickpower, getballTask.player.flag));  
+        resetflag++;
+    } 
+    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(1000, 1000), QString("mod: %1").arg((interPoint-ballLineProjection).mod()).toLatin1());
+
     //是否吸球
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
         DribbleStatus::Instance()->setDribbleCommand(robotNum, DRIBBLE_POWER);  //3 before japan
@@ -1327,7 +1338,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.3, -PARAM::Math::PI/1.5),QString("kc:%1 %2 %3 %4 %5 %6").arg(needkick).arg(needforcekick).arg(power).arg(orig_power).arg(fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0).arg(chip).toLatin1(),COLOR_YELLOW);
 
     //    }
-
+    if(lastGetBallMode != getBallMode){
+        resetflag = 0;
+    }
 
     _lastCycle = pVision->getCycle();
     lastGetBallMode = getBallMode;
