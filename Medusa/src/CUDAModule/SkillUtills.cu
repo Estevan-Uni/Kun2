@@ -1181,6 +1181,7 @@ __global__ void calculateAllInterInfoWeakPass(Player* players, Point* ballPos, n
           chipSecurity = CUDA_ChipSecurityCheck(players[blockerIndex + PLAYER_NUM].Pos,*ballPos,catchPoint,players[blockerIndex + PLAYER_NUM].Vel,ballChipVel,
                          enemyRole,theirChipResponseTime,IGNORE_GUARD,isSim);
     }
+    if(catchPoint.x < 0) flatSecurity = chipSecurity = false;
     if(fabs(catchPoint.y) > 1400 && fabs(catchPoint.y) < 3500 && catchPoint.x > 0 && catchPoint.x < 4500) chipSecurity = true;
     int offset = catcherIndex * ANGLE_NUM * DIST_NUM * PLAYER_NUM * POINT_TYPES + angleIndex * DIST_NUM * PLAYER_NUM * POINT_TYPES + distanceIndex * PLAYER_NUM * POINT_TYPES + pointType * PLAYER_NUM  + blockerIndex ;
 

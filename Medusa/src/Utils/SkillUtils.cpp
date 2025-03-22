@@ -2164,7 +2164,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
         }
     }
     if (leftEnemyNum > rightEnemyNum) {
-        if (rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum) {
+        if (rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) {
             weakSide = RIGHTSIDE;            
             return weakSide;
         } else {
@@ -2172,7 +2172,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
             return weakSide;
         }
     } else {
-        if (leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum) {
+        if (leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) {
             weakSide = LEFTSIDE;
             return weakSide;
         } else {
