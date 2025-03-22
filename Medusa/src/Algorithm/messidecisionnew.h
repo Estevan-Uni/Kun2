@@ -179,6 +179,7 @@ private:
     MessiState lastMessiState;
     LeaderState leaderState;
     LeaderState lastLeaderState;
+    LeaderState lastChangedLeaderState;
     AttackState attackState;//wanglijie add 判断进攻状态，压制性进攻or防守反击
     CGeoPoint shootTarget;
     CGeoPoint passTarget;

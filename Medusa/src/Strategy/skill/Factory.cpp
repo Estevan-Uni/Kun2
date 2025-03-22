@@ -71,6 +71,7 @@
 #include "GamepadControl.h"
 #include "ZPenaltyKick.h"
 #include "ZPenaltyDef.h"
+#include "NonzeroInter.h"
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -326,6 +327,10 @@ CPlayerTask* CTaskFactoryV2::ZPenaltyKick(const TaskT& task){
 
 CPlayerTask* CTaskFactoryV2::ZPenaltyDef(const TaskT& task) {
     return MakeTask< CZPenaltyDef >(task);
+}
+
+CPlayerTask* CTaskFactoryV2::NonzeroInter(const TaskT& task) {
+    return MakeTask< CNonzeroInter >(task);
 }
 //////////////////////////////////////////////////////////////////////////
 // define the namespace used to provide interface for task calling
@@ -967,5 +972,14 @@ namespace PlayerRole {
         playerTask.player.pos = pos;
         playerTask.player.kickpower = power;
         return TaskFactoryV2::Instance()->ZPenaltyDef(playerTask);
+    }
+
+    CPlayerTask* makeItNonzeroInter(const int runner,const CGeoPoint& pos,const int power,const int kick_flag){
+        static TaskT playerTask;
+        playerTask.executor = runner;
+        playerTask.player.kick_flag = kick_flag;
+        playerTask.player.pos = pos;
+        playerTask.player.kickpower = power;
+        return TaskFactoryV2::Instance()->NonzeroInter(playerTask);
     }
 }
