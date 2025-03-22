@@ -1475,8 +1475,69 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
         finalSafeDist = rightDist;
     }
     if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
-        int up = leaderPos.y() > 0 ? 1 : -1;
-        finalPos = CGeoPoint(4600, 3300 * up);
+    bool inLeft = false;
+    bool inRight = false;
+    bool enemyInLeft = false;
+    bool enemyInRight = false;
+    bool enemyInMidLeft = false;
+    bool enemyInMidRight = false;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+        if(i != leaderNum){
+            if(divideArea(pVision->theirPlayer(i).Pos()) == middleSideWayArea || divideArea(pVision->theirPlayer(i).Pos()) == frontSideWayArea){
+                if(pVision->theirPlayer(i).Pos().y() < 0){
+                    enemyInRight = true;
+                }
+                else{
+                    enemyInLeft = true;
+                }
+            }
+            if(divideArea(pVision->theirPlayer(i).Pos()) == middleMidWayArea ){
+                if(pVision->theirPlayer(i).Pos().y() < 0){
+                    enemyInMidRight = true;
+                }
+                else{
+                    enemyInMidLeft = true;
+                }
+            }
+        }
+    }
+    if(!enemyInMidLeft && !enemyInMidRight){
+        if(leaderPos.y() > 0)
+        finalPos = CGeoPoint(3600, 800);
+        else
+        finalPos = CGeoPoint(3600, -800);
+    }
+    else{
+        if(enemyInLeft && !enemyInRight){
+            if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(3600, 800);
+            else
+            finalPos = CGeoPoint(4600, -3300);
+        }
+        else if(enemyInRight && !enemyInLeft){
+            if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(4600, 3300);
+            else
+            finalPos = CGeoPoint(3600, -800);
+        }
+        else if(enemyInRight && enemyInLeft){
+            if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(3600, 800);
+            else
+            finalPos = CGeoPoint(3600, -800);
+        }
+        else if(!enemyInRight && !enemyInLeft){
+            if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(4600, 3300);
+            else
+            finalPos = CGeoPoint(4600, -3300);
+        }
+    }
+        //获取leader周围的敌人
+    std::vector<int> enemyNumVec;
+    int num = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, 2000, enemyNumVec, 0);
+    // int up = leaderPos.y() > 0 ? 1 : -1;
+    // finalPos = CGeoPoint(4600, 3300 * up);
     }
     GDebugEngine::Instance()->gui_debug_msg(finalPos, QString("FinalSelfPassPos").toLatin1(), COLOR_CYAN);
     return finalPos;
@@ -1665,7 +1726,7 @@ bool CMessiDecisionNew::freeKickFlatPass(){
 
 // wang lijie add , for kickoff
 bool CMessiDecisionNew::kickOffDirect(){
-    
+
     double minDists[16];
     for(int i = 0; i <16; i++){
         minDists[i] = 1e4;
