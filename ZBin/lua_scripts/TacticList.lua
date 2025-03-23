@@ -56,6 +56,7 @@ gSkill = {
     "GamepadControl",
     "ZPenaltyKick",
     "ZPenaltyDef",
+    "NonzeroInter",
 }
 
 gRefPlayTable = {
@@ -248,4 +249,5 @@ gTestPlayTable = {
     "Test/TestReguZbreak",
     "Test/TestPenalty",
     "Test/IMUTest",
+    "Test/TestNonzeroInter",
 }
