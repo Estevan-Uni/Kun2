@@ -587,6 +587,16 @@ function goAndTurnKickV4(p, pow, d, f)
 	return {mexe, mpos}
 end
 
+function facingPass(player_a, player_b)
+    if player_a == nil then
+    	player_a = 100
+    end
+	if player_b == nil then
+    	player_b = 100
+    end
+    local mexe, mpos = FacingPass{player_a = player_a, player_b = player_b}
+    return {mexe, mpos}
+end
 ------------------------------------ 跑位相关的skill ---------------------------------------
 --~ p为要走的点,d默认为射门朝向
 function goSpeciPos(p, d, f, a) -- 2014-03-26 增加a(加速度参数)

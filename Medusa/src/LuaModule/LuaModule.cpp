@@ -1246,6 +1246,15 @@ extern "C" int Skill_NonzeroInter(lua_State *L){
     return 0;
 }
 
+extern "C" int Skill_FacingPass(lua_State *L){
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    int player_a = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    int player_b = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    CPlayerTask* pTask = PlayerRole::makeItFacingPass(runner, player_a, player_b);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
+
 luaDef GUIGlue[] = 
 {
     {"SmartGotoPos",		Skill_SmartGotoPoint},
@@ -1319,5 +1328,6 @@ luaDef GUIGlue[] =
     {"CZPenaltyKick",       Skill_ZPenaltyKick},
     {"CZPenaltyDef",        Skill_ZPenaltyDef},
     {"CNonzeroInter",       Skill_NonzeroInter},
+    {"CFacingPass",         Skill_FacingPass},
 	{NULL, NULL}
 };
