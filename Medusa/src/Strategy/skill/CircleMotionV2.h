@@ -68,6 +68,8 @@ private:
     double circle_out_angle;
     bool keep_danger;
     CVector vn0_vec;
+    CVector last_vn;
+    CVector last_Dv;
     double deltheta_l_0;
     CVector dist_err_vec_0;
     bool imu_flag;

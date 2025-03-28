@@ -12,6 +12,10 @@
 #include "CMmotion.h"
 #include "parammanager.h"
 #include "DynamicsSafetySearch.h"
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <QDateTime>
 
 namespace  {
     double MAX_ACC = 4000;
@@ -39,6 +43,7 @@ namespace  {
     double Kd_dist_l_real = 5;
 
     double TRACKLINE_ACC = 4000;
+    bool velDebug = false;
     
 
     // trackcircle
@@ -88,6 +93,7 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
     ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
+    ZSS::ZParamManager::instance()->loadParam(vmax, "CircleMotion/MaxtracklineVel", 0.7);
 
     ZSS::ZParamManager::instance()->loadParam(Kp_dist_l_sim, "CircleMotion/Kp_d_l_sim", 2);
     ZSS::ZParamManager::instance()->loadParam(Ki_dist_l_sim, "CircleMotion/Ki_d_l_sim", 0);
@@ -171,13 +177,15 @@ void CCircleMotionV2::clearParam()
     stateline3 = 0;
     stateline4 = 0;
     state1_lock = false;
-    vmax = 4000;
+    // vmax = 4000;
     wmax = 10;
     circleMode = 0;
     vx_offset = 0;
     circle_out_angle = 0;
     keep_danger = false;
     vn0_vec = CVector(0, 0);
+    last_vn = CVector(0, 0);
+    last_Dv = CVector(0, 0);
     deltheta_l_0 = 0;
 }
 
@@ -480,11 +488,15 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             }
             globalVel = tempVel;
         }
-        nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
+
+        // To avoid reducing the velocity suddenly to zero, or the player will accelerate from zero.
+        if(globalVel.mod() > 1e-4) nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 
     imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
 
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("vel: %1").arg(nextSpeed.mod()).toLatin1());
+    if(nextSpeed.mod() < 1e-4) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,1800),QString("ZeroSpeed!!!!!!!!!!!!!!!!").toLatin1());
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }
@@ -900,12 +912,28 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         GDebugEngine::Instance()->gui_debug_x(me_future_pos, COLOR_GREEN);
     }
 
-    CVector D_vn = vn1_vec - vn0_vec;
+    CVector D_vn;
+
+    static int dcount = 0;
+    if (last_Dv * (vn1_vec - vn0_vec) < 0) {
+        dcount++;
+        if (dcount > 1) {
+            D_vn = vn1_vec - vn0_vec;
+            dcount = 0;
+        }
+    }
+    else {
+        dcount = 0;
+        D_vn = vn1_vec - vn0_vec;
+    }
+   
+    last_Dv = D_vn;
+    // D_vn =  D_vn.unit() *(-1)*( me.RawVel() * Utils::Polar2Vector(1,me.Dir()+PARAM::Math::PI/2));    //延时太长，不可行
     if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
     // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     CVector vn_vec;
     if(isSim) {
-        vn_vec = vn1_vec*Kp_dist_l_sim;
+        vn_vec = vn1_vec*Kp_dist_l_sim + D_vn*Kd_dist_l_sim;
     }
     else {
         // if close to target, ban kd
@@ -913,8 +941,12 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if(me.Pos().dist(contact_l) < 200 && BAN_KD) vn_vec = vn1_vec*Kp_dist_l_real;
         else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     }
+    // if((vn_vec-last_vn).mod() > TRACKLINE_ACC*delt && vn1_vec.mod() < 300){
+    //     vn_vec = last_vn + (vn_vec-last_vn).unit()*TRACKLINE_ACC*delt;
+    // }
     // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
     vn0_vec = vn1_vec;
+    last_vn = vn_vec;
     //calculate vx
     double a_factor = 1.5, vel_factor = 2.0; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
@@ -939,16 +971,81 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     v_alongline = (me.Vel()*target_dir.unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
     double vel_comp = globalImu && use_imu[vecNum] ? 0 : rotVel * delt;
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l);
+   
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+vel_comp));
+    v_along_local_vec = v_alongline_vec;//.rotate(-me.Dir());
+    
+    CVector vn = vn_vec;    //only for dubug
+
     // vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
-    vn_vec = vn_vec.rotate(-me.Dir());  //use imu
-    // compose nextSpeed
-    nextSpeed = v_along_local_vec + vn_vec;
-    //temp
-    if (nextSpeed.y() > vnmax) nextSpeed.setVector(nextSpeed.x(), vnmax);
-    else if (nextSpeed.y() < -vnmax) nextSpeed.setVector(nextSpeed.x(), -vnmax);
+    // vn_vec = vn_vec.rotate(-me.Dir());  //use imu
 
     
+    
+
+
+    // compose nextSpeed
+    nextSpeed = v_along_local_vec + vn_vec;
+    
+    if(velDebug){
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,-500),QString("nSx:%1 v:%2").arg(nextSpeed.x()).arg(v_alongline_vec.x()).toLatin1(),COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_GREEN);
+    }
+    nextSpeed = nextSpeed.rotate(-me.Dir());
+    //temp
+    if(velDebug){
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.y(),me.Dir()+PARAM::Math::PI/2), COLOR_GREEN);
+    }
+    if (nextSpeed.y() > vnmax){
+        double vn_remain = vnmax;// - v_along_local_vec.y();
+        if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
+        // 按比例缩放vn_vec
+        else{
+            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            nextSpeed = v_along_local_vec + vn_vec;
+            nextSpeed = nextSpeed.rotate(-me.Dir());
+        }
+        
+
+        // nextSpeed = vnmax/nextSpeed.y() * nextSpeed;
+
+
+
+        // nextSpeed.setVector(nextSpeed.x(), vnmax);
+    }
+    else if (nextSpeed.y() < -vnmax){
+        double vn_remain = -vnmax;// - v_along_local_vec.y();
+        if (vn_remain > 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
+        else{
+            // 按比例缩放vn_vec
+            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            nextSpeed = v_along_local_vec + vn_vec;
+            nextSpeed = nextSpeed.rotate(-me.Dir());
+        }
+        
+        // nextSpeed = -vnmax/nextSpeed.y() * nextSpeed;
+
+
+
+
+        // nextSpeed.setVector(nextSpeed.x(), -vnmax);
+    }
+    if(velDebug){
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed, COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.y(),me.Dir()+PARAM::Math::PI/2), COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,-300),QString("nSx:%1 v:%2").arg(nextSpeed.rotate(me.Dir()).x()).arg(v_alongline_vec.x()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_alongline_vec, COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn, COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + me.Vel(), COLOR_PURPLE);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_YELLOW);
+    }
+
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);
@@ -967,11 +1064,62 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("aw_real:%1").arg(aw_real).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("decay_factor:%1 %2").arg(rot_decay_factor).arg(y_decay_factor).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200),QString("cs:%1 %2 %3").arg(decay_rot).arg(decay_y).arg(dist_factor).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2400),QString("vn:%1 vn1:%2 dvn:%3").arg(vn_vec.mod()).arg(vn1_vec.mod()).arg(D_vn.mod()).toLatin1());
+
 
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2800),QString("contact.x: %1").arg(contact_l.x()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2600),QString("contact.y: %1").arg(contact_l.y()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("target_angle_l: %1").arg(target_angle_l).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2200),QString("deltheta_l: %1").arg(deltheta_l).toLatin1());
+    }
+
+    bool writeFile = false;
+    if(writeFile){
+        if(isSim){
+            std::ofstream outFile("trackLine_vel_sim", std::ios::out | std::ios::app); 
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+            long long int nowTime = UTC.toMSecsSinceEpoch();
+            CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1).rotate(pVision->ourPlayer(pVision->getCycle()-1,vecNum).RawDir());
+            CVector realVel = pVision->ourPlayer(vecNum).RawVel();
+            double comX = lastCom*target_dir.unit();
+            double realX = realVel*target_dir.unit();
+            outFile << nowTime << std::endl;
+            outFile << comX << " " << realX << std::endl;
+            double comY = lastCom*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            double realY = realVel*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            outFile << comY << " " << realY << std::endl;
+            double comw = VisionModule::Instance()->previousRotCommand(task().executor,1);
+            double realw = pVision->ourPlayer(vecNum).RawRotVel();
+            outFile << comw << " " << realw << std::endl;
+            CVector dist = contact_l - me.RawPos();
+            double distX = dist*target_dir.unit();
+            double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            double distW = Utils::Normalize(target_angle_l - me.Dir());
+            outFile << distX << " " << distY << " " << distW << std::endl;
+            outFile.close();
+        }else{
+            std::ofstream outFile("trackLine_vel_real", std::ios::out | std::ios::app); // 追加模式
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+            long long int nowTime = UTC.toMSecsSinceEpoch();
+            CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1).rotate(pVision->ourPlayer(pVision->getCycle()-1,vecNum).RawDir());
+            CVector realVel = pVision->ourPlayer(vecNum).RawVel();
+            double comX = lastCom*target_dir.unit();
+            double realX = realVel*target_dir.unit();
+            outFile << nowTime << std::endl;
+            outFile << comX << " " << realX << std::endl;
+            double comY = lastCom*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            double realY = realVel*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            outFile << comY << " " << realY << std::endl;
+            double comw = VisionModule::Instance()->previousRotCommand(task().executor,1);
+            double realw = pVision->ourPlayer(vecNum).RawRotVel();
+            outFile << comw << " " << realw << std::endl;
+            CVector dist = contact_l - me.RawPos();
+            double distX = dist*target_dir.unit();
+            double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+            double distW = Utils::Normalize(target_angle_l - me.Dir());
+            outFile << distX << " " << distY << " " << distW << std::endl;
+            outFile.close();
+        }
     }
 }
 // 判断点是否在边线门线上
