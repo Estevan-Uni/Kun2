@@ -480,6 +480,7 @@ SOURCES += \
     src/PathPlan/RRTPathPlannerNew.cpp \
     src/Strategy/skill/SmartGotoPositionV3.cpp \
     src/Algorithm/ballmodel.cpp \
+    src/Algorithm/ballmodelV2.cpp \
     src/Algorithm/newrunpos.cpp \
     src/OpenACCModule/OpenACCModule.cpp \
     src/OpenACCModule/OpenACCCore.cpp
@@ -724,6 +725,7 @@ HEADERS += \
     src/PathPlan/RRTPathPlannerNew.h \
     src/Strategy/skill/SmartGotoPositionV3.h \
     src/Algorithm/ballmodel.h \
+    src/Algorithm/ballmodelV2.h \
     src/Algorithm/newrunpos.h \
     src/OpenACCModule/OpenACCModule.h \
     src/OpenACCModule/OpenACCCore.h

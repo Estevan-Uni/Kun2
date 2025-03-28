@@ -46,7 +46,7 @@ class SkillUtils {
     double FRICTION;
 
     //判断球是否能走那么远距离
-    bool IsBallReachable(double ballVel, double length, double friction);
+    bool IsBallReachable(double ballVel, double length, double friction); 
 
     //获得我方车的截球时间
     double getOurInterTime(int);
@@ -110,6 +110,7 @@ class SkillUtils {
 
     //计算某辆车的截球时间和截球点,返回true代表能截球，返回false代表无法截球,responseTime为车截球缓冲时间，默认为0
     bool predictedInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
+    bool predictedInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& safePoint, double& go2posTime, CGeoPoint& dangerPoint, double& trackTime, bool& canTrack, double responseTime = 0);  //new inter strategy
 
     //计算敌方某辆车的截球时间和截球点
     bool predictedTheirInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
