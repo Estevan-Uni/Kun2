@@ -428,6 +428,8 @@ SOURCES += \
     src/Strategy/skill/zdrag.cpp \
     src/Strategy/skill/zhelper.cpp \
     src/Strategy/skill/SmoothGoto.cpp \
+    src/Strategy/skill/NonzeroInter.cpp \
+    src/Strategy/skill/FacingPass.cpp \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
@@ -653,6 +655,8 @@ HEADERS += \
     src/Strategy/skill/zdrag.h \
     src/Strategy/skill/zhelper.h \
     src/Strategy/skill/SmoothGoto.h \
+    src/Strategy/skill/NonzeroInter.h \
+    src/Strategy/skill/FacingPass.h \
     src/Utils/BufferCounter.h \
     src/Utils/ClassFactory.h \
     src/Utils/DataQueue.hpp \

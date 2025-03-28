@@ -8,7 +8,7 @@ local testPos  = {
 
 local lineMotionPos = {
   CGeoPoint:new_local(-5000, -2000),
-  CGeoPoint:new_local(5000, -4000)
+  CGeoPoint:new_local(5000, -3000)
 }
 
 
@@ -74,9 +74,9 @@ end
 
 gPlayTable.CreatePlay{
 
--- firstState = "LineMotionBack",
+firstState = "LineMotionBack",
 -- firstState = "Chase1",
-firstState = "circleMotionBack",
+-- firstState = "circleMotionBack",
 
 ["ready"] = {
   switch = function()

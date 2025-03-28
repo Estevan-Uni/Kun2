@@ -32,8 +32,14 @@ namespace {
         CHASE,
         RUSH,
         CHIP,
-        ROBBERY
+        ROBBERY,
+        DANGER
     } GetBallModes;
+    typedef enum {
+        NONESIDE = 0,
+        LEFTSIDE = 1,
+        RIGHTSIDE = 2,
+    } WeakSideArea;
 }
 class SkillUtils {
   public:
@@ -183,6 +189,17 @@ class SkillUtils {
 
     int judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallState, bool chip, bool wait_touch=false, bool rushMode=true, bool safeMode=true);
 
+    int calculateWeakSideArea(const CVisionModule* pVision);
+
+    int getWeakSide() { return weakSide; }
+
+    bool isInWeakSideArea(CGeoPoint pos);
+    
+    int judgeSide(CGeoPoint pos);
+    
+    //预测球反弹点和反弹速度
+    bool predictBounceBall(const CVisionModule* pVision, const CGeoPoint targetPoint, CGeoPoint& bouncePoint, CVector& bounceVel);
+
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 
@@ -258,6 +275,7 @@ class SkillUtils {
     int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
     double ourBestTime, theirBestTime;
     int ourBestMode, theirBestMode;
+    int weakSide;
 
     BallStateVar ballState, lastBallState, filteredBallState;
 };

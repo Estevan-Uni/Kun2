@@ -22,7 +22,7 @@ const float pitchl = PARAM::Field::PITCH_LENGTH;//场地长
 const float pitchw = PARAM::Field::PITCH_WIDTH;//场地宽
 CGeoRectangle SUPPORT_AREA_LEFT(- pitchl / 4, 0, pitchl / 4, pitchw / 2);
 CGeoRectangle THROUGH_AREA_LEFT(pitchl / 4, pitchw / 6, pitchl / 2, pitchw / 2);
-CGeoRectangle SHOOT_AREA(pitchl / 4, -pitchw / 6, pitchl / 2, pitchw / 6);
+CGeoRectangle SHOOT_AREA(pitchl / 4, -pitchw / 6, pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH, pitchw / 6);
 CGeoRectangle SAFE_AREA(-pitchl / 4, - pitchw / 2, pitchl / 4, pitchw / 2);
 CGeoRectangle SUPPORT_AREA_RIGHT(- pitchl / 4, - pitchw / 2, pitchl / 4, 0);
 CGeoRectangle THROUGH_AREA_RIGHT(pitchl / 4, - pitchw / 2, pitchl / 2, - pitchw / 6);
@@ -36,6 +36,8 @@ MullerRun::MullerRun():_pVision(nullptr)
     ZSS::ZParamManager::instance()->loadParam(TIKI_TAKA, "Messi/TIKI_TAKA", false);
     for(int i = 0; i < ATTACK_AREA_NUM; i++)
     {
+        areaRawPoint[i].pos = CGeoPoint((ATTACK_AREA[i]._point[0].x() + ATTACK_AREA[i]._point[2].x()) / 2, (ATTACK_AREA[i]._point[0].y() + ATTACK_AREA[i]._point[2].y()) / 2);
+        areaRawPoint[i].areaNum = i;
         _runPos[i].pos = CGeoPoint((ATTACK_AREA[i]._point[0].x() + ATTACK_AREA[i]._point[2].x()) / 2, (ATTACK_AREA[i]._point[0].y() + ATTACK_AREA[i]._point[2].y()) / 2);
         _runPos[i].areaNum = i;
     }
@@ -61,10 +63,11 @@ void MullerRun::generateRunPos(const CVisionModule* pVision, const CGeoPoint& re
             GDebugEngine::Instance()->gui_debug_line(ATTACK_AREA[i]._point[2], ATTACK_AREA[i]._point[3], COLOR_WHITE);
             GDebugEngine::Instance()->gui_debug_line(ATTACK_AREA[i]._point[3], ATTACK_AREA[i]._point[0], COLOR_WHITE);
         }
+        // GDebugEngine::Instance()->gui_debug_msg(_runPos[i].pos, QString("Muller Pos %1").arg(i).toLatin1(), COLOR_WHITE);
         selectBestPoint(i);
     }
 
-    // selectBestArea();
+    selectBestArea();
 }
 
 // 调整各区域划分
@@ -126,80 +129,94 @@ void MullerRun::adjustAreas()
 // 挑选区域中的最佳点位
 void MullerRun::selectBestPoint(int areaNum)
 {
-    CGeoPoint bestPoint(9999,9999);
-    CGeoPoint backupPoint(9999,9999);
-    float bestScore = -9999;
-    float backupScore = -9999;
-    int catagoryOfPoint = 0;
-    float avoidBuffer = 1500;
-    float stripBuffer = 800;
-    bool inStripZone = false;
-    float step = 300;
-
-    for (float bx = ATTACK_AREA[areaNum]._point[0].x() + 1; bx < ATTACK_AREA[areaNum]._point[2].x(); bx += step)
+    // CGeoPoint bestPoint(9999,9999);
+    // CGeoPoint backupPoint(9999,9999);
+    // float bestScore = -9999;
+    // float backupScore = -9999;
+    // int catagoryOfPoint = 0;
+    // float avoidBuffer = 1500;
+    // float stripBuffer = 800;
+    // bool inStripZone = false;
+    // float step = 300;
+    std::vector<float> passScore = PassPosEvaluate::instance()->evaluateFunc(areaRawPoint[areaNum].pos, _leaderPos, SUPPORT);
+    std::vector<float> shootScore = PassPosEvaluate::instance()->evaluateFunc(areaRawPoint[areaNum].pos, _leaderPos, SHOOT);
+    float score;
+    int catagory;
+    float compensate = 5;
+    if(passScore.front() > shootScore.front() - compensate)
     {
-        for (float by = ATTACK_AREA[areaNum]._point[0].y() + 1; by < ATTACK_AREA[areaNum]._point[2].y(); by += step)
-        {
-            CGeoPoint candidate(bx, by);
-            // Too close to Leader or Receiver
-            if(isInRangeOfPos(candidate, _receiverPos, avoidBuffer) || isInRangeOfPos(candidate, _leaderPos, avoidBuffer))
-                continue;
-            // discount points in our penalty area
-            if(Utils::InOurPenaltyArea(candidate, 200))
-                continue;
-
-            std::vector<CGeoPoint> pointList;
-            pointList.push_back(_receiverPos);
-            pointList.push_back(_leaderPos);
-            pointList.push_back(_ballPos);
-
-            for(int i = 0; i < pointList.size(); i++ ){
-                if(pointList[i].dist(pointList[(i + 1) % pointList.size()]) < 300) continue;
-                if(isInStripZone(candidate, pointList[i], pointList[(i + 1) % pointList.size()], stripBuffer)){
-                    inStripZone = true;
-                    break;
-                }
-            }
-            if(inStripZone)
-            {
-                inStripZone = false;
-                continue;
-            }
-
-//            std::vector<float> posScores = evaluateFunc(_pVision,candidate); //zak change: run pos sync with receiver calculation
-            std::vector<float> passScore = TIKI_TAKA ? PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SUPPORT) : PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, PASS);
-            std::vector<float> shootScore = PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SHOOT);
-            float compensate = TIKI_TAKA ? 5 : 0;
-            float score;
-            int catagory;
-            if(passScore.front() > shootScore.front() - compensate)
-            {
-                score = passScore.front();
-                catagory = PASS;
-            }
-            else
-            {
-                score = shootScore.front();
-                catagory = SHOOT;
-            }
-            if(score > bestScore) {
-                bestScore = score;
-                bestPoint = candidate;
-                catagoryOfPoint = catagory;
-            }
-            if(score > backupScore && score < bestScore) {
-                backupScore = score;
-                backupPoint = candidate;
-            }
-        }
+        score = passScore.front();
+        catagory = PASS;
     }
+    else
+    {
+        score = shootScore.front();
+        catagory = SHOOT;
+    }
+//     for (float bx = ATTACK_AREA[areaNum]._point[0].x() + 1; bx < ATTACK_AREA[areaNum]._point[2].x(); bx += step)
+//     {
+//         for (float by = ATTACK_AREA[areaNum]._point[0].y() + 1; by < ATTACK_AREA[areaNum]._point[2].y(); by += step)
+//         {
+//             CGeoPoint candidate(bx, by);
+//             // Too close to Leader or Receiver
+//             if(isInRangeOfPos(candidate, _receiverPos, avoidBuffer) || isInRangeOfPos(candidate, _leaderPos, avoidBuffer))
+//                 continue;
+//             // discount points in our penalty area
+//             if(Utils::InOurPenaltyArea(candidate, 200))
+//                 continue;
 
-    areaRawPoint[areaNum].pos     = bestPoint;
-    areaRawPoint[areaNum].backupPos = backupPoint;
+//             std::vector<CGeoPoint> pointList;
+//             pointList.push_back(_receiverPos);
+//             pointList.push_back(_leaderPos);
+//             pointList.push_back(_ballPos);
+
+//             for(int i = 0; i < pointList.size(); i++ ){
+//                 if(pointList[i].dist(pointList[(i + 1) % pointList.size()]) < 300) continue;
+//                 if(isInStripZone(candidate, pointList[i], pointList[(i + 1) % pointList.size()], stripBuffer)){
+//                     inStripZone = true;
+//                     break;
+//                 }
+//             }
+//             if(inStripZone)
+//             {
+//                 inStripZone = false;
+//                 continue;
+//             }
+
+// //            std::vector<float> posScores = evaluateFunc(_pVision,candidate); //zak change: run pos sync with receiver calculation
+//             std::vector<float> passScore = TIKI_TAKA ? PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SUPPORT) : PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, PASS);
+//             std::vector<float> shootScore = PassPosEvaluate::instance()->evaluateFunc(candidate, _leaderPos, SHOOT);
+//             float compensate = TIKI_TAKA ? 5 : 0;
+//             float score;
+//             int catagory;
+//             if(passScore.front() > shootScore.front() - compensate)
+//             {
+//                 score = passScore.front();
+//                 catagory = PASS;
+//             }
+//             else
+//             {
+//                 score = shootScore.front();
+//                 catagory = SHOOT;
+//             }
+//             if(score > bestScore) {
+//                 bestScore = score;
+//                 bestPoint = candidate;
+//                 catagoryOfPoint = catagory;
+//             }
+//             if(score > backupScore && score < bestScore) {
+//                 backupScore = score;
+//                 backupPoint = candidate;
+//             }
+//         }
+//     }
+
+    // areaRawPoint[areaNum].pos     = bestPoint;
+    // areaRawPoint[areaNum].backupPos = backupPoint;
     areaRawPoint[areaNum].areaNum = areaNum;
-    areaRawPoint[areaNum].score   = bestScore;
+    areaRawPoint[areaNum].score   = score;
     areaRawPoint[areaNum].isValid = true;
-    areaRawPoint[areaNum].posCatagory = catagoryOfPoint;
+    areaRawPoint[areaNum].posCatagory = catagory;
 }
 
 //std::vector<float> MullerRun::evaluateFunc(const CVisionModule* pVision, const CGeoPoint& candidate)

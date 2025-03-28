@@ -322,7 +322,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 
     CVector velNew = /*playerFlag & PlayerStatus::RUSH ? validateFinalVel(isGoalie, self.Pos(), finalTargetPos, task().player.vel) :*/ task().player.vel;
     if (Utils::InTheirPenaltyArea(predictZeroVelFinalPos, 40*10)) velNew = CVector(0,0);
-    //处理规划起始点，防止rrt规划失败
+//处理规划起始点，防止rrt规划失败
     validateStartPoint(myPos, avoidLength, isGoalie, obsNew);
 
 

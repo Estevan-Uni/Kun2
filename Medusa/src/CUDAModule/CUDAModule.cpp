@@ -41,7 +41,7 @@ Semaphore cuda_to_data(0);
 extern "C" {
     extern "C" void BestPass(Player* players, Point* ball, nType* result, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim);
     extern "C" void BestSelfPass(Player* players, Point* ball, Point target, Point predictBallPos, int sample_num, nType* result, int leader, double theirFlatResponseTime, bool isSim);
-
+    extern "C" void BestWeakSidePass(Player* players, Point* ball, nType* result, int leader, double theirFlatResponseTime, double theirChipResponseTime, bool isSim);
 //    void PosScore(Player* players, Point* ballPos, Point* bestPositions);
 }
 
@@ -254,7 +254,7 @@ void CUDAModule::reset() {
 }
 
 void CUDAModule::calculateBestPass() {
-
+    // 1400-3500y
     if(this->pVision->getValidNum() <= 1) return;
 
     int i,j;
@@ -482,15 +482,28 @@ void CUDAModule::calculateBestPass() {
                     chipShootInfo = shootScores;
                 }
             }else{
-                std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
-                float passScore = passScores.front();
-                if (passScore > bestChipPassQ) {
-                    bestChipPassQ = passScore;
-                    bestChipPassPos = candidate;
-                    bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
-                    bestChipPassVel = result[i * PLAYER_NUM].Vel;
-                    chipPassInfo = passScores;
+                if (pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 4) {
+                    std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+                    float passScore = passScores.front();
+                    if (passScore > bestChipPassQ) {
+                        bestChipPassQ = passScore;
+                        bestChipPassPos = candidate;
+                        bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
+                        bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                        chipPassInfo = passScores;
+                    }
+                } else {
+                    std::vector<float> passScores =  PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS_CHIP);
+                    float passScore = passScores.front();
+                    if (passScore > bestChipPassQ) {
+                        bestChipPassQ = passScore;
+                        bestChipPassPos = candidate;
+                        bestChipPassNum = result[i * PLAYER_NUM].playerIndex;
+                        bestChipPassVel = result[i * PLAYER_NUM].Vel;
+                        chipPassInfo = passScores;
+                    }
                 }
+                
                 // 更新最佳挑射射门点
                 std::vector<float> shootScores =PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SHOOT);
                 float shootScore = shootScores.front();
@@ -918,6 +931,84 @@ void CUDAModule::calculateDirectPass(){
                 }
             }
         
+        }
+    }
+}
+
+void CUDAModule::calculateWeakSidePass(){
+
+    if(leader == -1)
+        return;
+
+    int i,j;
+    static nType result[2 * POINT_TYPES* PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM];
+
+    bestWeakSidePos = CGeoPoint(9999, 9999);
+    bestWeakSideQ = -9999;
+
+    for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        players[i].Pos.x = this->pVision->ourPlayer(i).Pos().x();
+        players[i].Pos.y = this->pVision->ourPlayer(i).Pos().y();
+        players[i].Vel.x = this->pVision->ourPlayer(i).VelX();
+        players[i].Vel.y = this->pVision->ourPlayer(i).VelY();
+        //printf("(vx,vy):(%f,%f)\n",players[i].Vel.x,players[i].Vel.y);
+        players[i].isValid = this->pVision->ourPlayer(i).Valid();
+        players[i].dir = this->pVision->ourPlayer(i).Dir();
+        //判断禁区和后卫
+        if(Utils::InOurPenaltyArea(this->pVision->ourPlayer(i).Pos(), 6*PARAM::Vehicle::V2::PLAYER_SIZE))
+            players[i].isValid = false;
+        if(TaskMediator::Instance()->isGoalie(i))
+            players[i].isValid = false;
+    }
+    for(i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        players[i + PARAM::Field::MAX_PLAYER].Pos.x = this->pVision->theirPlayer(i).Pos().x();
+        players[i + PARAM::Field::MAX_PLAYER].Pos.y = this->pVision->theirPlayer(i).Pos().y();
+        players[i + PARAM::Field::MAX_PLAYER].Vel.x = this->pVision->theirPlayer(i).VelX();
+        players[i + PARAM::Field::MAX_PLAYER].Vel.y = this->pVision->theirPlayer(i).VelY();
+        players[i + PARAM::Field::MAX_PLAYER].isValid = this->pVision->theirPlayer(i).Valid();
+        players[i + PARAM::Field::MAX_PLAYER].dir = this->pVision->theirPlayer(i).Dir();
+        //判断禁区和后卫
+        if(Utils::InTheirPenaltyArea(this->pVision->theirPlayer(i).Pos(), SP_IGNORE_THEIR_GUARD ? 6*PARAM::Vehicle::V2::PLAYER_SIZE : 0))
+            players[i + PARAM::Field::MAX_PLAYER].isValid = false;
+        //printf("%d (%f,%f)\n",i + PARAM::Field::MAX_PLAYER,players[i + PARAM::Field::MAX_PLAYER].Pos.x,players[i + PARAM::Field::MAX_PLAYER].Pos.y);
+    }
+
+    players[leader].isValid = false;
+
+    ball->x = leaderPos.x();
+    ball->y = leaderPos.y();
+
+    BestWeakSidePass(players, ball, result, leader, THEIR_RESPONSE_TIME, THEIR_CHIP_RESPONSE_TIME, IS_SIMULATION);
+    static bool passValid[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][2];
+
+    for(i = 0; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; ++i){
+        ///// i%POINT_TYPES==0 接球车周围撒的点，i%POINT_TYPES==1 传球车前面撒的点
+        passValid[i][0] = passValid[i][1] = true;
+        for(j = 0; j < PLAYER_NUM; ++j){
+            if(result[i * PLAYER_NUM + j].isValid == 0)
+                passValid[i][0] = 0;
+            if(result[POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * PLAYER_NUM + i * PLAYER_NUM + j].isValid == 0)
+                passValid[i][1] = 0; 
+        }
+    }
+    for(int i = POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM; i < POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM * 2; i++) {
+        if(result[i * PLAYER_NUM].interTime < 20 && result[i * PLAYER_NUM].interTime > 0) {
+            CGeoPoint candidate(result[i * PLAYER_NUM].interPos.x, result[i * PLAYER_NUM].interPos.y), p1(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), p2(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2);
+            float vel = result[i * PLAYER_NUM].Vel;
+            float dir = result[i * PLAYER_NUM].dir;
+            double interTime = result[i * PLAYER_NUM].interTime;
+            if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && PassPosEvaluate::instance()->validPass(candidate, leaderPos, false) 
+                && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos())) && !Utils::InTheirPenaltyArea(candidate, 100)) {
+                passPoints.push_back(result[i * PLAYER_NUM]);
+                std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Pos(),WEAK_SIDE_PASS);
+                float passScore = passScores.front();
+                if (passScore > bestWeakSideQ && passScore > 30 && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3) {
+                    bestWeakSideQ = passScore;
+                    bestWeakSidePos = candidate;
+                    bestWeakSideNum = result[i * PLAYER_NUM].playerIndex;
+                    bestWeakSideVel = result[i *  PLAYER_NUM].Vel;
+                }
+            }
         }
     }
 }

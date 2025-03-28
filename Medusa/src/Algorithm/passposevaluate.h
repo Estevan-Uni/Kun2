@@ -17,6 +17,8 @@ enum EvaluateMode{
     TRANSITION = 10,
     FREE_KICK_FLAT = 11, // wang lijie add 
     LAUTARO_WAIT = 12,  // wang lijie add
+    PASS_CHIP = 13, // Liu Hanchuan add
+    WEAK_SIDE_PASS = 14, // Liu Hanchuan add
 };
 class CPassPosEvaluate {
 public:

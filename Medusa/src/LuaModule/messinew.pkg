@@ -32,6 +32,7 @@ class CMessiDecisionNew {
     bool getIsFlat();
     bool getCanKickNow();
     bool getCanKick();
+    bool getCanWeakSidePass();
     bool canSelfPass();
     bool freeKickFlatPass();
     bool kickOffDirect();

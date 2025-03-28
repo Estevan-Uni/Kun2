@@ -2,8 +2,8 @@ local ZPos  = {
     CVector:new_local(1600,1200),
     CVector:new_local(1600,0),
     CVector:new_local(1600,-1200),
-    CVector:new_local(533,-600),
-    CVector:new_local(-533,600),
+    CVector:new_local(600,-600),
+    CVector:new_local(-533,533),
     CVector:new_local(-1600,1200),
     CVector:new_local(-1600,0),
     CVector:new_local(-1600,-1200)
@@ -49,11 +49,10 @@ local letters = {
     ["H"] = HPos
 }
 
-local center = CGeoPoint:new_local(0,0)
-local scale = 1
--- local angle = 0
+local center = CGeoPoint:new_local(2000,0)
+local scale = 0.7-- local angle = 0
 local angle = math.pi/2
-local delay = 500
+local delay = 300
 local letterOrder = {"Z", "J", "U"}
 -- local letterOrder = {"H", "Z"}
 local letterIndex = 1

@@ -71,7 +71,7 @@ local function getPassVel()
             return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.825
+            return messinew:getPassVel() * 0.78
         end
         return messinew:getPassVel() * 0.845 --
     end
@@ -351,7 +351,7 @@ local function ourBallJumpCond()
             needchangestate = true
         end
         state = "BusDefense"
-    elseif messinew:getNeedSubstitute() then
+    elseif false and messinew:getNeedSubstitute() and not IS_SIMULATION then
         if gCurrentState ~= "Substitution" then
             gOurIndirectTable.rotationNum = player.getNextOnCourt()
         end
@@ -451,10 +451,12 @@ local function receiverTask (p,F)
         end
         if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
+        elseif MessiStateToString() == "GetBall" and messinew:getCanWeakSidePass() then
+            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
-            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
+            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS) --return task.zdrag(messinew:getReceiverPos())
         end
     end
 end

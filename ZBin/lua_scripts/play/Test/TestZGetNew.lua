@@ -5,7 +5,7 @@ local STATIC    = 0
 local CHASE      = 1
 local INTER_TOUCH = 2
 local DRIBBLE   = 3
-local zget_mode = DRIBBLE
+local zget_mode = INTER_TOUCH
 
 local mode_fixed = true
 

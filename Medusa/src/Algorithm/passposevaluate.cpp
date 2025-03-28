@@ -8,6 +8,7 @@
 #include "areadividing.h"
 #include <random>
 #include "ShootModule.h"
+#include "CMmotion.h"
 namespace  {
     bool FREE_KICK_DEBUG = false;
 
@@ -19,20 +20,31 @@ namespace  {
 
     const float minPassDist = 2500;
     const float minchipPassDist = 3000;
-    const float maxchipPassDist = 7500;
+    const float maxchipPassDist = 5000;
     const int minSelfPassDist = static_cast<int>(2*PARAM::Vehicle::V2::PLAYER_SIZE);
 
     // 传球点的参数
     namespace PASS_PARAM {
-    const float wDist = 0.15f;             //0.15f;
+    const float wDist = 0.21f;             //0.15f;
     // const float wPassLineDist = 0.1;
     const float wAvailableAngle = 0.2;
-    const float wTurnAngle = 0.15; //0.1;
+    const float wTurnAngle = 0.1; //0.15;
     const float wClosestEnemyDist = 0.2f;
     const float wUnderPass = 0;  //0
     const float wPenaltyCorner = 0.05f;
+    const float wPenaltyThreat = 0.08f;
     const float wArcTop = 0.2f;
     }
+    namespace WEAK_PASS_PARAM {
+        const float wDist2Base = 0.1f;             //0.15f;
+        const float wTurnAngle = 0.15; //0.1;
+        const float wClosestAllyDist = 0.15f;
+        // const float wClosestEnemyDist = 0.2f;
+        // const float wAreaEnemyNum = 0.2f; 
+        // const float wEnemyInterTime = 0.45f;
+        const float wTargetAreaThreat = 0.5f;
+        const float wDist2SideLine = 0.1f;
+        }
     //zak add: fit tiki-taka 2023/4/6
     namespace SUPPORT_PARAM {
     // const float wPassLineDist = 0.3;
@@ -163,6 +175,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     refracAngle = refracAngle > PARAM::Math::PI ? 2*PARAM::Math::PI - refracAngle : refracAngle;
     // 計算離球門的距離
     float defDist = fabs(p0.dist(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)));
+    float dist2Base = PARAM::Field::PITCH_LENGTH / 2 - p0.x();
     float Angle2Goal = fabs(fabs(Utils::Normalize(v2.dir())) - PARAM::Math::PI / 4);
     float Angle2Goal4FreeKick = (fabs(Utils::Normalize(v2.dir())) < PARAM::Math::PI / 4.0f && fabs(Utils::Normalize(v2.dir())) > PARAM::Math::PI / 9.0f) ? 1 : 0;
     // zak change to passAngle 2023/4/7
@@ -261,6 +274,13 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         if(vision->theirPlayer(i).Pos().dist(leaderPos) < closestEnemyDistToMe)
             closestEnemyDistToMe = vision->theirPlayer(i).Pos().dist(leaderPos);
     }
+    float closestAllyDist = 9999;
+    for (int i=0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(!vision->ourPlayer(i).Valid())
+            continue;
+        if(vision->ourPlayer(i).Pos().dist(p0) < closestAllyDist)
+            closestAllyDist = vision->ourPlayer(i).Pos().dist(p0);
+    }
     // 下底传中 zak modify to fit mullerrun and TIKI_TAKA; temp write for 2022 national game, NOT AN IDEAL SOLUTION
     bool sideOfPenalty = (p0.x() < PARAM::Field::PITCH_LENGTH/2 && p0.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH - 500 &&
                           (p0.y() < -PARAM::Field::PENALTY_AREA_WIDTH / 2 || p0.y() > PARAM::Field::PENALTY_AREA_WIDTH / 2));
@@ -296,11 +316,27 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     //Jack adds, for threatening passing
     double inArcTop = 0;
     double inPenaltyCorner = 0;
+    double inPenaltyThreat = 0;
     if(candidate.x() >= 3700 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) {
         inArcTop = 0.5;
     }
     if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()>= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
         inPenaltyCorner = 0.5;
+    }
+    if(Utils::InTheirPenaltyArea(candidate, 0) && !Utils::InTheirPenaltyArea(candidate, -400) && ballPos.x() > PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && (leaderPos.y() * ballPos.y() < 0)) {
+        double dist2base = PARAM::Field::PITCH_LENGTH / 2 - candidate.x();
+        if (dist2base > PARAM::Field::PENALTY_AREA_DEPTH / 2) {
+            inPenaltyThreat = 0.6;
+        } else {
+            inPenaltyThreat = 0.6 * (dist2base / (PARAM::Field::PENALTY_AREA_DEPTH / 2)) * (dist2base / (PARAM::Field::PENALTY_AREA_DEPTH / 2));
+        }
+    } else if(Utils::InTheirPenaltyArea(candidate, 0) && fabs(candidate.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2 - 200 && ballPos.x() < PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && ballPos.x() > PARAM::Field::PITCH_LENGTH / 4) {
+        inPenaltyThreat = 0.4;
+    } else if (Utils::InTheirPenaltyArea(candidate, 0)) {
+        inPenaltyThreat = -10;
+    }
+    if(Utils::InTheirPenaltyArea(candidate, 0) && (candidate.y() * ballPos.y() > 0 ? fabs(candidate.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 4 : fabs(candidate.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 - 400) && ballPos.x() < PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH) {
+        inPenaltyThreat = -10;
     }
     float sectorScore;
     float candiDir = RUNPOS_PARAM::maxSectorDir;
@@ -329,6 +365,14 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     int leaderArea = divideArea(leaderPos);
     int p0Area = divideArea(p0);
     AreaMatchWeight = calculateAreaMatchWeight(p0Area);
+    
+    double targetAreaThreat = 0.0; 
+    if (ZSkillUtils::instance()->isInWeakSideArea(leaderPos)) {
+        targetAreaThreat = -1.0;
+    }else if (ZSkillUtils::instance()->isInWeakSideArea(p0) && ZSkillUtils::instance()->getWeakSide() != WeakSideArea::NONESIDE) {
+        targetAreaThreat = 1.0;
+    }
+    
     // 计算区域中敌人的数量
     int AreaEnemyNum = 0;
     
@@ -417,6 +461,50 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     firstPassDist = firstPassDist / 4000;
     backCoe = (ballPos.x() - candidate.x()) / 1500;
 
+    double receiverInterTime = 9999;
+    int receiverNum = -1;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->ourPlayer(i).Valid()) {
+            double interTime = 0.0;
+            interTime = predictedTime(vision->ourPlayer(i).Pos(), vision->allPlayer(i).Vel(), candidate);
+            if (interTime < receiverInterTime) {
+                receiverInterTime = interTime;
+                receiverNum = i;
+            }
+        }
+    }
+
+    double enemyInterTime = 9999999;
+    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(vision->theirPlayer(i).Valid()) {
+            double interTime = 0.0;
+            interTime = predictedTime(vision->theirPlayer(i).Pos(), vision->allPlayer(i).Vel(), candidate);
+            if (interTime < enemyInterTime) {
+                enemyInterTime = interTime;
+            }
+        }
+    }
+    double enemyInterWeight = 0.0;
+    if (false && mode == WEAK_SIDE_PASS) {
+        QString msg = QString("e%1|r%2").arg(enemyInterTime,3,'f',2).arg(receiverInterTime,3,'f',2).toLatin1();
+        // GDebugEngine::Instance()->gui_debug_msg(p0, QString("e%1|r%2").arg(enemyInterTime,3,'f',2).arg(receiverInterTime,3,'f',2).toLatin1(), COLOR_GREEN);
+    
+        // GDebugEngine::Instance()->gui_debug_msg(p0 + CVector(0, 200), QString("receiverInterTime: %1").arg(receiverInterTime).toLatin1(), COLOR_GREEN);
+        if (enemyInterTime > 3) {
+            enemyInterTime = 3;
+        }
+        double bufferTime = 0.5;
+        // double receiverInterWeight = 0.0;
+        
+        if(enemyInterTime > receiverInterTime + bufferTime) {
+            enemyInterWeight = 0.5;
+        } else {
+            enemyInterWeight = enemyInterTime / (receiverInterTime + bufferTime) - 0.5;
+        }
+        msg += QString("|ew%1").arg(enemyInterWeight,3,'f',2).toLatin1();
+        GDebugEngine::Instance()->gui_debug_msg(p0, msg.toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(p0 + CVector(0, 150), QString("ew%1").arg(enemyInterWeight,3,'f',2).toLatin1(), COLOR_GREEN);
+    }
     /* lhc commented 2025.2.21 not used
     CGeoPoint shootP1 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 650);
     CGeoPoint shootP2 = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -650);
@@ -514,10 +602,14 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     reverseTurn = reverseTurn > 5 ? 1 : reverseTurn / 5;
     reverseTurn = 1 - reverseTurn;
     closestEnemyDist = closestEnemyDist > 2000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/2000);
+    closestAllyDist = closestAllyDist < 500 ? 1 : (closestAllyDist > 2000 ? 0 : (2000 - closestAllyDist)/1500);
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
     frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 4 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 4;
     passDist = passDist > PARAM::Field::PITCH_LENGTH / 3 ? 1 : passDist / PARAM::Field::PITCH_LENGTH;
+    dist2Base = 1 - dist2Base / PARAM::Field::PITCH_LENGTH * 2;
+    float dist2SideLine = fabs(candidate.y()) - PARAM::Field::PITCH_WIDTH  * 3.5 / 9;
+    dist2SideLine = dist2SideLine < 0 ? 1.0 : dist2SideLine / (PARAM::Field::PITCH_WIDTH / 2 - PARAM::Field::PITCH_WIDTH * 3.5 / 9);
 
     // float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
@@ -542,6 +634,50 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wArcTop * inArcTop);
+        break;
+    case PASS_CHIP:
+        totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
+                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPenaltyCorner + PASS_PARAM::wPenaltyThreat;
+        scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
+                        //  + PASS_PARAM::wPassLineDist * passLineDist
+                        + PASS_PARAM::wAvailableAngle * availableAngle
+                        + PASS_PARAM::wTurnAngle * turnAngle
+                        + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + PASS_PARAM::wUnderPass * underPass
+                        + PASS_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + PASS_PARAM::wPenaltyThreat * inPenaltyThreat));
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
+        // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyThreat * inPenaltyThreat);
+        break;
+    case WEAK_SIDE_PASS:
+    // 
+        totalWeight = WEAK_PASS_PARAM::wDist2Base + WEAK_PASS_PARAM::wTurnAngle + WEAK_PASS_PARAM::wClosestAllyDist /*+WEAK_PASS_PARAM::wEnemyInterTime */
+                + WEAK_PASS_PARAM::wTargetAreaThreat + WEAK_PASS_PARAM::wDist2SideLine;
+        scores.push_back(1/totalWeight * 100 * (WEAK_PASS_PARAM::wDist2Base * dist2Base
+                        + WEAK_PASS_PARAM::wTurnAngle * turnAngle
+                        + WEAK_PASS_PARAM::wDist2SideLine * dist2SideLine
+                        + WEAK_PASS_PARAM::wClosestAllyDist * closestAllyDist
+                        + WEAK_PASS_PARAM::wTargetAreaThreat * targetAreaThreat));
+        scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2Base * dist2Base);
+        scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wTurnAngle * turnAngle); 
+        scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2SideLine * dist2SideLine);
+        scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wClosestAllyDist * closestAllyDist);
+        scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wTargetAreaThreat * targetAreaThreat);
+        GDebugEngine::Instance()->gui_debug_x(p0, COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(p0, QString("%1|%2|%3|%4|%5|%6").arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2Base * dist2Base,3,'f',2)
+        //                                                                   .arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wTurnAngle * turnAngle,3,'f',2)
+        //                                                                   .arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2SideLine * dist2SideLine,3,'f',2)
+        //                                                                   .arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wTargetAreaThreat * targetAreaThreat,3,'f',2)
+        //                                                                   .arg(ZSkillUtils::instance()->judgeSide(leaderPos))
+        //                                                                   .arg(ZSkillUtils::instance()->getWeakSide())
+        //                                                                   .toLatin1(), COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(leaderPos, QString("%1, %2|%3|%4").arg(leaderPos.x()).arg(leaderPos.y()).arg(ZSkillUtils::instance()->judgeSide(leaderPos)).arg(ZSkillUtils::instance()->getWeakSide()).toLatin1(), COLOR_GREEN);
         break;
     case SHOOT:
         totalWeight = SHOOT_PARAM::wShootAngle + SHOOT_PARAM::wRefracAngle

@@ -587,6 +587,16 @@ function goAndTurnKickV4(p, pow, d, f)
 	return {mexe, mpos}
 end
 
+function facingPass(player_a, player_b)
+    if player_a == nil then
+    	player_a = 100
+    end
+	if player_b == nil then
+    	player_b = 100
+    end
+    local mexe, mpos = FacingPass{player_a = player_a, player_b = player_b}
+    return {mexe, mpos}
+end
 ------------------------------------ 跑位相关的skill ---------------------------------------
 --~ p为要走的点,d默认为射门朝向
 function goSpeciPos(p, d, f, a) -- 2014-03-26 增加a(加速度参数)
@@ -963,6 +973,26 @@ function markingFront(p)
 	return {mexe, mpos}
 end
 
+function nonzeroInter(target,p,f)
+    local ipower
+    local itarget 
+    local iflag = f or (flag.kick + flag.chip + flag.dribble)
+    local isChip = bit:_and(iflag,flag.chip)
+	if itarget ~= nil then
+		itarget = target 
+	else
+		itarget = CGeoPoint:new_local(0,0)
+	end
+    if p ~= nil then
+        ipower = isChip == 0 and kp.specified(p) or cp.specified(p)
+    elseif target ~= nil then
+        ipower = isChip == 0 and kp.toTarget(itarget) or cp.toTarget(itarget)
+    else
+        ipower = isChip == 0 and 150*10 or 80*10
+    end
+    local mexe, mpos = NonzeroInter{pos = itarget, power = ipower, flag = iflag}
+    return {mexe, mpos}
+end
 ----------------------------------------- 其他动作 --------------------------------------------
 function advance(role, f)
 	local itandem = nil

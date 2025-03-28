@@ -508,7 +508,7 @@ namespace  {
         const auto straight_dist = (enemy-ballPos).mod();
         bool canKick = true;
         double dir = (target - ballPos).dir();
-        if (std::fabs(Utils::Normalize(meDir - dir)) > 5 * PARAM::Math::PI / 180){
+        if (std::fabs(Utils::Normalize(meDir - dir)) > 2 * PARAM::Math::PI / 180){
             canKick = false;
         }
         if(isChip){
