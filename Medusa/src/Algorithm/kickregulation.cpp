@@ -240,7 +240,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const auto ballVel = vision->ball().Vel();
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-        const auto meDir = me.RawDir();
+        const auto meDir = me.Dir();
         // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France

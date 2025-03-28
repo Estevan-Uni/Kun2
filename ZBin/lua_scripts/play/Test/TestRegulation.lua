@@ -7,11 +7,11 @@ gPlayTable.CreatePlay{
 firstState = "fetchBall",
 ["fetchBall"] = {
     switch = function()
-        if bufcnt(player.infraredOn("Leader"), 20, 9999) then
+        if bufcnt(ball.toPointDist(PLACE_POS) < 500, 10) then
             return "turn"
         end
     end,
-    Leader = task.zget(_, _, _, flag.our_ball_placement),
+    Leader = task.fetchBall(PLACE_POS, _, true),
     match = "[L]"
 },
 ["turn"] = {

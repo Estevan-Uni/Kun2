@@ -10,6 +10,7 @@ local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
 local strategy = 0
 local leftFlag  = 1
+local dragTime = 0
 local kickPower = 0
 local TO_TARGET_CNT = 0
 local CHIP_CNT      = 0
@@ -21,6 +22,16 @@ local MIDDLE_KICK = false
 local CAN_DIRECT_SHOOT = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
+
+local DRAG_POS1 = function (num)
+    return function()
+        if dragTime / 100 < 1 then
+            return CGeoPoint:new_local(1500, 2500*leftFlag - 1000 * num * leftFlag)
+        else
+            return CGeoPoint:new_local(3500, 2000*leftFlag - 1000 * num * leftFlag)
+        end
+    end
+end
 
 local PASS_POS = function ()
 	return pass_pos
@@ -97,6 +108,8 @@ local initVariable = function()
 	else
 		leftFlag = 1
 	end
+    chip_pos = messinew:getTarget()
+    back_pos = ball_pos + Utils.Polar2Vector(4300, 15.0*math.pi/180.0*leftFlag)
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * param.penaltyWidth / 2 + 400)
     roll_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 500))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, -leftFlag * (param.penaltyWidth / 2 + 400))
@@ -143,16 +156,23 @@ local chooseTarget = function()
         end
     end
     if BACK_KICK then
+        target_pos = back_pos
+    elseif MIDDLE_KICK then
+        target_pos = chip_pos
+    end
+    target_pos = pick_pos
+    if BACK_KICK then
         strategy = 3
     end
-    if strategy == 1 then
-        target_pos = roll_pos
-    elseif strategy == 2 then
-        target_pos = option_pos
-    else
-        target_pos = pass_pos
-    end
-    kickPower = cp.toTarget(target_pos, 0.6)
+    target_pos = chip_pos
+    -- if strategy == 1 then
+    --     target_pos = chip_pos
+    -- -- elseif strategy == 2 then
+    -- --     target_pos = option_pos
+    -- else
+    --     target_pos = pass_pos
+    -- end
+    kickPower = cp.toTarget(target_pos, 0.9)
 end
 
 local changeTarget = function()
@@ -171,7 +191,7 @@ local checkTarget = function()
     end
     if enemy.distToPoint(target_pos) < 300 then
         debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "ENEMY_NEAR")
-        changeTarget()
+        -- changeTarget()
         return true
     end
     if TARGET_POS():y() < 0 and (not BACK_KICK) then
@@ -233,17 +253,18 @@ end
 
 local Debug = function()
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
-    debugEngine:gui_debug_msg(TARGET_POS(), "Target")
+    debugEngine:gui_debug_msg(TARGET_POS(), "Target12313121321231212121123123132")
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
     debugEngine:gui_debug_msg(option_pos, "option_pos")
     debugEngine:gui_debug_msg(pass_pos, "pass_pos")
     debugEngine:gui_debug_msg(roll_pos, "roll_pos")
+    debugEngine:gui_debug_msg(chip_pos, "chip_pos99999999999999999999999999999999999")
 end
 
 gPlayTable.CreatePlay{
 
-firstState = "initState",
+firstState = "initState", 
 
 ["initState"] = {
 	switch = function()
@@ -332,6 +353,42 @@ firstState = "initState",
     match    = "{L}[R][D][TB][FC][AMS]"
 },
 
+["Drag"] = {
+    switch = function()
+        dragTime = dragTime + 1
+        if dragTime > 200 then
+            dragTime = 0
+        end
+        if messinew:freeKickFlatPass() then
+            return "FlatPass"
+        end
+        if bufcnt(true, 73*5) then
+            if messinew:canDirectKick() then
+                return "DirectKick"
+            end
+            if bufcnt(true, HOLDING_CNT) and checkTarget() then
+                return "Kick"
+            end
+            if cond.isGameOn() then
+                return "exit"
+            end
+        end
+        Debug()
+    end,
+    Leader   = task.staticGetBall(messinew:getFreeKickFlatPassPos(), false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
+    Receiver = task.goCmuRush(DRAG_POS1(0), player.toBallDir, _, DSS_FLAG),
+    Assister = task.goCmuRush(DRAG_POS1(1), player.toBallDir, _, DSS_FLAG),
+    Middle   = task.goCmuRush(DRAG_POS1(2), player.toBallDir, _, DSS_FLAG),
+    Tier     = task.goCmuRush(DRAG_POS1(3), player.toBallDir, _, DSS_FLAG),
+    Breaker  = task.goCmuRush(DRAG_POS1(4), player.toBallDir, _, DSS_FLAG),
+    Special  = LEFTBACK_TASK,
+    Defender = RIGHTBACK_TASK,
+    Fronter  = task.zback(2,1),
+    Center   = task.zback(2,2),
+    Goalie   = task.zgoalie(),
+    match    = "{LRDTBFCAMS}"
+},
+
 ["Judge"] = {
 	switch = function()
 		CAN_DIRECT_SHOOT = messinew:canDirectKick()
@@ -340,7 +397,11 @@ firstState = "initState",
                 return "PrepareDirect"
             end
             computeTime()
-            return "Wait"
+            if MIDDLE_KICK or BACK_KICK then
+                return "Wait"
+            else
+                return "Drag"
+            end
 		end
         if cond.isGameOn() then
             return "exit"
@@ -417,9 +478,6 @@ firstState = "initState",
         if messinew:canDirectKick() then
             return "DirectKick"
         end
-        if messinew:freeKickFlatPass() then
-            return "FlatPass"
-        end
         if bufcnt(true, HOLDING_CNT) and checkTarget() then
             return "Kick"
         end
@@ -448,7 +506,7 @@ firstState = "initState",
             return "exit"
         end
     end,
-    Leader   = task.zget(messinew:getFreeKickFlatPassPos(), 4500,_, flag.kick),
+    Leader   = task.zget(messinew:getFreeKickFlatPassPos(), 4500,_, flag.kick+flag.force_kick),
     Receiver = task.goCmuRush(messinew:getFreeKickFlatPassPos(), player.toBallDir, _, DSS_FLAG),
     Assister = task.continue(),
     Middle   = task.continue(),

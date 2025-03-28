@@ -19,6 +19,7 @@ enum EvaluateMode{
     LAUTARO_WAIT = 12,  // wang lijie add
     PASS_CHIP = 13, // Liu Hanchuan add
     WEAK_SIDE_PASS = 14, // Liu Hanchuan add
+    DIRECT_PASS = 15, // Liu Hanchuan add
 };
 class CPassPosEvaluate {
 public:

@@ -916,7 +916,7 @@ void CUDAModule::calculateDirectPass(){
             if(passValid[i][0] && (PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
             passPoints.push_back(result[i * PLAYER_NUM]);
         
-            std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+            std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,DIRECT_PASS);
             float passScore = passScores.front();
             if (passScore > flatQ) {
                 flatQ = passScore;
