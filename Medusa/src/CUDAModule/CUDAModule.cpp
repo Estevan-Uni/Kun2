@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include "kickregulation.h"
 
-#define FRAME_PERIOD (1 / 60.0)
+#define FRAME_PERIOD (1 / 70.0)
 #define PLAYER_NUM (16)
 #define SAMPLE_NUM (17)
 #define ANGLE_NUM (14)

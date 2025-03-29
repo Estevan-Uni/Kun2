@@ -74,7 +74,7 @@ void RefereeBox::fillCommands(){
     point->set_y(GlobalSettings::instance()->ballPlacementY);
 }
 
-void RefereeBox::receiveCommands() {
+void RefereeBox::receiveCommands() {    // may cause athena lagging here
     static QByteArray datagram;
     while (receiveSocket->state() == QUdpSocket::BoundState && receiveSocket->hasPendingDatagrams()) {
         datagram.resize(receiveSocket->pendingDatagramSize());

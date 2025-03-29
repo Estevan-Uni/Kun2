@@ -5,7 +5,7 @@
 #include <QString>
 namespace PARAM {
     const bool DEBUG = false;
-    const int CAMERA = 4;
+    const int CAMERA = 8;
     const int ROBOTNUM = 16;// max allow robot on the playgroung
     const int BALLNUM = 20;
     const int BLUE = 0;
