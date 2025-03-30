@@ -1412,6 +1412,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     //wang lijie change
     bool forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && sideSelfPass);
+    // forceSelfPass = 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
     maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);
     maxScore = max(maxScore, PASS::weakSidePassQ / PASS::WEAK_PASS_THRESHOLD);
@@ -1502,7 +1503,7 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
     bool enemyInMidRight = false;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         if(i != leaderNum){
-            if(divideArea(pVision->theirPlayer(i).Pos()) == middleSideWayArea || divideArea(pVision->theirPlayer(i).Pos()) == frontSideWayArea){
+            if(divideArea(pVision->theirPlayer(i).Pos()) == middleSideWayArea ){
                 if(pVision->theirPlayer(i).Pos().y() < 0){
                     enemyInRight = true;
                 }
@@ -1520,16 +1521,32 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             }
         }
     }
-    if(!enemyInMidLeft && !enemyInMidRight){
-        if(leaderPos.y() > 0)
-        finalPos = CGeoPoint(3600, 800);
-        else
-        finalPos = CGeoPoint(3600, -800);
+        // 添加调试信息，显示布尔变量的值
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1600),
+                                            QString("enemyInLeft: %1").arg(enemyInLeft ? "true" : "false").toLatin1(),
+                                            COLOR_GREEN);
+
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1400),
+                                            QString("enemyInRight: %1").arg(enemyInRight ? "true" : "false").toLatin1(),
+                                            COLOR_GREEN);
+
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1200),
+                                            QString("enemyInMidLeft: %1").arg(enemyInMidLeft ? "true" : "false").toLatin1(),
+                                            COLOR_GREEN);
+
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1000),
+                                            QString("enemyInMidRight: %1").arg(enemyInMidRight ? "true" : "false").toLatin1(),
+                                            COLOR_GREEN);
+    if(enemyInMidLeft && enemyInMidRight){
+            if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(4600, 3300);
+            else
+            finalPos = CGeoPoint(4600, -3300);
     }
     else{
         if(enemyInLeft && !enemyInRight){
             if(leaderPos.y() > 0)
-            finalPos = CGeoPoint(3600, 800);
+            finalPos = CGeoPoint(3600, -800);
             else
             finalPos = CGeoPoint(4600, -3300);
         }
@@ -1537,7 +1554,7 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             if(leaderPos.y() > 0)
             finalPos = CGeoPoint(4600, 3300);
             else
-            finalPos = CGeoPoint(3600, -800);
+            finalPos = CGeoPoint(3600, 800);
         }
         else if(enemyInRight && enemyInLeft){
             if(leaderPos.y() > 0)
