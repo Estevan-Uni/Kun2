@@ -1521,22 +1521,6 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             }
         }
     }
-        // 添加调试信息，显示布尔变量的值
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1600),
-                                            QString("enemyInLeft: %1").arg(enemyInLeft ? "true" : "false").toLatin1(),
-                                            COLOR_GREEN);
-
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1400),
-                                            QString("enemyInRight: %1").arg(enemyInRight ? "true" : "false").toLatin1(),
-                                            COLOR_GREEN);
-
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1200),
-                                            QString("enemyInMidLeft: %1").arg(enemyInMidLeft ? "true" : "false").toLatin1(),
-                                            COLOR_GREEN);
-
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 1000),
-                                            QString("enemyInMidRight: %1").arg(enemyInMidRight ? "true" : "false").toLatin1(),
-                                            COLOR_GREEN);
     if(enemyInMidLeft && enemyInMidRight){
             if(leaderPos.y() > 0)
             finalPos = CGeoPoint(4600, 3300);
@@ -1569,11 +1553,6 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             finalPos = CGeoPoint(4600, -3300);
         }
     }
-        //获取leader周围的敌人
-    std::vector<int> enemyNumVec;
-    int num = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, 2000, enemyNumVec, 0);
-    // int up = leaderPos.y() > 0 ? 1 : -1;
-    // finalPos = CGeoPoint(4600, 3300 * up);
     }
     GDebugEngine::Instance()->gui_debug_msg(finalPos, QString("FinalSelfPassPos").toLatin1(), COLOR_CYAN);
     return finalPos;
