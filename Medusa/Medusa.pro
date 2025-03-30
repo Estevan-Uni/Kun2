@@ -429,6 +429,7 @@ SOURCES += \
     src/Strategy/skill/zhelper.cpp \
     src/Strategy/skill/SmoothGoto.cpp \
     src/Strategy/skill/NonzeroInter.cpp \
+    src/Strategy/skill/FacingPass.cpp \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
@@ -481,6 +482,7 @@ SOURCES += \
     src/PathPlan/RRTPathPlannerNew.cpp \
     src/Strategy/skill/SmartGotoPositionV3.cpp \
     src/Algorithm/ballmodel.cpp \
+    src/Algorithm/ballmodelV2.cpp \
     src/Algorithm/newrunpos.cpp \
     src/OpenACCModule/OpenACCModule.cpp \
     src/OpenACCModule/OpenACCCore.cpp
@@ -654,6 +656,7 @@ HEADERS += \
     src/Strategy/skill/zhelper.h \
     src/Strategy/skill/SmoothGoto.h \
     src/Strategy/skill/NonzeroInter.h \
+    src/Strategy/skill/FacingPass.h \
     src/Utils/BufferCounter.h \
     src/Utils/ClassFactory.h \
     src/Utils/DataQueue.hpp \
@@ -726,6 +729,7 @@ HEADERS += \
     src/PathPlan/RRTPathPlannerNew.h \
     src/Strategy/skill/SmartGotoPositionV3.h \
     src/Algorithm/ballmodel.h \
+    src/Algorithm/ballmodelV2.h \
     src/Algorithm/newrunpos.h \
     src/OpenACCModule/OpenACCModule.h \
     src/OpenACCModule/OpenACCCore.h
