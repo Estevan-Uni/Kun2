@@ -493,12 +493,15 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         const CGeoPoint target = task().player.pos;
         const double target_angle = task().player.angle;
         const bool use_dir_pid = task().player.flag & PlayerStatus::USE_DIR;
-        backshift(
+        bool isSuccess = backshift(
             target,
             target_angle,
             use_dir_pid,
             pVision
         );
+        if(!isSuccess) {
+            return subTask()->execute(pVision);
+        }
     }
 
     if (show_CircleMotionV2_msg)
@@ -1404,7 +1407,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
 }
 
-void CCircleMotionV2::backshift(
+/**
+ * @brief 执行后卫快速过禁区角点任务. 如果不用走弧线, 则直接调用GotoPosition任务. 否则走弧线. 
+ * @return true: 算出nextSpeed, 走弧线; false: 指示外层代码直接调用GotoPosition任务
+ */
+bool CCircleMotionV2::backshift(
     const CGeoPoint& target_pos, 
     const double target_dir,
     const bool use_dir_pid, 
@@ -1437,12 +1444,24 @@ void CCircleMotionV2::backshift(
             penaltyAreaCorner - center, 
             me_pos - center, 
             target_pos - center
-        )   // 不用跨越禁区角点
+        )   // 已经跨越禁区角点
+        or
+        (me_pos.y() > penaltyAreaCorner.y() and target_pos.y() > penaltyAreaCorner.y())   // 机器人和目标点都在禁区右侧
+        or
+        (me_pos.y() < penaltyAreaCorner.y() and target_pos.y() < penaltyAreaCorner.y())   // 机器人和目标点都在禁区左侧
     ) {
-        // TODO: 改成直冲
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: Invalid Circle");
-        
-        return;
+        // 改成直冲
+        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
+
+        TaskT newTask(task());
+        newTask.player.pos = target_pos;
+        newTask.player.angle = target_dir;
+        newTask.player.flag = task().player.flag;
+        newTask.player.vel = task().player.vel;
+        if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
+        setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask)); 
+
+        return false;
     }
     const double radius = (me_pos.dist(center) + penaltyAreaCorner.dist(center) + target_pos.dist(center)) / 3;
     
@@ -1558,6 +1577,7 @@ void CCircleMotionV2::backshift(
     // 6. 下发速度指令
     // nextSpeed = CVector(0, 0);  // TODO: fix this strange test value
     nextSpeed = temp_next_speed;
+    return true;
 }
 
 // 判断点是否在边线门线上

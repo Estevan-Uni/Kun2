@@ -34,7 +34,7 @@ protected:
         os << "round circle";
     }
 
-    void backshift(
+    bool backshift(
         const CGeoPoint& target_pos, 
         const double target_dir,
         const bool use_dir_pid, 
