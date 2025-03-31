@@ -4,7 +4,8 @@
 #include "skill/Factory.h"
 #include "SkillUtils.h"
 #include "KickStatus.h"
-#include "TaskMediator.h""
+#include "TaskMediator.h"
+#include "CircleMotionV2.h"
 #include "Global.h"
 namespace {
     const double BUFFER = PARAM::Field::BALL_SIZE+PARAM::Vehicle::V2::PLAYER_SIZE*0.5;
@@ -29,7 +30,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
     CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? pVision->theirPlayer(bestenemy).Pos() : pVision->theirPlayer(holdenemy).Pos();
     if(!Utils::IsInField(shootPos)) shootPos = CGeoPoint(0, 0);
-    bool in_penalty = PENALTY_LEFT_UP.x()<shootPos.x() && shootPos.x()<PENALTY_RIGHT_UP.x() && PENALTY_LEFT_UP.y()>shootPos.y() && shootPos.y()>PENALTY_LEFT_DOWN.y();
+    bool is_ball_in_penalty = PENALTY_LEFT_UP.x()<shootPos.x() && shootPos.x()<PENALTY_RIGHT_UP.x() && PENALTY_LEFT_UP.y()>shootPos.y() && shootPos.y()>PENALTY_LEFT_DOWN.y();
     TaskT GuardTask(task());
     GuardPosV2::Instance()->updateVision(pVision, guardNum);
     GuardPosV3::Instance()->updateVision(pVision, guardNum);
@@ -43,9 +44,9 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     if(!Utils::InOurPenaltyArea(me.Pos(), 500)) GuardTask.player.flag &= PlayerStatus::ALLOW_DSS;
 //    TaskMediator::Instance()->setRoleInLua(player, "back");
 
-    GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
+    GuardTask.player.angle = !is_ball_in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
-    GuardTask.player.flag &= PlayerStatus::USE_DIR;
+    GuardTask.player.flag &= PlayerStatus::USE_DIR; // 使用角度PID
     double dirgoal = atan2(me.Pos().y(), me.Pos().x()+4500); 
     if(me.RawDir()<M_PI/3.0 && me.RawDir()>-M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
@@ -59,7 +60,11 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             }
         }
     // }
-    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    // setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    GuardTask.player.style = BackShift;
+
+    GuardTask.player.max_speed = 4000;
+    setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
     CStatedTask::plan(pVision);
 }
 

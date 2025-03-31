@@ -59,6 +59,12 @@ inline double Deg2Rad(double angle) {
 inline double Rad2Deg(double angle) {
     return angle * 180 / PARAM::Math::PI;
 }
+/* 计算三个点的外接圆圆心 */
+CGeoPoint calcCircleCenter(
+    const CGeoPoint& p1,
+    const CGeoPoint& p2,
+    const CGeoPoint& p3
+);
 extern CGeoPoint MakeInField(const CGeoPoint& p, const double buffer = 0); // 让点在场内
 extern bool IsInField(const CGeoPoint p, double buffer = 0);    //判断点是否在场地内, 第二个参数为边界缓冲
 extern bool IsInFieldV2(const CGeoPoint p, double buffer = 0);  //判断点是否在场地内, 且不在禁区内， 第二个参数为边界缓冲
@@ -108,5 +114,6 @@ template<typename T>
 T limitRange(T value, T minValue, T maxValue) {
     return value > maxValue ? maxValue : (value < minValue) ? minValue : value;
 }
+const CGeoPoint INVALID_POINT = CGeoPoint(-9999, -9999);
 }
 #endif
