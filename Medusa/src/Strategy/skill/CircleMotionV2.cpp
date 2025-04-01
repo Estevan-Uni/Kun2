@@ -1472,7 +1472,7 @@ bool CCircleMotionV2::backshift(
     const double tangential_vmax = vmax;
     CVector expected_me_pos_vec = expected_me_pos - center;
     CVector target_vec = target_pos - center;
-    double angle_dist = Utils::Normalize(target_vec.dir() - expected_me_pos_vec.dir());
+    double angle_dist = Utils::Normalize(target_vec.dir()) - Utils::Normalize(expected_me_pos_vec.dir());
     double tangential_dist = radius * angle_dist;
 
     double acc, time_all, time_acc, time_dec, time_flat;
