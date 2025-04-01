@@ -1598,12 +1598,12 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_msg(dribbleTarget, QString("DribbleTarget").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(weakSideTarget, QString("WeakSideTarget").toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(chipPassPos, QString("ChipPassPos").toLatin1(), COLOR_PURPLE)   ;
-    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 100, 0, 360, COLOR_RED)   ;
-    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 75, 0, 360, COLOR_RED)   ;
-    GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 50, 0, 360, COLOR_RED)   ;
-    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 100, 0, 360, COLOR_GREEN)   ;
-    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 75, 0, 360, COLOR_GREEN)   ;
-    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 50, 0, 360, COLOR_GREEN)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 100, 0, 360, COLOR_RED)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 75, 0, 360, COLOR_RED)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 50, 0, 360, COLOR_RED)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 100, 0, 360, COLOR_GREEN)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 75, 0, 360, COLOR_GREEN)   ;
+    // GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 50, 0, 360, COLOR_GREEN)   ;
     GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
     // GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
