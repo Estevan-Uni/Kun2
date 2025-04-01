@@ -1506,11 +1506,12 @@ bool CCircleMotionV2::backshift(
     next_vel_tangential = std::clamp(next_vel_tangential, -tangential_vmax, tangential_vmax);
 
     // 3. 规划角速度
-    double angle_comp = fabs(angle_dist) > M_PI / 2 ? M_PI - fabs(angle_dist) : fabs(angle_dist);
-    double predict_t_step = delt * 10 * std::clamp(fabs(angle_comp) / (PARAM::Math::PI / 10), 0.1, 1.0); // 10s
-    double me_future_angle_comp = (curr_vel_tangential * predict_t_step + 0.5 * acc * predict_t_step * predict_t_step) / radius;
-    CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI - me_future_angle_comp);   // TODO: why -me_future_angle_comp rather than +?
-    double next_theta = (center - me_future_pos).dir();
+    // double angle_comp = fabs(angle_dist) > M_PI / 2 ? M_PI - fabs(angle_dist) : fabs(angle_dist);
+    // double predict_t_step = delt * 10 * std::clamp(fabs(angle_comp) / (PARAM::Math::PI / 10), 0.1, 1.0); // 10s
+    // double me_future_angle_comp = (curr_vel_tangential * predict_t_step + 0.5 * acc * predict_t_step * predict_t_step) / radius;
+    // CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI - me_future_angle_comp);   // TODO: why -me_future_angle_comp rather than +?
+    // double next_theta = (center - me_future_pos).dir();
+    double next_theta = target_dir;
     CVector next_dir_vec = Utils::Polar2Vector(1, next_theta);  
 
     if(globalImu && use_imu[robotid] && !isSim) {
