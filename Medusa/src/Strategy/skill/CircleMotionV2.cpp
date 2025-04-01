@@ -1419,7 +1419,7 @@ bool CCircleMotionV2::backshift(
     const bool use_dir_pid, 
     const CVisionModule* pVision
 ){
-    const bool AkiyamaDebug = true;
+    const bool AkiyamaDebug = true; // 你知道的太多了
 
     // 获取机器人信息
     const int robotid = task().executor;
@@ -1540,19 +1540,18 @@ bool CCircleMotionV2::backshift(
     CVector next_vel_radial = Utils::Polar2Vector(0, me2center.dir());  // TODO: 径向真的不需要速度吗?
 
     // 5. 转换坐标系到世界坐标系再到机器人坐标系, 生成下一步速度
+    GDebugEngine::Instance()->gui_debug_arc(
+        center, 
+        radius, 
+        Utils::Rad2Deg(std::min((me_pos - center).dir(), (target_pos - center).dir())), 
+        Utils::Rad2Deg(fabs(angle_dist)), 
+        COLOR_WHITE
+    );  // 期待的轨迹圆弧
+    GDebugEngine::Instance()->gui_debug_x(center, COLOR_WHITE);  // 圆心
+    GDebugEngine::Instance()->gui_debug_line(center, me_pos, COLOR_WHITE);  // 机器人到圆心
+    GDebugEngine::Instance()->gui_debug_x(target_pos, COLOR_WHITE);  // 目标点
     if(AkiyamaDebug) {
         const double vec_exaggerate_factor = 1;
-        GDebugEngine::Instance()->gui_debug_line(CGeoPoint(0, 0), (CGeoPoint(0, 0) + Utils::Polar2Vector(1000, 0).rotate(PARAM::Math::PI / 2)), COLOR_YELLOW); // test for rotation direction
-        GDebugEngine::Instance()->gui_debug_arc(
-            center, 
-            radius, 
-            Utils::Rad2Deg(std::min((me_pos - center).dir(), (target_pos - center).dir())), 
-            Utils::Rad2Deg(fabs(angle_dist)), 
-            COLOR_WHITE
-        );  // 期待的轨迹圆弧
-        GDebugEngine::Instance()->gui_debug_x(center, COLOR_WHITE);  // 圆心
-        GDebugEngine::Instance()->gui_debug_line(center, me_pos, COLOR_WHITE);  // 机器人到圆心
-        GDebugEngine::Instance()->gui_debug_x(target_pos, COLOR_WHITE);  // 目标点
         GDebugEngine::Instance()->gui_debug_line(
             me_pos, 
             me_pos + vec_exaggerate_factor * Utils::Polar2Vector(next_vel_tangential, (me2center.dir() + PARAM::Math::PI / 2)), 
