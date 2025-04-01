@@ -46,7 +46,7 @@ private:
         const auto playerPos = player.RawPos();
         const auto playerDir = player.RawDir();
         const auto player2Ball = ballPos - playerPos;
-        if(ballValid && Utils::IsInField(ballPos,-PARAM::Field::PITCH_MARGIN) && std::abs(Utils::Normalize(player2Ball.dir() - playerDir)) < M_PI/3 && player2Ball.mod() < 140){
+        if(ballValid && Utils::IsInField(ballPos,-PARAM::Field::PITCH_MARGIN) && std::abs(Utils::Normalize(player2Ball.dir() - playerDir)) < PARAM::Vehicle::V2::KICK_ANGLE*2 && player2Ball.mod() < 130){
             return true;
         }
         if(!ballValid){
@@ -58,6 +58,7 @@ public:
 	// 构造函数
     CRobotSensor() {
         ZSS::ZParamManager::instance()->loadParam(DEBUG_DEVICE,"Debug/DeviceMsg",false);
+        ZSS::ZParamManager::instance()->loadParam(USE_FAKE_INFRARED, "GetBall/UseFakeInfrared", false);
     }
 	// 析构函数
 	~CRobotSensor() {}
@@ -110,7 +111,7 @@ public:
             if(robotMsg[i].flat_kick > 0)
                 robotMsg[i].flat_kick--;
             if(!Utils::IsInField(robotMsg[i].dribblePoint,-PARAM::Field::PITCH_MARGIN)) robotMsg[i].dribblePoint = (pVision->ourPlayer(i).RawPos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,pVision->ourPlayer(i).RawDir()));
-            if(robotMsg[i].infrared && checkPossibleInfrared(ballValid,ballPos,pVision->ourPlayer(i))){
+            if((robotMsg[i].infrared || USE_FAKE_INFRARED) && checkPossibleInfrared(ballValid,ballPos,pVision->ourPlayer(i))){
                 robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
                 robotMsg[i].fraredOff = 0;
             }else{
@@ -156,6 +157,7 @@ public:
 
     RobotMsg robotMsg[PARAM::Field::MAX_PLAYER];
     bool DEBUG_DEVICE;
+    bool USE_FAKE_INFRARED;
 };
 
 typedef NormalSingleton< CRobotSensor > RobotSensor;			// 全局访问接口

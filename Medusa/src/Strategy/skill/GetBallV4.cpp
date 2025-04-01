@@ -406,9 +406,18 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
                             GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
                         }
+                        static double last_target_angle, ballangle;
+                        // if(robotNum == MessiDecisionNew::Instance()->getLeaderNum()){
+                        //     if(ball.Vel().mod() > 1000 && ball.Vel().mod() < 2000){
+                        //         ballangle = last_target_angle;
+                        //     }
+                        // }
 
                         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                         double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+                        if(ballPos.dist(me.RawPos()) <  PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
+                            target_angle = last_target_angle;
+                        }
                         CGeoLine target_line(ballPos, target_angle);
                         CGeoPoint meProPoint = target_line.projection(me.Pos());
                         double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
@@ -448,6 +457,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                         newTask.player.angle = target_angle;
+                        last_target_angle = target_angle;
                         newTask.player.style = OnlyTrackLine;
                         newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
                         newTask.player.max_speed = RUSH_MAX_SPEED;

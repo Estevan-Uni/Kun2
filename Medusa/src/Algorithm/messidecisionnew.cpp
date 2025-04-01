@@ -103,8 +103,8 @@ namespace{
     //射门时其他车的静态跑位点
     const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH * 0.45, PARAM::Field::PITCH_WIDTH * 0.28),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH * 0.45, -PARAM::Field::PITCH_WIDTH * 0.28)};
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 9),
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 9)};
     bool INTER_DEBUG;
     bool DOUBLE_STRIKER = true;   //wlj add, 双前锋
     bool SIDE_COUNTER = false;    //wlj add, 边路反击
@@ -552,7 +552,7 @@ void CMessiDecisionNew::chooseLeader()
                     interTime += 0.5;
                     newInterPointDist += 200;
                 }
-                if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && leaderState != LeaderStates::Dribble) {
+                if(interTime < bestInterTime && newInterPointDist < bestInterPointDist && !(leaderState == LeaderStates::Dribble && messiState != MessiStates::Defend)) {
                     bestInterPlayer = i;
                     bestInterTime = interTime;
                     bestInterPointDist = newInterPointDist;
@@ -809,6 +809,7 @@ void CMessiDecisionNew::judgeLeaderState()
     else if(canDribble && !NO_SELFPASS && !useZGet){
         leaderState = Dribble;
         canKick = false;
+        canKickNow = false;
     }
     // 普通传球
     else if(canPass){
@@ -1581,8 +1582,8 @@ double CMessiDecisionNew::getPosSafeDist(CGeoPoint candidate)
 
 void CMessiDecisionNew::showDebug()
 {
-    GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 4300, 0, 360, COLOR_PURPLE);
-    GDebugEngine::Instance()->gui_debug_arc(leaderPos, 4300, 0, 360, COLOR_GREEN);
+    // GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 4300, 0, 360, COLOR_PURPLE);
+    // GDebugEngine::Instance()->gui_debug_arc(leaderPos, 4300, 0, 360, COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), QString("leader: %1  receiver: %2").arg(leaderNum).arg(receiverNum).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canKickNow: %1 WeakSidePassScore: %2").arg(canKickNow).arg(PASS::weakSidePassQ,3,'f',2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("SelfPassScore: %1 PassScore: %2 ShootScore: %3 DirectScore: %4").arg(PASS::selfPassScore,3,'f',2).arg(PASS::maxPassScore,3,'f',2).arg(PASS::maxShootScore,3,'f',2).arg(PASS::directPassQ,3,'f',2).toLatin1(), COLOR_GREEN);
@@ -1600,6 +1601,9 @@ void CMessiDecisionNew::showDebug()
     GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 100, 0, 360, COLOR_RED)   ;
     GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 75, 0, 360, COLOR_RED)   ;
     GDebugEngine::Instance()->gui_debug_arc(weakSideTarget, 50, 0, 360, COLOR_RED)   ;
+    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 100, 0, 360, COLOR_GREEN)   ;
+    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 75, 0, 360, COLOR_GREEN)   ;
+    GDebugEngine::Instance()->gui_debug_arc(freeKickFlatPosChosen, 50, 0, 360, COLOR_GREEN)   ;
     GDebugEngine::Instance()->gui_debug_msg(flatPassPos, QString("FlatPassPos").toLatin1(), COLOR_PURPLE);
     // GDebugEngine::Instance()->gui_debug_msg(goaliePassPos(), QString("GoaliePassPos").toLatin1(), COLOR_PURPLE);
     GDebugEngine::Instance()->gui_debug_msg(directPassTarget, QString("directPassTarget").toLatin1(), COLOR_GREEN);
@@ -1640,7 +1644,9 @@ void CMessiDecisionNew::showDebug()
         GDebugEngine::Instance()->gui_debug_msg(LautaroWaitPos, QString("LautaroWaitPos").toLatin1(), COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_arc(LautaroWaitPos , 600, 0, 360, 4, 0);
     }
-    
+    if(vision->getCurrentRefereeMsg() == "OurDirectKick" || vision->getCurrentRefereeMsg() == "OurIndirectKick") {
+        GDebugEngine::Instance()->gui_debug_line(freeKickFlatPosChosen, pVision->ball().Pos(), COLOR_PURPLE);
+    }
     if(SIDE_COUNTER){
         string attackMode = attackState == AttackStates::counterAttack ? "CounterAttack" : "SuppressiveAttack";
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1800), QString("AttackState: ").toLatin1() + attackMode.c_str(), COLOR_GREEN);
@@ -1726,9 +1732,9 @@ bool CMessiDecisionNew::freeKickFlatPass(){
     if(pVision->ball().Pos().x() <= 200){
         return false;
     }
-    if(pVision->ball().Pos().x() >= PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
-        return false;
-    }
+    // if(pVision->ball().Pos().x() >= PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
+    //     return false;
+    // }
     freeKickFlatPosChosen = ZCUDAModule::instance()->getFreeKickFlatPos(); 
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         double dist = pVision->theirPlayer(i).Pos().dist(CGeoLine(freeKickFlatPosChosen, pVision->ball().Pos()).projection(pVision->theirPlayer(i).Pos()));
@@ -1736,7 +1742,11 @@ bool CMessiDecisionNew::freeKickFlatPass(){
             return false;
         }
     }
-    return true;
+    if (fabs(Utils::Normalize((freeKickFlatPosChosen - pVision->ball().Pos()).dir() - pVision->ourPlayer(leaderNum).Dir())) < 5.0 / 180.0 * PARAM::Math::PI
+        && fabs(Utils::Normalize((freeKickFlatPosChosen - pVision->ball().Pos()).dir() - (pVision->ball().Pos() - pVision->ourPlayer(leaderNum).Pos()).dir())) < 5.0 / 180.0 * PARAM::Math::PI) {
+        return true;
+    }
+    return false;
 }
 
 // wang lijie add , for kickoff

@@ -1,4 +1,4 @@
-local PLACE_POS = CGeoPoint:new_local(2000,0)
+local PLACE_POS = CGeoPoint:new_local(2000,-800)
 local TURN_DIR = -math.pi
 
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
@@ -7,11 +7,11 @@ gPlayTable.CreatePlay{
 firstState = "fetchBall",
 ["fetchBall"] = {
     switch = function()
-        if bufcnt(player.infraredOn("Leader"), 20, 9999) then
+        if bufcnt(ball.toPointDist(PLACE_POS) < 500, 10) then
             return "turn"
         end
     end,
-    Leader = task.zget(_, _, _, flag.our_ball_placement),
+    Leader = task.fetchBall(PLACE_POS, _, true),
     match = "[L]"
 },
 ["turn"] = {
@@ -29,7 +29,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.zget(_, _, _, flag.kick),
+    Leader = task.zget(CGeoPoint:new_local(6000, 0), _, _, flag.kick),
     match = "[L]"
 },
 

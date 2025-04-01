@@ -20,6 +20,12 @@ message Multicast_Status{
     float battery = 5;
     // capacitance
     float capacitance = 6;
+     // infrared sensor with elasped time , positive means infrared is detected
+    float infrared = 7;
+    // elasped time since last kick
+    float flat_kick = 8;
+    // elasped time since last chip
+    float chip_kick = 9;
 }
 
 message Robot_Status {

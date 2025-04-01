@@ -71,7 +71,7 @@ local function getPassVel()
             return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.78
+            return messinew:getPassVel() * 0.8
         end
         return messinew:getPassVel() * 0.845 --
     end
@@ -451,7 +451,7 @@ local function receiverTask (p,F)
         end
         if MessiStateToString() == "GetBall" and USE_HELPER and not ATTACK_TEST then
             return task.zhelper()
-        elseif MessiStateToString() == "GetBall" and messinew:getCanWeakSidePass() then
+        elseif MessiStateToString() == "GetBall"  then
             return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))

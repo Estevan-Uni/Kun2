@@ -1,9 +1,9 @@
 local testPos = {
     CGeoPoint:new_local(0, 0),
-    CGeoPoint:new_local(-3500, -1500),
+    CGeoPoint:new_local(-5000, 3000),
     CGeoPoint:new_local(3000, -3000),  -- CGeoPoint:new_local(-2000, 3000),   
     CGeoPoint:new_local(-3000, -3000),
-    CGeoPoint:new_local(-3500, -3500)
+    CGeoPoint:new_local(5000, 3000)
 }
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
 local translate_flag = 0
@@ -43,10 +43,15 @@ local translate = function (m, n)
     
     return function ()
         debugEngine:gui_debug_line(testPos[m],testPos[n],4)
+        -- if translate_flag == 1 then
+        --     return testPos[m]
+        -- else
+        --     return testPos[n]
+        -- end
         if translate_flag == 1 then
             return task.goCmuRush(testPos[m], 0, _, DSS_FLAG, 0, CVector:new_local(0, 0))--testPos[m]
         else
-            return task.goCmuRush(testPos[n], math.pi, _, DSS_FLAG, 0, CVector:new_local(0, 0)) --testPos[n]
+            return task.goCmuRush(testPos[n], 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)) --testPos[n]
         end
     end
 end
@@ -80,10 +85,10 @@ local backPos = function (role)
 end
 
 gPlayTable.CreatePlay{
-    firstState = "translate",
+    -- firstState = "translate",
     -- firstState = "rotate",
     -- firstState = "rotateAndTranslate",
-    -- firstState = "GetBall",
+    firstState = "GetBall",
     -- firstState = "passBall1",
     -- firstState = "goBack",
     -- firstState = "sora",
@@ -107,7 +112,7 @@ gPlayTable.CreatePlay{
             end
         end,
         Kicker = translate(2, 5), --task.goCmuRush(translate(2, 5), 0, _, DSS_FLAG, 0, CVector:new_local(0, 0)),
-        match = "[K]"
+        match = ""
         -- match = ""
     },
 
