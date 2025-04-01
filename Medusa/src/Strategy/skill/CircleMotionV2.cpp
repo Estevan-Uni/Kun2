@@ -1434,7 +1434,7 @@ bool CCircleMotionV2::backshift(
         (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * (me_pos.y() > 0 ? 1 : -1)
     );
     // 1.2. 求解圆心
-    const CGeoPoint center = Utils::calcCircleCenter(
+    CGeoPoint center = Utils::calcCircleCenter(
         me_pos, 
         penaltyAreaCorner,
         target_pos
@@ -1453,8 +1453,8 @@ bool CCircleMotionV2::backshift(
         (me_pos.y() < penaltyAreaCorner.y() and target_pos.y() < penaltyAreaCorner.y())   // 机器人和目标点都在禁区左侧
     ) {
         // 改成直冲
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
-
+        // GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
+        
         TaskT newTask(task());
         newTask.player.pos = target_pos;
         newTask.player.angle = target_dir;
@@ -1462,8 +1462,15 @@ bool CCircleMotionV2::backshift(
         newTask.player.vel = task().player.vel;
         if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
         setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask)); 
-
+        
         return false;
+    }
+    // 1.3. 确定机器人是否处于接近角点的"奇异"位置
+    if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE) {
+        center = center_history;    // 如果是, 则使用上一次的圆心, 防止轨迹突变
+    }
+    else {
+        center_history = center;
     }
     const double radius = (me_pos.dist(center) + penaltyAreaCorner.dist(center) + target_pos.dist(center)) / 3;
     
@@ -1483,7 +1490,7 @@ bool CCircleMotionV2::backshift(
     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
     if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
     if(AkiyamaDebug) {
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, QString("curr_vel_tangential: %1, meVelNow: %2").arg(curr_vel_tangential).arg(meVelNow.mod()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(me_pos, QString("angle_dist: %1").arg(angle_dist).toLatin1());
     }
     compute_motion_1d(
         tangential_dist, 
@@ -1544,8 +1551,8 @@ bool CCircleMotionV2::backshift(
     GDebugEngine::Instance()->gui_debug_arc(
         center, 
         radius, 
-        Utils::Rad2Deg(std::min((me_pos - center).dir(), (target_pos - center).dir())), 
-        Utils::Rad2Deg(fabs(angle_dist)), 
+        Utils::Rad2Deg((me_pos - center).dir()), 
+        Utils::Rad2Deg(angle_dist), 
         COLOR_WHITE
     );  // 期待的轨迹圆弧
     GDebugEngine::Instance()->gui_debug_x(center, COLOR_WHITE);  // 圆心

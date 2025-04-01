@@ -87,6 +87,9 @@ private:
     // pid controller
     pid_controller trackLine_AngController, trackLine_DistController;
     pid_controller trackCircle_AngController, trackCircle_DistController;
+
+    // for bachshift
+    CGeoPoint center_history;
 };
 
 #endif // CCIRCLEMOTION_H
