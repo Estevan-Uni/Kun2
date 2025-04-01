@@ -43,12 +43,12 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     else {
         targetPos = GuardPosV2::Instance()->backPosVec(player);
     }
-    if(!Utils::InOurPenaltyArea(me.Pos(), 500)) GuardTask.player.flag &= PlayerStatus::ALLOW_DSS;
+    if(!Utils::InOurPenaltyArea(me.Pos(), 500)) GuardTask.player.flag |= PlayerStatus::ALLOW_DSS;
 //    TaskMediator::Instance()->setRoleInLua(player, "back");
 
     GuardTask.player.angle = !is_ball_in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
-    GuardTask.player.flag &= PlayerStatus::USE_DIR; // 使用角度PID
+    GuardTask.player.flag |= PlayerStatus::USE_DIR; // 使用角度PID
     double dirgoal = atan2(me.Pos().y(), me.Pos().x()+4500); 
     if(me.RawDir()<M_PI/3.0 && me.RawDir()>-M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
