@@ -1466,8 +1466,11 @@ bool CCircleMotionV2::backshift(
         return false;
     }
     // 1.3. 确定机器人是否处于接近角点的"奇异"位置
-    if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE) {
+    if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * 3) {
         center = center_history;    // 如果是, 则使用上一次的圆心, 防止轨迹突变
+    }
+    else if (center.dist(center_history) < 1000) {  // 如果圆心突变, 则使用上一次的圆心
+        center_history = center;
     }
     else {
         center_history = center;
@@ -1506,7 +1509,7 @@ bool CCircleMotionV2::backshift(
         time_acc, 
         time_dec, 
         time_flat, 
-        MOVE_Y
+        MOVE_X
     ); // vel factor 1.0 4000 4000
     double next_vel_tangential = curr_vel_tangential + acc * delt;
     next_vel_tangential *= std::clamp(fabs(angle_dist) / (PARAM::Math::PI / 10), 0.2, 1.0); // TODO: explain why this
