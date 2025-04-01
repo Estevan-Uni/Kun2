@@ -1475,7 +1475,8 @@ bool CCircleMotionV2::backshift(
     const double radius = (me_pos.dist(center) + penaltyAreaCorner.dist(center) + target_pos.dist(center)) / 3;
     
     // 2. 规划切向速度
-    CGeoPoint expected_me_pos = center + Utils::Polar2Vector(radius, me_dir + PARAM::Math::PI);
+    CVector me2center = center - me_pos;
+    CGeoPoint expected_me_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI);
     const double tangential_vmax = vmax;
     CVector expected_me_pos_vec = expected_me_pos - center;
     CVector target_vec = target_pos - center;
@@ -1486,7 +1487,6 @@ bool CCircleMotionV2::backshift(
     double acc_factor = isSim ? 2.0 : 0.7;  // 上面AroundTurnV2抄的, tunnable
     double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
     CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
-    CVector me2center = center - me_pos;
     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
     if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
     if(AkiyamaDebug) {
