@@ -1441,19 +1441,23 @@ bool CCircleMotionV2::backshift(
     );
     if (
         center.dist(Utils::INVALID_POINT) < 1   // 三点共线, 无法规划弧形轨迹
+        // or
+        // not Utils::InBetween(
+        //     penaltyAreaCorner - center, 
+        //     me_pos - center, 
+        //     target_pos - center
+        // )   // 已经跨越禁区角点
         or
-        not Utils::InBetween(
-            penaltyAreaCorner - center, 
-            me_pos - center, 
-            target_pos - center
-        )   // 已经跨越禁区角点
+        (me_pos.x() > penaltyAreaCorner.x() and target_pos.x() > penaltyAreaCorner.x())   // 机器人和目标点都在禁区右侧
         or
-        (me_pos.y() > penaltyAreaCorner.y() and target_pos.y() > penaltyAreaCorner.y())   // 机器人和目标点都在禁区右侧
+        (me_pos.x() < penaltyAreaCorner.x() and target_pos.x() < penaltyAreaCorner.x())   // 机器人和目标点都在禁区左侧
         or
-        (me_pos.y() < penaltyAreaCorner.y() and target_pos.y() < penaltyAreaCorner.y())   // 机器人和目标点都在禁区左侧
+        (not Utils::InOurPenaltyArea(center, 0))   // 圆心不在我方禁区
+        or
+        (target_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2)   // 目标点距离禁区角点太近, 是另一种奇异情况 
     ) {
         // 改成直冲
-        // GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
+        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
         
         TaskT newTask(task());
         newTask.player.pos = target_pos;
@@ -1467,15 +1471,12 @@ bool CCircleMotionV2::backshift(
     }
     // 1.3. 确定机器人是否处于接近角点的"奇异"位置
     if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * 3) {
-        center = center_history;    // 如果是, 则使用上一次的圆心, 防止轨迹突变
-    }
-    else if (center.dist(center_history) < 1000) {  // 如果圆心突变, 则使用上一次的圆心
-        center_history = center;
+        center = center_history + Utils::Polar2Vector(10, (center - center_history).dir()); // 如果是, 则使用上一次的圆心的加权混合, 防止轨迹突变
     }
     else {
         center_history = center;
     }
-    const double radius = (me_pos.dist(center) + penaltyAreaCorner.dist(center) + target_pos.dist(center)) / 3;
+    const double radius = me_pos.dist(center);
     
     // 2. 规划切向速度
     CVector me2center = center - me_pos;

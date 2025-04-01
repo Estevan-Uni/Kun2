@@ -64,9 +64,36 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     // }
 
     if(useBackShift) {
-        GuardTask.player.style = BackShift;
-        GuardTask.player.max_speed = 4000;
-        setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("me_y: %1, target_y: %2").arg(me.Pos().y()).arg(targetPos.y()).toLatin1());
+        if(
+            me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + 500   // 太靠右了
+        ) { 
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too right: SmartGotoPosition");
+            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        }
+        else if (
+            fabs(me.Pos().y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2
+            and 
+            fabs(targetPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2
+            and 
+            me.Pos().y() * targetPos.y() < 0
+        ) {// 要同时跨两个禁区角点
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "cross two penalty corner: SmartGotoPosition");
+            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        }
+        else if (
+            fabs(me.Pos().y()) > 300
+            and 
+            me.Pos().y() * targetPos.y() < 0    // 太远了
+        ) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGotoPosition");
+            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        }
+        else {
+            GuardTask.player.style = BackShift;
+            // GuardTask.player.max_speed = 4000;
+            setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
+        }
     }
     else {
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
