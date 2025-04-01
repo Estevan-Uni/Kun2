@@ -98,6 +98,7 @@ namespace  {
 //     MPCController mpc(nx, nu, N, dt);
 
     const double halfsqrt2 = sqrt(2)/2;
+    bool AkiyamaDebug;  // 你知道的太多了
 }
 bool isCloseSide(CGeoPoint pos);
 
@@ -116,6 +117,7 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_state, "CircleMotion/DebugState", false);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_plot, "CircleMotion/DebugPlot", false);
     ZSS::ZParamManager::instance()->loadParam(new_debug, "CircleMotion/Debug", false);
+    ZSS::ZParamManager::instance()->loadParam(AkiyamaDebug, "CircleMotion/DebugBackShift", true);
     // ZSS::ZParamManager::instance()->loadParam(useDSS, "CircleMotion/useDSS", false);
     ZSS::ZParamManager::instance()->loadParam(rawRotVelRatio, "CircleMotion/rawRotVelRatio", 0.7);
     ZSS::ZParamManager::instance()->loadParam(vmax, "CircleMotion/MaxtracklineVel", 0.7);
@@ -1419,8 +1421,6 @@ bool CCircleMotionV2::backshift(
     const bool use_dir_pid, 
     const CVisionModule* pVision
 ){
-    const bool AkiyamaDebug = true; // 你知道的太多了
-
     // 获取机器人信息
     const int robotid = task().executor;
     const PlayerVisionT& me = pVision->ourPlayer(robotid);
@@ -1490,7 +1490,7 @@ bool CCircleMotionV2::backshift(
     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
     if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
     if(AkiyamaDebug) {
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, QString("angle_dist: %1").arg(angle_dist).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 380), QString("angle_dist: %1").arg(angle_dist).toLatin1());
     }
     compute_motion_1d(
         tangential_dist, 
