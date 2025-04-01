@@ -34,7 +34,7 @@ local get_kicker_pos = function()
             return CGeoPoint:new_local(-4000,0)
         elseif zget_mode == INTER_TOUCH then
             -- return CGeoPoint:new_local(2000,3000)
-            return CGeoPoint:new_local(5000,-2100)
+            return CGeoPoint:new_local(1000,-2100)
         elseif zget_mode == DRIBBLE then
             return CGeoPoint:new_local(-2800,-4100)
         end

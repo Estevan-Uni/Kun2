@@ -7,8 +7,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-5000, -2000),
-  CGeoPoint:new_local(5000, -3000)
+  CGeoPoint:new_local(-2000,4000), --(-5000, -2000),
+  CGeoPoint:new_local(-2500,-4000) --(5000, -3000)
 }
 
 
@@ -191,7 +191,7 @@ firstState = "LineMotionBack",
       return "LineMotionBack"
     end
   end,
-  Kicker = task.goCircleV2(lineMotionPos[2], 0, _, 0, 3),
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, -math.pi/2, 0, 3),
   match = ""
 },
 
@@ -201,7 +201,7 @@ firstState = "LineMotionBack",
       return "testLineMotion"
     end
   end,
-  Kicker = task.goCmuRush(lineMotionPos[1], -math.pi/2),
+  Kicker = task.goCmuRush(lineMotionPos[1], 0),
   match = ""
 },
 

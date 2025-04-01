@@ -85,10 +85,10 @@ local backPos = function (role)
 end
 
 gPlayTable.CreatePlay{
-    firstState = "translate",
+    -- firstState = "translate",
     -- firstState = "rotate",
     -- firstState = "rotateAndTranslate",
-    -- firstState = "GetBall",
+    firstState = "GetBall",
     -- firstState = "passBall1",
     -- firstState = "goBack",
     -- firstState = "sora",

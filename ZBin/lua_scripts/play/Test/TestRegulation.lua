@@ -1,4 +1,4 @@
-local PLACE_POS = CGeoPoint:new_local(2000,0)
+local PLACE_POS = CGeoPoint:new_local(2000,-800)
 local TURN_DIR = -math.pi
 
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
@@ -29,7 +29,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.zget(_, _, _, flag.kick),
+    Leader = task.zget(CGeoPoint:new_local(6000, 0), _, _, flag.kick),
     match = "[L]"
 },
 

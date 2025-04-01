@@ -220,6 +220,7 @@ void ActionModule::n_recvData(){
         }else if(pb_status.infrared() <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
+        // qDebug() << "id: " << id << "infraed: " << pb_status.infrared();
         float imu_data[12];
         for (int i = 0; i < pb_status.imu_data_size(); i++){
             imu_data[i] = pb_status.imu_data(i);

@@ -22,6 +22,8 @@ local MIDDLE_KICK = false
 local CAN_DIRECT_SHOOT = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
+local isKickingFlag = false
+local localStartPos
 
 local DRAG_POS1 = function (num)
     return function()
@@ -172,7 +174,7 @@ local chooseTarget = function()
     -- else
     --     target_pos = pass_pos
     -- end
-    kickPower = cp.toTarget(target_pos, 0.9)
+    kickPower = cp.toTarget(target_pos, 0.75)
 end
 
 local changeTarget = function()
@@ -186,19 +188,24 @@ local changeTarget = function()
 end
 
 local checkTarget = function()
+    if TARGET_POS():x() < 0 then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "BACKFORWARD_KICK")
+        changeTarget()
+        return false
+    end
     if vision:getValidNum() <= 6 then
         return true
     end
-    if enemy.distToPoint(target_pos) < 300 then
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "ENEMY_NEAR")
-        -- changeTarget()
-        return true
-    end
-    if TARGET_POS():y() < 0 and (not BACK_KICK) then
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "BACK_KICK")
-        chooseTarget()
-        return false
-    end
+    -- if enemy.distToPoint(target_pos) < 300 then
+    --     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "ENEMY_NEAR")
+    --     -- changeTarget()
+    --     return true
+    -- end
+    -- if TARGET_POS():y() < 0 and (not BACK_KICK) then
+    --     debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,1000), "BACK_KICK")
+    --     chooseTarget()
+    --     return false
+    -- end
     return true
 end
 
@@ -259,7 +266,7 @@ local Debug = function()
     debugEngine:gui_debug_msg(option_pos, "option_pos")
     debugEngine:gui_debug_msg(pass_pos, "pass_pos")
     debugEngine:gui_debug_msg(roll_pos, "roll_pos")
-    debugEngine:gui_debug_msg(chip_pos, "chip_pos99999999999999999999999999999999999")
+    debugEngine:gui_debug_msg(chip_pos + CVector:new_local(0, -100), "chip_pos99999999999999999999999999999999999")
 end
 
 gPlayTable.CreatePlay{
@@ -514,7 +521,7 @@ firstState = "initState",
 	Breaker  = task.continue(),
     Special  = LEFTBACK_TASK_2,
     Defender = RIGHTBACK_TASK_2,
-    Fronter  = task.zback(2,1),
+    Fronter  = task.zback(2,1),              
 	Center   = task.zback(2,2),
     Goalie   = task.zgoalie(),
     match    = "{LRDTBFCAMS}"
@@ -522,7 +529,11 @@ firstState = "initState",
 
 ["Kick"] = {
     switch = function()
-        if player.kickBall("Leader") then
+        if isKickingFlag == false then -- temporary solution for freindly competition
+            localStartPos = ball.pos()
+            isKickingFlag = true
+        end
+        if player.kickBall("Leader") or (ball.toPointDist(localStartPos) > 500) then
             return "Fix"
         end
         Debug()
