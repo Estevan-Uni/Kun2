@@ -13,11 +13,13 @@ namespace {
     CGeoPoint PENALTY_RIGHT_DOWN(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH+BUFFER, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
     CGeoPoint PENALTY_LEFT_UP(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
     CGeoPoint PENALTY_LEFT_DOWN(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
+
+    bool useBackShift;
 }
 
 SiuuuBack::SiuuuBack()
 {
-
+    ZSS::ZParamManager::instance()->loadParam(useBackShift, "SiuuuBack/useBackShift", true);
 }
 
 void SiuuuBack::plan(const CVisionModule* pVision) {
@@ -60,11 +62,16 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             }
         }
     // }
-    // setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-    GuardTask.player.style = BackShift;
 
-    GuardTask.player.max_speed = 4000;
-    setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
+    if(useBackShift) {
+        GuardTask.player.style = BackShift;
+        GuardTask.player.max_speed = 4000;
+        setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
+    }
+    else {
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    }
+
     CStatedTask::plan(pVision);
 }
 
