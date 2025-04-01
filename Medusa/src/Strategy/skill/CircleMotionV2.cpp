@@ -96,6 +96,8 @@ namespace  {
 //     double dt = 1/PARAM::Vision::FRAME_RATE; // 控制周期（70Hz）
 //     // 创建MPC控制器实例
 //     MPCController mpc(nx, nu, N, dt);
+
+    const double halfsqrt2 = sqrt(2)/2;
 }
 bool isCloseSide(CGeoPoint pos);
 
@@ -1428,8 +1430,8 @@ bool CCircleMotionV2::backshift(
     // 1. 规划弧形轨迹
     // 1.1 禁区角点
     const CGeoPoint penaltyAreaCorner = CGeoPoint(
-        -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Vehicle::V2::PLAYER_SIZE * 0.707,
-        (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * 0.707) * (me_pos.y() > 0 ? 1 : -1)
+        -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2,
+        (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * (me_pos.y() > 0 ? 1 : -1)
     );
     // 1.2. 求解圆心
     const CGeoPoint center = Utils::calcCircleCenter(
@@ -1472,15 +1474,13 @@ bool CCircleMotionV2::backshift(
     CVector target_vec = target_pos - center;
     double angle_dist = Utils::Normalize(target_vec.dir() - expected_me_pos_vec.dir());
     double tangential_dist = radius * angle_dist;
-    // int track_circle_dir = angle_dist > 0 ? 1 : -1; // 绕圆心运动的角速度方向
-    int track_circle_dir = -1;
 
     double acc, time_all, time_acc, time_dec, time_flat;
     double acc_factor = isSim ? 2.0 : 0.7;  // 上面AroundTurnV2抄的, tunnable
     double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
     CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
     CVector me2center = center - me_pos;
-    double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() - PARAM::Math::PI / 2 * track_circle_dir);
+    double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
     if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
     if(AkiyamaDebug) {
         GDebugEngine::Instance()->gui_debug_msg(me_pos, QString("curr_vel_tangential: %1, meVelNow: %2").arg(curr_vel_tangential).arg(meVelNow.mod()).toLatin1());
@@ -1502,7 +1502,7 @@ bool CCircleMotionV2::backshift(
         MOVE_Y
     ); // vel factor 1.0 4000 4000
     double next_vel_tangential = curr_vel_tangential + acc * delt;
-    next_vel_tangential *= fmax(0.2, fmin(1.0, fabs(angle_dist) / (PARAM::Math::PI / 10))); // TODO: explain why this
+    next_vel_tangential *= std::clamp(fabs(angle_dist) / (PARAM::Math::PI / 10), 0.2, 1.0); // TODO: explain why this
     next_vel_tangential = std::clamp(next_vel_tangential, -tangential_vmax, tangential_vmax);
 
     // 3. 规划角速度
@@ -1555,7 +1555,7 @@ bool CCircleMotionV2::backshift(
         GDebugEngine::Instance()->gui_debug_x(target_pos, COLOR_WHITE);  // 目标点
         GDebugEngine::Instance()->gui_debug_line(
             me_pos, 
-            me_pos + vec_exaggerate_factor * Utils::Polar2Vector(next_vel_tangential, (me2center.dir() - PARAM::Math::PI / 2 * track_circle_dir)), 
+            me_pos + vec_exaggerate_factor * Utils::Polar2Vector(next_vel_tangential, (me2center.dir() + PARAM::Math::PI / 2)), 
             COLOR_GREEN
         );  // 切向速度
         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 280), QString("Acc: %1").arg(acc).toLatin1());
@@ -1568,14 +1568,12 @@ bool CCircleMotionV2::backshift(
         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 80), QString("Radial vel: %1").arg(next_vel_radial.mod()).toLatin1());
     }
 
-    CVector temp_next_speed = Utils::Polar2Vector(next_vel_tangential, (- PARAM::Math::PI / 2 * track_circle_dir)) + next_vel_radial;
-    // temp_next_speed = temp_next_speed.rotate(-(me_pos - center).dir());  // 局部极坐标系转世界坐标系
-    // temp_next_speed = temp_next_speed.rotate(-me_dir);  // 世界坐标系转机器人坐标系
-
-    // TODO
+    double tangent_direction = (me_pos - center).dir() - PARAM::Math::PI / 2;   // 切线方向(在世界坐标系下)
+    CVector temp_next_speed = Utils::Polar2Vector(next_vel_tangential, tangent_direction) + next_vel_radial;    // 世界坐标系下的速度
+    temp_next_speed = temp_next_speed.rotate(-me_dir);  // 世界坐标系转机器人坐标系
 
     // 6. 下发速度指令
-    // nextSpeed = CVector(0, 0);  // TODO: fix this strange test value
+    // nextSpeed = CVector(0, 0);
     nextSpeed = temp_next_speed;
     return true;
 }
