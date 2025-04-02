@@ -24,6 +24,7 @@ firstState = "defense",
 	-- e = task.zmarking("First"),
 	-- d = task.zget(),
 	match = "{bd}"
+	-- match = "{abcd}"
 },
 
 name = "TestBack",
