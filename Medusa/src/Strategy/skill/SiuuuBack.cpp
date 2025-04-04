@@ -3,7 +3,7 @@
 #include "skill/Factory.h"
 #include "SkillUtils.h"
 #include "KickStatus.h"
-#include "TaskMediator.h"
+#include "TaskMediator.h""
 
 namespace {
     const double BUFFER = PARAM::Field::BALL_SIZE+PARAM::Vehicle::V2::PLAYER_SIZE*0.5;
@@ -38,12 +38,16 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     GuardTask.player.angle = !in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
     GuardTask.player.pos = targetPos;
     GuardTask.player.flag &= PlayerStatus::USE_DIR;
+    double dirgoal = atan2(me.Pos().y(), me.Pos().x()+4500); 
     if(me.RawDir()<M_PI/3.0 && me.RawDir()>-M_PI/3.0)
         KickStatus::Instance()->setChipKick(player, 2700);
+    else if(me.RawDir()<(dirgoal+M_PI/6.0) && me.RawDir()>(dirgoal-M_PI/6.0))
+        KickStatus::Instance()->setKick(player, 800);
     if(guardNum == 2){
         if(me.Pos().dist(targetPos) > PARAM::Vehicle::V2::PLAYER_SIZE * 4 && Utils::InOurPenaltyArea(me.Pos(), 500) && holdenemy == -1) {
             if(abs(me.Pos().y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
-                GuardTask.player.vel = CVector(0, fmin(ball.VelY()*0.5, 1000));
+                // GuardTask.player.vel = CVector(0, fmin(ball.VelY()*0.5, 1000));
+                GuardTask.player.vel = CVector(fmin(ball.VelX(), 5000), fmin(ball.VelY(), 5000));
             }
         }
     }

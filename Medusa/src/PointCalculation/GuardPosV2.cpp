@@ -113,7 +113,8 @@ void CGuardPosV2::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
         for(int i=0; i<remainGuard; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
-            CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
+            // CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
+            CGeoPoint shootPos = pVision->ball().Pos();
             if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
                 shootPos = CGeoPoint(0, 0);
             }
@@ -334,19 +335,30 @@ void CGuardPosV2::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         leftPos = leftshoot.segmentsIntersectPoint(PENALTY_DOWN);
         double dir = atan2(leftshoot.start().y()-leftshoot.end().y(), leftshoot.start().x()-leftshoot.end().x());
         double diffx = fabs(GUARD_Y / sin(dir));
+        double diffy = fabs(GUARD_Y / cos(dir));
         leftPos = leftPos + CVector(diffx, 0);
+        // leftPos = leftPos + CVector(diffx, -diffy);
     }
     else if (leftshoot.IsSegmentsIntersect(PENALTY_FRONT)) {
         leftPos = leftshoot.segmentsIntersectPoint(PENALTY_FRONT);
-        double dir = atan2(leftshoot.start().x()-leftshoot.end().x(), fabs(leftshoot.start().y()-leftshoot.end().y()));
-        double diffy = fabs(GUARD_Y / sin(dir));
-        leftPos = leftPos + CVector(0, -diffy);
+        double dir = atan2(leftshoot.start().y()-leftshoot.end().y(), (fabs(leftshoot.start().x())-leftshoot.end().x()));
+        double diffy = fabs(GUARD_Y / cos(dir));
+        double diffx = fabs(GUARD_Y / sin(dir));
+        // leftPos = leftPos + CVector(0, -diffy);
+            // 根据 y 坐标正负调整方向
+        if ((leftshoot.start().y()-leftshoot.end().y()) > 0) {
+            leftPos = leftPos + CVector(diffx, -diffy); // y 坐标为正
+        } else {
+            leftPos = leftPos + CVector(0, -diffy);; // y 坐标为负
+        }
     }
     else if(leftshoot.IsSegmentsIntersect(PENALTY_UP)) {
         leftPos = leftshoot.segmentsIntersectPoint(PENALTY_UP);
         double dir = atan2(leftshoot.start().y()-leftshoot.end().y(), leftshoot.start().x()-leftshoot.end().x());
         double diffx = fabs(GUARD_Y / sin(dir));
-        leftPos = leftPos + CVector(diffx, 0);
+        double diffy = fabs(GUARD_Y / cos(dir));
+        // leftPos = leftPos + CVector(diffx, 0);
+        leftPos = leftPos + CVector(diffx, diffy);
     }
     else if(leftshoot.start().x() > GOAL_LEFT.x()){
         CGeoLineCircleIntersection inter = leftshoot.start().y()>0? CGeoLineCircleIntersection(leftshoot, PENALTY_UP_CIRCLE): CGeoLineCircleIntersection(leftshoot, PENALTY_DOWN_CIRCLE);
@@ -360,20 +372,30 @@ void CGuardPosV2::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         rightPos = rightshoot.segmentsIntersectPoint(PENALTY_UP);
         double dir = atan2(rightshoot.start().y()-rightshoot.end().y(), rightshoot.start().x()-rightshoot.end().x());
         double diffx = fabs(GUARD_Y / sin(dir));
+        double diffy = fabs(GUARD_Y / cos(dir));
         rightPos = rightPos + CVector(-diffx, 0);
-        if(rightPos.x() < leftPos.x()) rightPos.setX(leftPos.x() + 0.1);
+        if(rightPos.x() < leftPos.x()) 
+        rightPos.setX(leftPos.x() + PARAM::Vehicle::V2::PLAYER_SIZE*0.5);
     }
     else if (rightshoot.IsSegmentsIntersect(PENALTY_FRONT)) {
         rightPos = rightshoot.segmentsIntersectPoint(PENALTY_FRONT);
-        double dir = atan2(rightshoot.start().x()-rightshoot.end().x(), fabs(rightshoot.start().y()-rightshoot.end().y()));
-        double diffy = fabs(GUARD_Y / sin(dir));
-        rightPos = rightPos + CVector(0, diffy);
+        double dir = atan2(rightshoot.start().y()-rightshoot.end().y(), fabs(rightshoot.start().x()-rightshoot.end().x()));
+        double diffx = fabs(GUARD_Y / sin(dir));
+        double diffy = fabs(GUARD_Y / cos(dir));
+        // rightPos = rightPos + CVector(0, diffy);
+        if ((rightshoot.start().y()-rightshoot.end().y()) > 0) {
+            rightPos = rightPos + CVector(0, diffy); // y 坐标为正
+        } else {
+            rightPos = rightPos + CVector(diffx, diffy); // y 坐标为负
+        }
     }
     else if(rightshoot.IsSegmentsIntersect(PENALTY_DOWN)) {
         rightPos = rightshoot.segmentsIntersectPoint(PENALTY_DOWN);
         double dir = atan2(fabs(rightshoot.start().y()-rightshoot.end().y()), rightshoot.start().x()-rightshoot.end().x());
         double diffx = fabs(GUARD_Y / sin(dir));
-        rightPos = rightPos + CVector(diffx, 0);
+        double diffy = fabs(GUARD_Y / cos(dir));
+        // rightPos = rightPos + CVector(diffx, 0);
+        rightPos = rightPos + CVector(diffx, -diffy);
     }
     else if(rightshoot.start().x() > GOAL_RIGHT.x()){
         CGeoLineCircleIntersection inter = rightshoot.start().y()>0? CGeoLineCircleIntersection(rightshoot, PENALTY_UP_CIRCLE): CGeoLineCircleIntersection(rightshoot, PENALTY_DOWN_CIRCLE);
