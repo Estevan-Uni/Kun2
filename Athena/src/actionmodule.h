@@ -25,6 +25,7 @@ public:
     void saveCommand(int id, qint64 time, double vx, double vy, double vr);
     int reportVec[PARAM::TEAMS];
     qint64 last_receive_time[PARAM::TEAMS][PARAM::ROBOTNUM];
+    qint64 last_send_time[PARAM::TEAMS][PARAM::ROBOTNUM];
     bool no_response[PARAM::TEAMS][PARAM::ROBOTNUM];
     struct KickParam {
         double cb = -1;

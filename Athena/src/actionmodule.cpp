@@ -53,6 +53,8 @@ T limitRange(const T& value,const T& minValue,const T& maxValue) {
 }
 bool USE_LEVEL_OF_KICK;
 bool SHOW_FIT_RESULT;
+bool DEBUG_SEND_TIME;
+bool DEBUG_RECEIVE_TIME;
 }
 
 ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
@@ -79,10 +81,21 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);
     ZSS::ZParamManager::instance()->loadParam(SHOW_FIT_RESULT, "ZAutoFit/SHOW_FIT_RESULT", false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_SEND_TIME, "Debug/ComdSendTime", false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_RECEIVE_TIME, "Debug/ComdReceiveTime", false);
 
     // new wifi version
     ZNetworkInterfaces::instance()->updateInterfaces();
     resetWifiCommInterface(0);
+
+    if(DEBUG_SEND_TIME) {
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
+        for(int i = 0; i < PARAM::TEAMS; i++){
+            for(int j = 0; j < PARAM::ROBOTNUM; j++){
+                last_send_time[i][j] = UTC.toMSecsSinceEpoch();
+            }
+        }
+    }
 }
 
 ActionModule::~ActionModule() {
@@ -220,7 +233,6 @@ void ActionModule::n_recvData(){
         }else if(pb_status.infrared() <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
-        // qDebug() << "id: " << id << "infraed: " << pb_status.infrared();
         float imu_data[12];
         for (int i = 0; i < pb_status.imu_data_size(); i++){
             imu_data[i] = pb_status.imu_data(i);
@@ -239,6 +251,13 @@ void ActionModule::n_recvData(){
 //        qDebug() << id << pb_status.infrared();
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
+        
+        if(DEBUG_RECEIVE_TIME) {
+            double id_length = 400 * id;
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[team][id]).toLatin1(),COLOR_GREEN);
+        }
+
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
         if(NEED_SAVE_DATA && RobotSensor::instance()->MedusaOn){
             saveData(team, id, last_receive_time[team][id], wheel_vel);
@@ -372,6 +391,16 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
                 }
             }
         }
+        if(DEBUG_SEND_TIME) {
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+
+            double id_length = 400 * i;
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3300),QString("id:%1").arg(i).toLatin1(),COLOR_GREEN);
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3450),QString("St:%1").arg(UTC.toMSecsSinceEpoch() - last_send_time[id][i]).toLatin1(),COLOR_GREEN);
+
+            last_send_time[id][i] = UTC.toMSecsSinceEpoch();
+        }
+        
     }
     socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
     if (false) {
@@ -477,6 +506,13 @@ void ActionModule::readData() {
                 emit receiveRobotInfo(color, id);
             }
             QDateTime UTC(QDateTime::currentDateTimeUtc());
+
+            // if(DEBUG_RECEIVE_TIME) {
+            //     double id_length = 400 * id;
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[color][id]).toLatin1(),COLOR_GREEN);
+            // }
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("ttttttttttttteeeeeeeeeesssssssssssssssttttttt!!!!!!!!!!").toLatin1(),COLOR_GREEN);
             last_receive_time[color][id] = UTC.toMSecsSinceEpoch();
             no_response[color][id] = false;
             if(NEED_SAVE_DATA){
