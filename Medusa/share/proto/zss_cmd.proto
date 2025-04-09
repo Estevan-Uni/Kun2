@@ -20,12 +20,10 @@ message Multicast_Status{
     float battery = 5;
     // capacitance
     float capacitance = 6;
-     // infrared sensor with elasped time , positive means infrared is detected
-    float infrared = 7;
-    // elasped time since last kick
-    float flat_kick = 8;
-    // elasped time since last chip
-    float chip_kick = 9;
+
+    bool vision_valid = 7;
+    float infrared = 8;
+    bool have_imu = 9;
 }
 
 message Robot_Status {
@@ -50,6 +48,9 @@ message Robot_Status {
     Team team = 10;
     //imu_data    wang lijie add 
     repeated float imu_data = 11;
+
+    repeated float real_pose = 12;
+    bool have_imu = 13;
 }
 
 message Robots_Command {

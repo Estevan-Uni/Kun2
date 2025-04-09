@@ -6,6 +6,10 @@
 #include "singleton.hpp"
 #include "zss_cmd.pb.h"
 #include "staticparams.h"
+#include "communicator.h"
+#include <queue>
+#include <condition_variable>
+
 namespace ZSS {
 class ActionModule : public QObject {
     Q_OBJECT
@@ -38,6 +42,9 @@ private slots:
     void readData();
 private:
     void sendStartPacket(int, int);
+    void wifiSenderThread(int);
+    void sendAllData(int, const ZSS::New::Robots_Command&);
+    void sendVehicleData(int, const ZSS::New::Robot_Command&);
 private:
     QByteArray tx;
     QByteArray rx;
@@ -60,9 +67,15 @@ private:
     QUdpSocket _n_recvMcSocket;
     QUdpSocket _n_recvSocket;
     QUdpSocket _n_sendSocket;
+    
+    // wifi下发命令队列
+    std::queue<ZSS::New::Robots_Command> sendQueue[PARAM::TEAMS];
+    std::mutex queueMutex[PARAM::TEAMS];
+    std::condition_variable queueCV[PARAM::TEAMS];
 signals:
     void receiveRobotInfo(int, int);
 };
 typedef Singleton<ActionModule> ZActionModule;
 }
 #endif // ZACTIONMODULE_H
+
