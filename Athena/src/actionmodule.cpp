@@ -198,11 +198,18 @@ void ActionModule::n_mcRecvData(){
             }
             _n_address[team][id] = ip;
         }
+        bool haveImu = mc_status.have_imu();
+        // GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,800),QString("Multicast imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
         auto inf = mc_status.infrared();
-        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,800),QString("infrared:%1").arg(inf).toLatin1(),COLOR_GREEN);
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,600),QString("infrared:%1").arg(inf).toLatin1(),COLOR_GREEN);
 //        qDebug() << "got mc " << team << id;
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
+        if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        if(inf >= 5){// 5ms
+            GlobalData::instance()->robotInformation[team][id].infrared = true;
+        }
         GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-15.2)/(16.8-15.2),0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
@@ -243,12 +250,13 @@ void ActionModule::n_recvData(){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
         }
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
         short wheel_vel[4];
         for (int j = 0; j < pb_status.wheel_encoder_size(); j++) {
             wheel_vel[j] = pb_status.wheel_encoder(j);
         }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
-        QDateTime UTC(QDateTime::currentDateTimeUtc());
+        
         GlobalData::instance()->robotInfoMutex.lock();
 
         // filter for infrared sensor , should remove if rpi version fix the bugs
@@ -276,8 +284,8 @@ void ActionModule::n_recvData(){
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
 
-        // bool haveImu = pb_status.have_imu();
-        // GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        bool haveImu = pb_status.have_imu();
+        GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
         // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
         
         if(DEBUG_RECEIVE_TIME) {
@@ -452,6 +460,9 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     else{
         std::lock_guard<std::mutex> queuelock(queueMutex[t]);
         // std::cout << "ready to push queue" << std::endl;
+        while (!sendQueue[t].empty()) {
+            sendQueue[t].pop(); // 清除旧帧
+        }
         sendQueue[t].push(commands);
         // std::cout << "queue pushed" << std::endl;
         queueCV[t].notify_one();
@@ -491,6 +502,8 @@ void ActionModule::sendVehicleData(int t, const ZSS::New::Robot_Command& command
             }
 //          qDebug() << QString::fromStdString(commands.command(i).DebugString());
 //          qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
+            // QDateTime UTC(QDateTime::currentDateTimeUtc());
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3500,1000),QString("comSendTime:%1").arg(UTC.toMSecsSinceEpoch()).toLatin1(),COLOR_GREEN);
             _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
         }else{
 //          qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
@@ -523,35 +536,34 @@ void ActionModule::wifiSenderThread(int teamIndex) {
         auto cycleStart = std::chrono::steady_clock::now();
         // 锁住对应队的互斥量，并等待数据到来（超时为一个周期）
         std::unique_lock<std::mutex> lock(queueMutex[teamIndex]);
+
+
         if (sendQueue[teamIndex].empty()) {
             // std::cout << "queue empty, waiting..." << std::endl;
+            // QDateTime before(QDateTime::currentDateTimeUtc());
             queueCV[teamIndex].wait_for(lock, cycleTime);
+            // QDateTime after(QDateTime::currentDateTimeUtc());
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("wait4queueTime:%1").arg(after.toMSecsSinceEpoch()-before.toMSecsSinceEpoch()).toLatin1(),COLOR_GREEN);
         }
         
-        // 如果队列中有数据，则取出一个命令包
         if (!sendQueue[teamIndex].empty()) {
             // std::cout << "queue not empty, sending..." << std::endl;
             auto commands = sendQueue[teamIndex].front();
             sendQueue[teamIndex].pop();
-            // 解锁，不再持有队列锁，避免长时间占用
             lock.unlock();
             
             int numVehicles = commands.command_size();
-            // 如果只有一辆车的数据，则直接发送整个数据包
             if (numVehicles <= 1) {
                 sendAllData(teamIndex, commands);
             }
             else {
-                // 计算每两个车辆之间的延时
                 auto delayBetween = cycleTime / (numVehicles);
                 int delayBetween_ms = std::chrono::duration_cast<std::chrono::milliseconds>(delayBetween).count();
                 if(DEBUG_SEND_TIME) {
                     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800,-3100),QString("SendBetweenTime:%1 ms").arg(delayBetween_ms).toLatin1(),COLOR_GREEN);
                 }
-                // 遍历每个车辆的命令
                 for (int j = 0; j < numVehicles; j++) {
                     sendVehicleData(teamIndex, commands.command(j));
-                    // 如果不是最后一辆车，则延时
                     if (j < numVehicles - 1) {
                         std::this_thread::sleep_for(delayBetween);
                     }
@@ -560,10 +572,20 @@ void ActionModule::wifiSenderThread(int teamIndex) {
         }
         else {
             // std::cout << "queue empty after unlock" << std::endl;
-            // 如果队列为空，直接解锁
             lock.unlock();
         }
         
+        // queueCV[teamIndex].wait(lock, [&] { return !sendQueue[teamIndex].empty(); });
+
+        // auto commands = sendQueue[teamIndex].front();
+        // sendQueue[teamIndex].pop();
+        // lock.unlock();
+
+        // sendAllData(teamIndex, commands);
+
+
+
+
         // 保证整个周期的时间
         auto cycleEnd = std::chrono::steady_clock::now();
         auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(cycleEnd - cycleStart);
