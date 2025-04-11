@@ -116,7 +116,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     responseTime = 0.5;
     const MobileVisionT ball = pVision->ball();//获得球
     const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
-    bool Verbose = true;
+    bool Verbose = false;
     
     static bool useProj = true;
     
@@ -304,10 +304,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                             // meArriveTimeLast = meArriveTime;
                 
                             // if(MessiDecisionNew::Instance()->getLeaderNum() == robotNum) {
-                                if(cnt % 15 == 0) {
-                                    GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                                    GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
-                                }
+                                // if(cnt % 15 == 0) {
+                                //     GDebugEngine::Instance()->gui_debug_x(testPoint,0);
+                                //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
+                                // }
                             // }
                             if(Verbose)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-400),QString("useNewSafeP").toLatin1(),0,0,200);
                         }
@@ -490,9 +490,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
             }
             else {
+                double nearDist = 300;
                 double me2projection = (me.Pos() - ballLineProjection).mod();
-                CGeoPoint myPos = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? ballLineProjection : me.Pos();
-                CVector myVel = me2projection < PARAM::Vehicle::V2::PLAYER_SIZE ? CVector(0,0) : me.Vel();
+                CGeoPoint myPos = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? ballLineProjection : me.Pos();
+                CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? CVector(0,0) : me.Vel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
                 // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
                 meArriveTime = predictedTime(myPos, myVel, testPoint);

@@ -78,3 +78,4 @@ signals:
 typedef Singleton<ActionModule> ZActionModule;
 }
 #endif // ZACTIONMODULE_H
+

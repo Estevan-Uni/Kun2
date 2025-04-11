@@ -42,3 +42,4 @@ public:
 };
 typedef Singleton<CRobotSensor> RobotSensor;
 #endif // ROBOTSENSOR_H
+

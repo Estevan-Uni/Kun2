@@ -111,6 +111,25 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
         }
     }
     
+
+    if(DEBUG_SEND_TIME) {
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
+        for(int i = 0; i < PARAM::TEAMS; i++){
+            for(int j = 0; j < PARAM::ROBOTNUM; j++){
+                last_send_time[i][j] = UTC.toMSecsSinceEpoch();
+            }
+        }
+    }
+
+    if(WIFI_SEND_EVENLY){
+        for(int i = 0; i < PARAM::TEAMS; i++) {
+            if(true) {
+                wifiSendThread[i] = new std::thread([ = ] {wifiSenderThread(i);});
+                wifiSendThread[i]->detach();
+            }
+        }
+    }
+    
 }
 
 ActionModule::~ActionModule() {
@@ -121,6 +140,15 @@ ActionModule::~ActionModule() {
     _n_recvMcSocket.disconnectFromHost();
     _n_recvSocket.disconnectFromHost();
     _n_sendSocket.disconnectFromHost();
+
+    for(int i = 0; i < PARAM::TEAMS; i++) {
+        // avoid memory leak
+        if(wifiSendThread[i]) {
+            wifiSendThread[i]->join();
+            delete wifiSendThread[i];
+            wifiSendThread[i] = nullptr;
+        }
+    }
 
     for(int i = 0; i < PARAM::TEAMS; i++) {
         // avoid memory leak
@@ -213,6 +241,10 @@ void ActionModule::n_mcRecvData(){
         if(inf >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
         }
+        if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        if(inf >= 5){// 5ms
+            GlobalData::instance()->robotInformation[team][id].infrared = true;
+        }
         GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-15.2)/(16.8-15.2),0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
@@ -227,6 +259,7 @@ void ActionModule::n_recvData(){
     static QByteArray datagram;
     ZSS::New::Robot_Status pb_status;
     while(_n_recvSocket.hasPendingDatagrams()){
+        // std::cout << "n_recvDatahasPendingDatagrams" << std::endl;
         // std::cout << "n_recvDatahasPendingDatagrams" << std::endl;
         QHostAddress source;
         datagram.resize(_n_recvSocket.pendingDatagramSize());
@@ -259,6 +292,7 @@ void ActionModule::n_recvData(){
             wheel_vel[j] = pb_status.wheel_encoder(j);
         }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
+        
         
         GlobalData::instance()->robotInfoMutex.lock();
 
@@ -699,6 +733,13 @@ void ActionModule::readData() {
             //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[color][id]).toLatin1(),COLOR_GREEN);
             // }
             // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("ttttttttttttteeeeeeeeeesssssssssssssssttttttt!!!!!!!!!!").toLatin1(),COLOR_GREEN);
+
+            // if(DEBUG_RECEIVE_TIME) {
+            //     double id_length = 400 * id;
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[color][id]).toLatin1(),COLOR_GREEN);
+            // }
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("ttttttttttttteeeeeeeeeesssssssssssssssttttttt!!!!!!!!!!").toLatin1(),COLOR_GREEN);
             last_receive_time[color][id] = UTC.toMSecsSinceEpoch();
             no_response[color][id] = false;
             if(NEED_SAVE_DATA){
@@ -991,3 +1032,4 @@ void speedStandardization(quint8 id, bool isNew, double & speed_x, double & spee
 }
 }
 }
+

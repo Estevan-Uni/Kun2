@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include "kickregulation.h"
 
-#define FRAME_PERIOD (1 / 60.0)
+#define FRAME_PERIOD (1 / 70.0)
 #define PLAYER_NUM (16)
 #define SAMPLE_NUM (17)
 #define ANGLE_NUM (14)
@@ -924,13 +924,13 @@ void CUDAModule::calculateDirectPass(){
             if(passValid[i][0] && (PassPosEvaluate::instance()->validPass(candidate, leaderPos, true)) && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos()))) {
             passPoints.push_back(result[i * PLAYER_NUM]);
         
-            std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+            std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,DIRECT_PASS);
             float passScore = passScores.front();
             if (passScore > flatQ) {
                 flatQ = passScore;
             }
             if (passScore > 50 && KickRegulation::instance()->regulateCheck(MessiDecisionNew::Instance()->getLeaderNum(), vel, dir, false, 0.2)
-                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3)
+                && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 6)
                 if (passScore > bestDirectQ) {
                     bestDirectQ = passScore;
                     bestDirectPoint = candidate;

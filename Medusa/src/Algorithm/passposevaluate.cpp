@@ -35,6 +35,18 @@ namespace  {
     const float wPenaltyThreat = 0.08f;
     const float wArcTop = 0.2f;
     }
+    namespace DIRECT_PASS_PARAM {
+        const float wDist = 0.21f;             //0.15f;
+        // const float wPassLineDist = 0.1;
+        const float wAvailableAngle = 0.2;
+        const float wTurnAngle = 0.1; //0.15;
+        const float wClosestEnemyDist = 0.2f;
+        const float wClosestAllyDist = 0.4f;
+        const float wUnderPass = 0;  //0
+        const float wPenaltyCorner = 0.05f;
+        const float wPenaltyThreat = 0.08f;
+        const float wArcTop = 0.2f;
+        }
     namespace WEAK_PASS_PARAM {
         const float wDist2Base = 0.1f;             //0.15f;
         const float wTurnAngle = 0.15; //0.1;
@@ -102,11 +114,13 @@ namespace  {
     // wanglijie add 2024/5/8 for flat functional freekick
     namespace FREE_KICK_FLAT_PARAM
     {
-    const double wCanFlat = 0.2f;
-    const double wNextShoot = 0.15f;
+    const double wTurnAngle = 0.25f;
+    const double wCanFlat = 0.35f;
+    const double wNextShoot = 0.20f;
     const double wDist = 0.4f;
     const double wBack = 0.05f;
     const double wTouchAngle = 0.1f;
+    const double wClosestAllyDist = 0.20f;
     } // namespace FREE_KICK_FLAT_PARAM
     
     namespace LAUTARO_WAIT_PARAM
@@ -276,7 +290,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     }
     float closestAllyDist = 9999;
     for (int i=0; i < PARAM::Field::MAX_PLAYER; i++) {
-        if(!vision->ourPlayer(i).Valid())
+        if(!vision->ourPlayer(i).Valid() || vision->ourPlayer(i).Pos().dist(leaderPos) < 500)
             continue;
         if(vision->ourPlayer(i).Pos().dist(p0) < closestAllyDist)
             closestAllyDist = vision->ourPlayer(i).Pos().dist(p0);
@@ -455,7 +469,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         nextShoot -= (shootDist - PARAM::Field::PITCH_LENGTH / 3) / (PARAM::Field::PITCH_LENGTH / 3);
     }
     firstPassDist = candidate.dist(vision->ball().Pos());
-    if(firstPassDist <= PARAM::Field::PITCH_LENGTH / 16 || firstPassDist >= PARAM::Field::PITCH_LENGTH / 3) {
+    if(firstPassDist <= PARAM::Field::PITCH_LENGTH / 6 || firstPassDist >= PARAM::Field::PITCH_LENGTH / 3) {
         firstPassDist = -9999;
     }
     firstPassDist = firstPassDist / 4000;
@@ -635,6 +649,29 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
         scores.push_back(1/totalWeight * 100 * PASS_PARAM::wArcTop * inArcTop);
         break;
+    case DIRECT_PASS:
+        totalWeight = DIRECT_PASS_PARAM::wDist + /*DIRECT_PASS_PARAM::wPassLineDist*/DIRECT_PASS_PARAM::wAvailableAngle + DIRECT_PASS_PARAM::wTurnAngle
+                 + DIRECT_PASS_PARAM::wClosestEnemyDist + DIRECT_PASS_PARAM::wUnderPass + DIRECT_PASS_PARAM::wPenaltyCorner + DIRECT_PASS_PARAM::wArcTop 
+                 + DIRECT_PASS_PARAM::wClosestAllyDist;
+        scores.push_back(1/totalWeight * 100 * (DIRECT_PASS_PARAM::wDist * defDist
+                        //  + DIRECT_PASS_PARAM::wPassLineDist * passLineDist
+                        + DIRECT_PASS_PARAM::wAvailableAngle * availableAngle
+                        + DIRECT_PASS_PARAM::wTurnAngle * turnAngle
+                        + DIRECT_PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + DIRECT_PASS_PARAM::wUnderPass * underPass
+                        + DIRECT_PASS_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + DIRECT_PASS_PARAM::wArcTop * inArcTop
+                        + DIRECT_PASS_PARAM::wClosestAllyDist * closestAllyDist));
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wDist * defDist);
+        // scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wPassLineDist * passLineDist);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wArcTop * inArcTop);
+        scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wClosestAllyDist * closestAllyDist);
+        break;
     case PASS_CHIP:
         totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
                  + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPenaltyCorner + PASS_PARAM::wPenaltyThreat;
@@ -669,7 +706,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2SideLine * dist2SideLine);
         scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wClosestAllyDist * closestAllyDist);
         scores.push_back(1/totalWeight * 100 * WEAK_PASS_PARAM::wTargetAreaThreat * targetAreaThreat);
-        GDebugEngine::Instance()->gui_debug_x(p0, COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_x(p0, COLOR_GREEN);
         // GDebugEngine::Instance()->gui_debug_msg(p0, QString("%1|%2|%3|%4|%5|%6").arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2Base * dist2Base,3,'f',2)
         //                                                                   .arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wTurnAngle * turnAngle,3,'f',2)
         //                                                                   .arg(1/totalWeight * 100 * WEAK_PASS_PARAM::wDist2SideLine * dist2SideLine,3,'f',2)
@@ -830,13 +867,24 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
 
     //wanglijie add 2024/5/11
    case FREE_KICK_FLAT:
-       totalWeight = FREE_KICK_FLAT_PARAM::wNextShoot + FREE_KICK_FLAT_PARAM::wDist + FREE_KICK_FLAT_PARAM::wCanFlat + FREE_KICK_FLAT_PARAM::wBack;
-       scores.push_back(1/totalWeight * 100 * (FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot + FREE_KICK_FLAT_PARAM::wDist * firstPassDist + FREE_KICK_FLAT_PARAM::wCanFlat * canFlat + FREE_KICK_FLAT_PARAM::wBack * backCoe));
-       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot);
-       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wDist * firstPassDist);
-       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wCanFlat * canFlat);
-       scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wBack * backCoe);
-       break;
+        totalWeight = FREE_KICK_FLAT_PARAM::wNextShoot + FREE_KICK_FLAT_PARAM::wTurnAngle + FREE_KICK_FLAT_PARAM::wDist + FREE_KICK_FLAT_PARAM::wCanFlat ;//+ FREE_KICK_FLAT_PARAM::wBack;
+        scores.push_back(1/totalWeight * 100 * (FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot 
+                                                    + FREE_KICK_FLAT_PARAM::wDist * firstPassDist
+                                                    + FREE_KICK_FLAT_PARAM::wCanFlat * canFlat 
+                                                    // + FREE_KICK_FLAT_PARAM::wBack * backCoe
+                                                    + FREE_KICK_FLAT_PARAM::wTurnAngle * turnAngle));
+        scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot);
+           scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wDist * firstPassDist);
+        scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wCanFlat * canFlat);
+        // scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wBack * backCoe);
+        scores.push_back(1/totalWeight * 100 * FREE_KICK_FLAT_PARAM::wTurnAngle * turnAngle);
+        // if(scores.front() > 0)
+        //     GDebugEngine::Instance()->gui_debug_msg(p0, QString("%1|").arg(1/totalWeight * 100 * (FREE_KICK_FLAT_PARAM::wNextShoot * nextShoot
+        //                                                             + FREE_KICK_FLAT_PARAM::wCanFlat * canFlat 
+        //                                                             // + FREE_KICK_FLAT_PARAM::wBack * backCoe
+        //                                                             + FREE_KICK_FLAT_PARAM::wTurnAngle * turnAngle),3,'f',2)
+        //                                                               .toLatin1(), COLOR_GREEN);
+        break;
    case LAUTARO_WAIT:
         totalWeight = LAUTARO_WAIT_PARAM::wClosestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku + LAUTARO_WAIT_PARAM::wFront + LAUTARO_WAIT_PARAM::wShootAngle + LAUTARO_WAIT_PARAM::wLukakuCanPass + LAUTARO_WAIT_PARAM::wEnemyInCircle;
         scores.push_back(1/totalWeight * 100 * (LAUTARO_WAIT_PARAM::wClosestEnemyDist * closestEnemyDist + LAUTARO_WAIT_PARAM::wDistToLukaku * distToLukaku + 

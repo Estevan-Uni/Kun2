@@ -240,7 +240,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const auto ballVel = vision->ball().Vel();
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-        const auto meDir = me.RawDir();
+        const auto meDir = me.Dir();
         // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
@@ -291,4 +291,23 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
     }
     return best_power;
+}
+
+double CKickRegulation::getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip) {
+    double touch_power = needpower;
+    double inVel_t = inVel * sin(beta-alpha);
+    double inVel_n = inVel * cos(beta-alpha);
+    double ball_m = 0.046;
+    if(!isChip){
+        double outVel_t = e * inVel_t;
+        double outVel_n = 0 * inVel_n;
+        double outVel_pow = std::pow(outVel_t, 2) + std::pow(outVel_n, 2);
+        double ball_E = ball_m * outVel_pow / 2;
+        double ball_needE = ball_m * std::pow(needpower, 2) / 2;
+        double touch_W = ball_needE - ball_E;
+        touch_power = std::sqrt(2 * touch_W / ball_m);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),QString("touch:%1 %2 %3").arg(ball_E).arg(ball_needE).arg(touch_W).toLatin1(),COLOR_YELLOW);
+    }
+    // touch_power *=0.98;
+    return touch_power;
 }
