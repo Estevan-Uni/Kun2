@@ -53,6 +53,11 @@ T limitRange(const T& value,const T& minValue,const T& maxValue) {
 }
 bool USE_LEVEL_OF_KICK;
 bool SHOW_FIT_RESULT;
+bool DEBUG_SEND_TIME;
+bool DEBUG_RECEIVE_TIME;
+bool WIFI_SEND_EVENLY;
+bool isSim;
+std::thread* wifiSendThread[PARAM::TEAMS];
 }
 
 ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
@@ -79,10 +84,33 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     ZSS::ZParamManager::instance()->loadParam(NEED_SAVE_COMMAND, "Alert/SaveCommand", false);
     ZSS::ZParamManager::instance()->loadParam(USE_LEVEL_OF_KICK, "Alert/USE_LEVEL_OF_KICK", true);
     ZSS::ZParamManager::instance()->loadParam(SHOW_FIT_RESULT, "ZAutoFit/SHOW_FIT_RESULT", false);
-
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_SEND_TIME, "Debug/ComdSendTime", false);
+    ZSS::ZParamManager::instance()->loadParam(DEBUG_RECEIVE_TIME, "Debug/ComdReceiveTime", false);
+    ZSS::ZParamManager::instance()->loadParam(WIFI_SEND_EVENLY, "Alert/SendWifiEvenly", false);
+    ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    
     // new wifi version
     ZNetworkInterfaces::instance()->updateInterfaces();
     resetWifiCommInterface(0);
+
+    if(DEBUG_SEND_TIME) {
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
+        for(int i = 0; i < PARAM::TEAMS; i++){
+            for(int j = 0; j < PARAM::ROBOTNUM; j++){
+                last_send_time[i][j] = UTC.toMSecsSinceEpoch();
+            }
+        }
+    }
+
+    if(WIFI_SEND_EVENLY){
+        for(int i = 0; i < PARAM::TEAMS; i++) {
+            if(true) {
+                wifiSendThread[i] = new std::thread([ = ] {wifiSenderThread(i);});
+                wifiSendThread[i]->detach();
+            }
+        }
+    }
+    
 }
 
 ActionModule::~ActionModule() {
@@ -93,6 +121,15 @@ ActionModule::~ActionModule() {
     _n_recvMcSocket.disconnectFromHost();
     _n_recvSocket.disconnectFromHost();
     _n_sendSocket.disconnectFromHost();
+
+    for(int i = 0; i < PARAM::TEAMS; i++) {
+        // avoid memory leak
+        if(wifiSendThread[i]) {
+            wifiSendThread[i]->join();
+            delete wifiSendThread[i];
+            wifiSendThread[i] = nullptr;
+        }
+    }
 }
 
 void ActionModule::resetWifiCommInterface(int _interface_index){
@@ -164,9 +201,18 @@ void ActionModule::n_mcRecvData(){
             }
             _n_address[team][id] = ip;
         }
+        bool haveImu = mc_status.have_imu();
+        // GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,800),QString("Multicast imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
+        auto inf = mc_status.infrared();
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,600),QString("infrared:%1").arg(inf).toLatin1(),COLOR_GREEN);
 //        qDebug() << "got mc " << team << id;
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
+        if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        if(inf >= 5){// 5ms
+            GlobalData::instance()->robotInformation[team][id].infrared = true;
+        }
         GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-15.2)/(16.8-15.2),0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
@@ -181,6 +227,7 @@ void ActionModule::n_recvData(){
     static QByteArray datagram;
     ZSS::New::Robot_Status pb_status;
     while(_n_recvSocket.hasPendingDatagrams()){
+        // std::cout << "n_recvDatahasPendingDatagrams" << std::endl;
         QHostAddress source;
         datagram.resize(_n_recvSocket.pendingDatagramSize());
         _n_recvSocket.readDatagram(datagram.data(), datagram.size(), &source);
@@ -206,12 +253,13 @@ void ActionModule::n_recvData(){
             qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
         }
+        QDateTime UTC(QDateTime::currentDateTimeUtc());
         short wheel_vel[4];
         for (int j = 0; j < pb_status.wheel_encoder_size(); j++) {
             wheel_vel[j] = pb_status.wheel_encoder(j);
         }
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
-        QDateTime UTC(QDateTime::currentDateTimeUtc());
+        
         GlobalData::instance()->robotInfoMutex.lock();
 
         // filter for infrared sensor , should remove if rpi version fix the bugs
@@ -238,6 +286,17 @@ void ActionModule::n_recvData(){
 //        qDebug() << id << pb_status.infrared();
         GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
         GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
+
+        bool haveImu = pb_status.have_imu();
+        GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
+        
+        if(DEBUG_RECEIVE_TIME) {
+            double id_length = 400 * id;
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[team][id]).toLatin1(),COLOR_GREEN);
+        }
+
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
         if(NEED_SAVE_DATA && RobotSensor::instance()->MedusaOn){
             saveData(team, id, last_receive_time[team][id], wheel_vel);
@@ -333,58 +392,215 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     tx.fill(0x00);
     tx[0] = 0x40;
 //    qDebug() << size;
-    for(int i = 0; i < size; i++) {
-        auto comm_type = commands.command(i).comm_type();
-        switch(comm_type) {
-            case ZSS::New::Robot_Command_CommType_UDP_24L01:{
-                if(count == 4) {
-                    socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
-                    std::this_thread::sleep_for(std::chrono::microseconds(3500));
-                    tx.fill(0x00);
-                    tx[0] = 0x40;
-                    count = 0;
+    if(!WIFI_SEND_EVENLY){
+        for(int i = 0; i < size; i++) {
+            auto comm_type = commands.command(i).comm_type();
+            switch(comm_type) {
+                case ZSS::New::Robot_Command_CommType_UDP_24L01:{
+                    if(count == 4) {
+                        socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
+                        std::this_thread::sleep_for(std::chrono::microseconds(3500));
+                        tx.fill(0x00);
+                        tx[0] = 0x40;
+                        count = 0;
+                    }
+                    auto command = commands.command(i);
+                    encodeVelLegacy(command, this->tx, count++, id);
+                    break;
                 }
-                auto command = commands.command(i);
-                encodeVelLegacy(command, this->tx, count++, id);
-                break;
-            }
-            case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
-                auto robot_id = commands.command(i).robot_id();
-                if(robot_id<0 || robot_id>=PARAM::ROBOTNUM){
-                    qDebug() << "ERROR: robot_id not correct in wifi comm mode!" << robot_id;
-                    continue;
-                }
-                if(_n_address[id][robot_id] != ""){
-                    ZSS::New::Robot_Command cmd;
-                    cmd.CopyFrom(commands.command(i));
-                    encodeWifiCmd(cmd,id/*(team)*/);
-                    std::string data = cmd.SerializeAsString();
-                    if(data.size() <= 0){
-                        qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
+                case ZSS::New::Robot_Command_CommType_UDP_WIFI:{
+                    auto robot_id = commands.command(i).robot_id();
+                    // auto velx = commands.command(i).cmd_vel().velocity_x();
+                    // auto vely = commands.command(i).cmd_vel().velocity_y();
+                    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3300),QString("id:%1").arg(robot_id).toLatin1(),COLOR_GREEN);
+                    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3450),QString("vx:%1").arg(velx).toLatin1(),COLOR_GREEN);
+                    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3600),QString("vy:%1").arg(vely).toLatin1(),COLOR_GREEN);
+                    if(robot_id<0 || robot_id>=PARAM::ROBOTNUM){
+                        qDebug() << "ERROR: robot_id not correct in wifi comm mode!" << robot_id;
                         continue;
                     }
-//                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
-//                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
-                    _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
-                }else{
-//                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
+                    if(_n_address[id][robot_id] != ""){
+                        ZSS::New::Robot_Command cmd;
+                        cmd.CopyFrom(commands.command(i));
+                        encodeWifiCmd(cmd,id/*(team)*/);
+                        std::string data = cmd.SerializeAsString();
+                        if(data.size() <= 0){
+                            qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
+                            continue;
+                        }
+    //                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
+    //                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
+                        _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
+                    }else{
+    //                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
+                    }
                 }
+            }
+            if(DEBUG_SEND_TIME) {
+                QDateTime UTC(QDateTime::currentDateTimeUtc());
+
+                double id_length = 400 * i;
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3300),QString("id:%1").arg(i).toLatin1(),COLOR_GREEN);
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3450),QString("St:%1").arg(UTC.toMSecsSinceEpoch() - last_send_time[id][i]).toLatin1(),COLOR_GREEN);
+
+                last_send_time[id][i] = UTC.toMSecsSinceEpoch();
+            }
+            
+        }
+        socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
+        if (false) {
+            QDateTime utc_time = QDateTime::fromTime_t( QDateTime::currentDateTimeUtc().toTime_t() );
+            QString current_time = utc_time .toString("yyyy.MM.dd hh:mm:ss");
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800,-3150),QString("time : %1").arg(current_time).toLatin1(),COLOR_GREEN);
+            for(int i = 0; i < PARAM::ROBOTNUM; i++) {
+                double id_length = 400 * i;
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3300),QString("id:%1").arg(i).toLatin1(),COLOR_GREEN);
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3450),QString("b:%1").arg(kick_param[i].fb).toLatin1(),COLOR_GREEN);
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3600),QString("c:%1").arg(kick_param[i].fc).toLatin1(),COLOR_GREEN);
             }
         }
     }
-    socket.writeDatagram(tx.data(), TRANSMIT_PACKET_SIZE, QHostAddress(radioSendAddress[id]), PORT_SEND);
-    if (false) {
-        QDateTime utc_time = QDateTime::fromTime_t( QDateTime::currentDateTimeUtc().toTime_t() );
-        QString current_time = utc_time .toString("yyyy.MM.dd hh:mm:ss");
-        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800,-3150),QString("time : %1").arg(current_time).toLatin1(),COLOR_GREEN);
-        for(int i = 0; i < PARAM::ROBOTNUM; i++) {
+    else{
+        std::lock_guard<std::mutex> queuelock(queueMutex[t]);
+        // std::cout << "ready to push queue" << std::endl;
+        while (!sendQueue[t].empty()) {
+            sendQueue[t].pop(); // 清除旧帧
+        }
+        sendQueue[t].push(commands);
+        // std::cout << "queue pushed" << std::endl;
+        queueCV[t].notify_one();
+    }
+
+}
+
+// 单独发送单个车辆的数据
+void ActionModule::sendVehicleData(int t, const ZSS::New::Robot_Command& command) {
+    int id = -1;
+    if(t == team[0])
+        id = 0;
+    else if(t == team[1])
+        id = 1;
+    else
+        return;
+    if (command.comm_type() == ZSS::New::Robot_Command_CommType_UDP_WIFI) {
+        // 调用 encodeWifiCmd 对命令编码后，通过 writeDatagram 发送数据
+        auto robot_id = command.robot_id();
+        // auto velx = commands.command(i).cmd_vel().velocity_x();
+        // auto vely = commands.command(i).cmd_vel().velocity_y();
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3300),QString("id:%1").arg(robot_id).toLatin1(),COLOR_GREEN);
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3450),QString("vx:%1").arg(velx).toLatin1(),COLOR_GREEN);
+        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+400*robot_id,3600),QString("vy:%1").arg(vely).toLatin1(),COLOR_GREEN);
+        if(robot_id<0 || robot_id>=PARAM::ROBOTNUM){
+            qDebug() << "ERROR: robot_id not correct in wifi comm mode!" << robot_id;
+            return;
+        }
+        if(_n_address[id][robot_id] != ""){
+            ZSS::New::Robot_Command cmd;
+            cmd.CopyFrom(command);
+            encodeWifiCmd(cmd,id/*(team)*/);
+            std::string data = cmd.SerializeAsString();
+            if(data.size() <= 0){
+                qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
+                return;
+            }
+//          qDebug() << QString::fromStdString(commands.command(i).DebugString());
+//          qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
+            // QDateTime UTC(QDateTime::currentDateTimeUtc());
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3500,1000),QString("comSendTime:%1").arg(UTC.toMSecsSinceEpoch()).toLatin1(),COLOR_GREEN);
+            int size = data.size();
+            // int size = cmd.ByteSize();
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("cmds size:%1").arg(size).toLatin1(),COLOR_GREEN);
+            _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
+        }else{
+//          qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
+        }
+        if(DEBUG_SEND_TIME) {
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+            int i = robot_id;
+
             double id_length = 400 * i;
             GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3300),QString("id:%1").arg(i).toLatin1(),COLOR_GREEN);
-            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3450),QString("b:%1").arg(kick_param[i].fb).toLatin1(),COLOR_GREEN);
-            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3600),QString("c:%1").arg(kick_param[i].fc).toLatin1(),COLOR_GREEN);
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3450),QString("St:%1").arg(UTC.toMSecsSinceEpoch() - last_send_time[id][i]).toLatin1(),COLOR_GREEN);
+
+            last_send_time[id][i] = UTC.toMSecsSinceEpoch();
         }
     }
 }
+
+// 如果需要一次性发送整个数据包，可以遍历所有车辆数据
+void ActionModule::sendAllData(int t, const ZSS::New::Robots_Command& commands) {
+    for (int i = 0; i < commands.command_size(); i++) {
+        sendVehicleData(t, commands.command(i));
+    }
+}
+
+void ActionModule::wifiSenderThread(int teamIndex) {
+    // 定义周期时间，单位为微秒
+    const std::chrono::microseconds cycleTime((int)(1000000 / PARAM::Vision::FRAME_RATE));
+    
+    while (true) {
+        auto cycleStart = std::chrono::steady_clock::now();
+        // 锁住对应队的互斥量，并等待数据到来（超时为一个周期）
+        std::unique_lock<std::mutex> lock(queueMutex[teamIndex]);
+
+
+        if (sendQueue[teamIndex].empty()) {
+            // std::cout << "queue empty, waiting..." << std::endl;
+            // QDateTime before(QDateTime::currentDateTimeUtc());
+            queueCV[teamIndex].wait_for(lock, cycleTime);
+            // QDateTime after(QDateTime::currentDateTimeUtc());
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("wait4queueTime:%1").arg(after.toMSecsSinceEpoch()-before.toMSecsSinceEpoch()).toLatin1(),COLOR_GREEN);
+        }
+        
+        if (!sendQueue[teamIndex].empty()) {
+            // std::cout << "queue not empty, sending..." << std::endl;
+            auto commands = sendQueue[teamIndex].front();
+            sendQueue[teamIndex].pop();
+            lock.unlock();
+            
+            int numVehicles = commands.command_size();
+            if (numVehicles <= 1) {
+                sendAllData(teamIndex, commands);
+            }
+            else {
+                auto delayBetween = cycleTime / (numVehicles);
+                int delayBetween_ms = std::chrono::duration_cast<std::chrono::milliseconds>(delayBetween).count();
+                if(DEBUG_SEND_TIME) {
+                    GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800,-3100),QString("SendBetweenTime:%1 ms").arg(delayBetween_ms).toLatin1(),COLOR_GREEN);
+                }
+                for (int j = 0; j < numVehicles; j++) {
+                    sendVehicleData(teamIndex, commands.command(j));
+                    if (j < numVehicles - 1) {
+                        std::this_thread::sleep_for(delayBetween);
+                    }
+                }
+            }
+        }
+        else {
+            // std::cout << "queue empty after unlock" << std::endl;
+            lock.unlock();
+        }
+        
+        // queueCV[teamIndex].wait(lock, [&] { return !sendQueue[teamIndex].empty(); });
+
+        // auto commands = sendQueue[teamIndex].front();
+        // sendQueue[teamIndex].pop();
+        // lock.unlock();
+
+        // sendAllData(teamIndex, commands);
+
+
+
+
+        // 保证整个周期的时间
+        auto cycleEnd = std::chrono::steady_clock::now();
+        auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(cycleEnd - cycleStart);
+        if (elapsed < cycleTime) {
+            std::this_thread::sleep_for(cycleTime - elapsed);
+        }
+    }
+}
+
 
 void ActionModule::readData() {
     static QHostAddress address;
@@ -476,6 +692,13 @@ void ActionModule::readData() {
                 emit receiveRobotInfo(color, id);
             }
             QDateTime UTC(QDateTime::currentDateTimeUtc());
+
+            // if(DEBUG_RECEIVE_TIME) {
+            //     double id_length = 400 * id;
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            //     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[color][id]).toLatin1(),COLOR_GREEN);
+            // }
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("ttttttttttttteeeeeeeeeesssssssssssssssttttttt!!!!!!!!!!").toLatin1(),COLOR_GREEN);
             last_receive_time[color][id] = UTC.toMSecsSinceEpoch();
             no_response[color][id] = false;
             if(NEED_SAVE_DATA){

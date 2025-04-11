@@ -95,6 +95,8 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
     commands[number].velocity_y = vy/1000.0;
     commands[number].velocity_r = vr;
     commands[number].use_dir = use_dir;
+    // commands[number].compVel_x = compVel_x/1000.0;
+    // commands[number].compVel_y = compVel_y/1000.0;
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, (num-8)*150), fmt::format("CommandInterface.cpp {}: CMDvx: {:4.2f}, CMDvy: {:4.2f}, CMDvr: {:4.2f}",num,vx,vy,vr).c_str(), COLOR_GREEN);
 
 }
@@ -141,6 +143,8 @@ void CCommandInterface::sendCommands() {
         robot_cmd_vel->set_velocity_x(commands[i].velocity_x);
         robot_cmd_vel->set_velocity_y(commands[i].velocity_y);
         robot_cmd_vel->set_velocity_r(commands[i].velocity_r);
+        // robot_cmd_vel->set_compvel_x(commands[i].compVel_x);
+        // robot_cmd_vel->set_compvel_y(commands[i].compVel_y);
         robot_command->set_dribble_spin(commands[i].dribble_spin);
         if(/*USEIMU && */commands[i].use_dir){
             robot_cmd_vel->set_use_imu(true);
@@ -178,6 +182,7 @@ void CCommandInterface::sendCommands() {
         showCommands();
     }
     int size = ::robots_command.ByteSize();
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-800),fmt::format("COMMAND SIZE: {}",size).c_str(),COLOR_GREEN);
     QByteArray data(size, 0);
     ::robots_command.SerializeToArray(data.data(), size);
     command_socket->writeDatagram(data.data(), size, QHostAddress(ZSS::LOCAL_ADDRESS), ZSS::Athena::CONTROL_SEND[TEAM]);
@@ -198,6 +203,7 @@ void CCommandInterface::receiveInformation() {
             receiveSocket->readDatagram(datagram.data(), datagram.size(), &address, &udp_port);
             robot_status.ParseFromArray(datagram, datagram.size());
             auto&& id = robot_status.robot_id();
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, 2000),QString("robot %1 has packet").arg(id).toLatin1(), COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
             if(!(id >= 0 && id < PARAM::Field::MAX_PLAYER)) {
                 qDebug() << "ERROR received error robot id in command interface." << id;
                 continue;
@@ -205,6 +211,7 @@ void CCommandInterface::receiveInformation() {
             auto& msg = RobotSensor::Instance()->robotMsg[id];
             msg._mutex.lock();
             msg.infrared = robot_status.infrared();
+            msg.haveIMU = robot_status.have_imu();
             msg.chip_kick = robot_status.chip_kick() ? 5 : (msg.chip_kick);
             msg.flat_kick = robot_status.flat_kick() ? 5 : (msg.flat_kick);
             msg._mutex.unlock();
