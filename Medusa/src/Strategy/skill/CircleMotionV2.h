@@ -2,6 +2,7 @@
 #define CCIRCLEMOTIONV2_H
 #include <skill/PlayerTask.h>
 #include "pid_controller.h"
+#include "MpcController.h"
 
 // Motion Mode
 enum circleMotionModeType {

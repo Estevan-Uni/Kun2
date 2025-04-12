@@ -11,9 +11,9 @@ local nkick = 0
 
 --chip:30-120 flat: 27-60,60-120
 local KICK_FLAG = IS_CHIP and flag.kick + flag.chip or flag.kick
-local max_power = 115
-local min_power = 35
-local low_power_threshold = 35
+local max_power = IS_CHIP and 85 or 125
+local min_power = 45
+local low_power_threshold = 45
 local currentPower = min_power
 local step = IS_CHIP and 5 or 10
 
