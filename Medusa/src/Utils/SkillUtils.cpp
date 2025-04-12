@@ -59,6 +59,8 @@ namespace {
     bool twoSegFric;
     bool useBallModelV2 = false;
 
+    bool tackle;
+
     // get ball mode
     typedef enum {
         MAY_INTER,
@@ -106,6 +108,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_DIR, "GetBall/RushBallAngle", 30.0);
     ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_BUFFER_DIR, "GetBall/RushBallBufferAngle", 45.0);
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_STATIC, "GetBall/USE_NEW_STATIC", true);
+    ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
 }
 SkillUtils::~SkillUtils() {
 }
@@ -2372,7 +2375,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     CGeoSegment ballRay(ball.RawPos(), ball.RawPos() + Utils::Polar2Vector(99999, ball.Vel().dir()));
     CGeoSegment meRay(me.Pos(), me.Pos() + Utils::Polar2Vector(99999, me.Vel().dir()));
 
-    if((ball.Vel().mod() > 1500) && (interPoint-ballLineProjection).mod() > 4500 && (me.RawPos() - ballLineProjection).mod() > 800/*(me.RawPos() - interPoint).mod() > 2*(me.RawPos() - ballLineProjection).mod()*/) {
+    if((ball.Vel().mod() > 1500) && (interPoint-ballLineProjection).mod() > 4500 && (me.RawPos() - ballLineProjection).mod() > 800 && tackle/*(me.RawPos() - interPoint).mod() > 2*(me.RawPos() - ballLineProjection).mod()*/) {
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), "case1", COLOR_YELLOW);
         getBallMode = GetBallModes::DANGER;
     }
@@ -2408,7 +2411,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     if(USE_NEW_STATIC && lastGetBallMode == STATIC && ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) {
         getBallMode = STATIC;
     }
-    if(lastGetBallMode == GetBallModes::DANGER &&  velDiff > 45 * PARAM::Math::PI / 180 && (ballRay.IsSegmentsIntersect(meRay))){
+    if(lastGetBallMode == GetBallModes::DANGER &&  velDiff > 45 * PARAM::Math::PI / 180 && (ballRay.IsSegmentsIntersect(meRay)) && tackle){
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
         getBallMode = DANGER;
     }
