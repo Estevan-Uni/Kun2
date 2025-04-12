@@ -15,9 +15,9 @@ namespace {
     CGeoPoint PENALTY_LEFT_DOWN(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
 
     bool useBackShift;
-    const int too_left_shift = 800;
-    const int too_mid_shift = 700;\
-    const int too_right_shift = 500;
+    const int too_left_shift = 1000;
+    const int too_mid_shift = 600;\
+    const int too_right_shift = 600;
 }
 
 SiuuuBack::SiuuuBack()
@@ -114,25 +114,25 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
         }
         else if (
-            fabs(me.Pos().y()) > 300
+            fabs(me.Pos().y()) > too_mid_shift
             and 
             me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4的情况 
         ) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGotoPosition");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
         }
-        // else if (
-        //     (targetPos.x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
-        //     and
-        //     me.Pos().x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH  - too_left_shift)   // 1->2, 太靠左了, 要加速
-        //     or
-        //     (targetPos.x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
-        //     and
-        //     fabs(me.Pos().y() < too_mid_shift)) // 2->1, 太靠中线了, 要加速
-        // ) {
-        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too left: SmartGotoPosition");
-        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-        // }
+        else if (
+            (targetPos.x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
+            and
+            me.Pos().x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH  - too_left_shift)   // 1->2, 太靠左了, 要加速
+            or
+            (targetPos.x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
+            and
+            fabs(me.Pos().y() < too_mid_shift)) // 2->1, 太靠中线了, 要加速
+        ) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too left: SmartGotoPosition");
+            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        }
         else {
             GuardTask.player.style = BackShift;
             // GuardTask.player.max_speed = 4000;
