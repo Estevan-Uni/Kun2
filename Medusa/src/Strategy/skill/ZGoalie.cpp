@@ -121,6 +121,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
 
     // Initialize variables
     int player = task().executor;
+    if(!RobotSensor::Instance()->IsIMUAvailable(player))USE_IMU = false;
     double power = task().player.kickpower;//2000
     int kick_flag = task().player.kick_flag;
     auto& pos = task().player.pos;

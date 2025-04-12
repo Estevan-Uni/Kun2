@@ -108,7 +108,24 @@ if __name__ == "__main__":
             flat_data[i] = sorted(flat_data[i], key=lambda x: x[0])
             x, y = zip(*flat_data[i])
             plt.plot(x, y, 'o', label=f'id: {i}')
-            plt.plot(x, flat_rst[i][0]*np.array(x)**2 + flat_rst[i][1]*np.array(x) + flat_rst[i][2], label=f'id: {i}')
+            
+            # 获取实际数据的x范围
+            x_min, x_max = min(x), max(x)
+            
+            # 创建两段x值点：实际数据范围内和延伸部分
+            x_actual = np.linspace(x_min, x_max, 100)
+            x_extend_right = np.linspace(x_max, 7500, 100)
+            
+            # 计算对应的y值
+            y_actual = flat_rst[i][0]*x_actual**2 + flat_rst[i][1]*x_actual + flat_rst[i][2]
+            y_extend = flat_rst[i][0]*x_extend_right**2 + flat_rst[i][1]*x_extend_right + flat_rst[i][2]
+            
+            # 绘制实际范围内的曲线（蓝色）和延伸部分（红色）
+            plt.plot(x_actual, y_actual, '-b')
+            plt.plot(x_extend_right, y_extend, '-r')
+            
+            plt.xlim((0, 7500))
+            plt.ylim((35, 125))
     plt.suptitle('flat')
 
     ## chip

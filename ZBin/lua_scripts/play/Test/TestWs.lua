@@ -7,8 +7,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-2000,4000), --(-5000, -2000),
-  CGeoPoint:new_local(-2500,-4000) --(5000, -3000)
+  CGeoPoint:new_local(-4000, 1000),
+  CGeoPoint:new_local(4000, 1000)
 }
 
 
@@ -17,6 +17,15 @@ local maxvel=0
 local time = 120
 local kick_power = 4000
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
+local showtime = true -- 是否显示trackline用时? (需要sudo apt install lua-socket)
+
+local startTime = 0
+function showTime()
+  local socket = require("socket")
+  local currentTime = socket.gettime()
+  local timeDiff = currentTime - startTime
+  debugEngine:gui_debug_msg(lineMotionPos[2] + CVector:new_local(100, 200), string.format("UsedTime: %.2f", timeDiff))
+end
 
 function getPassPos()
     local rPos = function ()
@@ -77,6 +86,7 @@ gPlayTable.CreatePlay{
 firstState = "LineMotionBack",
 -- firstState = "Chase1",
 -- firstState = "circleMotionBack",
+-- firstState = "testFetchBall1",
 
 ["ready"] = {
   switch = function()
@@ -187,21 +197,29 @@ firstState = "LineMotionBack",
 ["testLineMotion"] = {
   switch = function()
     debugEngine:gui_debug_line(lineMotionPos[2],CGeoPoint:new_local(lineMotionPos[2]:x()-10000, lineMotionPos[2]:y()))
+    if showtime then
+      showTime()
+    end
     if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 50) then
       return "LineMotionBack"
     end
   end,
-  Kicker = task.goCircleV2(lineMotionPos[2], 0, -math.pi/2, 0, 3),
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, _, 0, 3),
+  -- Kicker = task.goCmuRush(lineMotionPos[2], -math.pi/4),
   match = ""
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,50) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
       return "testLineMotion"
     end
   end,
-  Kicker = task.goCmuRush(lineMotionPos[1], 0),
+  Kicker = task.goCmuRush(lineMotionPos[1], -1.57,_,_,_, CVector:new_local(0, 0)),
   match = ""
 },
 

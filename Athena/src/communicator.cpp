@@ -10,10 +10,13 @@
 #include <mutex>
 #include <thread>
 #include "zautoshootfit.h"
+#include <QDateTime>
+#include "debugengine.h"
 namespace {
 int fps[2] = {0, 0};
 std::mutex m_fps;
 std::thread* receiveThread[PARAM::TEAMS];
+bool isSim;
 }
 int Communicator::getFPS(int t) {
     int res = 0;
@@ -27,6 +30,7 @@ int Communicator::getFPS(int t) {
 Communicator::Communicator(QObject *parent) : QObject(parent) {
     QObject::connect(ZSS::ZSimModule::instance(), SIGNAL(receiveSimInfo(int, int)), this, SLOT(sendCommand(int, int)));
     QObject::connect(ZSS::ZActionModule::instance(), SIGNAL(receiveRobotInfo(int, int)), this, SLOT(sendCommand(int, int)));
+    ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     for(int i = 0; i < PARAM::TEAMS; i++) {
         if(connectMedusa(i)) {
             receiveThread[i] = new std::thread([ = ] {receiveCommand(i);});
@@ -84,16 +88,34 @@ void Communicator::receiveCommand(int t) {
                 if (command.cmd_type() == ZSS::New::Robot_Command_CmdType_CMD_VEL) {
                     RobotSpeed rs(command.cmd_vel().velocity_x(), command.cmd_vel().velocity_y(), command.cmd_vel().velocity_r(), command.cmd_vel().use_imu());
                     commandBuffer[t].robotSpeed[command.robot_id()] = rs;
+                    // CVector v(command.cmd_vel().velocity_x(), command.cmd_vel().velocity_y());
+                    // double r = command.cmd_vel().velocity_r();
+                    // v = v.rotate(-r/PARAM::Vision::FRAME_RATE/2);
+                    // double vx = command.cmd_vel().compvel_x();
+                    // double vy = command.cmd_vel().compvel_y();
+                    // if(vx == 0 && vy == 0){
+                    //     vx = command.cmd_vel().velocity_x();
+                    //     vy = command.cmd_vel().velocity_y();
+                    // }
+                    // qDebug() << "communicator : comp robot " << command.robot_id() << " vx " << vx << " vy " << vy;
+                    // qDebug() << "communicator : real robot " << command.robot_id() << " vx " << command.cmd_vel().velocity_x() << " vy " << command.cmd_vel().velocity_y();
+                    // const_cast<ZSS::New::CmdVel&>(command.cmd_vel()).set_velocity_x(vx);
+                    // const_cast<ZSS::New::CmdVel&>(command.cmd_vel()).set_velocity_y(vy);
+                    // qDebug() << "communicator : realvel now " << command.robot_id() << " vx " << command.cmd_vel().velocity_x() << " vy " << command.cmd_vel().velocity_y();
                 }else{
                     // TODO fix for other type cmd
                     qDebug() << "communicator : Not RobotSpeed type cmd";
                 }
             }
+            // int size = commands.ByteSize();
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("cmds size:%1").arg(size).toLatin1(),COLOR_GREEN);
             if(isSimulation) {
                 ZSS::ZSimModule::instance()->sendSim(t, commands);
             }
             else {
                 receiveMutex.lock();
+                // QDateTime UTC(QDateTime::currentDateTimeUtc());
+                // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3500,1300),QString("legacyTime:%1").arg(UTC.toMSecsSinceEpoch()).toLatin1(),COLOR_GREEN);
                 ZSS::ZActionModule::instance()->sendLegacy(t, commands);
                 receiveMutex.unlock();
             }
@@ -106,7 +128,9 @@ void Communicator::sendCommand(int team, int id) {
     bool infrared = GlobalData::instance()->robotInformation[team][id].infrared;
     bool flat = GlobalData::instance()->robotInformation[team][id].flat;
     bool chip = GlobalData::instance()->robotInformation[team][id].chip;
+    bool haveIMU = GlobalData::instance()->robotInformation[team][id].haveIMU;
     GlobalData::instance()->robotInfoMutex.unlock();
+    if(isSim) haveIMU = true;
     if (flat || chip) {
         AutoShootFit::instance()->getKickerMes(team, id, chip);
     }
@@ -115,6 +139,7 @@ void Communicator::sendCommand(int team, int id) {
     robot_status.set_infrared(infrared);
     robot_status.set_flat_kick(flat);
     robot_status.set_chip_kick(chip);
+    robot_status.set_have_imu(haveIMU);
 //    qDebug() << "SENDCMD FLAT:" << flat <<" team:" << team << " id:" << id;
     int size = robot_status.ByteSize();
     QByteArray datagram(size, 0);

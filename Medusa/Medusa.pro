@@ -181,7 +181,8 @@ unix:!macx{
         -ltolua++5.1 \
         -lprotobuf \
         -lyaml-cpp \
-        -lfmt
+        -lfmt \
+        -lqpOASES
     if(contains(DEFINES,USE_OPENACC_MODULE)){
         QMAKE_CXXFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
         QMAKE_LFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
@@ -287,6 +288,7 @@ SOURCES += \
     src/Algorithm/messidecisionnew.cpp \
     src/Algorithm/passChanllenge.cpp \
     src/Algorithm/pid_controller.cpp \
+    src/Algorithm/MpcController.cpp \
     src/Algorithm/BallSpeedModel.cpp \
     src/Algorithm/BallStatus.cpp \
     src/Algorithm/BestPlayer.cpp \
@@ -493,6 +495,7 @@ HEADERS += \
     src/Algorithm/messidecisionnew.h \
     src/Algorithm/passChanllenge.h \
     src/Algorithm/pid_controller.h \
+    src/Algorithm/MpcController.h \
     src/Algorithm/BallSpeedModel.h \
     src/Algorithm/BallStatus.h \
     src/Algorithm/BestPlayer.h \

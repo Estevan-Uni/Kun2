@@ -747,8 +747,16 @@ void CUDAModule::calculateSelfPass() {
     }
     if (!this->pVision->ourPlayer(neymar).Valid() || !Utils::IsInField(selfPassFinalPos)) return;
     int i,j;
-    ball->x = this->pVision->ball().Pos().x();
-    ball->y = this->pVision->ball().Pos().y();
+    static CGeoPoint last_ball = this->pVision->ball().Pos();   //ballinvalid时ballpos可能是-999999，导致后续计算溢出
+    if(this->pVision->ball().Valid()){
+        ball->x = this->pVision->ball().Pos().x();
+        ball->y = this->pVision->ball().Pos().y();
+        last_ball = this->pVision->ball().Pos();
+    }
+    else{
+        ball->x = last_ball.x();
+        ball->y = last_ball.y();
+    }
     CGeoPoint ballPos = this->pVision->ball().Pos();
     Point target;
     target.x = selfPassFinalPos.x();
