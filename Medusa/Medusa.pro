@@ -341,6 +341,7 @@ SOURCES += \
     src/PointCalculation/WaitKickPos.cpp \
     src/PointCalculation/guardpos.cpp \
     src/PointCalculation/GuardPosV2.cpp \
+    src/PointCalculation/GuardPosV3.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
     share/proto/cpp/gamepad_cmd.pb.cc \
     share/proto/cpp/grSim_Commands.pb.cc \
@@ -558,6 +559,7 @@ HEADERS += \
     src/PointCalculation/WaitKickPos.h \
     src/PointCalculation/guardpos.h \
     src/PointCalculation/GuardPosV2.h \
+    src/PointCalculation/GuardPosV3.h \
     src/RefereeBox/game_state.h \
     src/RefereeBox/playmode.h \
     src/RefereeBox/RefereeBoxIf.h \

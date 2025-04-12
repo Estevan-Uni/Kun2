@@ -22,6 +22,7 @@
 #include "defencesquence.h"
 #include "BallPredictor.h"
 #include "GuardPosV2.h"
+#include "GuardPosV3.h"
 #include "CMmotion.h"
 #include "kickregulation.h"
 #include "CUDAModule/CUDAModule.h"
@@ -123,6 +124,7 @@ namespace{
     bool useZGet = false;
     bool useWeakSidePass = false;
     bool sideSelfPass = false;
+    bool defendzzx = false;
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
     int keepTheirFaceCnt = 60;
@@ -226,9 +228,14 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(useWeakSidePass,"MessiNew/useWeakSidePass", false);
         ZSS::ZParamManager::instance()->loadParam(sideSelfPass,"MessiNew/SIDE_SELFPASS", false);
         ZSS::ZParamManager::instance()->loadParam(sideSelfPassDiff,"MessiNew/sideSelfPassDiff", 75);
+        ZSS::ZParamManager::instance()->loadParam(defendzzx,"MessiNew/defendzzx", false);
 
 
     }
+
+// bool CMessiDecisionNew::getdefendzzx(){
+//     return defendzzx;
+// }
 
 
 void CMessiDecisionNew::generateAttackDecision()
@@ -487,16 +494,31 @@ void CMessiDecisionNew::judgeBackGetBall(){
     CGeoSegment leader2ball(vision->ourPlayer(leaderNum).Pos(), vision->ball().Pos());
     int theirBest = ZSkillUtils::instance()->getTheirBestPlayer();
     CGeoPoint enemyproj = leader2ball.projection(vision->theirPlayer(theirBest).Pos());
-    if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
-        backGetBall = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
+    if(defendzzx){
+        if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
+        }
+        
+        else if(AGGRESSIVE_DEF &&
+                (DefenceSquence::Instance()->attackerAmount() < 2 || (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) )) &&
+                (GuardPosV3::Instance()->missingBack()==0)){
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
+        }
     }
-    
-    else if(AGGRESSIVE_DEF &&
-            (DefenceSquence::Instance()->attackerAmount() < 2 || (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) )) &&
-            (GuardPosV2::Instance()->missingBack()==0)){
-        backGetBall = true;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
+    else{
+                if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
+        }
+        
+        else if(AGGRESSIVE_DEF &&
+                (DefenceSquence::Instance()->attackerAmount() < 2 || (leader2ball.IsPointOnLineOnSegment(enemyproj)&& Utils::InOurPenaltyArea(vision->ball().Pos(), PARAM::Vehicle::V2::PLAYER_SIZE * 15) )) &&
+                (GuardPosV2::Instance()->missingBack()==0)){
+            backGetBall = true;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"ZBack to intercept!", COLOR_ORANGE);
+        }
     }
 }
 
@@ -511,6 +533,9 @@ void CMessiDecisionNew::chooseLeader()
         if(pVision->theirPlayer(i).Valid()){
             CGeoPoint iPos = pVision->theirPlayer(i).Pos();
             if(Utils::InOurPenaltyArea(iPos, 2000) && pVision->ball().Pos().dist(iPos) <= 2000){
+                if(defendzzx)
+                needBackZget = true;
+                else
                 needBackZget = false;
                 break;
             }

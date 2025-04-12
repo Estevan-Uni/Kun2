@@ -8,6 +8,7 @@ CWorldModel*	world;
 CKickDirection* kickDirection;
 CGuardPos* guardpos;
 CGuardPosV2* guardposV2;
+CGuardPosV3* guardposV3;
 //CSupportPos* supportPos;
 SkillUtils* skillUtils;
 //CBestPlayer* bestPlayer;

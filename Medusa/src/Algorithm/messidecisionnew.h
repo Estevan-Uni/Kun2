@@ -57,6 +57,7 @@ public:
     bool freeKickFlatPass();
     bool kickOffDirect(); // wang lijie add
     bool getMeShoot(){return meShoot;}
+    bool getdefendzzx(){return defendzzx;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
     int getLeaderState() {return leaderState;}
@@ -165,6 +166,7 @@ private:
     bool changeLeader;
     bool isTouching;
     bool forceChip;
+    bool defendzzx;
     double passVel;
     double dribbleDistance;
     double shootVelLimit;  //射门球速上限
