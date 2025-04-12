@@ -20,6 +20,8 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
+-- gTestPlay = "TestBack"
+
 gRoleFixNum = {
         
         ["Kicker"]   = {},
