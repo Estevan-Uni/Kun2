@@ -188,11 +188,11 @@ CMessiDecisionNew::CMessiDecisionNew()
         otherPos[1] = CGeoPoint(PARAM::Field::PITCH_LENGTH / 8, -PARAM::Field::PITCH_WIDTH / 4);
         otherPos[2] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, PARAM::Field::PITCH_WIDTH / 4);
         otherPos[3] = CGeoPoint(PARAM::Field::PITCH_LENGTH * 3 / 8, -PARAM::Field::PITCH_WIDTH / 4);
-        sideChipPos[4] = CGeoPoint(3500 * leftFlag, 1800);
-        sideChipPos[3] = CGeoPoint(3500 * leftFlag, 0);
-        sideChipPos[2] = CGeoPoint(3500 * leftFlag, -1800);
-        sideChipPos[1] = CGeoPoint(4500 * leftFlag, -2400);
-        sideChipPos[0] = CGeoPoint(3900 * leftFlag, -1300);
+        sideChipPos[4] = CGeoPoint(3500, 1800);
+        sideChipPos[3] = CGeoPoint(3500, 0);
+        sideChipPos[2] = CGeoPoint(3500, -1800);
+        sideChipPos[1] = CGeoPoint(4500, -2400);
+        sideChipPos[0] = CGeoPoint(3900, -1300);
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, PARAM::Field::PENALTY_AREA_WIDTH/2.0+buffer)); //LeftPenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, 0));   //MiddlePenalty
         finalSelfPassPosCandidates.push_back(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0-PARAM::Field::PENALTY_AREA_DEPTH-buffer, -PARAM::Field::PENALTY_AREA_WIDTH/2.0-buffer));  //RightPenalty
@@ -314,9 +314,9 @@ void CMessiDecisionNew::judgeState()
             temp = MessiStates::Defend;
         }
         else {
-            if(pVision->ball().X() > ATTACK_X * leftFlag)
+            if(pVision->ball().X() > ATTACK_X)
                 temp = MessiStates::Attack;
-            else if(pVision->ball().X() < DEFEND_X * leftFlag)
+            else if(pVision->ball().X() < DEFEND_X)
                 temp = MessiStates::Defend;
             else
                 temp = messiState;
@@ -414,7 +414,7 @@ void CMessiDecisionNew::judgeChaoticSituation(){
         else if(bigMessNum>=5&&ourBigMessNum>=2&&theirBigMessNum>=2){
             messTime++;
         }
-        else if(pVision->ball().Pos().x()  * leftFlag >= sideMessLine && pVision->ourPlayer(leaderNum).Pos().x() * leftFlag >= sideMessLine && !canShoot){
+        else if(pVision->ball().Pos().x() >= sideMessLine && pVision->ourPlayer(leaderNum).Pos().x() >= sideMessLine && !canShoot){
             messTime++;
         }
     }
@@ -917,12 +917,12 @@ bool CMessiDecisionNew::needRunPosUpdate() {
 void CMessiDecisionNew::generateReceiverAndPos() {
     int lastReceiverNum = receiverNum;
     if(needRunPosUpdate() && leaderState != LeaderStates::Dribble){
+        ZCUDAModule::instance()->setLeader(leaderNum);
+        ZCUDAModule::instance()->setLeaderPos(leaderPos);
         if(!isTouching){
             ZCUDAModule::instance()->calculateBestPass();
         }
         pickupPos = judgePickUpPos();
-        ZCUDAModule::instance()->setLeader(leaderNum);
-        ZCUDAModule::instance()->setLeaderPos(leaderPos);
         if(cycle - lastChangeReceiverCycle > MIN_CHANGE_RECEIVER_INTERVAL || !pVision->ourPlayer(receiverNum).Valid()){
             ZCUDAModule::instance()->setReceiver(-1);
         }
@@ -1034,7 +1034,7 @@ void CMessiDecisionNew::generateShootInfo(){
 
 // 选择混乱状态下的接球点，包括边路传中
 CGeoPoint CMessiDecisionNew::judgePickUpPos(){
-    if(pVision->ball().Pos().x()  * leftFlag >= sideMessLine && leaderPos.x() * leftFlag >= sideMessLine && !canShoot){
+    if(pVision->ball().Pos().x() >= sideMessLine && leaderPos.x() >= sideMessLine && !canShoot){
         pickupPos = judgeSideChipPos();
     }
     else{
@@ -1058,7 +1058,7 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
             return chipPickPos;
         }
     }
-    return CGeoPoint(3800 * leftFlag, 0);
+    return CGeoPoint(3800, 0);
     // if(!chipPickOK){
     //     return CGeoPoint(3800 * leftFlag, 0);
     // }
@@ -1066,10 +1066,10 @@ CGeoPoint CMessiDecisionNew::judgeSideChipPos(){
 
 //混乱状态下的接球点
 CGeoPoint CMessiDecisionNew::judgeMessPickUpPos(){
-    if(messCenter.x() * leftFlag <= 0){
-        pickupPos = CGeoPoint((messCenter.x() + 1000) * leftFlag, 0);
+    if(messCenter.x() <= 0){
+        pickupPos = CGeoPoint((messCenter.x() + 1000), 0);
     }
-    else if(messCenter.x() * leftFlag > 0 && messCenter.x() * leftFlag < 4200){
+    else if(messCenter.x() > 0 && messCenter.x() < 4200){
         pickupPos = CGeoPoint(3000, 0);
     }
     return pickupPos;

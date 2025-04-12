@@ -127,42 +127,42 @@ local chooseTarget = function()
     -- end
 
     -- only far
-    -- target_pos = far_pos
-    -- pick_pos = near_pos
-    -- BREAK = true
+    target_pos = far_pos
+    pick_pos = near_pos
+    BREAK = true
     -- three toPoint
 
-    if distNear > distFar + 100 then
-        if distMid < distFar then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = far_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    else
-        if distMid < distNear + 100 then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = near_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    end
+    -- if distNear > distFar + 100 then
+    --     if distMid < distFar then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = far_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- else
+    --     if distMid < distNear + 100 then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = near_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- end
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
     math.randomseed(os.time())
     local offset = math.random(0, RAND_RANGE)
     target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
-    if BACK_KICK then
-        target_pos = messinew:freeKickPos()
-        BREAK = false
-    end
-    kickPower = cp.toTarget(target_pos, 0.636)
+    -- if BACK_KICK then
+    --     -- target_pos = messinew:freeKickPos()
+    --     -- BREAK = false
+    -- end
+    kickPower = cp.toTarget(target_pos, 0.65)
 end
 
 local KICKER_TASK = function()
