@@ -181,8 +181,8 @@ unix:!macx{
         -ltolua++5.1 \
         -lprotobuf \
         -lyaml-cpp \
-        -lfmt \
-        -lqpOASES
+        -lfmt
+        # -lqpOASES
     if(contains(DEFINES,USE_OPENACC_MODULE)){
         QMAKE_CXXFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
         QMAKE_LFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math

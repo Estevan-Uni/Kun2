@@ -44,6 +44,7 @@ namespace  {
     double Kd_dist_l_real = 5;
 
     double TRACKLINE_ACC = 4000;
+    double tracklineDec = 4000;
     bool velDebug = true;
     
 
@@ -96,6 +97,7 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC, "CircleMotion/ACC", 3000);
     ZSS::ZParamManager::instance()->loadParam(TRACKLINE_ACC, "CGotoPositionV2/MNormalAcc", 4000);
+    ZSS::ZParamManager::instance()->loadParam(tracklineDec, "CircleMotion/tracklineDec", 4000);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_msg, "CircleMotion/DebugMsg", false);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_state, "CircleMotion/DebugState", false);
     ZSS::ZParamManager::instance()->loadParam(show_CircleMotionV2_plot, "CircleMotion/DebugPlot", false);
@@ -915,7 +917,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
     CVector vn1_vec = mepro_l-me.RawPos();
-    vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500);
+    vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500)-120;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2500),QString("vnmax: %1").arg(vnmax).toLatin1());
     if(USE_FUTURE_PREDICT) {
         mepro_l = me_future_pro_l;
@@ -965,7 +967,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double aw_real, time_acc, time_dec, time_flat, time_all;
     double reverse = 0;
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
-    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, TRACKLINE_ACC, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
@@ -1022,7 +1024,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
         // 按比例缩放vn_vec
         else{
-            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            vn_vec = vn_remain/(vn_vec.mod()) * vn_vec;
             nextSpeed = v_along_local_vec + vn_vec;
             nextSpeed = nextSpeed.rotate(-me.Dir());
         }
@@ -1039,7 +1041,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if (vn_remain > 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
         else{
             // 按比例缩放vn_vec
-            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            vn_vec = vn_remain/(-vn_vec.mod()) * vn_vec;
             nextSpeed = v_along_local_vec + vn_vec;
             nextSpeed = nextSpeed.rotate(-me.Dir());
         }

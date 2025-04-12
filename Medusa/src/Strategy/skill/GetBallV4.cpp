@@ -112,6 +112,7 @@ int low_speed_cnt = 0;
 double shoot_limit = 0;
 int DRIBBLE_POWER = 3;
 double resetflag = 0;
+bool touch_debug = false;
 
 }
 
@@ -152,6 +153,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(RONALDO_TURN_MAX_ROT_SPEED, "GetBall/RonaldoTurnMaxRotSpeed", 10);
     ZSS::ZParamManager::instance()->loadParam(TEST_REGULATION, "KickRegulation/reguTestMode", false);
     ZSS::ZParamManager::instance()->loadParam(WEAK_DRIBBLE_FETCH, "GetBall/WeakDribbleFetch", false);
+    ZSS::ZParamManager::instance()->loadParam(touch_debug, "GetBall/TouchDebug", false);
     // ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
     ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
@@ -234,7 +236,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     rushMode = !(kick_flag & PlayerStatus::NO_RUSH) && USE_RUSH;
     ballplacement = kick_flag & PlayerStatus::NOT_AVOID_PENALTY;
 
-    bool touch_debug = true;
     double index = 150;
     double vi_dir = ball.Vel().dir()+PARAM::Math::PI-me.Dir();
     double vi_dir_ang = vi_dir * 180/PARAM::Math::PI;
@@ -674,7 +675,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         double alpha = beta/2;
         double e = 0.55;//e增大touch角度逆时针偏                  
-        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.62;         //for test
+        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.5;         //for test
         // for (int j = 0; j < 5; j++) {
         //     // alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
         //     alpha = alpha - ( power*sin(alpha) - e*inVel*sin(beta)*cos(alpha) + e*inVel*cos(beta)*sin(alpha) ) / ( power*cos(alpha) + e*inVel*sin(beta)*sin(alpha) + e*inVel*cos(beta)*cos(alpha) + 1e-5 );
