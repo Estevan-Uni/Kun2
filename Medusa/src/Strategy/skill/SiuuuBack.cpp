@@ -15,6 +15,9 @@ namespace {
     CGeoPoint PENALTY_LEFT_DOWN(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
 
     bool useBackShift;
+    const int too_left_shift = 800;
+    const int too_mid_shift = 700;\
+    const int too_right_shift = 500;
 }
 
 SiuuuBack::SiuuuBack()
@@ -65,8 +68,37 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
 
     if(useBackShift) {
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("me_y: %1, target_y: %2").arg(me.Pos().y()).arg(targetPos.y()).toLatin1());
+        /**
+         * map: 
+         *   1
+         * ---------\
+         *          |
+         *          |2
+         *          |
+         *          |-------
+         *          |
+         *          |3
+         *          |
+         * -------- /
+         *   4
+         */
+        GDebugEngine::Instance()->gui_debug_line(
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, PARAM::Field::PITCH_WIDTH / 2), 
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, -PARAM::Field::PITCH_WIDTH / 2),
+            COLOR_YELLOW
+        );  // too left line
+        GDebugEngine::Instance()->gui_debug_line(
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, too_mid_shift), 
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift, too_mid_shift),
+            COLOR_YELLOW
+        );  // too mid line(+)
+        GDebugEngine::Instance()->gui_debug_line(
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, -too_mid_shift), 
+            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift, -too_mid_shift),
+            COLOR_YELLOW
+        );  // too mid line(-)
         if(
-            me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + 500   // 太靠右了
+            me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift   // 太靠右了
         ) { 
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too right: SmartGotoPosition");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
@@ -77,18 +109,30 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             fabs(targetPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2
             and 
             me.Pos().y() * targetPos.y() < 0
-        ) {// 要同时跨两个禁区角点
+        ) {// 要同时跨两个禁区角点, 1 -> 4的情况
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "cross two penalty corner: SmartGotoPosition");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
         }
         else if (
             fabs(me.Pos().y()) > 300
             and 
-            me.Pos().y() * targetPos.y() < 0    // 太远了
+            me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4的情况 
         ) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGotoPosition");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
         }
+        // else if (
+        //     (targetPos.x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
+        //     and
+        //     me.Pos().x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH  - too_left_shift)   // 1->2, 太靠左了, 要加速
+        //     or
+        //     (targetPos.x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
+        //     and
+        //     fabs(me.Pos().y() < too_mid_shift)) // 2->1, 太靠中线了, 要加速
+        // ) {
+        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too left: SmartGotoPosition");
+        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        // }
         else {
             GuardTask.player.style = BackShift;
             // GuardTask.player.max_speed = 4000;
