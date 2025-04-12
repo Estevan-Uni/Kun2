@@ -1488,7 +1488,7 @@ bool CCircleMotionV2::backshift(
     double tangential_dist = radius * angle_dist;
 
     double acc, time_all, time_acc, time_dec, time_flat;
-    double acc_factor = isSim ? 2.0 : 0.7;  // 上面AroundTurnV2抄的, tunnable
+    double acc_factor = isSim ? 1.0 : 0.7;  // 上面AroundTurnV2抄的, tunnable
     double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
     CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
@@ -1500,7 +1500,7 @@ bool CCircleMotionV2::backshift(
         tangential_dist, 
         curr_vel_tangential, 
         0, 
-        4000, 
+        5000, 
         4000, 
         tangential_vmax, 
         acc_factor, 
