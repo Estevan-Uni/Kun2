@@ -361,98 +361,98 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             rotVel /= 2;
         }
     }
-    static CGeoPoint lastPos[PARAM::ROBOTNUM];
-    static bool _init = true;
-    if(_init){
-            for(int j = 0; j < PARAM::ROBOTNUM; j++){
-                lastPos[j] = CGeoPoint(0,0);
-            }
-        _init = false;
-    }
-    CVector compVel;
-    // rotVel = 8;
-    // localVel = CVector(5000,0);
+    // static CGeoPoint lastPos[PARAM::ROBOTNUM];
+    // static bool _init = true;
+    // if(_init){
+    //         for(int j = 0; j < PARAM::ROBOTNUM; j++){
+    //             lastPos[j] = CGeoPoint(0,0);
+    //         }
+    //     _init = false;
+    // }
+    // CVector compVel;
+    // // rotVel = 8;
+    // // localVel = CVector(5000,0);
 
-    double w = self.RawRotVel();
-    static double theta_last = 0;
-    // static double comp_last = w/PARAM::Vision::FRAME_RATE/2;
-    double theta = theta_last + w/PARAM::Vision::FRAME_RATE;
-    theta = self.Dir();//-(target-self.Pos()).dir();
-    double comp = theta + w/PARAM::Vision::FRAME_RATE/2; 
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000), QString("theta_last: %1").arg(theta_last).toLatin1(),COLOR_YELLOW);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200), QString("theta: %1").arg(theta).toLatin1(),COLOR_YELLOW);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2400), QString("comp_last: %1").arg(comp_last).toLatin1(),COLOR_YELLOW);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2400), QString("comp: %1").arg(comp).toLatin1(),COLOR_YELLOW);
+    // double w = self.RawRotVel();
+    // static double theta_last = 0;
+    // // static double comp_last = w/PARAM::Vision::FRAME_RATE/2;
+    // double theta = theta_last + w/PARAM::Vision::FRAME_RATE;
+    // theta = self.Dir();//-(target-self.Pos()).dir();
+    // double comp = theta + w/PARAM::Vision::FRAME_RATE/2; 
+    // // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2000), QString("theta_last: %1").arg(theta_last).toLatin1(),COLOR_YELLOW);
+    // // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2200), QString("theta: %1").arg(theta).toLatin1(),COLOR_YELLOW);
+    // // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2400), QString("comp_last: %1").arg(comp_last).toLatin1(),COLOR_YELLOW);
+    // // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2400), QString("comp: %1").arg(comp).toLatin1(),COLOR_YELLOW);
 
-    bool isLeader = TaskMediator::Instance()->isLeader(vecNumber);
-    isLeader = true;
-    if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +localVel.rotate(self.Dir()),COLOR_YELLOW);
-    // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 200), QString("rawRotVel: %1").arg(self.RawRotVel()).toLatin1(),COLOR_YELLOW);
-    CVector realVel = (self.Pos() - lastPos[vecNumber])*PARAM::Vision::FRAME_RATE;
-    if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos()+realVel,COLOR_PURPLE);
+    // bool isLeader = TaskMediator::Instance()->isLeader(vecNumber);
+    // isLeader = true;
+    // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +localVel.rotate(self.Dir()),COLOR_YELLOW);
+    // // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 200), QString("rawRotVel: %1").arg(self.RawRotVel()).toLatin1(),COLOR_YELLOW);
+    // CVector realVel = (self.Pos() - lastPos[vecNumber])*PARAM::Vision::FRAME_RATE;
+    // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos()+realVel,COLOR_PURPLE);
     
-    double velDirDiff = Utils::Normalize(localVel.rotate(-self.RawRotVel()/PARAM::Vision::FRAME_RATE/2).rotate(self.Dir()).dir() - realVel.dir());
-    // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 400), QString("dirdiff: %1").arg(velDirDiff).toLatin1(),COLOR_YELLOW);
-    if(abs(Utils::Normalize(realVel.dir() - localVel.rotate(self.Dir()).dir()))+abs(velDirDiff) >= PARAM::Math::PI){
-        velDirDiff = std::copysign(PARAM::Math::PI - abs(velDirDiff), velDirDiff);
-    }
-    bool isnear = false;
-    if(dist<=500) isnear = true;
-    // compVel = localVel.rotate((-/*self.RawRotVel()*/rotVel/PARAM::Vision::FRAME_RATE/2 /*+ velDirDiff/2*/));
-    compVel = localVel.rotate(-comp);
-    if(isnear || USE_IMU)compVel = localVel;
-    compVel = localVel;
-    // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 500), QString("compvel: %1,%2").arg(compVel.x()).arg(compVel.y()).toLatin1(),COLOR_YELLOW);
-    // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +localVel.rotate(-self.RawRotVel()/PARAM::Vision::FRAME_RATE/2).rotate(self.Dir()),COLOR_BLUE);
-    // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +compVel.rotate(self.Dir()),COLOR_GREEN);
-    // 精确地讲，不应该用目标角速度去补偿，但是因为除了角速度外仍然需要补偿，所以干脆以现在朝向差，即目标角速度，去补偿
-    lastPos[vecNumber] = self.Pos();
-    theta_last = theta;
-    // comp_last = comp;
+    // double velDirDiff = Utils::Normalize(localVel.rotate(-self.RawRotVel()/PARAM::Vision::FRAME_RATE/2).rotate(self.Dir()).dir() - realVel.dir());
+    // // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 400), QString("dirdiff: %1").arg(velDirDiff).toLatin1(),COLOR_YELLOW);
+    // if(abs(Utils::Normalize(realVel.dir() - localVel.rotate(self.Dir()).dir()))+abs(velDirDiff) >= PARAM::Math::PI){
+    //     velDirDiff = std::copysign(PARAM::Math::PI - abs(velDirDiff), velDirDiff);
+    // }
+    // bool isnear = false;
+    // if(dist<=500) isnear = true;
+    // // compVel = localVel.rotate((-/*self.RawRotVel()*/rotVel/PARAM::Vision::FRAME_RATE/2 /*+ velDirDiff/2*/));
+    // compVel = localVel.rotate(-comp);
+    // if(isnear || USE_IMU)compVel = localVel;
+    // compVel = localVel;
+    // // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 500), QString("compvel: %1,%2").arg(compVel.x()).arg(compVel.y()).toLatin1(),COLOR_YELLOW);
+    // // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +localVel.rotate(-self.RawRotVel()/PARAM::Vision::FRAME_RATE/2).rotate(self.Dir()),COLOR_BLUE);
+    // // if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +compVel.rotate(self.Dir()),COLOR_GREEN);
+    // // 精确地讲，不应该用目标角速度去补偿，但是因为除了角速度外仍然需要补偿，所以干脆以现在朝向差，即目标角速度，去补偿
+    // lastPos[vecNumber] = self.Pos();
+    // theta_last = theta;
+    // // comp_last = comp;
 
-    bool writeFile = false;
-    CVector target_dir = (target - self.RawPos());
-    double target_angle_l = target_dir.dir();
-    if(writeFile){
-        if(isSim){
-            std::ofstream outFile("go2pos_vel_sim", std::ios::out | std::ios::app); 
-            QDateTime UTC(QDateTime::currentDateTimeUtc());
-            long long int nowTime = UTC.toMSecsSinceEpoch();
-            CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
-            CVector realVel = pVision->ourPlayer(vecNumber).RawVel();
-            double comX = lastCom*target_dir.unit();
-            double realX = realVel*target_dir.unit();
-            outFile << nowTime << std::endl;
-            outFile << comX << " " << realX << std::endl;
-            double comY = lastCom*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            double realY = realVel*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            outFile << comY << " " << realY << std::endl;
-            CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
-            double distX = dist*target_dir.unit();
-            double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            outFile << distX << " " << distY << std::endl;
-            outFile.close();
-        }else{
-            std::ofstream outFile("go2Pos_vel_real", std::ios::out | std::ios::app); // 追加模式
-            QDateTime UTC(QDateTime::currentDateTimeUtc());
-            long long int nowTime = UTC.toMSecsSinceEpoch();
-            CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
-            CVector realVel = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
-            double comX = lastCom.x();
-            double realX = realVel.x();
-            outFile << nowTime << std::endl;
-            outFile << comX << " " << realX << std::endl;
-            double comY = lastCom.y();
-            double realY = realVel.y();
-            outFile << comY << " " << realY << std::endl;
-            outFile << comY << " " << realY << std::endl;
-            CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
-            double distX = dist*target_dir.unit();
-            double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            outFile << distX << " " << distY << std::endl;
-            outFile.close();
-        }
-    }
+    // bool writeFile = false;
+    // CVector target_dir = (target - self.RawPos());
+    // double target_angle_l = target_dir.dir();
+    // if(writeFile){
+    //     if(isSim){
+    //         std::ofstream outFile("go2pos_vel_sim", std::ios::out | std::ios::app); 
+    //         QDateTime UTC(QDateTime::currentDateTimeUtc());
+    //         long long int nowTime = UTC.toMSecsSinceEpoch();
+    //         CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
+    //         CVector realVel = pVision->ourPlayer(vecNumber).RawVel();
+    //         double comX = lastCom*target_dir.unit();
+    //         double realX = realVel*target_dir.unit();
+    //         outFile << nowTime << std::endl;
+    //         outFile << comX << " " << realX << std::endl;
+    //         double comY = lastCom*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+    //         double realY = realVel*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+    //         outFile << comY << " " << realY << std::endl;
+    //         CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
+    //         double distX = dist*target_dir.unit();
+    //         double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+    //         outFile << distX << " " << distY << std::endl;
+    //         outFile.close();
+    //     }else{
+    //         std::ofstream outFile("go2Pos_vel_real", std::ios::out | std::ios::app); // 追加模式
+    //         QDateTime UTC(QDateTime::currentDateTimeUtc());
+    //         long long int nowTime = UTC.toMSecsSinceEpoch();
+    //         CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
+    //         CVector realVel = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
+    //         double comX = lastCom.x();
+    //         double realX = realVel.x();
+    //         outFile << nowTime << std::endl;
+    //         outFile << comX << " " << realX << std::endl;
+    //         double comY = lastCom.y();
+    //         double realY = realVel.y();
+    //         outFile << comY << " " << realY << std::endl;
+    //         outFile << comY << " " << realY << std::endl;
+    //         CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
+    //         double distX = dist*target_dir.unit();
+    //         double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
+    //         outFile << distX << " " << distY << std::endl;
+    //         outFile.close();
+    //     }
+    // }
 
     if(DRAW_DEBUG_MSG) {
         // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
