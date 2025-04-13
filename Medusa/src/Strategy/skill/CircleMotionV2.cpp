@@ -45,6 +45,18 @@ namespace  {
 
     double TRACKLINE_ACC = 4000;
     bool velDebug = true;
+
+    double nearline_dirdiff_vnmax = 100;
+    double nearline_vnmax = 50;
+    double nearline_largedirdiff_vnmax = 500;
+    double farline_vnmax = 1500;
+    // double nearpos_vnmax = 100;
+
+    double Kp_largedirdiff = 6;
+    double Kd_largedirdiff = 0.5;
+    double Kp_farline = 2;
+    double Kd_farline = 5;
+    bool use_expert_pid = false;
     
 
     // trackcircle
@@ -136,6 +148,16 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(Kp_angle_c_real, "CircleMotion/Kp_a_c_real", 3);
     ZSS::ZParamManager::instance()->loadParam(ki_angle_c_real, "CircleMotion/Ki_a_c_real", 0);
     ZSS::ZParamManager::instance()->loadParam(kd_angle_c_real, "CircleMotion/Kd_a_c_real", 0);
+
+    ZSS::ZParamManager::instance()->loadParam(nearline_dirdiff_vnmax, "CircleMotion/nearline_dirdiff_vnmax", 100);
+    ZSS::ZParamManager::instance()->loadParam(nearline_vnmax, "CircleMotion/nearline_vnmax", 50);
+    ZSS::ZParamManager::instance()->loadParam(nearline_largedirdiff_vnmax, "CircleMotion/nearline_largedirdiff_vnmax", 500);
+    ZSS::ZParamManager::instance()->loadParam(farline_vnmax, "CircleMotion/farline_vnmax", 1500);
+    ZSS::ZParamManager::instance()->loadParam(Kp_largedirdiff, "CircleMotion/Kp_largedirdiff", 6);
+    ZSS::ZParamManager::instance()->loadParam(Kd_largedirdiff, "CircleMotion/Kd_largedirdiff", 0.5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_farline, "CircleMotion/Kp_farline", 2);
+    ZSS::ZParamManager::instance()->loadParam(Kd_farline, "CircleMotion/Kd_farline", 5);
+    ZSS::ZParamManager::instance()->loadParam(use_expert_pid, "CircleMotion/use_expert_pid", false);
 
     ZSS::ZParamManager::instance()->loadParam(globalImu, "IMU/useIMU", false);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -912,10 +934,38 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CVector delta_x = me.RawVel() * future_t;
     CGeoPoint me_future_pos = me.RawPos() + delta_x;
     CGeoPoint me_future_pro_l = targetline_l.projection(me_future_pos);
+    static CGeoPoint lastPos[PARAM::ROBOTNUM];
+    static bool _init = true;
+    if(_init){
+            for(int j = 0; j < PARAM::ROBOTNUM; j++){
+                lastPos[j] = CGeoPoint(0,0);
+            }
+        _init = false;
+    }
+    CVector realVel = (me.Pos() - lastPos[vecNum])*PARAM::Vision::FRAME_RATE;
 
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
     CVector vn1_vec = mepro_l-me.RawPos();
     vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500);
+    if(use_expert_pid){
+        bool isnearpos = me.Pos().dist(contact_l) < 1000 ? true : false;
+        bool largedirdiff = (fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*(me.Pos()-mepro_l))>500 &&me.Pos().dist(contact_l) > 1000) ? true : false;
+        bool farline = (me.Pos().dist(mepro_l) > 1000&&me.Pos().dist(contact_l) > 1000) ? true : false;
+        if(isnearpos && fabs(Utils::Normalize(me.Dir()-angle_l))>0.1)vnmax = nearline_vnmax;
+        else if(isnearpos && me.Pos().dist(mepro_l) > 30)vnmax = nearline_dirdiff_vnmax;
+        else if(farline) vnmax = farline_vnmax;
+        else if(largedirdiff) vnmax = nearline_largedirdiff_vnmax;
+        else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1 && me.Pos().dist(contact_l) > 1000)vnmax = nearline_dirdiff_vnmax;
+        else vnmax = nearline_vnmax;
+        if(farline){
+            Kp_dist_l_real = Kp_farline;
+            Kd_dist_l_real = Kd_farline;
+        }
+        else if(largedirdiff){
+            Kp_dist_l_real = Kp_largedirdiff;
+            Kd_dist_l_real = Kd_largedirdiff;
+        }
+    }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2500),QString("vnmax: %1").arg(vnmax).toLatin1());
     if(USE_FUTURE_PREDICT) {
         mepro_l = me_future_pro_l;
@@ -953,6 +1003,10 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         bool BAN_KD = false;
         if(me.Pos().dist(contact_l) < 200 && BAN_KD) vn_vec = vn1_vec*Kp_dist_l_real;
         else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+        // if(use_expert_pid){
+        //     if(farline) vn_vec = vn1_vec*Kp_farline + D_vn*Kd_farline;
+        //     else if(largedirdiff)vn_vec = vn1_vec*Kp_largedirdiff + D_vn*Kd_largedirdiff;
+        // }
     }
     // if((vn_vec-last_vn).mod() > TRACKLINE_ACC*delt && vn1_vec.mod() < 300){
     //     vn_vec = last_vn + (vn_vec-last_vn).unit()*TRACKLINE_ACC*delt;
@@ -981,11 +1035,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double dist_factor = fmin(1.0, fmax(to_target_dist-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,0.0) / 500);
     rot_decay_factor = (1-dist_factor) * rot_decay_factor + dist_factor;
     y_decay_factor = (1-dist_factor) * y_decay_factor + dist_factor;
-
     
     
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("trackangle: %1").arg(target_dir.dir()).toLatin1());
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
+    // if(me.Pos().dist(contact_l) < 40 && realVel*Utils::Polar2Vector(1,angle_l)>1000) v_alongline = 0;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("baseVel: %1").arg(me.Vel()*target_dir.unit()).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2300),QString("reverse: %1").arg(reverse).toLatin1());
     double vel_comp = globalImu && use_imu[vecNum] ? 0 : rotVel * delt;
@@ -1022,7 +1076,10 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
         // 按比例缩放vn_vec
         else{
-            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("beforevnvec: %1").arg(vn_vec.mod()).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1300),QString("vnremain: %1").arg(vn_remain).toLatin1());
+            vn_vec = vn_remain/(vn_vec.mod()) * vn_vec;
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("vnvec: %1").arg(vn_vec.mod()).toLatin1());
             nextSpeed = v_along_local_vec + vn_vec;
             nextSpeed = nextSpeed.rotate(-me.Dir());
         }
@@ -1039,7 +1096,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if (vn_remain > 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
         else{
             // 按比例缩放vn_vec
-            vn_vec = vn_remain/(vn_vec * Utils::Polar2Vector(1, me.Dir()+PARAM::Math::PI/2)) * vn_vec;
+            vn_vec = vn_remain/(-vn_vec.mod()) * vn_vec;
             nextSpeed = v_along_local_vec + vn_vec;
             nextSpeed = nextSpeed.rotate(-me.Dir());
         }
@@ -1051,15 +1108,14 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
         // nextSpeed.setVector(nextSpeed.x(), -vnmax);
     }
-    static CGeoPoint lastPos[PARAM::ROBOTNUM];
-    static bool _init = true;
-    if(_init){
-            for(int j = 0; j < PARAM::ROBOTNUM; j++){
-                lastPos[j] = CGeoPoint(0,0);
-            }
-        _init = false;
-    }
-    CVector realVel = (me.Pos() - lastPos[vecNum])*PARAM::Vision::FRAME_RATE;
+    // if(me.Pos().dist(contact_l) < 600){
+    //     CVector vn_vec_new = (vn_vec.mod())>nearline_dirdiff_vnmax ? nearline_dirdiff_vnmax/(vn_vec.mod()) * vn_vec;
+    //     if(vn_vec_new*vn_vec < 0){
+    //         vn_vec_new = vn_vec_new.rotate(PARAM::Math::PI);
+    //     }
+    //     vn_vec = vn_vec_new;
+    // }
+    
     if(velDebug){
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed, COLOR_RED);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_RED);
