@@ -344,13 +344,8 @@ void CGuardPosV3::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         double dir = atan2(leftshoot.start().y()-leftshoot.end().y(), (fabs(leftshoot.start().x())-leftshoot.end().x()));
         double diffy = fabs(GUARD_Y / cos(dir));
         double diffx = fabs(GUARD_Y / sin(dir));
-        // leftPos = leftPos + CVector(0, -diffy);
-            // 根据 y 坐标正负调整方向
-        if ((leftshoot.start().y()-leftshoot.end().y()) > 0) {
-            leftPos = leftPos + CVector(diffx, -diffy); // y 坐标为正
-        } else {
-            leftPos = leftPos + CVector(0, -diffy);; // y 坐标为负
-        }
+        leftPos = leftPos + CVector(diffx, -diffy);
+        // leftPos = leftPos + CVector((vision->ball().Pos().y()? diffx : 0), -diffy);
     }
     else if(leftshoot.IsSegmentsIntersect(PENALTY_UP)) {
         leftPos = leftshoot.segmentsIntersectPoint(PENALTY_UP);
@@ -382,12 +377,8 @@ void CGuardPosV3::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         double dir = atan2(rightshoot.start().y()-rightshoot.end().y(), fabs(rightshoot.start().x()-rightshoot.end().x()));
         double diffx = fabs(GUARD_Y / sin(dir));
         double diffy = fabs(GUARD_Y / cos(dir));
-        // rightPos = rightPos + CVector(0, diffy);
-        if ((rightshoot.start().y()-rightshoot.end().y()) > 0) {
-            rightPos = rightPos + CVector(0, diffy); // y 坐标为正
-        } else {
-            rightPos = rightPos + CVector(diffx, diffy); // y 坐标为负
-        }
+        rightPos = rightPos + CVector(0, diffy);
+        // rightPos = rightPos + CVector((vision->ball().Pos().y()? 0 : diffx), diffy);
     }
     else if(rightshoot.IsSegmentsIntersect(PENALTY_DOWN)) {
         rightPos = rightshoot.segmentsIntersectPoint(PENALTY_DOWN);

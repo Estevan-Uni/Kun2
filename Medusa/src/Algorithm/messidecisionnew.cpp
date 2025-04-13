@@ -233,11 +233,6 @@ CMessiDecisionNew::CMessiDecisionNew()
 
     }
 
-// bool CMessiDecisionNew::getdefendzzx(){
-//     return defendzzx;
-// }
-
-
 void CMessiDecisionNew::generateAttackDecision()
 {               
     //更新视觉
@@ -508,7 +503,7 @@ void CMessiDecisionNew::judgeBackGetBall(){
         }
     }
     else{
-                if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
+        if(ballInZback && ZSkillUtils::instance()->getTheirHoldingPlayer() == -1){   // ball between zback, no attacker
             backGetBall = true;
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,500),"Clear Ball Between ZBack!", COLOR_WHITE);
         }
