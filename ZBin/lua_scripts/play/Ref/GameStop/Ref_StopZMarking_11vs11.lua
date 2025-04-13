@@ -10,6 +10,10 @@ local blockPoint = {
 }
 local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
+local substituteNum = function ()
+    return messinew:getWorstNum()
+end
+local lock_substitute = false
 
 function getAttackerNum(i)
     return function ()
@@ -31,6 +35,10 @@ local lastMatchStr = ""
 local generateDefendTask = function()
     defendTaskTable = {}
     matchStr = ""
+    if lock_substitute == false then
+        gRoleNum["Leader"] = substituteNum()
+        lock_substitute = true 
+    end
     subStr = {"T","M","D","A","S","B","F","C","R"}
     -- validNum - leader
     local curindex = 1
@@ -45,7 +53,7 @@ local generateDefendTask = function()
         blockAmount = 0
     end
     -- back
-    matchStr = matchStr.."("
+    matchStr = matchStr.."{L}("
     for i=1, dangerAmount do
         table.insert(defendTaskTable, backTask(dangerAmount, i))
         if curindex > 9 then
@@ -93,7 +101,7 @@ local generateDefendTask = function()
         matchStr = matchStr..subStr[curindex]
         curindex = curindex +1
     end
-    matchStr = matchStr.."){L}"
+    matchStr = matchStr..")"
     if gCurrentState == "Substitution" then
         table.insert(defendTaskTable, 10, task.substitution())
     end
@@ -120,8 +128,7 @@ firstState = "beginning",
 			return "attacker"
 		end
 		generateDefendTask()
-		gOurIndirectTable.rotationNum = player.getNextOnCourt()
-		gRoleNum["Leader"] = gOurIndirectTable.rotationNum
+		-- gOurIndirectTable.rotationNum = player.getNextOnCourt()
 		return "Substitution"
 	end,
     Tier     = stopTask(1),
@@ -141,12 +148,13 @@ firstState = "beginning",
 ["Substitution"] = {
 	switch = function()
 		if cond.isGameOn() then
+            lock_substitute = false
 			return "finish"
 		end
 		generateDefendTask()
-		gRoleNum["Leader"] = gOurIndirectTable.rotationNum
-		debugEngine:gui_debug_msg(CGeoPoint:new_local(-500, -4000), string.format("%d, %d",gRoleNum["Leader"], gOurIndirectTable.rotationNum))
-        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 then
+		 -- gOurIndirectTable.rotationNum
+		debugEngine:gui_debug_msg(CGeoPoint:new_local(-500, -4000), string.format("%d, %d",gRoleNum["Leader"], substituteNum()))
+        if bufcnt(player.pos(substituteNum()):dist(substitution_pos) < 200, 3 * param.frameRate) or substituteNum() == -1 then
             return "attacker"
         end
     end,
@@ -167,6 +175,7 @@ firstState = "beginning",
 ["attacker"] = {
 	switch   = function()
         if cond.isGameOn() then
+            lock_substitute = false
             return "finish"
         end
         generateDefendTask()

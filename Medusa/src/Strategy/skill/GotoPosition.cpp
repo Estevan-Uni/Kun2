@@ -177,10 +177,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if(!RobotSensor::Instance()->IsIMUAvailable(vecNumber))USE_IMU = false;
     const PlayerVisionT& self = pVision->ourPlayer(vecNumber);
     const CGeoPoint& vecPos = self.Pos();							// 小车的位置
-    if(self.Vel().mod() < 1) {
-        int dy = 200;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,2500-vecNumber*dy), QString("ID:%1 vel is zero!!!!!").arg(vecNumber).toLatin1(),COLOR_GREEN);
-    }
+    // if(self.Vel().mod() < 1) {
+    //     int dy = 200;
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,2500-vecNumber*dy), QString("ID:%1 vel is zero!!!!!").arg(vecNumber).toLatin1(),COLOR_GREEN);
+    // }
     CGeoPoint target = task().player.pos;							// 目标的位置
     playerFlag = task().player.flag;
     const bool needBreakRotate = (playerFlag & PlayerStatus::BREAK_THROUGH);
@@ -319,7 +319,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if (playerFlag & PlayerStatus::ALLOW_DSS) {
 
         CVector tempVel = DynamicSafetySearch::Instance()->SafetySearch(vecNumber, globalVel, pVision, priority, target, task().player.flag, usedtime, task().player.max_acceleration);
-        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) { // 不加这个在stop的时候车可能会冲出去
+        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 140*10) { // 不加这个在stop的时候车可能会冲出去
         }
         else {
 //            GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(task().player.max_acceleration).toLatin1(),COLOR_BLUE);
@@ -591,7 +591,7 @@ PlayerCapabilityT CGotoPositionV2::setCapability(const CVisionModule *pVision) {
     }
 
     if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
-        capability.maxSpeed = 100*10;
+        capability.maxSpeed = 140*10;
     }
     return capability;
 }

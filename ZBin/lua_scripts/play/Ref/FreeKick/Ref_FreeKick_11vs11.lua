@@ -22,6 +22,9 @@ local CAN_DIRECT_SHOOT = false
 local STOP_BALL_PLACE = true
 local BP_FINISH = false
 
+local substituteNum = function ()
+    return messinew:getWorstNum()
+end
 local PASS_POS = function ()
 	return pass_pos
 end
@@ -274,6 +277,7 @@ firstState = "initState",
 
 ["Substitution"] = {
     switch = function()
+        local substiute = substituteNum()
         if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
             initVariable()
             return "Prepare"
@@ -281,6 +285,7 @@ firstState = "initState",
         if cond.isGameOn() then
             return "exit"
         end
+        gRoleNum["Receiver"] = substiute
         Debug()
         -- showNum()
     end,

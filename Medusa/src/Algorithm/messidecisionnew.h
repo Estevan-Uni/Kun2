@@ -60,6 +60,8 @@ public:
     bool getdefendzzx(){return defendzzx;}
     int getLeaderNum() {return leaderNum;}
     int getReceiverNum() {return receiverNum;}
+    int getSubstituteNum() {return substituteNum;}
+    int getWorstNum() {return worstNum;}
     int getLeaderState() {return leaderState;}
     int getMessiState() {return messiState;}
     int getAttackState(){return attackState;}
@@ -85,6 +87,7 @@ private:
     void judgeState();
     void processGCCommand();
     void chooseLeader();
+    void chooseSubstitution();
     void judgeAttackState(); // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
     void generateShootInfo();
     void generatePassInfo();
@@ -113,6 +116,8 @@ private:
     const CVisionModule* pVision;
     int leaderNum;
     int receiverNum;
+    int substituteNum;
+    int worstNum;
     int goalieNum;
     int cycle;
     int lastRecomputeCycle;

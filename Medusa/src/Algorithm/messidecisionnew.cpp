@@ -141,6 +141,8 @@ CMessiDecisionNew::CMessiDecisionNew()
     , attackState(AttackStates::NoAttack)
     , leaderNum(-1)
     , receiverNum(-1)
+    , substituteNum(-1)
+    , worstNum(-1)
     , shootVelLimit(6500)
     , shootVel(0)
     , normalPassVel(0)
@@ -255,6 +257,8 @@ void CMessiDecisionNew::generateAttackDecision()
     judgeOneHighOneFast();
     // 边路反击
     judgeSideCounter();
+    //选择替换车
+    chooseSubstitution();
     // 打印debug信息
     showDebug();
 }
@@ -1586,7 +1590,7 @@ void CMessiDecisionNew::showDebug()
 {
     // GDebugEngine::Instance()->gui_debug_arc(pVision->ball().Pos(), 4300, 0, 360, COLOR_PURPLE);
     // GDebugEngine::Instance()->gui_debug_arc(leaderPos, 4300, 0, 360, COLOR_GREEN);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), QString("leader: %1  receiver: %2").arg(leaderNum).arg(receiverNum).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-200) * (IS_RIGHT ? -1 : 1), QString("leader: %1  receiver: %2  substitute: %3").arg(leaderNum).arg(receiverNum).arg(substituteNum).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-400) * (IS_RIGHT ? -1 : 1), QString("canKickNow: %1 WeakSidePassScore: %2").arg(canKickNow).arg(PASS::weakSidePassQ,3,'f',2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-600) * (IS_RIGHT ? -1 : 1), QString("SelfPassScore: %1 PassScore: %2 ShootScore: %3 DirectScore: %4").arg(PASS::selfPassScore,3,'f',2).arg(PASS::maxPassScore,3,'f',2).arg(PASS::maxShootScore,3,'f',2).arg(PASS::directPassQ,3,'f',2).toLatin1(), COLOR_GREEN);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2+200, PARAM::Field::PITCH_WIDTH/2-800) * (IS_RIGHT ? -1 : 1), QString("isFlat: %1  canKick: %2 normalCanKick %3  Flat: %4  Chip: %5").arg(isFlat).arg(canKick).arg(normalCanKick).arg(PASS::flatPassQ).arg(PASS::chipPassQ).toLatin1(), COLOR_GREEN);
@@ -1932,4 +1936,17 @@ void CMessiDecisionNew::judgeShootFace(){
             shootingTheirFace = true;
         }
     }
+}
+
+void CMessiDecisionNew::chooseSubstitution()
+{
+    int i = 0;
+    int temp = worstNum = RobotSensor::Instance()->getQualityRobot(i);
+    while (temp == leaderNum || temp == goalieNum || temp == receiverNum || TaskMediator::Instance()->isBack(temp)) {
+        temp = RobotSensor::Instance()->getQualityRobot(++i);
+        if (worstNum == goalieNum) {
+            worstNum = temp;
+        }
+    }
+    substituteNum = temp;
 }

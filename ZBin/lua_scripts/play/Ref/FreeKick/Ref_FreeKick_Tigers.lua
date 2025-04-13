@@ -25,6 +25,10 @@ local BREAK = false
 local RAND_RANGE = 300
 local SHOOT_VEL = CGetSettings("Shoot/FlatKickMax","Int")
 
+local substituteNum = function ()
+    return messinew:getWorstNum()
+end
+local lock_substitute = false
 local NEAR_POS = function ()
 	return near_pos
 end
@@ -264,7 +268,12 @@ firstState = "initState",
             return "Prepare"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
+        end
+        if lock_substitute == false then
+            gRoleNum["Receiver"] = substituteNum()
+            lock_substitute = true 
         end
         Debug()
         -- showNum()
@@ -299,6 +308,7 @@ firstState = "initState",
             return "Judge"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -327,6 +337,7 @@ firstState = "initState",
             return "Wait"
 		end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -352,6 +363,7 @@ firstState = "initState",
             return "directShoot"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -373,6 +385,7 @@ firstState = "initState",
 ["directShoot"] = {
     switch = function()
         if player.kickBall("Leader") or bufcnt(true, 5*param.frameRate) then
+            lock_substitute = false
             return "exit"
         end
         --Debug()
@@ -397,6 +410,7 @@ firstState = "initState",
             return "Kick"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
