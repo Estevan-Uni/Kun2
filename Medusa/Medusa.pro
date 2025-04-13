@@ -181,7 +181,7 @@ unix:!macx{
         -ltolua++5.1 \
         -lprotobuf \
         -lyaml-cpp \
-        -lfmt 
+        -lfmt
         # -lqpOASES
     if(contains(DEFINES,USE_OPENACC_MODULE)){
         QMAKE_CXXFLAGS += -fopenacc -fcf-protection=none -fopt-info-optimized-omp -fno-stack-protector -foffload=-lm -lm -fno-fast-math -fno-associative-math
@@ -343,6 +343,7 @@ SOURCES += \
     src/PointCalculation/WaitKickPos.cpp \
     src/PointCalculation/guardpos.cpp \
     src/PointCalculation/GuardPosV2.cpp \
+    src/PointCalculation/GuardPosV3.cpp \
     src/RefereeBox/RefereeBoxIf.cpp \
     share/proto/cpp/gamepad_cmd.pb.cc \
     share/proto/cpp/grSim_Commands.pb.cc \
@@ -561,6 +562,7 @@ HEADERS += \
     src/PointCalculation/WaitKickPos.h \
     src/PointCalculation/guardpos.h \
     src/PointCalculation/GuardPosV2.h \
+    src/PointCalculation/GuardPosV3.h \
     src/RefereeBox/game_state.h \
     src/RefereeBox/playmode.h \
     src/RefereeBox/RefereeBoxIf.h \

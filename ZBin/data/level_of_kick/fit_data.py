@@ -162,6 +162,8 @@ if __name__ == "__main__":
         x, y = zip(*data[i])
         plt.plot(x, y, 'o', label=f'id: {i}')
         plt.plot(x, chip_rst[i][0]*np.array(x) + chip_rst[i][1], label=f'id: {i}')
+        plt.xlim((0, 6000))
+        plt.ylim((35, 105))
     plt.suptitle('chip')
 
     ## speed

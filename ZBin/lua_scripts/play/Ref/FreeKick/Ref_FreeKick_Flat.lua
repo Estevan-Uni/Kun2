@@ -110,7 +110,7 @@ local initVariable = function()
 	else
 		leftFlag = 1
 	end
-    chip_pos = messinew:getTarget()
+    chip_pos = CGeoPoint:new_local(4200, 2000)--messinew:getTarget()
     back_pos = ball_pos + Utils.Polar2Vector(4300, 15.0*math.pi/180.0*leftFlag)
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * param.penaltyWidth / 2 + 400)
     roll_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 500))

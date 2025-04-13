@@ -11,18 +11,18 @@ gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 -- gTestPlay = "TestRectangle"
 --gTestPlay = "TestNewMessi"
-gTestPlay = "TestZGetNew"
+-- gTestPlay = "TestZGetNew"
 -- gTestPlay = "TestRegulation"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
 -- gTestPlay = "TestWs"
--- gTestPlay = "TestKeke"
+gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
-
+-- gTestPlay = "TestZGETTouch"
 gRoleFixNum = {
         
-        ["Kicker"]   = {},
+        ["Kicker"]   = {8},
         ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }

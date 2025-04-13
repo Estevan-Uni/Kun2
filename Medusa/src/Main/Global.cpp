@@ -8,6 +8,7 @@ CWorldModel*	world;
 CKickDirection* kickDirection;
 CGuardPos* guardpos;
 CGuardPosV2* guardposV2;
+CGuardPosV3* guardposV3;
 SkillUtils* skillUtils;
 //CBestPlayer* bestPlayer;
 CDefenceInfo* defenceInfo;
@@ -37,6 +38,7 @@ void initializeSingleton()
     messinew = MessiDecisionNew::Instance();
     guardpos = GuardPos::Instance();
     guardposV2 = GuardPosV2::Instance();
+    guardposV3 = GuardPosV3::Instance();
     defenceSquence = DefenceSquence::Instance();
     zjumotion = CZJUMotion::Instance();
     //xboxControl = XboxControl::Instance();
