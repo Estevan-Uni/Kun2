@@ -113,8 +113,7 @@ void CGuardPosV3::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
         for(int i=0; i<remainGuard; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
-            // CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
-            CGeoPoint shootPos = pVision->ball().Pos();
+            CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
             if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
                 shootPos = CGeoPoint(0, 0);
             }
@@ -268,30 +267,51 @@ CGeoPoint CGuardPosV3::backPosVec(int index) {
         // missing back
         double distLeft = vision->ourPlayer(leftGuardNum).Pos().dist(leftGuardPos);
         double distRight = vision->ourPlayer(rightGuardNum).Pos().dist(rightGuardPos);
-        bool changeLeft = distLeft > PARAM::Vehicle::V2::PLAYER_SIZE*2;
-        bool changeRight = distRight > PARAM::Vehicle::V2::PLAYER_SIZE*2;
+        bool changeLeft = distLeft > PARAM::Vehicle::V2::PLAYER_SIZE * 2;
+        bool changeRight = distRight > PARAM::Vehicle::V2::PLAYER_SIZE * 2;
         _missingBack = changeLeft + changeRight;
-//        if (changeLeft || changeRight){
-//            for(auto p:backSequence){
-//                if((p.first == leftGuardNum && changeLeft) || (p.first == rightGuardNum && changeRight)) continue;
-//                if(changeLeft && ){
 
-//                }
-//            }
-//        }
-//        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE*4){
-//            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
-//            for(auto p:backSequence){
-//                if(p.first == leftGuardNum || p.first == rightGuardNum) continue;
-//                if(rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft){
-//                    _backPos[rightGuardNum] = _backPos[p.first];
-//                    _backPos[p.first] = rightGuardPos;
-//                    rightGuardNum = p.first;
-//                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
-//                    changeRight = true;
-//                }
-//            }
-//        }
+        if (changeLeft || changeRight) {
+            for (auto p : backSequence) {
+                // 跳过当前的左防守和右防守球员
+                if ((p.first == leftGuardNum && changeLeft) || (p.first == rightGuardNum && changeRight)) continue;
+
+                // 如果需要调整左防守球员
+                if (changeLeft && leftGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft) {
+                    _backPos[leftGuardNum] = _backPos[p.first];
+                    _backPos[p.first] = leftGuardPos;
+                    leftGuardNum = p.first;
+                    distLeft = leftGuardPos.dist(vision->ourPlayer(p.first).Pos());
+                    changeLeft = false; // 调整完成
+                }
+
+                // 如果需要调整右防守球员
+                if (changeRight && rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distRight) {
+                    _backPos[rightGuardNum] = _backPos[p.first];
+                    _backPos[p.first] = rightGuardPos;
+                    rightGuardNum = p.first;
+                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
+                    changeRight = false; // 调整完成
+                }
+            }
+        }
+
+        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE * 4) {
+            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
+            for (auto p : backSequence) {
+                // 跳过当前的左防守和右防守球员
+                if (p.first == leftGuardNum || p.first == rightGuardNum) continue;
+
+                // 如果找到更接近右防守位置的球员
+                if (rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distRight) {
+                    _backPos[rightGuardNum] = _backPos[p.first];
+                    _backPos[p.first] = rightGuardPos;
+                    rightGuardNum = p.first;
+                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
+                    changeRight = true; // 标记右防守球员已调整
+                }
+            }
+        }
         if (DEBUG) {
             for(int i=0; i<backSequence.size(); i++) {
                 GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
