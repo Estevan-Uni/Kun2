@@ -81,7 +81,7 @@ local initVariable = function()
 	end
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 400))
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
-    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 500, leftFlag * (param.penaltyWidth / 2 + 400))
+    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 200, leftFlag * (param.penaltyWidth / 2 + 400))
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
     mid_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1300, 0)
     -- transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
@@ -131,32 +131,32 @@ local chooseTarget = function()
     -- end
 
     -- only far
-    target_pos = far_pos
-    pick_pos = near_pos
-    BREAK = true
+    -- target_pos = far_pos
+    -- pick_pos = near_pos
+    -- BREAK = true
     -- three toPoint
 
-    -- if distNear > distFar + 100 then
-    --     if distMid < distFar then
-    --         target_pos = mid_pos
-    --         pick_pos = near_pos
-    --         BREAK = true
-    --     else
-    --         target_pos = far_pos
-    --         pick_pos = mid_pos
-    --         BREAK = true
-    --     end
-    -- else
-    --     if distMid < distNear + 100 then
-    --         target_pos = mid_pos
-    --         pick_pos = near_pos
-    --         BREAK = true
-    --     else
-    --         target_pos = near_pos
-    --         pick_pos = mid_pos
-    --         BREAK = true
-    --     end
-    -- end
+    if distNear > distFar + 100 then
+        if distMid < distFar then
+            target_pos = mid_pos
+            pick_pos = near_pos
+            BREAK = true
+        else
+            target_pos = far_pos
+            pick_pos = mid_pos
+            BREAK = true
+        end
+    else
+        if distMid < distNear + 100 then
+            target_pos = mid_pos
+            pick_pos = near_pos
+            BREAK = true
+        else
+            target_pos = near_pos
+            pick_pos = mid_pos
+            BREAK = true
+        end
+    end
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
     math.randomseed(os.time())
@@ -263,7 +263,7 @@ firstState = "initState",
 
 ["Substitution"] = {
     switch = function()
-        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 1 * param.frameRate) or gOurIndirectTable.rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
+        if bufcnt(player.pos(gOurIndirectTable.rotationNum):dist(substitution_pos) < 200, 3 * param.frameRate) or gOurIndirectTable.rotationNum == -1 or vision:getCurrentRefereeMsg() == "OurIndirectKick" then
             initVariable()
             return "Prepare"
         end
