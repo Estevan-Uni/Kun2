@@ -1,4 +1,4 @@
-﻿//#ifndef MPC_CONTROLLER_H
+//#ifndef MPC_CONTROLLER_H
 //#define MPC_CONTROLLER_H
 
 //#include <Eigen/Dense>
