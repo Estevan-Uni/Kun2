@@ -22,7 +22,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestZGETTouch"
 gRoleFixNum = {
         
-        ["Kicker"]   = {8},
+        ["Kicker"]   = {},
         ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }
