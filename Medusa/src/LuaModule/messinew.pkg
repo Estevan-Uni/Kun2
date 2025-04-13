@@ -41,6 +41,8 @@ class CMessiDecisionNew {
     void setKeeper(const int& keeper);
     int getLeaderNum();
     int getReceiverNum();
+    int getSubstituteNum();
+    int getWorstNum();
     int getLeaderState();
     int getMessiState();
     int getAttackState();

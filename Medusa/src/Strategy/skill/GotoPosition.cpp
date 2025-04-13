@@ -43,6 +43,7 @@ namespace{
 
     /// 用于解决到点晃动的问题
     const double DIST_REACH_CRITICAL = 50;	// [unit : mm]
+    bool useReverseVel = false;
 
     /// 底层运动控制参数 ： 默认增大平动的控制性能
     double MAX_TRANSLATION_SPEED = 4000;
@@ -107,6 +108,7 @@ CGotoPositionV2::CGotoPositionV2()
 {
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_DEBUG_MSG,"CGotoPositionV2/Debug",false);
+    ZSS::ZParamManager::instance()->loadParam(useReverseVel,"CGotoPositionV2/UseReverseVel",false);
     ZSS::ZParamManager::instance()->loadParam(MAX_DIST_NOT_STOP,"CGotoPositionV2/MaxDistNotStop",60*10);
     ZSS::ZParamManager::instance()->loadParam(MIN_DIST_NOT_STOP,"CGotoPositionV2/MinDistNotStop",20*10);
 
@@ -177,6 +179,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if(!RobotSensor::Instance()->IsIMUAvailable(vecNumber))USE_IMU = false;
     const PlayerVisionT& self = pVision->ourPlayer(vecNumber);
     const CGeoPoint& vecPos = self.Pos();							// 小车的位置
+    // if(self.Vel().mod() < 1) {
+    //     int dy = 200;
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,2500-vecNumber*dy), QString("ID:%1 vel is zero!!!!!").arg(vecNumber).toLatin1(),COLOR_GREEN);
+    // }
     CGeoPoint target = task().player.pos;							// 目标的位置
     playerFlag = task().player.flag;
     const bool needBreakRotate = (playerFlag & PlayerStatus::BREAK_THROUGH);
@@ -283,6 +289,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 
     /// 进行轨迹生成并记录理想执行时间
     control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+    if (useReverseVel && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
+        PlayerVisionT newme = self;
+        newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
+        control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+    
+    }
 
     usedtime = predictedTime(self, final.Pos(), final.Vel());
 
@@ -315,7 +327,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if (playerFlag & PlayerStatus::ALLOW_DSS) {
 
         CVector tempVel = DynamicSafetySearch::Instance()->SafetySearch(vecNumber, globalVel, pVision, priority, target, task().player.flag, usedtime, task().player.max_acceleration);
-        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 150*10) { // 不加这个在stop的时候车可能会冲出去
+        if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop" && tempVel.mod() > 140*10) { // 不加这个在stop的时候车可能会冲出去
         }
         else {
 //            GDebugEngine::Instance()->gui_debug_msg(self.Pos(), QString("%1").arg(task().player.max_acceleration).toLatin1(),COLOR_BLUE);
@@ -587,7 +599,7 @@ PlayerCapabilityT CGotoPositionV2::setCapability(const CVisionModule *pVision) {
     }
 
     if (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") {
-        capability.maxSpeed = 100*10;
+        capability.maxSpeed = 140*10;
     }
     return capability;
 }

@@ -25,6 +25,10 @@ local BREAK = false
 local RAND_RANGE = 300
 local SHOOT_VEL = CGetSettings("Shoot/FlatKickMax","Int")
 
+local substituteNum = function ()
+    return messinew:getWorstNum()
+end
+local lock_substitute = false
 local NEAR_POS = function ()
 	return near_pos
 end
@@ -127,42 +131,42 @@ local chooseTarget = function()
     -- end
 
     -- only far
-    -- target_pos = far_pos
-    -- pick_pos = near_pos
-    -- BREAK = true
+    target_pos = far_pos
+    pick_pos = near_pos
+    BREAK = true
     -- three toPoint
 
-    if distNear > distFar + 100 then
-        if distMid < distFar then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = far_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    else
-        if distMid < distNear + 100 then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = near_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    end
+    -- if distNear > distFar + 100 then
+    --     if distMid < distFar then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = far_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- else
+    --     if distMid < distNear + 100 then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = near_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- end
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
     math.randomseed(os.time())
     local offset = math.random(0, RAND_RANGE)
     target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
-    if BACK_KICK then
-        target_pos = messinew:freeKickPos()
-        BREAK = false
-    end
-    kickPower = cp.toTarget(target_pos, 0.636)
+    -- if BACK_KICK then
+    --     -- target_pos = messinew:freeKickPos()
+    --     -- BREAK = false
+    -- end
+    kickPower = cp.toTarget(target_pos, 0.65)
 end
 
 local KICKER_TASK = function()
@@ -220,6 +224,7 @@ end
 local Debug = function()
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,0), BACK_KICK and "BACK_KICK" or MIDDLE_KICK and "MIDDLE_KICK" or "FRONT_KICK", 3)
     debugEngine:gui_debug_msg(TARGET_POS(), "Target")
+    debugEngine:gui_debug_msg(far_pos, "Far")
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,100), "TO_TARGET_CNT: " .. TO_TARGET_CNT, 3)
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,200), "CHIP_CNT: " .. CHIP_CNT, 3)
     -- debugEngine:gui_debug_msg(CGeoPoint:new_local(2000,300), BREAK and "BREAK" or "TOUCH", 3)
@@ -263,7 +268,12 @@ firstState = "initState",
             return "Prepare"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
+        end
+        if lock_substitute == false then
+            gRoleNum["Receiver"] = substituteNum()
+            lock_substitute = true 
         end
         Debug()
         -- showNum()
@@ -298,6 +308,7 @@ firstState = "initState",
             return "Judge"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -326,6 +337,7 @@ firstState = "initState",
             return "Wait"
 		end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -351,6 +363,7 @@ firstState = "initState",
             return "directShoot"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()
@@ -372,6 +385,7 @@ firstState = "initState",
 ["directShoot"] = {
     switch = function()
         if player.kickBall("Leader") or bufcnt(true, 5*param.frameRate) then
+            lock_substitute = false
             return "exit"
         end
         --Debug()
@@ -396,6 +410,7 @@ firstState = "initState",
             return "Kick"
         end
         if cond.isGameOn() then
+            lock_substitute = false
             return "exit"
         end
         Debug()

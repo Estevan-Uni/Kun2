@@ -36,6 +36,9 @@ end
 local receiverNum = function ()
     return messinew:getReceiverNum()
 end
+local substituteNum = function ()
+    return messinew:getSubstituteNum()
+end
 
 local function getPassPos()
     local rPos = function ()
@@ -71,9 +74,9 @@ local function getPassVel()
             return messinew:getPassVel() * 0.96 --1.1
         end
         if not messinew:getIsFlat() then 
-            return messinew:getPassVel() * 0.8
+            return messinew:getPassVel() * 0.85
         end
-        return messinew:getPassVel() * 0.845 --
+        return messinew:getPassVel() * 0.9 --
     end
     return vel
 end
@@ -334,6 +337,7 @@ local function ourBallJumpCond()
     local state = MessiStateToString()
     local leader = leaderNum()
     local receiver = receiverNum()
+    local substiute = substituteNum()
     -- local state = "GetBall"
     needchangestate = false
     
@@ -367,10 +371,10 @@ local function ourBallJumpCond()
             end
             gRoleNum["Leader"] = leader
         end
-        while gOurIndirectTable.rotationNum == leader or gOurIndirectTable.rotationNum == receiver do
-            gOurIndirectTable.rotationNum = player.getNextOnCourt()
-        end
-        gRoleNum["Assister"] = gOurIndirectTable.rotationNum
+        -- while gOurIndirectTable.rotationNum == leader or gOurIndirectTable.rotationNum == receiver do
+        --     gOurIndirectTable.rotationNum = player.getNextOnCourt()
+        -- end
+        gRoleNum["Assister"] = substiute -- gOurIndirectTable.rotationNum
         debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,3000),gOurIndirectTable.rotationNum)
         state = "Substitution"
     else

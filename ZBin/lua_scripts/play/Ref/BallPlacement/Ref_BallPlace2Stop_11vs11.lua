@@ -6,7 +6,9 @@ local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroun
 local blockPoint = {
 	INTER_POS, SIDE_POS, MIDDLE_POS
 }
-
+local substituteNum = function ()
+    return messinew:getWorstNum()
+end
 local function backTask(total, num)
     if USE_SIUUU_BACK then
         return task.siuuuBack(total, num)
@@ -25,11 +27,12 @@ local BP_FINISH = false
 local defendTaskTable = {}
 local matchStr = ""
 local lastMatchStr = ""
+local lock_substitute = false
 
 local generateDefendTask = function()
     defendTaskTable = {}
-    matchStr = "(L)"
-    subStr = {"T","M","D","A","S","B","F","C","R"}
+    matchStr = "{R}(L)"
+    subStr = {"T","M","D","A","S","B","F","C"}
     -- validNum - goalie - leader
     local curindex = 1
     local dangerAmount = math.max(math.min(2+defenceSquence:dangerAmount(), vision:getValidNum()-2),0)
@@ -41,6 +44,8 @@ local generateDefendTask = function()
 	else
 		blockAmount = 0
 	end
+    -- Receiver
+    table.insert(defendTaskTable, task.substitution())
     -- Leader
     if cond.ballPlaceFinish() then
 		BP_FINISH = true
@@ -57,7 +62,7 @@ local generateDefendTask = function()
     matchStr = matchStr.."("
     for i=1, dangerAmount do
         table.insert(defendTaskTable, backTask(dangerAmount, i))
-        if curindex > 9 then
+        if curindex > 8 then
         	break
         end
         matchStr = matchStr..subStr[curindex]
@@ -67,7 +72,7 @@ local generateDefendTask = function()
     -- Blocker
     for i=1, blockAmount do
     	table.insert(defendTaskTable, task.goCmuRush(blockPoint[4-i], player.toBallDir, _, DSS_FLAG))
-    	if curindex > 9 then
+    	if curindex > 8 then
         	break
         end
         matchStr = matchStr..subStr[curindex]
@@ -77,7 +82,7 @@ local generateDefendTask = function()
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
-        if curindex > 9 then
+        if curindex > 8 then
         	break
         end
         matchStr = matchStr..subStr[curindex]
@@ -88,7 +93,7 @@ local generateDefendTask = function()
     local supportNum = math.min(defenceSquence:supportAmount()+attackerAmount, 8)
     for i=attackerAmount+1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-attackerAmount-1),player.toBallDir,_,DSS_FLAG))
-        if curindex > 9 then
+        if curindex > 8 then
         	break
         end
         matchStr = matchStr..subStr[curindex]
@@ -114,9 +119,14 @@ firstState = "beginning",
 
 switch = function()
 	if cond.isGameOn() then
+        lock_substitute = false
 		return "exit"
 	end
 	generateDefendTask()
+    if lock_substitute == false then
+        gRoleNum["Receiver"] = substituteNum()
+        lock_substitute = true 
+    end
 	if lastMatchStr ~= matchStr then
     	lastMatchStr = matchStr
     	return "beginning"
@@ -128,16 +138,16 @@ switch = function()
 end,
 
 ["beginning"] = {
-	Leader   = defendTask(1),
-	Tier     = defendTask(2),
-    Middle   = defendTask(3),
-    Defender = defendTask(4),
-	Assister = defendTask(5),
-    Special  = defendTask(6),
-    Breaker  = defendTask(7),
-    Fronter  = defendTask(8),
-    Center   = defendTask(9),
-    Receiver = defendTask(10),
+	Receiver = defendTask(1),
+	Leader   = defendTask(2),
+    Tier     = defendTask(3),
+    Middle   = defendTask(4),
+	Defender = defendTask(5),
+    Assister = defendTask(6),
+    Special  = defendTask(7),
+    Breaker  = defendTask(8),
+    Fronter  = defendTask(9),
+    Center   = defendTask(10),
 	Goalie   = task.zgoalie(),
 	match    = defendMatch
 },

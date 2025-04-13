@@ -7,7 +7,7 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-4000, 1000),
+  CGeoPoint:new_local(-4000, 3000),
   CGeoPoint:new_local(4000, 1000)
 }
 
@@ -17,7 +17,7 @@ local maxvel=0
 local time = 120
 local kick_power = 4000
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
-local showtime = true -- 是否显示trackline用时? (需要sudo apt install lua-socket)
+local showtime = false -- 是否显示trackline用时? (需要sudo apt install lua-socket)
 
 local startTime = 0
 function showTime()

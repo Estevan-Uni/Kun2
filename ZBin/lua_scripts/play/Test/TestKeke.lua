@@ -50,7 +50,7 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(3000, 0) or CGeoPoint:new_local(3000, 0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(3000, 0) or CGeoPoint:new_local(-3000, 0)
 
 local OFFSET = IS_CHIP and CVector:new_local(0,2500) or CVector:new_local(0,2500)
 

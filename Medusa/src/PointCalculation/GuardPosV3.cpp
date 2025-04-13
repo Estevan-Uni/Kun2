@@ -111,7 +111,7 @@ void CGuardPosV3::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         _backPosVector.push_back(leftGuardPos);
         _backPosVector.push_back(rightGuardPos);
         std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
-        for(int i=0; i<remainGuard; i++) {
+        for(int i=0; i<remainGuard / 2; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
             if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
