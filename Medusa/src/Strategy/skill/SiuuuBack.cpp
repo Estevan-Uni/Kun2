@@ -16,7 +16,7 @@ namespace {
 
     bool useBackShift;
     const int too_left_shift = 1000;
-    const int too_mid_shift = 600;\
+    const int too_mid_shift = 400;
     const int too_right_shift = 600;
 }
 
@@ -122,7 +122,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
         else if (
             fabs(me.Pos().y()) > too_mid_shift
             and 
-            me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4的情况 
+            me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4, 1 -> 3的情况 
         ) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGotoPosition");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
