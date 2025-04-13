@@ -177,6 +177,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if(!RobotSensor::Instance()->IsIMUAvailable(vecNumber))USE_IMU = false;
     const PlayerVisionT& self = pVision->ourPlayer(vecNumber);
     const CGeoPoint& vecPos = self.Pos();							// 小车的位置
+    if(self.Vel().mod() < 1) {
+        int dy = 200;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,2500-vecNumber*dy), QString("ID:%1 vel is zero!!!!!").arg(vecNumber).toLatin1(),COLOR_GREEN);
+    }
     CGeoPoint target = task().player.pos;							// 目标的位置
     playerFlag = task().player.flag;
     const bool needBreakRotate = (playerFlag & PlayerStatus::BREAK_THROUGH);

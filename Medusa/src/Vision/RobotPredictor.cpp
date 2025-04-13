@@ -3,6 +3,7 @@
 #include "RobotsCollision.h"
 #include <string.h>
 #include "parammanager.h"
+#include "GDebugEngine.h"
 using namespace std;
 namespace {
 bool USE_IMU;
@@ -84,6 +85,8 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
         else {
             cmd.rot_speed = 0;
             cmd.vel = CVector(0, 0);
+            if(player.pos.valid)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2000),"usepast", COLOR_GREEN);
+            cmd = _commandLogger.getCommand(cycle - 2);
         }
         // 用前一帧的命令当做当前的速度(考虑图像实际测得的速度!!! 实验结果表明: 考虑图像速度后整体会慢下来,效果不好)
         CVector updateVel = cmd.vel.rotate(_visionLogger.getVision(cycle - 1).Dir()) * 1;

@@ -246,10 +246,10 @@ public:
                                         if(mayhaveball){
                                             if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
                                             if(robotMsg[i].mayinfrared > 3 ){
-                                                robotMsg[i].infrared = true;
-                                                robotMsg[i].fraredOn = robotMsg[i].lastfakefraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].lastfakefraredOn + 1;
+                                                // robotMsg[i].infrared = true;
+                                                // robotMsg[i].fraredOn = robotMsg[i].lastfakefraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].lastfakefraredOn + 1;
                                                 robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
-                                                robotMsg[i].fraredOff = 0;
+                                                // robotMsg[i].fraredOff = 0;
                                                 // robotMsg[i].infraredStatus = INFRARED_OFF;
                                                 infConf[i].wrongFrame++;
                                             }

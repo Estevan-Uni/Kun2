@@ -1495,7 +1495,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 if(ourDist + ourDirError < ourBestDist + ourBestDirErr){
                     ourBestDist = ourDist;
                     ourBestDirErr = ourDirError;
-                    ourBestInterRobot = i;
+                    ourBestRobot = i;
                 }
             }
             if (pVision->theirPlayer(i).Valid() && dist < 150 && dir_error < PARAM::Math::PI / 4){
@@ -1506,7 +1506,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 if(dist + dir_error < theirBestDist + theirBestDirErr){
                     theirBestDist = dist;
                     theirBestDirErr = dir_error;
-                    theirBestInterRobot = i;
+                    theirBestRobot = i;
                 }
             }
         }
@@ -1514,19 +1514,19 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         if(closeFlag){
             if(theirBestDist < PARAM::Vehicle::V2::PLAYER_SIZE){
                 ballState = ZBallState::Their;
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 555 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"They held ball",COLOR_ORANGE);
                 return;
             }
             if(ourBestDist + ourBestDirErr < theirBestDist + theirBestDirErr - ourDiff){
                 ballState = ZBallState::Our;
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 333 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"We near ball",COLOR_CYAN);
                 return;
             }
             else{
                 ballState = ZBallState::Their;
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestInterRobot).arg(theirBestInterRobot).toLatin1());
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2), QString("zak 111 OurBest %1 TheirBest %2").arg(ourBestRobot).arg(theirBestRobot).toLatin1());
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000, PARAM::Field::PITCH_WIDTH / 2),"Enemy near ball",COLOR_RED);
                 return;
             }

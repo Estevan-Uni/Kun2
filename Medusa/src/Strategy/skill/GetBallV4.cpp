@@ -385,7 +385,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             bool rushDirFix = false;
 
-            if(fraredOn < 20){  // 10
+            if(fraredOn < 25){  // 10
                 if (NEW_RUSH)
                 {
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
@@ -405,8 +405,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "New_Rush", COLOR_RED);
                         TaskT newTask(getballTask);
                         // double meDirRatio = fmin(500, me2Ball.mod())/500;
-                        // double meDirRatio = 0.8;
-                        double meDirRatio = 0.5; // 0.2
+                        double meDirRatio = 0.5;
+                        // double meDirRatio = (me.Pos().dist(ball.Pos()) < 1000)? 0 : 0.5; // 0.2
 
                         // ball almost static, added by wzf 2024.5.16
                         double ballStaticVel = 20;
@@ -439,6 +439,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(ballPos.dist(me.RawPos()) <  PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
                             target_angle = last_target_angle;
                         }
+                        if (needforcekick && me.RawPos().dist(ball.RawPos()) < 500) {
+                            target_angle = Utils::Normalize((task().player.pos - ball.RawPos()).dir());
+                        }
                         CGeoLine target_line(ballPos, target_angle);
                         CGeoPoint meProPoint = target_line.projection(me.Pos());
                         double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
@@ -450,9 +453,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                         MOVE_X, ACCURATE);
                         double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
-    //                    if(me.Pos().dist(ball.Pos()) < 300){
-    //                        run_dist = 10.0;
-    //                    }
+                       if(me.Pos().dist(ball.Pos()) < 100){
+                           run_dist = 10.0;
+                       }
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
                         // do not avoid their vehicle when close to ball
@@ -736,13 +739,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         double stableDist = 31*10 + ball.Vel().mod() * 0.25;
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
         // GDebugEngine::Instance()->gui_debug_arc(me.Pos(), stableDist, 0.0f, 360.0f, COLOR_YELLOW);
-        if (FORCE_PROJ_INTER || fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 15 * PARAM::Math::PI / 180 ||
+        if (FORCE_PROJ_INTER || (shootGoal && fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 15 * PARAM::Math::PI / 180) ||
             (fabs(Utils::Normalize(ball2Me.dir() -  ball.Vel().dir())) < 30 * PARAM::Math::PI / 180 && 
             (ball.RawPos() - me.RawPos()).mod() < stableDist  && 
             interBehindProjection &&
             // me2ProT - ball2proT < 0.22 && ball2proT > 0.3 &&
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir())) < 0.1)) {   //比预测的截球点近且离车比较近，不太会变了，去垂点
-            if ((ball.RawPos() - me.RawPos()).mod() >= 30*10) {
+            if ((ball.RawPos() - me.RawPos()).mod() >= 15*10) {
                 getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
                 lastBallLineProjection = ballLineProjection;
                 if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_GREEN);
@@ -796,15 +799,22 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector interPoint2Ball = ball.RawPos() - interPoint;
         CVector interPoint2Me = me.RawPos() - interPoint;
         bool fast_approach = false;
+        // getballTask.player.angle = (me.Pos() - ball.RawPos()).dir();//面向球截球
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
+        double inVel;
+        if(ball.Vel().mod2() > FRICTION * ball2Me.mod())
+            inVel = sqrt(ball.Vel().mod2() - FRICTION * ball2Me.mod());
+        else
+            inVel = ball.Vel().mod();
         if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && 
             me2Ball.mod()<200*10/* old 100*10 */ && 
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && 
             fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
             interBehindProjection &&
-            fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5) {
+            fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5 &&
+            inVel < 2500) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
         }
