@@ -1483,7 +1483,8 @@ bool CCircleMotionV2::backshift(
     // 2. 规划切向速度
     CVector me2center = center - me_pos;
     CGeoPoint expected_me_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI);
-    const double tangential_vmax = vmax;
+    bool isSlow = WorldModel::Instance()->CurrentRefereeMsg() == "GameStop";
+    const double tangential_vmax = isSlow ? 1400 : vmax;
     CVector expected_me_pos_vec = expected_me_pos - center;
     CVector target_vec = target_pos - center;
     double angle_dist = Utils::Normalize(target_vec.dir()) - Utils::Normalize(expected_me_pos_vec.dir());
@@ -1502,7 +1503,7 @@ bool CCircleMotionV2::backshift(
         tangential_dist, 
         curr_vel_tangential, 
         0, 
-        5000, 
+        4000, 
         4000, 
         tangential_vmax, 
         acc_factor, 
