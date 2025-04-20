@@ -106,6 +106,17 @@ namespace Utils{
                 std::fabs(p.y()) <
                 PARAM::Field::PENALTY_AREA_WIDTH / 2 + buffer);
     }
+    // add by Teleporter-20001 on 2025/4/20
+    bool InOurPenaltyAreaStrict(const CGeoPoint& p, const double buffer) {
+        // rectangle penalty
+        return (
+            p.x() < -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + buffer
+            &&
+            p.x() > -PARAM::Field::PITCH_LENGTH / 2 - buffer
+            &&
+            std::fabs(p.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 - buffer
+        );
+    }
     //modified by Wang in 2018/3/17
     bool InTheirPenaltyArea(const CGeoPoint& p, const double buffer) {
             // rectanlge penalty

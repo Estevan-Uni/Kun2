@@ -1433,7 +1433,7 @@ bool CCircleMotionV2::backshift(
     // 1.1 禁区角点
     const CGeoPoint penaltyAreaCorner = CGeoPoint(
         -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2,
-        (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * (me_pos.y() > 0 ? 1 : -1)
+        (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * (std::max(target_pos.y(), me_pos.y()) > 0 ? 1 : -1)
     );
     // 1.2. 求解圆心
     CGeoPoint center = Utils::calcCircleCenter(
@@ -1450,16 +1450,16 @@ bool CCircleMotionV2::backshift(
         //     target_pos - center
         // )   // 已经跨越禁区角点
         or
-        (me_pos.x() > penaltyAreaCorner.x() and target_pos.x() > penaltyAreaCorner.x())   // 机器人和目标点都在禁区右侧
+        (me_pos.x() > PENALTY_X and target_pos.x() > PENALTY_X)   // 机器人和目标点都在禁区右侧
         or
         (me_pos.x() < PENALTY_X and target_pos.x() < PENALTY_X and fabs(me_pos.y()) > PENALTY_Y and fabs(target_pos.y()) > PENALTY_Y)   // 机器人和目标点都在禁区左侧
         or
-        (not Utils::InOurPenaltyArea(center, 0))   // 圆心不在我方禁区
+        (not Utils::InOurPenaltyAreaStrict(center, 0))   // 圆心不在我方禁区
         or
         (target_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2)   // 目标点距离禁区角点太近, 是另一种奇异情况 
     ) {
         // 改成直冲
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Backshift: GotoPosition");
+        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: Goto");
         
         TaskT newTask(task());
         newTask.player.pos = target_pos;
@@ -1479,6 +1479,22 @@ bool CCircleMotionV2::backshift(
         center_history = center;
     }
     const double radius = me_pos.dist(center);
+    // 1.4. 特判
+    if (
+        center.x() + radius > -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 1400 // 如果圆轨迹的最右点太右了, 就放弃
+    ) {
+        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: SmartGoto");
+        
+        TaskT newTask(task());
+        newTask.player.pos = target_pos;
+        newTask.player.angle = target_dir;
+        newTask.player.flag = task().player.flag;
+        newTask.player.vel = task().player.vel;
+        if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask)); 
+        
+        return false;
+    }
     
     // 2. 规划切向速度
     CVector me2center = center - me_pos;
@@ -1503,8 +1519,8 @@ bool CCircleMotionV2::backshift(
         tangential_dist, 
         curr_vel_tangential, 
         0, 
-        4000, 
-        4000, 
+        12000, 
+        8000, 
         tangential_vmax, 
         acc_factor, 
         1.0, 
@@ -1587,8 +1603,32 @@ bool CCircleMotionV2::backshift(
     temp_next_speed = temp_next_speed.rotate(-me_dir);  // 世界坐标系转机器人坐标系
 
     // 6. 下发速度指令
-    // nextSpeed = CVector(0, 0);
-    nextSpeed = temp_next_speed;
+    CVector error = temp_next_speed.rotate(me_dir) - me.Vel();  // 世界坐标系
+    double amax = 4000;
+    if (error.mod() > amax * delt) // 防止加速度过大翻车
+    {
+        nextSpeed = (me.Vel() + error.unit() * amax * delt).rotate(-me_dir);    // 转回机器人坐标系
+        GDebugEngine::Instance()->gui_debug_msg(
+            me_pos + CVector(80, 480), 
+            QString("error: %1, speed modify: %2").arg(error.mod()).arg((error.unit() * amax * delt).mod()).toLatin1(), 
+            COLOR_YELLOW
+        );
+    }
+    else {
+        nextSpeed = temp_next_speed;
+    }
+    if (AkiyamaDebug) {
+        GDebugEngine::Instance()->gui_debug_line(
+            me_pos, 
+            me_pos + me.Vel(), 
+            COLOR_PURPLE
+        );   // 实际速度
+        GDebugEngine::Instance()->gui_debug_line(
+            me_pos, 
+            me_pos + nextSpeed.rotate(me_dir), 
+            COLOR_YELLOW
+        );   // 期望速度
+    }
     return true;
 }
 
