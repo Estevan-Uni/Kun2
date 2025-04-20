@@ -2,6 +2,13 @@ import numpy as np
 from ini_outout import add_iniMsg
 import matplotlib.pyplot as plt
 
+
+FLAT_X_MAX = 7500
+FLAT_Y_MAX = 125
+FLAT_Y_MIN = 35
+CHIP_X_MAX = 6000
+CHIP_Y_MAX = 125
+CHIP_Y_MIN = 55
 # this file is used to fit the data 
 # (expected ball speed/pos -> kick level command; expected speed -> speed command) 
 # and output the ini file
@@ -114,7 +121,7 @@ if __name__ == "__main__":
             
             # 创建两段x值点：实际数据范围内和延伸部分
             x_actual = np.linspace(x_min, x_max, 100)
-            x_extend_right = np.linspace(x_max, 7500, 100)
+            x_extend_right = np.linspace(x_max, FLAT_X_MAX, 100)
             
             # 计算对应的y值
             y_actual = flat_rst[i][0]*x_actual**2 + flat_rst[i][1]*x_actual + flat_rst[i][2]
@@ -124,8 +131,8 @@ if __name__ == "__main__":
             plt.plot(x_actual, y_actual, '-b')
             plt.plot(x_extend_right, y_extend, '-r')
             
-            plt.xlim((0, 7500))
-            plt.ylim((35, 125))
+            plt.xlim((0, FLAT_X_MAX))
+            plt.ylim((FLAT_Y_MIN, FLAT_Y_MAX))
     plt.suptitle('flat')
 
     ## chip
@@ -160,10 +167,16 @@ if __name__ == "__main__":
             continue
         data[i] = sorted(data[i], key=lambda x: x[0])
         x, y = zip(*data[i])
+        x_min, x_max = min(x), max(x)
+        x_actual = np.linspace(x_min, x_max, 100)
+        x_extend_right = np.linspace(x_max, CHIP_X_MAX, 100)
         plt.plot(x, y, 'o', label=f'id: {i}')
-        plt.plot(x, chip_rst[i][0]*np.array(x) + chip_rst[i][1], label=f'id: {i}')
-        plt.xlim((0, 6000))
-        plt.ylim((35, 105))
+        y_actual = chip_rst[i][0]*x_actual + chip_rst[i][1]
+        y_extend = chip_rst[i][0]*x_extend_right + chip_rst[i][1]
+        plt.plot(x_actual, y_actual, '-b')
+        plt.plot(x_extend_right, y_extend, '-r')
+        plt.xlim((0, CHIP_X_MAX))
+        plt.ylim((CHIP_Y_MIN, CHIP_Y_MAX))
     plt.suptitle('chip')
 
     ## speed
