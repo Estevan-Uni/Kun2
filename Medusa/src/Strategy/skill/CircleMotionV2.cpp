@@ -99,6 +99,8 @@ namespace  {
 
     const double halfsqrt2 = sqrt(2)/2;
     bool AkiyamaDebug;  // 你知道的太多了
+    const int PENALTY_X = -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH;
+    const int PENALTY_Y = PARAM::Field::PENALTY_AREA_WIDTH / 2;
 }
 bool isCloseSide(CGeoPoint pos);
 
@@ -1450,7 +1452,7 @@ bool CCircleMotionV2::backshift(
         or
         (me_pos.x() > penaltyAreaCorner.x() and target_pos.x() > penaltyAreaCorner.x())   // 机器人和目标点都在禁区右侧
         or
-        (me_pos.x() < penaltyAreaCorner.x() and target_pos.x() < penaltyAreaCorner.x())   // 机器人和目标点都在禁区左侧
+        (me_pos.x() < PENALTY_X and target_pos.x() < PENALTY_X and fabs(me_pos.y()) > PENALTY_Y and fabs(target_pos.y()) > PENALTY_Y)   // 机器人和目标点都在禁区左侧
         or
         (not Utils::InOurPenaltyArea(center, 0))   // 圆心不在我方禁区
         or
@@ -1488,7 +1490,7 @@ bool CCircleMotionV2::backshift(
     double tangential_dist = radius * angle_dist;
 
     double acc, time_all, time_acc, time_dec, time_flat;
-    double acc_factor = isSim ? 1.0 : 0.7;  // 上面AroundTurnV2抄的, tunnable
+    double acc_factor = isSim ? 1.0 : 0.6;  // 上面AroundTurnV2抄的, tunnable
     double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
     CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
