@@ -111,7 +111,7 @@ void CGuardPosV3::updateVision(const CVisionModule* pVision, int totalGuardNum) 
         _backPosVector.push_back(leftGuardPos);
         _backPosVector.push_back(rightGuardPos);
         std::sort(_backPosVector.begin(), _backPosVector.end(), compairBackPos);
-        for(int i=0; i<remainGuard / 2; i++) {
+        for(int i=0; i<remainGuard; i++) {
             int OppoNum = DefenceSquence::Instance()->getDangerNum(i);
             CGeoPoint shootPos = vision->theirPlayer(OppoNum).Pos();
             if(!Utils::IsInField(shootPos, -PARAM::Vehicle::V2::PLAYER_SIZE*8)){
@@ -232,13 +232,6 @@ void CGuardPosV3::checkValid(CGeoPoint& guardPos) {
 
 CGeoPoint CGuardPosV3::backPos(int index) {
     CGeoPoint result = _backPosVector[index];
-//    double dist = _backPosVector[0].dist(vision->ourPlayer(index).Pos());
-//    for(auto p:_backPosVector){
-//        if(p.dist(vision->ourPlayer(index).Pos()) < dist){
-//            dist = p.dist(vision->ourPlayer(index).Pos());
-//            result = p;
-//        }
-//    }
     return result;
 }
 
@@ -271,47 +264,6 @@ CGeoPoint CGuardPosV3::backPosVec(int index) {
         bool changeRight = distRight > PARAM::Vehicle::V2::PLAYER_SIZE * 2;
         _missingBack = changeLeft + changeRight;
 
-        if (changeLeft || changeRight) {
-            for (auto p : backSequence) {
-                // 跳过当前的左防守和右防守球员
-                if ((p.first == leftGuardNum && changeLeft) || (p.first == rightGuardNum && changeRight)) continue;
-
-                // 如果需要调整左防守球员
-                if (changeLeft && leftGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distLeft) {
-                    _backPos[leftGuardNum] = _backPos[p.first];
-                    _backPos[p.first] = leftGuardPos;
-                    leftGuardNum = p.first;
-                    distLeft = leftGuardPos.dist(vision->ourPlayer(p.first).Pos());
-                    changeLeft = false; // 调整完成
-                }
-
-                // 如果需要调整右防守球员
-                if (changeRight && rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distRight) {
-                    _backPos[rightGuardNum] = _backPos[p.first];
-                    _backPos[p.first] = rightGuardPos;
-                    rightGuardNum = p.first;
-                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
-                    changeRight = false; // 调整完成
-                }
-            }
-        }
-
-        if (distRight > PARAM::Vehicle::V2::PLAYER_SIZE * 4) {
-            distRight = rightGuardPos.dist(vision->ourPlayer(leftGuardNum).Pos());
-            for (auto p : backSequence) {
-                // 跳过当前的左防守和右防守球员
-                if (p.first == leftGuardNum || p.first == rightGuardNum) continue;
-
-                // 如果找到更接近右防守位置的球员
-                if (rightGuardPos.dist(vision->ourPlayer(p.first).Pos()) < distRight) {
-                    _backPos[rightGuardNum] = _backPos[p.first];
-                    _backPos[p.first] = rightGuardPos;
-                    rightGuardNum = p.first;
-                    distRight = rightGuardPos.dist(vision->ourPlayer(p.first).Pos());
-                    changeRight = true; // 标记右防守球员已调整
-                }
-            }
-        }
         if (DEBUG) {
             for(int i=0; i<backSequence.size(); i++) {
                 GDebugEngine::Instance()->gui_debug_x(_backPosVector[i]);
@@ -364,8 +316,8 @@ void CGuardPosV3::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         double dir = atan2(leftshoot.start().y()-leftshoot.end().y(), (fabs(leftshoot.start().x())-leftshoot.end().x()));
         double diffy = fabs(GUARD_Y / cos(dir));
         double diffx = fabs(GUARD_Y / sin(dir));
-        leftPos = leftPos + CVector(diffx, -diffy);
-        // leftPos = leftPos + CVector((vision->ball().Pos().y()? diffx : 0), -diffy);
+        // leftPos = leftPos + CVector(diffx, -diffy);
+        leftPos = leftPos + CVector((vision->ball().Pos().y()? diffx : 0), -diffy);
     }
     else if(leftshoot.IsSegmentsIntersect(PENALTY_UP)) {
         leftPos = leftshoot.segmentsIntersectPoint(PENALTY_UP);
@@ -397,8 +349,8 @@ void CGuardPosV3::generateGuardPos(CGeoSegment leftshoot, CGeoSegment rightshoot
         double dir = atan2(rightshoot.start().y()-rightshoot.end().y(), fabs(rightshoot.start().x()-rightshoot.end().x()));
         double diffx = fabs(GUARD_Y / sin(dir));
         double diffy = fabs(GUARD_Y / cos(dir));
-        rightPos = rightPos + CVector(0, diffy);
-        // rightPos = rightPos + CVector((vision->ball().Pos().y()? 0 : diffx), diffy);
+        // rightPos = rightPos + CVector(0, diffy);
+        rightPos = rightPos + CVector((vision->ball().Pos().y()? 0 : diffx), diffy);
     }
     else if(rightshoot.IsSegmentsIntersect(PENALTY_DOWN)) {
         rightPos = rightshoot.segmentsIntersectPoint(PENALTY_DOWN);
@@ -449,7 +401,7 @@ void CGuardPosV3::generateGatePos(const CVisionModule* pVision) {
         shootPos = ball.Pos();
     }
     if(_indirectKick) {
-        shootPos = CGeoPoint(0, 0);
+        shootPos = CGeoPoint(-PARAM::Field::PITCH_LENGTH / 2.0 + (PARAM::Field::PENALTY_AREA_DEPTH * 2.0), ball.Pos().y()?PARAM::Field::PENALTY_AREA_WIDTH/2:-PARAM::Field::PENALTY_AREA_WIDTH/2);
     }
     CGeoSegment ball_line(ball.Pos(), BallSpeedModel::Instance()->posForTime(9999,pVision));
 
