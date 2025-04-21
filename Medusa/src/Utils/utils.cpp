@@ -114,7 +114,7 @@ namespace Utils{
             &&
             p.x() > -PARAM::Field::PITCH_LENGTH / 2 - buffer
             &&
-            std::fabs(p.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 - buffer
+            std::fabs(p.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 + buffer
         );
     }
     //modified by Wang in 2018/3/17

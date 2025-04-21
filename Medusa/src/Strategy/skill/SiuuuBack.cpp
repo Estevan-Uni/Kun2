@@ -17,7 +17,7 @@ namespace {
     bool useBackShift;
     const int too_left_shift = 1000;
     const int too_mid_shift = 400;
-    const int too_right_shift = 1400;
+    const int too_right_shift = 1300;
     const int too_close_shift = 500;
     std::array<std::string, PARAM::Field::MAX_PLAYER> lastTask = {};
 }
@@ -48,7 +48,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     else {
         targetPos = GuardPosV2::Instance()->backPosVec(player);
     }
-    if(!Utils::InOurPenaltyArea(me.Pos(), 500)) GuardTask.player.flag |= PlayerStatus::ALLOW_DSS;
+    if(!Utils::InOurPenaltyArea(me.Pos(), 1000)) GuardTask.player.flag |= PlayerStatus::ALLOW_DSS;
 //    TaskMediator::Instance()->setRoleInLua(player, "back");
 
     GuardTask.player.angle = !is_ball_in_penalty? (shootPos - me.Pos()).dir() : (me.Pos() - shootPos).dir() ;
@@ -108,14 +108,14 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
         if(
             me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift   // 太靠右了
         ) { 
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too right: SmartGotoPosition");
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too right: SmartGoto");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
             lastTask[player] = "SmartGotoPosition";
         }
         else if (
             Utils::InOurPenaltyArea(me.Pos(), 0)    // 在禁区内
         ) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "in penalty area: SmartGoto");
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "in penalty: SmartGoto");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
             lastTask[player] = "SmartGotoPosition";
         }
@@ -130,15 +130,15 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
             lastTask[player] = "SmartGotoPosition";
         }
-        else if (
-            fabs(me.Pos().y()) > too_mid_shift 
-            and 
-            me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4, 1 -> 3的情况 
-        ) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGoto");
-            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-            lastTask[player] = "SmartGotoPosition";
-        }
+        // else if (
+        //     fabs(me.Pos().y()) > too_mid_shift 
+        //     and 
+        //     me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4, 1 -> 3的情况 
+        // ) {
+        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGoto");
+        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        //     lastTask[player] = "SmartGotoPosition";
+        // }
         // else if (
         //     targetPos.x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
         //     and
@@ -158,7 +158,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
         else if (
             lastTask[player] == "SmartGotoPosition"
             and
-            me.RawVel().mod() > 1200  // 太快了, 直线突然转圆弧运动容易失控
+            me.RawVel().mod() > 800  // 太快了, 直线突然转圆弧运动容易失控
         ) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too fast: SmartGoto");
             setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
