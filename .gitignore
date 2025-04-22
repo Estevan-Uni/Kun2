@@ -118,6 +118,7 @@ ZBin/__temp__*
 ZBin/Imagedata
 ZBin/3rdParty/*
 ZBin/LOG/*.log
+ZBin/LOG/Starred/*.log
 ZBin/Athena.exp
 ZBin/Athena.lib
 ZBin/Athena.debug

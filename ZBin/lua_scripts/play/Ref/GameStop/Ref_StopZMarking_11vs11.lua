@@ -35,10 +35,10 @@ local lastMatchStr = ""
 local generateDefendTask = function()
     defendTaskTable = {}
     matchStr = ""
-    if lock_substitute == false then
-        gRoleNum["Leader"] = substituteNum()
-        lock_substitute = true 
-    end
+    -- if lock_substitute == false then
+    gRoleNum["Leader"] = substituteNum()
+        -- lock_substitute = true 
+    -- end
     subStr = {"T","M","D","A","S","B","F","C","R"}
     -- validNum - leader
     local curindex = 1

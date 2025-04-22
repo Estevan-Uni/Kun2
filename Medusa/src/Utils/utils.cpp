@@ -72,6 +72,23 @@ namespace Utils{
         }
     }
 
+    CGeoPoint calcCircleCenter(
+        const CGeoPoint& p1,
+        const CGeoPoint& p2,
+        const CGeoPoint& p3
+    ) {
+        double x1 = p1.x(), y1 = p1.y();
+        double x2 = p2.x(), y2 = p2.y();
+        double x3 = p3.x(), y3 = p3.y();
+        double D = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
+        if (fabs(D) < 1e-6) {   // 三点共线, 外接圆不存在
+            return INVALID_POINT;
+        }
+        double cx = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / D;
+        double cy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / D;
+        return CGeoPoint(cx, cy);
+    }
+
     CGeoPoint MakeInField(const CGeoPoint& p,const double buffer){
         auto new_p = p;
         if (new_p.x() < buffer - PARAM::Field::PITCH_LENGTH / 2) new_p.setX(buffer - PARAM::Field::PITCH_LENGTH / 2);
@@ -88,6 +105,17 @@ namespace Utils{
                 &&
                 std::fabs(p.y()) <
                 PARAM::Field::PENALTY_AREA_WIDTH / 2 + buffer);
+    }
+    // add by Teleporter-20001 on 2025/4/20
+    bool InOurPenaltyAreaStrict(const CGeoPoint& p, const double buffer) {
+        // rectangle penalty
+        return (
+            p.x() < -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + buffer
+            &&
+            p.x() > -PARAM::Field::PITCH_LENGTH / 2 - buffer
+            &&
+            std::fabs(p.y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2 + buffer
+        );
     }
     //modified by Wang in 2018/3/17
     bool InTheirPenaltyArea(const CGeoPoint& p, const double buffer) {
@@ -230,7 +258,7 @@ namespace Utils{
         }
     }
 
-    CGeoPoint MakeOutOfCircle(const CGeoPoint& center, const double radius, const CGeoPoint& target, const double buffer, const bool isBack, const CGeoPoint& mePos, const CVector adjustVec) {
+CGeoPoint MakeOutOfCircle(const CGeoPoint& center, const double radius, const CGeoPoint& target, const double buffer, const bool isBack, const CGeoPoint& mePos, const CVector adjustVec) {
         CGeoPoint p(target);
         CVector adjustDir;
         if(isBack) {

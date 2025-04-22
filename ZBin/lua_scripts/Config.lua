@@ -12,17 +12,19 @@ Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 -- gTestPlay = "TestRectangle"
 --gTestPlay = "TestNewMessi"
 -- gTestPlay = "TestZGetNew"
--- gTestPlay = "TestRegulation"
+gTestPlay = "TestRegulation"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
 -- gTestPlay = "TestWs"
-gTestPlay = "TestKeke"
+-- gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
+-- gTestPlay = "TestBack"
+
 gRoleFixNum = {
         
-        ["Kicker"]   = {8},
+        ["Kicker"]   = {},
         ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }

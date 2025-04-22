@@ -55,7 +55,7 @@ namespace{
         int CHOOSE_SHOOT_DIFF = 20; //zak add
         int CHOOSE_PASS_TWO_THRESHOLD = 62;//68
         float GOOD_SINGLE_PASS_THRESHOLD = 88.5;//88.5
-        int SHOOT_OVER_PASS_THRESHOLD = 75;
+        int SHOOT_OVER_PASS_THRESHOLD = 80;
         int SHOOT_THEIR_FACE_THRESHOLD = 70;
         int NO_KICK_CNT = 0;
         int MAX_NO_KICK = 5;
@@ -130,6 +130,7 @@ namespace{
     int keepTheirFaceCnt = 60;
     double sideSelfPassDiff = 70;
     int weakSide = 0;
+    int chipSolverCnt = 0;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -543,6 +544,13 @@ void CMessiDecisionNew::chooseLeader()
     if(messiState !=  MessiStates::Counter && !(leaderPos.x() >= 0 || pVision->ball().Pos().x() >= 0) && needBackZget){ //wang lijie add, 防止反击时后卫拿球出现匹配问题，同时给接应车更多的到位时间
         judgeBackGetBall();
     }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, 2700), QString("inter change info : %1 %2 %3 %4")
+                                                                            .arg(messiState != MessiStates::Fix)
+                                                                            .arg(messiState != MessiStates::Mess)
+                                                                            .arg(!RobotSensor::Instance()->IsInfraredOn(leaderNum))
+                                                                            .arg(cycle - lastChangeLeaderCycle >= 10)
+                                                                            .arg(!(leaderState == SHOOT && lastChangedLeaderState == Dribble)).toLatin1(), COLOR_WHITE);
+
     // 传球，切换leader为receiver
     if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && leaderState != LeaderStates::Shoot && receiverNum != goalieNum && receiverNum != -1) { 
         int temp = leaderNum;
@@ -633,7 +641,8 @@ void CMessiDecisionNew::chooseLeader()
             if(leaderNum != bestChipPlayer && bestChipPlayer != -1){
                 changeLeader = true;
                 leaderNum = bestChipPlayer;
-                STATE::leaderChooseState += " CHIP SOLVER";
+                chipSolverCnt++;
+                STATE::leaderChooseState = "CHIP SOLVER " + QString::number(chipSolverCnt);
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,600),"Chip Solver Change Leader!!!", COLOR_WHITE);
             }
         }

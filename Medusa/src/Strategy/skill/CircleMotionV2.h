@@ -13,6 +13,7 @@ enum circleMotionModeType {
     AroundTurn,                                 /* rotate around the target while heading towards the target with a fixed speed */
     AroundTurnV2,                               /* rotate around the target while heading towards the target, using planning of robot y dof */
     XaviTurnV2,                                 /* rotate along the tangent of circle while heading along the target, using planning of robot x dof */
+    BackShift,                                   /* 专为siuuuback快速过禁区角点而设计 */
 };
 
 class CCircleMotionV2 : public CMotionTask{
@@ -32,6 +33,14 @@ protected:
     virtual void toStream(std::ostream &os) const{
         os << "round circle";
     }
+
+    bool backshift(
+        const CGeoPoint& target_pos, 
+        const double target_dir,
+        const bool use_dir_pid, 
+        const CVisionModule* pVision
+    );
+
 private:
     CVector nextSpeed;
     double vt0;
@@ -78,6 +87,9 @@ private:
     // pid controller
     pid_controller trackLine_AngController, trackLine_DistController;
     pid_controller trackCircle_AngController, trackCircle_DistController;
+
+    // for bachshift
+    CGeoPoint center_history;
 };
 
 #endif // CCIRCLEMOTION_H
