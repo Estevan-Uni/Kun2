@@ -99,6 +99,7 @@ extern CGeoPoint MakeOutOfLongCircle(const CGeoPoint& seg_start, const CGeoPoint
 extern CGeoPoint MakeOutOfRectangle(const CGeoPoint& recP1, const CGeoPoint& recP2, const CGeoPoint& target, const double buffer);
 extern CGeoPoint MakeOutOfCircleAndOutOfPenalty(const CGeoPoint center, const double radius, const CGeoPoint p, const double buffer);
 extern bool InOurPenaltyArea(const CGeoPoint& p, const double buffer);
+extern bool InOurPenaltyAreaStrict(const CGeoPoint& p, const double buffer);
 extern bool InTheirPenaltyArea(const CGeoPoint& p, const double buffer);
 extern bool InTheirPenaltyAreaWithVel(const PlayerVisionT& me, const double buffer);
 extern bool PlayerNumValid(int num);
