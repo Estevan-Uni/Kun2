@@ -848,23 +848,26 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             inVel = sqrt(ball.Vel().mod2() - FRICTION * ball2Me.mod());
         else
             inVel = ball.Vel().mod();
+        int regulation = (int)(inVel/300);
+        CGeoPoint new_interPoint = ballLine.projection(me.RawPos())+ Utils::Polar2Vector(-20*regulation, getballTask.player.angle);
+        bool interBehindnewinter = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - new_interPoint).mod();
+
         if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && 
             me2Ball.mod()<200*10/* old 100*10 */ && 
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && 
             fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
             interBehindProjection &&
             fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5 ||
-            me.RawPos().dist(ballLineProjection) < 140 && interPoint2Me.mod() <1500 && USE_NEW_INTER) {
+            me.RawPos().dist(ballLineProjection) < 140 && interPoint2Me.mod() <1500) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
 
-            if(USE_NEW_INTER){
-                // getballTask.player.angle = ball.Vel().dir()+ M_PI;                      
-                int regulation = (int)(inVel/300);
-                getballTask.player.pos = ballLine.projection(me.RawPos())+ Utils::Polar2Vector(-10*regulation, getballTask.player.angle);
+            if(USE_NEW_INTER && interBehindnewinter){
+                // getballTask.player.angle = ball.Vel().dir()+ M_PI;           //面向球速截球           
+                getballTask.player.pos = new_interPoint;
             }
         }
-        //普通情况，计算接球
+        //普通情况，计算接球点
         else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
 
