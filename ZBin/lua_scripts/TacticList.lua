@@ -250,5 +250,7 @@ gTestPlayTable = {
     "Test/TestPenalty",
     "Test/IMUTest",
     "Test/TestNonzeroInter",
-    "Test/TestBack"
+    "Test/TestBack",
+    "Test/TestVelSkill",
+    "Test/TestBallSpeed"
 }

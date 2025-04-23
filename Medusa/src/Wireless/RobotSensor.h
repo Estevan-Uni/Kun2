@@ -40,10 +40,11 @@ struct RobotMsg{
     bool lastinfrared;
     infraredState infraredStatus;
     bool haveIMU;
+    double battery;
     unsigned char flat_kick;
     unsigned char chip_kick;
     CGeoPoint dribblePoint;
-    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
+    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),battery(0.0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
     }
     void reset(){
         dribblePoint = CGeoPoint(-99990,-99990);
@@ -204,7 +205,7 @@ public:
         }
 
         /* 大致逻辑：
-         * 在硬件红外的基础上，用视觉信息来判断红外是否正常工作，给出置信度，并对红外状态进行修正
+         * 在硬件红外的基础上，用视觉信息来判断红外是否正常工作，给出置信度，并对红外状态进行修正(只修正红外常亮)
             * 1. 硬件红外亮，只需简单判断（checkLoose）是否合理，检测是否“红外常亮”
             * 2. 硬件红外灭，需要检测是否存在“红外常灭”、“红外闪烁”
                 * 2.1. checkLoose判断是否有可能有红外
@@ -388,16 +389,17 @@ public:
         }
 
         std::vector<int> imu_unavailable;
-        std::vector<int> imu_available;
-        std::vector<int> invalid;
+        std::vector<int> low_battery;
+        std::vector<int> normal;
 
         for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-            if (IsIMUAvailable(i)&&pVision->ourPlayer(i).Valid()) {
-                imu_available.push_back(i);
-            } else if(pVision->ourPlayer(i).Valid()) {
+            if(!pVision->ourPlayer(i).Valid())continue;
+            if (!IsIMUAvailable(i)) {
                 imu_unavailable.push_back(i);
+            } else if(getBattery(i) < 0.2) {
+                low_battery.push_back(i);
             }else{
-                invalid.push_back(i);
+                normal.push_back(i);
             }
         }
 
@@ -405,23 +407,27 @@ public:
             return getInfQua(a) < getInfQua(b);
         };
         std::sort(imu_unavailable.begin(), imu_unavailable.end(), cmp);
-        std::sort(imu_available.begin(), imu_available.end(), cmp);
+        std::sort(low_battery.begin(), low_battery.end(), cmp);
+        std::sort(normal.begin(), normal.end(), cmp);
 
         int index = 0;
         for (int id : imu_unavailable) {
-            robotQuality[index++] = id;
+            problemQueue.push_back(id);
+            index++;
             if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3600 + index * 200, -3600),
                 QString("%1").arg(id).toLatin1(), COLOR_RED);
         }
-        for (int id : imu_available) {
-            robotQuality[index++] = id;
+        for (int id : low_battery) {
+            problemQueue.push_back(id);
+            index++;
+            if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3600 + index * 200, -3600),
+                QString("%1").arg(id).toLatin1(), COLOR_YELLOW);
+        }
+        for(int id : normal){
+            normalQueue.push_back(id);
+            index++;
             if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3600 + index * 200, -3600),
                 QString("%1").arg(id).toLatin1(), COLOR_GREEN);
-        }
-        for(int id : invalid){
-            robotQuality[index++] = id;
-            if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3600 + index * 200, -3600),
-                QString("%1").arg(id).toLatin1(), COLOR_BLUE);
         }
 
 
@@ -450,8 +456,16 @@ public:
         return ret;
     }
 
-    //返回质量排名为index的车号（由差到好）
-    int getQualityRobot(int index){ return robotQuality[index];}
+    double getBattery(int num) {
+        double ret;
+        robotMsg[num]._mutex.lock();
+        ret = robotMsg[num].battery;
+        robotMsg[num]._mutex.unlock();
+        return ret;
+    }
+
+    // //返回质量排名为index的车号（由差到好）
+    // int getQualityRobot(int index){ return robotQuality[index];}
 
     CGeoPoint dribblePoint(int num) { return robotMsg[num].dribblePoint; }
 
@@ -469,7 +483,8 @@ public:
     bool isBallControled(int num)			{ return robotMsg[num].infrared; }
 
     RobotMsg robotMsg[PARAM::Field::MAX_PLAYER];
-    int robotQuality[PARAM::Field::MAX_PLAYER]; //从差到好
+    std::vector<int> problemQueue;//前者imu有问题，后者电量低于20%
+    std::vector<int> normalQueue;//红外从差到好
     InfraredConfidence infConf[PARAM::Field::MAX_PLAYER];   //红外置信度
     bool DEBUG_DEVICE;
     bool USE_VISION_FRARED;

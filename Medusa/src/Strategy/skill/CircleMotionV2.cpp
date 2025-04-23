@@ -49,6 +49,7 @@ namespace  {
 
     double nearline_dirdiff_vnmax = 100;
     double nearline_vnmax = 50;
+    double nearline_dist_vnmax = 200;
     double nearline_largedirdiff_vnmax = 500;
     double farline_vnmax = 1500;
     // double nearpos_vnmax = 100;
@@ -57,6 +58,8 @@ namespace  {
     double Kd_largedirdiff = 0.5;
     double Kp_farline = 2;
     double Kd_farline = 5;
+    double Kp_nearline = 1;
+    double Kd_nearline = 5;
     bool use_expert_pid = false;
     
 
@@ -158,11 +161,14 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(nearline_dirdiff_vnmax, "CircleMotion/nearline_dirdiff_vnmax", 100);
     ZSS::ZParamManager::instance()->loadParam(nearline_vnmax, "CircleMotion/nearline_vnmax", 50);
     ZSS::ZParamManager::instance()->loadParam(nearline_largedirdiff_vnmax, "CircleMotion/nearline_largedirdiff_vnmax", 500);
+    ZSS::ZParamManager::instance()->loadParam(nearline_dist_vnmax, "CircleMotion/nearline_dist_vnmax", 200);
     ZSS::ZParamManager::instance()->loadParam(farline_vnmax, "CircleMotion/farline_vnmax", 1500);
     ZSS::ZParamManager::instance()->loadParam(Kp_largedirdiff, "CircleMotion/Kp_largedirdiff", 6);
     ZSS::ZParamManager::instance()->loadParam(Kd_largedirdiff, "CircleMotion/Kd_largedirdiff", 0.5);
     ZSS::ZParamManager::instance()->loadParam(Kp_farline, "CircleMotion/Kp_farline", 2);
     ZSS::ZParamManager::instance()->loadParam(Kd_farline, "CircleMotion/Kd_farline", 5);
+    ZSS::ZParamManager::instance()->loadParam(Kp_nearline, "CircleMotion/Kp_nearline", 1);
+    ZSS::ZParamManager::instance()->loadParam(Kd_nearline, "CircleMotion/Kd_nearline", 5);
     ZSS::ZParamManager::instance()->loadParam(use_expert_pid, "CircleMotion/use_expert_pid", false);
 
     ZSS::ZParamManager::instance()->loadParam(globalImu, "IMU/useIMU", false);
@@ -525,6 +531,12 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     //limit rotvel
     rotVel = fmax(rotVel, -wmax);
     rotVel = fmin(rotVel, wmax);
+
+    // std::random_device rd;
+    // std::mt19937 gen(rd());
+    // std::uniform_real_distribution<> dis(-80.0/180.0*3.14, 80.0/180.0*3.14);
+    // rotVel = dis(gen);
+    // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(500,rotVel), COLOR_YELLOW);
 
     // check dss only write trackline
     if (task().player.flag & PlayerStatus::ALLOW_DSS) {
@@ -976,27 +988,41 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
     CVector vn1_vec = mepro_l-me.RawPos();
-    vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500);
+    // vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500);
+    vnmax = 1500;
     if(use_expert_pid){
         bool isnearpos = me.Pos().dist(contact_l) < 1000 ? true : false;
-        bool largedirdiff = (fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*(me.Pos()-mepro_l))>500 &&me.Pos().dist(contact_l) > 1000) ? true : false;
+        bool largedirdiff = (fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500 &&me.Pos().dist(contact_l) > 1000) ? true : false;
         bool farline = (me.Pos().dist(mepro_l) > 1000&&me.Pos().dist(contact_l) > 1000) ? true : false;
-        if(isnearpos && fabs(Utils::Normalize(me.Dir()-angle_l))>0.1)vnmax = nearline_vnmax;
-        else if(isnearpos && me.Pos().dist(mepro_l) > 30)vnmax = nearline_dirdiff_vnmax;
-        else if(farline) vnmax = farline_vnmax;
-        else if(largedirdiff) vnmax = nearline_largedirdiff_vnmax;
-        else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1 && me.Pos().dist(contact_l) > 1000)vnmax = nearline_dirdiff_vnmax;
+        if(fabs(me.Pos().dist(mepro_l))/fabs(contact_l.dist(mepro_l)) > tan(20.0/180.0*PARAM::Math::PI)) farline = true;
+        if(isnearpos /*&& fabs(Utils::Normalize(me.Dir()-angle_l))<0.1*/ && me.Pos().dist(mepro_l) < 10)vnmax = nearline_vnmax;    //nearpos
+        else if(isnearpos /*&& me.Pos().dist(mepro_l) > 10*/)vnmax = nearline_dirdiff_vnmax;
+        else if(farline) vnmax = farline_vnmax;                                                 //farline
+        else if(largedirdiff) vnmax = nearline_largedirdiff_vnmax;                              //not that far
+        else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1||me.Pos().dist(mepro_l)>50&&fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))<500)vnmax = nearline_dist_vnmax;    //nearline
+        else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1||me.Pos().dist(mepro_l)>10)vnmax = nearline_dirdiff_vnmax;
         else vnmax = nearline_vnmax;
-        if(farline){
+
+
+        if(farline){                                //far away
             Kp_dist_l_real = Kp_farline;
             Kd_dist_l_real = Kd_farline;
         }
-        else if(largedirdiff){
+        else if(largedirdiff){                      //not that far
             Kp_dist_l_real = Kp_largedirdiff;
             Kd_dist_l_real = Kd_largedirdiff;
         }
+        else if(me.Pos().dist(mepro_l) > 10 || fabs(Utils::Normalize(me.Dir()-angle_l))>0.6){       //near
+            Kp_dist_l_real = Kp_nearline;
+            Kd_dist_l_real = Kd_nearline;
+        }else{                                      //really near
+            Kp_dist_l_real = Kp_largedirdiff;
+            Kd_dist_l_real = Kd_largedirdiff;
+        }
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,3000),QString("ldirdiff: %1 %2 %3 %4 %5").arg(largedirdiff).arg(fabs(Utils::Normalize(me.Dir()-angle_l))>0.6).arg(me.Pos().dist(mepro_l)>500).arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500).arg(me.Pos().dist(contact_l) > 1000).toLatin1());
     }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2500),QString("vnmax: %1").arg(vnmax).toLatin1());
+    
     if(USE_FUTURE_PREDICT) {
         mepro_l = me_future_pro_l;
         vn1_vec = mepro_l - me_future_pos;
@@ -1070,7 +1096,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("trackangle: %1").arg(target_dir.dir()).toLatin1());
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
     // if(me.Pos().dist(contact_l) < 40 && realVel*Utils::Polar2Vector(1,angle_l)>1000) v_alongline = 0;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("baseVel: %1").arg(me.Vel()*target_dir.unit()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("realVelY: %1").arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))/*me.Vel()*target_dir.unit()*/).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2300),QString("reverse: %1").arg(reverse).toLatin1());
     double vel_comp = globalImu && use_imu[vecNum] ? 0 : rotVel * delt;
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l + reverse);
@@ -1088,6 +1114,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
 
     // compose nextSpeed
+    // vn_vec = CVector(0,0);
     nextSpeed = v_along_local_vec + vn_vec;
     
     if(velDebug){
@@ -1101,44 +1128,43 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_GREEN);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.y(),me.Dir()+PARAM::Math::PI/2), COLOR_GREEN);
     }
-    if (nextSpeed.y() > vnmax){
-        double vn_remain = vnmax;// - v_along_local_vec.y();
-        if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
-        // 按比例缩放vn_vec
-        else{
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("beforevnvec: %1").arg(vn_vec.mod()).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1300),QString("vnremain: %1").arg(vn_remain).toLatin1());
-            vn_vec = vn_remain/(vn_vec.mod()) * vn_vec;
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("vnvec: %1").arg(vn_vec.mod()).toLatin1());
-            nextSpeed = v_along_local_vec + vn_vec;
-            nextSpeed = nextSpeed.rotate(-me.Dir());
-        }
+    // if (nextSpeed.y() > vnmax){
+    //     double vn_remain = vnmax;// - v_along_local_vec.y();
+    //     if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
+    //     // 按比例缩放vn_vec
+    //     else{
+    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("beforevnvec: %1").arg(vn_vec.mod()).toLatin1());
+    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1300),QString("vnremain: %1").arg(vn_remain).toLatin1());
+    //         if(vn_vec.mod()>1e-9)vn_vec = vn_remain/(vn_vec.mod()) * vn_vec;
+    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("vnvec: %1").arg(vn_vec.mod()).toLatin1());
+    //         nextSpeed = v_along_local_vec + vn_vec;
+    //         nextSpeed = nextSpeed.rotate(-me.Dir());
+    //     }
         
 
-        // nextSpeed = vnmax/nextSpeed.y() * nextSpeed;
+    //     // nextSpeed = vnmax/nextSpeed.y() * nextSpeed;
 
 
 
-        // nextSpeed.setVector(nextSpeed.x(), vnmax);
-    }
-    else if (nextSpeed.y() < -vnmax){
-        double vn_remain = -vnmax;// - v_along_local_vec.y();
-        if (vn_remain > 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
-        else{
-            // 按比例缩放vn_vec
-            vn_vec = vn_remain/(-vn_vec.mod()) * vn_vec;
-            vn_vec = vn_remain/(-vn_vec.mod()) * vn_vec;
-            nextSpeed = v_along_local_vec + vn_vec;
-            nextSpeed = nextSpeed.rotate(-me.Dir());
-        }
+    //     // nextSpeed.setVector(nextSpeed.x(), vnmax);
+    // }
+    // else if (nextSpeed.y() < -vnmax){
+    //     double vn_remain = -vnmax;// - v_along_local_vec.y();
+    //     if (vn_remain > 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
+    //     else{
+    //         // 按比例缩放vn_vec
+    //         if(vn_vec.mod()>1e-9)vn_vec = vn_remain/(-vn_vec.mod()) * vn_vec;
+    //         nextSpeed = v_along_local_vec + vn_vec;
+    //         nextSpeed = nextSpeed.rotate(-me.Dir());
+    //     }
         
-        // nextSpeed = -vnmax/nextSpeed.y() * nextSpeed;
+    //     // nextSpeed = -vnmax/nextSpeed.y() * nextSpeed;
 
 
 
 
-        // nextSpeed.setVector(nextSpeed.x(), -vnmax);
-    }
+    //     // nextSpeed.setVector(nextSpeed.x(), -vnmax);
+    // }
     // if(me.Pos().dist(contact_l) < 600){
     //     CVector vn_vec_new = (vn_vec.mod())>nearline_dirdiff_vnmax ? nearline_dirdiff_vnmax/(vn_vec.mod()) * vn_vec;
     //     if(vn_vec_new*vn_vec < 0){
@@ -1146,6 +1172,13 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //     }
     //     vn_vec = vn_vec_new;
     // }
+    CVector vn_vec_new = (vn_vec.mod())>vnmax ? vnmax/(vn_vec.mod()) * vn_vec : vn_vec;
+    if(vn_vec_new*vn_vec < 0){
+        vn_vec_new = vn_vec_new.rotate(PARAM::Math::PI);
+    }
+    vn_vec = vn_vec_new;
+    nextSpeed = v_along_local_vec + vn_vec;
+    nextSpeed = nextSpeed.rotate(-me.Dir());
     
     if(velDebug){
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed, COLOR_RED);
@@ -1157,7 +1190,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn, COLOR_RED);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + realVel, COLOR_PURPLE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + me.Vel(), COLOR_PURPLE);
-        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_YELLOW);
     }
