@@ -858,7 +858,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
             interBehindProjection &&
             fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5 ||
-            me.RawPos().dist(ballLineProjection) < 140 && interPoint2Me.mod() <1500) {
+            me.RawPos().dist(ballLineProjection) < 140 && interPoint2Me.mod() <1500 && interBehindProjection) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
 
