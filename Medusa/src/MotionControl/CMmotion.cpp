@@ -68,6 +68,7 @@ int isX = 1;
 void compute_motion_1d(double x0, double v0, double v1,
                        double a_max, double d_max, double v_max, double a_factor, double vel_factor,
                        double &traj_accel, double &traj_time, double &traj_time_acc, double &traj_time_dec, double &traj_time_flat, planType pT, nonZeroMode mode) {
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,200), QString("init aFactor:%1 x0:%2 v0:%3 v1:%4").arg(a_factor).arg(x0).arg(v0).arg(v1).toLatin1(), COLOR_GREEN);
     if (x0 == 0. && v0 == v1) {
         traj_accel = 0;
         if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R1").toLatin1(), timeDebugColor);
@@ -153,6 +154,7 @@ void compute_motion_1d(double x0, double v0, double v1,
             }
             else {
                 traj_accel = - copysign(decFactor * d_max * a_factor, v0);
+                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,0), QString("R5 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
             }
             if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R5").toLatin1(), timeDebugColor);
             return;
@@ -198,10 +200,12 @@ void compute_motion_1d(double x0, double v0, double v1,
     else if (traj_time_acc < vel_factor * period && traj_time_flat <  period && traj_time_dec > 0.0) {                                         // 加速接近结束且需减速
         traj_time += traj_time_acc + traj_time_flat +  traj_time_dec;
         traj_accel =  copysign(d_max * a_factor, -v0);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200), QString("R7 2 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
     }
     else {
         traj_time += traj_time_acc + traj_time_flat + traj_time_dec;
         traj_accel =  copysign(a_max * a_factor, -x0);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-400), QString("R7 3 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
     }
 
     if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R7").toLatin1(), timeDebugColor);

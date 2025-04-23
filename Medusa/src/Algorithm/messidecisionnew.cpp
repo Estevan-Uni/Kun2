@@ -29,6 +29,7 @@
 #include "OpenACCModule/OpenACCModule.h"
 #include "areadividing.h"
 #include <QDateTime>
+#include <random>
 //wanglijie add whole namespace 2023 1.23
 namespace{
    //wanglijie add relevant scores for passing, dribbling and shooting
@@ -1958,13 +1959,45 @@ void CMessiDecisionNew::judgeShootFace(){
 
 void CMessiDecisionNew::chooseSubstitution()
 {
-    int i = 0;
-    int temp = worstNum = RobotSensor::Instance()->getQualityRobot(i);
-    while (temp == leaderNum || temp == goalieNum || temp == receiverNum || TaskMediator::Instance()->isBack(temp)) {
-        temp = RobotSensor::Instance()->getQualityRobot(++i);
-        if (worstNum == goalieNum) {
+    // int i = 0;
+    // int temp = worstNum = RobotSensor::Instance()->getQualityRobot(i);
+    // while (temp == leaderNum || temp == goalieNum || temp == receiverNum || TaskMediator::Instance()->isBack(temp)) {
+    //     temp = RobotSensor::Instance()->getQualityRobot(++i);
+    //     if (worstNum == goalieNum) {
+    //         worstNum = temp;
+    //     }
+    // }
+    // substituteNum = temp;
+    
+    bool _worse = false;
+    for (int temp : RobotSensor::Instance()->problemQueue) {
+        if(temp != goalieNum){
             worstNum = temp;
+            _worse = true;
+        }
+        if (temp != leaderNum &&
+            temp != goalieNum &&
+            temp != receiverNum &&
+            !TaskMediator::Instance()->isBack(temp)) {
+            substituteNum = temp;
+            return;
         }
     }
-    substituteNum = temp;
+
+    std::vector<int> shuffledNormal = RobotSensor::Instance()->normalQueue;
+    std::random_device rd;
+    std::mt19937 g(rd());
+    std::shuffle(shuffledNormal.begin(), shuffledNormal.end(), g);
+    for (int temp : shuffledNormal) {
+        if(!_worse && temp != goalieNum) worstNum = temp;
+        if (temp != leaderNum &&
+            temp != goalieNum &&
+            temp != receiverNum &&
+            !TaskMediator::Instance()->isBack(temp)) {
+            substituteNum = temp;
+            return;
+        }
+    }
+    
+    substituteNum = worstNum = 0;
 }
