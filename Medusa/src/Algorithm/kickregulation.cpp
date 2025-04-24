@@ -245,7 +245,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         CVector meSupportVel = getRobotSupportVel(player);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
         // const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
-        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);
+        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir); // == originBallVelNeed - meSupportVel
 
         const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
