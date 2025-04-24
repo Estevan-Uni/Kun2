@@ -105,8 +105,8 @@ namespace{
     // fixBuf的倍数
     double FIX_BUF_RATIO = 1;
     //射门时其他车的静态跑位点
-    const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4),
+    const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 8),
+                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 8),
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 9),
                                      CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 9)};
     bool INTER_DEBUG;
