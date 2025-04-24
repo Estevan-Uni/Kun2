@@ -55,6 +55,8 @@ namespace {
     double ourObsOffsetT;
     double oppObsOffsetT;
     double penaltyOffsetT;
+    double WEAK_PASS_LINE;
+    double WEAK_PASS_SIDE;
 
     bool twoSegFric;
     bool useBallModelV2 = false;
@@ -109,6 +111,10 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(RUSH_BALL_BUFFER_DIR, "GetBall/RushBallBufferAngle", 45.0);
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_STATIC, "GetBall/USE_NEW_STATIC", true);
     ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
+    ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_LINE, "MessiNew/weakPassLine", -2300);
+    ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
+
+
 }
 SkillUtils::~SkillUtils() {
 }
@@ -2447,7 +2453,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
         }
     }
     if (leftEnemyNum > rightEnemyNum) {
-        if (rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) {
+        if ((rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) || (rightEnemyNum <= 2 && rightOurNum >= 1)) {
             weakSide = RIGHTSIDE;            
             return weakSide;
         } else {
@@ -2455,7 +2461,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
             return weakSide;
         }
     } else {
-        if (leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) {
+        if ((leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) || (leftEnemyNum <= 2 && leftOurNum >= 1)) {
             weakSide = LEFTSIDE;
             return weakSide;
         } else {
@@ -2475,10 +2481,10 @@ bool SkillUtils::isInWeakSideArea(CGeoPoint pos)
 
 int SkillUtils::judgeSide(CGeoPoint pos)
 {
-    if (pos.x() >= -PARAM::Field::PITCH_LENGTH * 1 / 12) {
-        if (pos.y() >= PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
+    if (pos.x() >= WEAK_PASS_LINE) {
+        if (pos.y() >=WEAK_PASS_SIDE) {
             return LEFTSIDE;
-        } else if (pos.y() <= -PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
+        } else if (pos.y() <= -WEAK_PASS_SIDE) {
             return RIGHTSIDE;
         }
     }
