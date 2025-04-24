@@ -25,7 +25,7 @@ namespace  {
     bool isSim = false;
     double FRICTION;
     double meDirRatio = 0.8;
-    double kickPowerRatio = 0.9;
+    double kickPowerRatio = 0.6;
 }
 
 CChaseBall::CChaseBall()
@@ -65,6 +65,9 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     const MobileVisionT& ball = pVision->ball();
     const PlayerVisionT& me = pVision->ourPlayer(task().executor);
     double kick_power = 0;
+    double need_power = 0;
+    double target_dis = me.Pos().dist(target_pos);
+    double ball_vel = ball.Valid()? ball.Vel().mod() : me.Vel().mod();
     if (isSim)
     {
         kick_power = me.Pos().dist(target_pos) - me.Vel().rotate(-me.Dir()).x();
@@ -73,18 +76,29 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     }
     else
     {
-        kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
-//        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*500);
-//        double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
-//        kick_power = target_ball_vel;
+//         kick_power = ball.Valid()? me.Pos().dist(target_pos)-ball.Vel().mod() : me.Pos().dist(target_pos)-me.Vel().mod();
+// //        double chaseTime = predictedTime(me, target_pos, (target_pos-me.Pos()).unit()*500);
+// //        double target_ball_vel = me.Pos().dist(target_pos)/chaseTime + chaseTime*FRICTION/4;
+// //        kick_power = target_ball_vel;
 
-        double max_power = 1800;
-        double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
-        kick_power = min(kick_power, max_power);
-        kick_power = max(kick_power, min_power);
-        kick_power*=kickPowerRatio;
+//         double max_power = 1800;
+//         double min_power = me.RawVel().mod() > 1500 ? 600 : 800;
+//         kick_power = min(kick_power, max_power);
+//         kick_power = max(kick_power, min_power);
+//         kick_power*=kickPowerRatio;
+
+        need_power = std::sqrt(FRICTION * target_dis);
+        double kick_W = 0.046 * (std::pow(need_power, 2) - std::pow(ball_vel, 2)) / 2 ;
+        if(kick_W > 0){
+            kick_power = std::sqrt(2 * kick_W / 0.046);
+        }
+        else{
+            kick_power = 10;
+        }
     }
     if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
+    kick_power*=kickPowerRatio;
+    if (chaseball_verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4500,3600), QString("chaseballPower: %1").arg(kick_power).toLatin1(),COLOR_WHITE);
     return kick_power;
 }
 
