@@ -487,10 +487,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     //        run_dist = 10.0;
                     //    }
 
-                       double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1800)*0.9;    //确保匀速跟球的速度在4000左右
+                       double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1360)*0.9;    //确保匀速跟球的速度在4000左右
                        if (ballVel.mod()>1000 && me.Pos().dist(ball.Pos()) > 150)run_dist = 1800*0.9;
                         run_dist = fmax(20, run_dist);
-                       if(me.Pos().dist(ball.Pos()) < 100){
+                       if(me.Pos().dist(ball.Pos()) < 150){
                            run_dist = 10.0;
                        }
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
