@@ -121,7 +121,10 @@ void CZGoalie::plan(const CVisionModule* pVision) {
 
     // Initialize variables
     int player = task().executor;
-    if(!RobotSensor::Instance()->IsIMUAvailable(player))USE_IMU = false;
+    if(!RobotSensor::Instance()->IsIMUAvailable(player)){
+        USE_IMU = false;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+player*100),QString("ID:%1 IMU not available!!!!!!!!!!!!!!!!!!!!").arg(player).toLatin1(),COLOR_GREEN);
+    }
     double power = task().player.kickpower;//2000
     int kick_flag = task().player.kick_flag;
     auto& pos = task().player.pos;
@@ -167,7 +170,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
         double deltalength = 40;
 
         for (int index = 0; index < 16; index++) {
-            if (_laststate == DANGER && dangercnt >= 8) {
+            if (_laststate == DANGER && dangercnt >= 4) {
                 target_pos = DangerPoint;
                 if (DEBUG) {
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250 * 10, -160 * 10), QString("DangerPoint : %1, %2")
@@ -390,6 +393,7 @@ CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
     auto& self = pVision->ourPlayer(vecNumber);
     bool use_imu_flag = USE_IMU && use_imu[vecNumber];
     double rotVel = use_imu_flag? Utils::Normalize(rushDir + pVision->ourPlayer(vecNumber).ImuDirBias()) : ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,-3000),QString("useIMU: %1 %2 %3 %4").arg(use_imu_flag).arg(USE_IMU).arg(vecNumber).arg(use_imu[vecNumber]).toLatin1(),COLOR_GREEN);
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                   rushSpeed.x(),
                                                   rushSpeed.y(),
@@ -530,6 +534,7 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
     if(DEBUG) {
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + crossVel, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + paralVel, COLOR_RED);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos()+me.RawVel(),COLOR_PURPLE);
     }
     return  crossVel + paralVel;
 }

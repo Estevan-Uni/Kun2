@@ -241,7 +241,10 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     }
     lastcycle = pVision->getCycle();
     const PlayerVisionT& me = pVision->ourPlayer(task().executor);
-    if(!RobotSensor::Instance()->IsIMUAvailable(task().executor))globalImu = false;
+    if(!RobotSensor::Instance()->IsIMUAvailable(task().executor)){
+        use_imu[task().executor] = false;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU not available!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
+    }
     style = task().player.style;
     vx_offset = task().player.vel.rotate(-me.Dir()).x(); //player.speed_x
     if (task().player.max_speed!=0) vmax = task().player.max_speed;

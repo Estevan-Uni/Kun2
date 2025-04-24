@@ -91,6 +91,7 @@ bool IS_SIMULATION;
 bool FlatParamTest;
 bool ChipParamTest;
 bool NEW_RUSH = true;
+bool useOldRush = false;    //和敌方近距离争球时，用old rush
 bool IF_DEBUG = true;
 bool USE_CHIPSOLVER;
 bool CHIP_GETBALL_DEBUG;
@@ -385,10 +386,22 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             needdribble = true;
 
             bool rushDirFix = false;
-
+            if(me.Pos().dist(ball.RawPos()) < 1000 && ball.Vel().mod() < 1000){
+                for(int i = 0; i < PARAM::Vehicle::V2::PLAYER_SIZE; i++){
+                    if(pVision->theirPlayer(i).Valid() && pVision->theirPlayer(i).Pos().dist(ball.RawPos()) < 1000){
+                        useOldRush = true;
+                        break;
+                    }
+                }
+            }
+            else{
+                useOldRush = false;
+            }
+            if(useOldRush&&IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "USE OLD Rush", COLOR_GREEN);
+                        
             if(fraredOn < 25){  // 10
             // if(true){
-                if (NEW_RUSH)
+                if (!useOldRush && NEW_RUSH)
                 {
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
                     double fixDir = ball.Vel().dir();
@@ -408,6 +421,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         TaskT newTask(getballTask);
                         // double meDirRatio = fmin(500, me2Ball.mod())/500;
                         double meDirRatio = 0.5;
+                        double meBallDist = me.Pos().dist(ball.Pos());
+                        // if(ballVel.mod()<1000)meDirRatio = std::fmin(std::fmax((-0.5/1000.0*(meBallDist-1000) + 1.0),0.5),1.0);   //越靠近越大
                         // double meDirRatio = (me.Pos().dist(ball.Pos()) < 1000)? 0 : 0.5; // 0.2
 
                         // ball almost static, added by wzf 2024.5.16
@@ -487,12 +502,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     //        run_dist = 10.0;
                     //    }
 
-                       double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1800)*0.9;    //确保匀速跟球的速度在4000左右
-                       if (ballVel.mod()>1000 && me.Pos().dist(ball.Pos()) > 150)run_dist = 1800*0.9;
+                        double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1360)*0.9;    //确保匀速跟球的速度在3500左右
+                        if (ballVel.mod()>1000 && me.Pos().dist(ball.Pos()) > 150)run_dist = 1800*0.9;
+                        if(IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
-                       if(me.Pos().dist(ball.Pos()) < 100){
-                           run_dist = 10.0;
-                       }
+                        if(me.Pos().dist(ball.Pos()) < 100){
+                            run_dist = 10.0;
+                        }
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
                         // do not avoid their vehicle when close to ball
@@ -578,8 +594,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     }
                     if(IF_DEBUG) {
                         GDebugEngine::Instance()->gui_debug_line(getballTask.player.pos,getballTask.player.pos+Utils::Polar2Vector(400,angle),10,1001001);
-                        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
-                        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
+                        // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("velocity: %1").arg(vel.mod()).toLatin1());
+                        // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
                     }
                     RUSH_DIR = angle;
                     setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));

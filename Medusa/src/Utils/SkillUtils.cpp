@@ -383,11 +383,13 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     if(ball.Vel().mod() < 300) {
         interceptPoint = ball.RawPos();//截球点
         interTime = predictedTime(me, interceptPoint);//截球时间
+        if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
         return true;
     }
     else if(ball.Vel().mod() < directInterBallVel) {
         interceptPoint = ball.RawPos() + Utils::Polar2Vector(ball.Vel().mod() / 2, ball.Vel().dir());//截球点
         interTime = predictedTime(me, interceptPoint);//截球时间
+        if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
         return true;
     }
     double ballArriveTime = 0;
@@ -504,7 +506,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
-            meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
+            meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER,(testPoint + Utils::Polar2Vector(width, projection2me.dir())-me.Pos()).dir()), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
             if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
             if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
             // if(DEBUG_DETAIL){
@@ -595,12 +597,14 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
 
-    if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_YELLOW);
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 400), QString("chaseTime: %1").arg(ourChaseTime[robotNum]).toLatin1(), COLOR_YELLOW);
+    // if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
+    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_YELLOW);
+    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 400), QString("chaseTime: %1").arg(ourChaseTime[robotNum]).toLatin1(), COLOR_YELLOW);
 
-            // iteratePredictTime(pVision, pVision->ourPlayer(robotNum).Pos(), pVision->ourPlayer(robotNum).Vel(), 500);
-    }
+    //         // iteratePredictTime(pVision, pVision->ourPlayer(robotNum).Pos(), pVision->ourPlayer(robotNum).Vel(), 500);
+    // }
+
+    if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
 
     return true;
 }
@@ -2033,6 +2037,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     if(ball.Vel().mod() < 300 || me2ball.mod() < 200) {
         chasePoint = ball.RawPos();//截球点
         chaseTime = predictedTime(me, chasePoint, ball.Vel())+detourCost(pVision, robotNum);//截球时间
+        if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,200), QString("chaseTime: %1").arg(chaseTime).toLatin1(), COLOR_GREEN);
         return true;
     }
 
@@ -2089,19 +2094,19 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
 
         double chase_t = time*inter_predict_factor;    // 1.25
 
-        meArriveTime = chase_t + detourCost(pVision, robotNum) + ObsTimeOffset(pVision, robotNum, me.Pos(), testPoint, 200, true);//我到截球点的时间
+        meArriveTime = chase_t + detourCost(pVision, robotNum) + ObsTimeOffset(pVision, robotNum, me.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER,(testPoint-me.Pos()).dir()), testPoint, 200, true);//我到截球点的时间
 
         // debug
-        debug_cnt++;
-        if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
-            if(debug_cnt % 15 == 0) {
-                // GDebugEngine::Instance()->gui_debug_msg(testPoint, QString("ballArriveTime: %1").arg(ballArriveTime).toLatin1(), COLOR_YELLOW);
-                // GDebugEngine::Instance()->gui_debug_msg(testPoint + CVector(0, 200), QString("meArriveTime: %1").arg(meArriveTime).toLatin1(), COLOR_YELLOW);
-                // GDebugEngine::Instance()->gui_debug_msg(testPoint + CVector(0, 400), QString("detourCost: %1").arg(detourCost(pVision, robotNum)).toLatin1(), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_msg(testPoint+CVector(0, 50), QString("t: %1 %2 %3 %4 %5 %6").arg(ballArriveTime,0,'f',2).arg(meArriveTime,0,'f',2).arg(detourCost(pVision, robotNum),0,'f',2).arg(time_acc,0,'f',2).arg(time_dec,0,'f',2).arg(time_flat,0,'f',2).toLatin1(), COLOR_YELLOW, 0, 45);
-                GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_YELLOW);
-            }
-        }
+        // debug_cnt++;
+        // if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
+        //     if(debug_cnt % 15 == 0) {
+        //         // GDebugEngine::Instance()->gui_debug_msg(testPoint, QString("ballArriveTime: %1").arg(ballArriveTime).toLatin1(), COLOR_YELLOW);
+        //         // GDebugEngine::Instance()->gui_debug_msg(testPoint + CVector(0, 200), QString("meArriveTime: %1").arg(meArriveTime).toLatin1(), COLOR_YELLOW);
+        //         // GDebugEngine::Instance()->gui_debug_msg(testPoint + CVector(0, 400), QString("detourCost: %1").arg(detourCost(pVision, robotNum)).toLatin1(), COLOR_YELLOW);
+        //         GDebugEngine::Instance()->gui_debug_msg(testPoint+CVector(0, 50), QString("t: %1 %2 %3 %4 %5 %6").arg(ballArriveTime,0,'f',2).arg(meArriveTime,0,'f',2).arg(detourCost(pVision, robotNum),0,'f',2).arg(time_acc,0,'f',2).arg(time_dec,0,'f',2).arg(time_flat,0,'f',2).toLatin1(), COLOR_YELLOW, 0, 45);
+        //         GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_YELLOW);
+        //     }
+        // }
 
 
         // if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
@@ -2158,7 +2163,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
 
     chasePoint = bestPoint == CGeoPoint(99999, 99999) ? chasePoint : bestPoint;
     chaseTime = bestTime == 99999 ? chaseTime : bestTime;
-
+    if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,200), QString("chaseTime: %1").arg(chaseTime).toLatin1(), COLOR_GREEN);
 
     // old version: use iterative method to predict chase time
     // double init_chase_t = me2ball.mod() / 800;  // init chase time
