@@ -35,11 +35,11 @@ local KICKOFF_POS = function()
 end
 
 local ASSISTER_TASK = function()
-	return randFlag == 1 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.65),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+	return randFlag == 1 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.85),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
 end
 
 local SPECIAL_TASK = function()
-	return randFlag == 2 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.65),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+	return randFlag == 2 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.85),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
 end
 
 local SHOOT_POS = function()

@@ -29,11 +29,23 @@ namespace  {
     // const float wPassLineDist = 0.1;
     const float wAvailableAngle = 0.2;
     const float wTurnAngle = 0.1; //0.15;
-    const float wClosestEnemyDist = 0.2f;
+    const float wClosestEnemyDist = 0.15f;
     const float wUnderPass = 0;  //0
     const float wPenaltyCorner = 0.05f;
-    const float wPenaltyThreat = 0.08f;
-    const float wArcTop = 0.2f;
+    // const float wPenaltyThreat = 0.08f;
+    const float wArcTop = 0.1f;
+    }
+    namespace PASS_CHIP_PARAM {
+        const float wDist = 0.15f;             //0.15f;
+        // const float wPassLineDist = 0.1;
+        const float wAvailableAngle = 0.2;
+        const float wTurnAngle = 0.05; //0.15;
+        const float wClosestEnemyDist = 0.1f;
+        const float wClosestAllyDist = 0.12f;
+        const float wUnderPass = 0;  //0
+        const float wPenaltyCorner = 0.05f;
+        const float wPenaltyThreat = 0.12f;
+        const float wArcTop = 0.1f;
     }
     namespace DIRECT_PASS_PARAM {
         const float wDist = 0.21f;             //0.15f;
@@ -331,10 +343,10 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     double inArcTop = 0;
     double inPenaltyCorner = 0;
     double inPenaltyThreat = 0;
-    if(candidate.x() >= 3700 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) {
+    if((candidate.x() >= 3400 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) || (candidate.x() >= 2500 && candidate.x() <= 3400 && fabs(candidate.y()) <= 1000)) {
         inArcTop = 0.5;
     }
-    if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()>= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
+    if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()<= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
         inPenaltyCorner = 0.5;
     }
     if(Utils::InTheirPenaltyArea(candidate, 0) && !Utils::InTheirPenaltyArea(candidate, -400) && ballPos.x() > PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && (leaderPos.y() * ballPos.y() < 0)) {
@@ -616,14 +628,14 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     reverseTurn = reverseTurn > 5 ? 1 : reverseTurn / 5;
     reverseTurn = 1 - reverseTurn;
     closestEnemyDist = closestEnemyDist > 2000 ? 1 : (closestEnemyDist < 50 ? 0 : (closestEnemyDist - 50)/2000);
-    closestAllyDist = closestAllyDist < 500 ? 1 : (closestAllyDist > 2000 ? 0 : (2000 - closestAllyDist)/1500);
+    closestAllyDist = closestAllyDist < 200 ? 1 : (closestAllyDist > 2000 ? 0 : (2000 - closestAllyDist)/(2000 - 200));
     guardMinTime = guardMinTime > 999 ? 0 : guardMinTime > 2.0 ? 1 : guardMinTime / 2.0;
     sectorScore = candiDir / RUNPOS_PARAM::maxSectorDir * 0.3f + candiDist / RUNPOS_PARAM::maxSectorDist * 0.7f;
     frontPassScore = frontPassScore > PARAM::Field::PITCH_LENGTH / 4 ? 1 : frontPassScore / PARAM::Field::PITCH_LENGTH * 4;
     passDist = passDist > PARAM::Field::PITCH_LENGTH / 3 ? 1 : passDist / PARAM::Field::PITCH_LENGTH;
     dist2Base = 1 - dist2Base / PARAM::Field::PITCH_LENGTH * 2;
     float dist2SideLine = fabs(candidate.y()) - PARAM::Field::PITCH_WIDTH  * 3.5 / 9;
-    dist2SideLine = dist2SideLine < 0 ? 1.0 : dist2SideLine / (PARAM::Field::PITCH_WIDTH / 2 - PARAM::Field::PITCH_WIDTH * 3.5 / 9);
+    dist2SideLine = dist2SideLine < 0 ? 1.0 : 1 - dist2SideLine / (PARAM::Field::PITCH_WIDTH / 2 - PARAM::Field::PITCH_WIDTH * 3.5 / 9);
 
     // float selfPassScore = ((candidate - leaderPos).mod() < 900.0 && closestEnemyDistToMe < 700 && !Utils::InTheirPenaltyArea(candidate, 1500))? BREAKTHROUGH_INCLINATION: 0.0;
 //    if((candidate - leaderPos).mod() < 1000.0) printf("selfpass:%f\n",selfPassScore);
@@ -673,24 +685,26 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * DIRECT_PASS_PARAM::wClosestAllyDist * closestAllyDist);
         break;
     case PASS_CHIP:
-        totalWeight = PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/PASS_PARAM::wAvailableAngle + PASS_PARAM::wTurnAngle
-                 + PASS_PARAM::wClosestEnemyDist + PASS_PARAM::wUnderPass + PASS_PARAM::wPenaltyCorner + PASS_PARAM::wPenaltyThreat;
-        scores.push_back(1/totalWeight * 100 * (PASS_PARAM::wDist * defDist
-                        //  + PASS_PARAM::wPassLineDist * passLineDist
-                        + PASS_PARAM::wAvailableAngle * availableAngle
-                        + PASS_PARAM::wTurnAngle * turnAngle
-                        + PASS_PARAM::wClosestEnemyDist * closestEnemyDist
-                        + PASS_PARAM::wUnderPass * underPass
-                        + PASS_PARAM::wPenaltyCorner * inPenaltyCorner
-                        + PASS_PARAM::wPenaltyThreat * inPenaltyThreat));
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wDist * defDist);
-        // scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPassLineDist * passLineDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wAvailableAngle * availableAngle);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wTurnAngle * turnAngle);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wUnderPass * underPass);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
-        scores.push_back(1/totalWeight * 100 * PASS_PARAM::wPenaltyThreat * inPenaltyThreat);
+        totalWeight = PASS_CHIP_PARAM::wDist + PASS_CHIP_PARAM::wClosestAllyDist /*+ PASS_CHIP_PARAM::wPassLineDist + PASS_CHIP_PARAM::wAvailableAngle*/ + PASS_CHIP_PARAM::wTurnAngle
+                 + PASS_CHIP_PARAM::wClosestEnemyDist + PASS_CHIP_PARAM::wUnderPass + PASS_CHIP_PARAM::wPenaltyCorner + PASS_CHIP_PARAM::wPenaltyThreat;
+        scores.push_back(1/totalWeight * 100 * (PASS_CHIP_PARAM::wDist * defDist
+                        + PASS_CHIP_PARAM::wClosestAllyDist * closestAllyDist
+                        //  + PASS_CHIP_PARAM::wPassLineDist * passLineDist
+                        // + PASS_CHIP_PARAM::wAvailableAngle * availableAngle
+                        + PASS_CHIP_PARAM::wTurnAngle * turnAngle
+                        + PASS_CHIP_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + PASS_CHIP_PARAM::wUnderPass * underPass
+                        + PASS_CHIP_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + PASS_CHIP_PARAM::wPenaltyThreat * inPenaltyThreat));
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wDist * defDist);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wClosestAllyDist * closestAllyDist);
+        // scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wPassLineDist * passLineDist);
+        // scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * PASS_CHIP_PARAM::wPenaltyThreat * inPenaltyThreat);
         break;
     case WEAK_SIDE_PASS:
     // 

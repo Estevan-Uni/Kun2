@@ -107,7 +107,7 @@ private:
     bool needRunPos();
     bool LautaroNeedRun();
     double getPosSafeDist(CGeoPoint candidate);
-    string getLeaderStateStr();
+    string getLeaderStateStr(LeaderState leaderState);
     string getMessiStateStr();
     CGeoPoint judgeSideChipPos();
     CGeoPoint judgePickUpPos();
@@ -181,7 +181,6 @@ private:
     double normalPassVel;
     double directPassVel;
     double weakSidePassVel;
-    double chipLine;
     MessiState messiState;
     MessiState lastMessiState;
     LeaderState leaderState;
@@ -214,7 +213,6 @@ private:
     CGeoRound bigBallRound;
     CGeoRound smallBallRound;
     CGeoRound LautaroRound;
-    CGeoPoint chipReceive;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
 };
 
