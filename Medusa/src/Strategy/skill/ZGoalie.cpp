@@ -16,6 +16,7 @@
 #include <QString>
 #include <GuardPosV2.h>
 #include "KickStatus.h"
+#include "TaskMediator.h"
 
 namespace{
     const static int maxFrared = 200;
@@ -253,13 +254,25 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
-    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
+
+    double clear_padding = -PARAM::Field::BALL_SIZE;   
+    int nearballNum = 0;      
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i) && i != player){
+            CVector back2Ball = ball - pVision->ourPlayer(i).Pos();
+            if(back2Ball.mod() < PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + 100){
+                nearballNum += 1;
+            }
+        }
+    }
+    if(nearballNum > 1) clear_padding = -160;
+    bool need_clear = (in_our_penalty(ball,clear_padding) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
     }else {
-        need_dribble_back = in_our_penalty(ball,-16*10) && !in_our_penalty(ball,20*10);
+        need_dribble_back = in_our_penalty(ball,clear_padding) && !in_our_penalty(ball,20*10);
     }
     lastNeedDribbleBack = need_dribble_back;
     const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
