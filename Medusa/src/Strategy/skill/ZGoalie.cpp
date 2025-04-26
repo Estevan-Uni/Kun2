@@ -270,7 +270,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
     }
     if(nearballNum > 1) clear_padding = -160;
     bool need_clear = (in_our_penalty(ball,clear_padding) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
+            || (in_our_penalty(ball,-160) && _state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
