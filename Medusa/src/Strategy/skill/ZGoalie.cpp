@@ -16,6 +16,7 @@
 #include <QString>
 #include <GuardPosV2.h>
 #include "KickStatus.h"
+#include "TaskMediator.h"
 
 namespace{
     const static int maxFrared = 200;
@@ -93,10 +94,10 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAccel        ,"CGotoPositionV2/MGoalieAcc"   ,450*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxSpeed        ,"CGotoPositionV2/MGoalieSpeed" ,400*10);
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularAccel ,"CGotoPositionV2/RotationAcc"  ,15 );
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularAccel ,"CGotoPositionV2/RotationAcc"  ,15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/GoalieangP", 10);//5
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/GoalieangI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
@@ -104,7 +105,7 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(NewGoalie, "ZGoalie/NewGoalie", false);
     ZSS::ZParamManager::instance()->loadParam(ATTACK_STAND, "ZGoalie/ATTACK_STAND", false);
     ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 0);
-    ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
+    // ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
     ZSS::ZParamManager::instance()->loadParam(USE_ADVANCE_CLEAR, "ZGoalie/USE_ADVANCE_CLEAR", true);
     ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
@@ -180,7 +181,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
         double deltalength = 40;
 
         for (int index = 0; index < 16; index++) {
-            if (_laststate == DANGER && dangercnt >= 4) {
+            if (_laststate == DANGER && dangercnt >= 8) {
                 target_pos = DangerPoint;
                 if (DEBUG) {
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-250 * 10, -160 * 10), QString("DangerPoint : %1, %2")
@@ -256,13 +257,25 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
-    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
+
+    double clear_padding = -PARAM::Field::BALL_SIZE;   
+    int nearballNum = 0;      
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i) && i != player){
+            CVector back2Ball = ball - pVision->ourPlayer(i).Pos();
+            if(back2Ball.mod() < PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + 100){
+                nearballNum += 1;
+            }
+        }
+    }
+    if(nearballNum > 1) clear_padding = -160;
+    bool need_clear = (in_our_penalty(ball,clear_padding) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
     }else {
-        need_dribble_back = in_our_penalty(ball,-16*10) && !in_our_penalty(ball,20*10);
+        need_dribble_back = in_our_penalty(ball,clear_padding) && !in_our_penalty(ball,20*10);
     }
     lastNeedDribbleBack = need_dribble_back;
     const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
@@ -548,6 +561,7 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
         needacc = 1.1 * (me2target.mod() - startVel * time_ball_point) * 2 * std::exp(factor * time_ball_point) / pow(time_ball_point, 2.0);
     }
     CVector crossVel = (startVel + needacc / PARAM::Vision::FRAME_RATE) * me2target.unit();
+    if(needacc < 0)crossVel = needacc / PARAM::Vision::FRAME_RATE * me2target.unit();
     CVector paralVel = std::copysign(std::fmax(std::abs(wasteVel) - GOALIE_CAPABILITY.maxAccel / PARAM::Vision::FRAME_RATE, 0), wasteVel) * me2target.unit().rotate(M_PI/2.0);
     if(DEBUG) {
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + crossVel, COLOR_GREEN);
