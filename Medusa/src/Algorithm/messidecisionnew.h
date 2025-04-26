@@ -95,7 +95,7 @@ private:
     void generateTarget();
     void generateReceiverTime();
     void judgeLeaderState();
-    void generateReceiverAndPos();  //wang lijie add 
+    void generateReceiverAndTarget();  //wang lijie add 
     void generateOtherRunPos();
     void updateLeaderWaitPos();
     void judgeChaoticSituation(); //wanglijie add
