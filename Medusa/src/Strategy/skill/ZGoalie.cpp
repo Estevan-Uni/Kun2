@@ -16,6 +16,7 @@
 #include <QString>
 #include <GuardPosV2.h>
 #include "KickStatus.h"
+#include "TaskMediator.h"
 
 namespace{
     const static int maxFrared = 200;
@@ -85,6 +86,9 @@ namespace{
     double time_ball_factor = 2.5;
     double acc_factor = 1.1;
     double ang_factor = 2;
+    bool IS_SIMULATION;
+    double FRICTION;
+    bool USE_ADVANCE_CLEAR;
 }
 CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
@@ -103,10 +107,17 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 0);
     ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
+    ZSS::ZParamManager::instance()->loadParam(USE_ADVANCE_CLEAR, "ZGoalie/USE_ADVANCE_CLEAR", true);
     ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
+    ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
+    if (IS_SIMULATION) {
+        ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
+    }
+    else
+        ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Real",1520);
     // ZSS::ZParamManager::instance()->loadParam(SIM_GAME,"Alert/SIM_GAME",false);
 //    SAFE_ARRIVED_TIME = SIM_GAME ? -0.03 : 0.01;
     SAFE_ARRIVED_TIME = 0.01;
@@ -150,7 +161,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
         ball = self_pos + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER,self.Dir());
     }
 
-    // Handle danger scenarios
+    // Handle DANGER scenarios
     CGeoPoint target_pos = calculateTargetPosition(pVision, ball, ball_line, self.Pos(), ball_vel_dir);
     if(DEBUG) {
         GDebugEngine::Instance()->gui_debug_x(target_pos,0);
@@ -243,17 +254,37 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             GOAL_LINE.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
-    bool need_clear = (in_our_penalty(ball,-16*10) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE);
+
+    double clear_padding = -PARAM::Field::BALL_SIZE;   
+    int nearballNum = 0;      
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i) && i != player){
+            CVector back2Ball = ball - pVision->ourPlayer(i).Pos();
+            if(back2Ball.mod() < PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + 100){
+                nearballNum += 1;
+            }
+        }
+    }
+    if(nearballNum > 1) clear_padding = -160;
+    bool need_clear = (in_our_penalty(ball,clear_padding) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
+            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
     }else {
-        need_dribble_back = in_our_penalty(ball,-16*10) && !in_our_penalty(ball,20*10);
+        need_dribble_back = in_our_penalty(ball,clear_padding) && !in_our_penalty(ball,20*10);
     }
     lastNeedDribbleBack = need_dribble_back;
     const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
-    bool need_stand_closer = (shouldDefend(enemy, ball_line, ball_vel,danger_to_our_goal) || shouldAttack(enemy, ball, ball_vel)) && !checkDanger(pVision);
+    bool need_stand_closer = ((shouldDefend(enemy, ball_line, ball_vel,danger_to_our_goal) || shouldAttack(enemy, ball, ball_vel)) && !checkDanger(pVision)) && (ball.x() < 0);
+
+    double stop_dist = ball_vel * ball_vel / (2 * FRICTION);
+    CGeoPoint stop_pos = ball + Utils::Polar2Vector(stop_dist, ball_vel_dir);
+    bool advance_clear = (in_our_penalty(ball,25*10) && in_our_penalty(stop_pos,30*10));
+    if(USE_ADVANCE_CLEAR && advance_clear && !can_inter && !danger_to_our_goal){
+        if(DEBUG) GDebugEngine::Instance()->gui_debug_line(ball,stop_pos, COLOR_GREEN);
+        need_clear = true;
+    }
 
     // Clear ball
     if (need_clear) {

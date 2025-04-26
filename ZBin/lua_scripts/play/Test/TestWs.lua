@@ -7,17 +7,20 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-4000, 3000),
-  CGeoPoint:new_local(4000, 1000)
+  CGeoPoint:new_local(-5000, 3000),
+  CGeoPoint:new_local(2000, 3000)
 }
 
+local ballPos = CGeoPoint:new_local(-4000, 2000)
+local startPos = CGeoPoint:new_local(-500, 4000)
+local startAng = math.pi/2
 
 local vel = CVector:new_local(0, 0)
 local maxvel=0
 local time = 120
 local kick_power = 4000
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
-local showtime = false -- 是否显示trackline用时? (需要sudo apt install lua-socket)
+local showtime = true -- 是否显示trackline用时? (需要sudo apt install lua-socket)
 
 local startTime = 0
 function showTime()
@@ -84,6 +87,7 @@ end
 gPlayTable.CreatePlay{
 
 firstState = "LineMotionBack",
+-- firstState = "trackLineGetBall",
 -- firstState = "Chase1",
 -- firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
@@ -205,7 +209,7 @@ firstState = "LineMotionBack",
     end
   end,
   Kicker = task.goCircleV2(lineMotionPos[2], 0, _, 0, 3),
-  -- Kicker = task.goCmuRush(lineMotionPos[2], -math.pi/4),
+  -- Kicker = task.goCmuRush(lineMotionPos[2], 0),
   match = ""
 },
 
@@ -223,7 +227,42 @@ firstState = "LineMotionBack",
   match = ""
 },
 
+["trackLineGetBall"] = {
+  switch = function()
+    if bufcnt((ball.pos()-ballPos):mod() < 300, 100) then
+      return "gotoPos"
+    end
+  end,
+  Kicker = task.fetchBall(ballPos, _, true),
+  match = ""
+},
 
+["gotoPos"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker") < 100, 50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "trackBallLine"
+    end
+  end,
+  Kicker = task.goCmuRush(startPos, startAng),
+  match = ""
+},
+
+["trackBallLine"] = {
+  switch = function()
+    if player.kickBall("Kicker") then 
+      if showtime then
+        showTime()
+      end
+      return "trackLineGetBall"
+    end
+  end,
+  Kicker = task.zget(_,_,1000,flag.dribble + flag.safe + flag.rush + flag.kick),
+  match = ""
+},
 
 ["testZMarking"] = {
   switch = function()

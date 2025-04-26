@@ -2,8 +2,8 @@
 
 -- 可选参数
 local STORE_DATA = true    -- 存储数据
-local CONSTPOWER = false    -- 是否固定踢球速度
-local const_power = 3500
+local CONSTPOWER = true    -- 是否固定踢球速度
+local const_power = 2000
 local start_power = 1000    -- 起始球速
 local max_power = 2800
 local _flag_flat = flag.kick + flag.dribble
@@ -40,24 +40,31 @@ getTempPower = function()
         return start_power+500*i
     end
 end
-
+local pos = CGeoPoint:new_local(0,0)
+local function change()
+    pos = CGeoPoint:new_local(math.random(-4000,0),math.random(-3500,3500))
+end
 local function getPos()
     return function()
-        if SIDE then
-            return posA
-        else
-            return posB
-        end
+        -- return function ()
+            return pos
+        -- end
+        -- if SIDE then
+        --     return posA
+        -- else
+        --     return posB
+        -- end
     end
 end
 
 local function getOppoPos()
     return function()
-        if SIDE then
-            return posB
-        else
-            return posA
-        end
+        -- if SIDE then
+        --     return posB
+        -- else
+        --     return posA
+        -- end
+            return pos
     end
 end
 
@@ -77,6 +84,7 @@ firstState = "init",
     switch = function()
         local ball2target = ball.pos() - getPos()()
         if bufcnt(ball2target:mod() < 300, 100) then
+            change()
             return "state1"
         end
     end,
@@ -102,7 +110,8 @@ firstState = "init",
             return "wait"
         end
     end,
-    Kicker = task.zget(getOppoPos(), _, getTempPower, _flag),
+    Kicker = task.zget(CGeoPoint:new_local(6000,0), _, getTempPower, _flag),
+    -- Kicker = task.zget(getOppoPos(), _, getTempPower, _flag),
     match = ""
 },
 
@@ -192,6 +201,7 @@ firstState = "init",
     switch = function()
         local ball2target = ball.pos() - getPos()()
         if bufcnt(ball2target:mod() < 300, 100) then
+            change()
             return "state1"
         end
     end,

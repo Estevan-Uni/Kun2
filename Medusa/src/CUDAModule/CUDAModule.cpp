@@ -205,7 +205,7 @@ ZSS_THREAD_FUNCTION void CUDAModule::drawScore() {
                     else {
                         CGeoPoint candidate(x, y);
                         if(show_shoot_pos)
-                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+                            scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS_CHIP);
                         else if (show_free_kick_pos)
                             scores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,FREE_KICK);
                         else if (show_support_pos){
@@ -1008,9 +1008,10 @@ void CUDAModule::calculateWeakSidePass(){
             if(passValid[i - POINT_TYPES * PLAYER_NUM * ANGLE_NUM * DIST_NUM][1] && PassPosEvaluate::instance()->validPass(candidate, leaderPos, false) 
                 && (!TOUCH_MODE || PassPosEvaluate::instance()->canTouch(candidate, leaderPos, vision->ball().Pos())) && !Utils::InTheirPenaltyArea(candidate, 100)) {
                 passPoints.push_back(result[i * PLAYER_NUM]);
+                // GDebugEngine::Instance()->gui_debug_x(candidate, COLOR_GREEN);
                 std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Pos(),WEAK_SIDE_PASS);
                 float passScore = passScores.front();
-                if (passScore > bestWeakSideQ && passScore > 30 && fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3) {
+                if (passScore > bestWeakSideQ && passScore > 30 /*&& fabs(Utils::Normalize(pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir() - dir)) < PARAM::Math::PI / 3*/) {
                     bestWeakSideQ = passScore;
                     bestWeakSidePos = candidate;
                     bestWeakSideNum = result[i * PLAYER_NUM].playerIndex;

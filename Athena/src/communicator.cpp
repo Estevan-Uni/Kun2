@@ -129,6 +129,7 @@ void Communicator::sendCommand(int team, int id) {
     bool flat = GlobalData::instance()->robotInformation[team][id].flat;
     bool chip = GlobalData::instance()->robotInformation[team][id].chip;
     bool haveIMU = GlobalData::instance()->robotInformation[team][id].haveIMU;
+    bool battery = GlobalData::instance()->robotInformation[team][id].battery;
     GlobalData::instance()->robotInfoMutex.unlock();
     if(isSim) haveIMU = true;
     if (flat || chip) {
@@ -140,6 +141,7 @@ void Communicator::sendCommand(int team, int id) {
     robot_status.set_flat_kick(flat);
     robot_status.set_chip_kick(chip);
     robot_status.set_have_imu(haveIMU);
+    robot_status.set_battery(battery);
 //    qDebug() << "SENDCMD FLAT:" << flat <<" team:" << team << " id:" << id;
     int size = robot_status.ByteSize();
     QByteArray datagram(size, 0);

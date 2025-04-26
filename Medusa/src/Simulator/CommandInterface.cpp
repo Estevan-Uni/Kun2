@@ -212,6 +212,7 @@ void CCommandInterface::receiveInformation() {
             msg._mutex.lock();
             msg.infrared = robot_status.infrared();
             msg.haveIMU = robot_status.have_imu();
+            msg.battery = robot_status.battery();
             msg.chip_kick = robot_status.chip_kick() ? 5 : (msg.chip_kick);
             msg.flat_kick = robot_status.flat_kick() ? 5 : (msg.flat_kick);
             msg._mutex.unlock();
