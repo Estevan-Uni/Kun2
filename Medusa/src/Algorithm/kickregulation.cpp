@@ -26,7 +26,7 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 }
 
-CKickRegulation::CKickRegulation(): needDirHistory(1), needBallVelHistory(1) 
+CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2) 
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
@@ -309,7 +309,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             || 
             (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance )
             ||
-            last_dirError * dirError < 0.0;
+            (last_dirError * dirError < 0.0 && std::abs(dirError) < 3 * tolerance && std::abs(last_dirError) < 3 * tolerance);
         if(DEBUG_PRINT) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart + CVector(0, 100), QString("Kr tolarance:%1 %2").arg(Utils::Rad2Deg(tolerance)).arg(in_tolerance).toLatin1(), COLOR_GREEN);
