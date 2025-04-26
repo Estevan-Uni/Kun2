@@ -59,14 +59,14 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
         KickStatus::Instance()->setChipKick(player, 2700);
     else if(me.RawDir()<(dirgoal+M_PI/6.0) && me.RawDir()>(dirgoal-M_PI/6.0))
         KickStatus::Instance()->setKick(player, 800);
-    // if(guardNum == 2){
+    if(guardNum == 2){
         if(me.Pos().dist(targetPos) > PARAM::Vehicle::V2::PLAYER_SIZE * 4 && Utils::InOurPenaltyArea(me.Pos(), 500) && holdenemy == -1) {
             if(abs(me.Pos().y()) < PARAM::Field::PENALTY_AREA_WIDTH / 2.0) {
                 // GuardTask.player.vel = CVector(0, fmin(ball.VelY()*0.5, 1000));
                 GuardTask.player.vel = CVector(fmin(ball.VelX()*2, 5000), fmin(ball.VelY()*2, 5000));
             }
         }
-    // }
+    }
 
     if(useBackShift) {
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("me_y: %1, target_y: %2").arg(me.Pos().y()).arg(targetPos.y()).toLatin1());

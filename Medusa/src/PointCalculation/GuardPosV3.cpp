@@ -153,7 +153,7 @@ void CGuardPosV3::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
 {
 
     if (dist < 0) dist = PARAM::Vehicle::V2::PLAYER_SIZE*2 + PARAM::Field::BALL_SIZE*2;
-//    if (basePos.y() <= PENALTY_RIGHT_UP.y()-PARAM::Vehicle::V2::PLAYER_SIZE && basePos.y() >= PENALTY_RIGHT_DOWN.y()+PARAM::Vehicle::V2::PLAYER_SIZE && basePos.x() > PENALTY_RIGHT_DOWN.x()){
+    //    if (basePos.y() <= PENALTY_RIGHT_UP.y()-PARAM::Vehicle::V2::PLAYER_SIZE && basePos.y() >= PENALTY_RIGHT_DOWN.y()+PARAM::Vehicle::V2::PLAYER_SIZE && basePos.x() > PENALTY_RIGHT_DOWN.x()){
 //        nextPos = moveLeft? basePos + CVector(0, dist):basePos + CVector(0, -dist);
 //    }
 //    else if (basePos.y() > PENALTY_RIGHT_UP.y()-PARAM::Vehicle::V2::PLAYER_SIZE) {
@@ -209,7 +209,7 @@ void CGuardPosV3::NextPos(CGeoPoint basePos, CGeoPoint& nextPos, double dist, bo
             nextPos = nextPos.y() > 0? PENALTY_UP_CIRCLE.Center() + P2Center:PENALTY_DOWN_CIRCLE.Center() + P2Center;
         }
         else{
-            double dy = fabs(nextPos.x() - PENALTY_DOWN.start().x()) - (PENALTY_UP_CIRCLE.Radius() * M_PI / 2.0);
+            double dy = fabs(nextPos.y() - PENALTY_DOWN.start().y()) - (PENALTY_UP_CIRCLE.Radius() * M_PI / 2.0);
             nextPos = nextPos.y() > 0? PENALTY_FRONT.start() + CVector(0, -dy):PENALTY_FRONT.end() + CVector(0, dy);
         }
     }
