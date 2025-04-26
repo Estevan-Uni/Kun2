@@ -26,7 +26,7 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 }
 
-CKickRegulation::CKickRegulation(): needDirHistory(8), needBallVelHistory(2) 
+CKickRegulation::CKickRegulation(): needDirHistory(1), needBallVelHistory(1) 
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
@@ -253,10 +253,12 @@ CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel
 }
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1000), QString("get needVel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
     auto& me = vision->ourPlayer(player);
     auto& ball = vision->ball();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1100), QString("mepos: (%1, %2), merawpos: (%3, %4)").arg(me.Pos().x()).arg(me.Pos().y()).arg(me.RawPos().x()).arg(me.RawPos().y()).toLatin1(), COLOR_YELLOW);
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1000), QString("get needVel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1100), QString("mepos: (%1, %2), merawpos: (%3, %4)").arg(me.Pos().x()).arg(me.Pos().y()).arg(me.RawPos().x()).arg(me.RawPos().y()).toLatin1(), COLOR_YELLOW);
+    }
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
         if(DEBUG_PRINT) {
             const auto drawStart = me.Pos() + CVector(300, 500);
@@ -272,7 +274,9 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     needDir = needDirHistory.average();
     needBallVelHistory.add(needBallVel);
     needBallVel = needBallVelHistory.average();
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1200), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1200), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+    }
 
     if(!isChip){
         // const auto ballVel = vision->ball().Vel();
