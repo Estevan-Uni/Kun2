@@ -819,6 +819,7 @@ void CMessiDecisionNew::judgeLeaderState()
         passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
         canDirectPass = false;
         canKick = true;
+        generateReceiverTime();
     }
     //wang li jie add, counter情况，挑球传递
     else if(messiState == MessiStates::Counter && SIDE_COUNTER){ 
@@ -848,6 +849,7 @@ void CMessiDecisionNew::judgeLeaderState()
         passVel = directPassVel;
         receiverPos = directPassTarget;
         isFlat = true;
+        generateReceiverTime();
     }
     else if(canWeakSidePass && !NO_SHOOT){
         canDribble = false;
@@ -855,9 +857,10 @@ void CMessiDecisionNew::judgeLeaderState()
         canPass = true;
         target = weakSideTarget;
         canKick = true;
-        isFlat = false;
+        // isFlat = false;
         passVel = weakSidePassVel;
         receiverPos = weakSideTarget;
+        generateReceiverTime();
     }
     //能盘带
     else if(canDribble && !NO_SELFPASS && !useZGet){
@@ -879,6 +882,7 @@ void CMessiDecisionNew::judgeLeaderState()
         if(!isFlat){
             passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
         }
+        generateReceiverTime();
         //1.传给威胁点
         //2.给接应点
     }
@@ -895,6 +899,7 @@ void CMessiDecisionNew::judgeLeaderState()
         if(!isFlat){
             passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
         }
+        generateReceiverTime();
     }
     
 
@@ -1026,6 +1031,7 @@ void CMessiDecisionNew::generateReceiverAndPos() {
     }
     //receiver's running pos when leader is weak side passing
     if(canWeakSidePass){
+        receiverPos = weakSideTarget;
         receiverNum = ZCUDAModule::instance()->getBestWeakSideNum();
     }
     //wang lijie add
@@ -1044,6 +1050,35 @@ void CMessiDecisionNew::generateReceiverAndPos() {
     }
 }
 
+void CMessiDecisionNew::generateReceiverTime()
+{
+    int tempReceiverNum = receiverNum;
+    double bestInterTime = 99999;
+    double bestInterPointDist = 99999;
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        // player valid, not goalie, not back or back need get ball
+        if(pVision->ourPlayer(i).Valid() && (!TaskMediator::Instance()->isBack(i)) && i != goalieNum && i != leaderNum){
+            CGeoSegment me2target(pVision->ourPlayer(i).Pos(), receiverPos);
+            const auto theirBest = ZSkillUtils::instance()->getTheirBestPlayer();
+            CGeoPoint enemyproj = me2target.projection(vision->theirPlayer(theirBest).Pos());
+            CVector enemy2meLine = enemyproj - vision->theirPlayer(theirBest).Pos();
+            double interTime = predictedTime(pVision->ourPlayer(i).Pos(), pVision->ourPlayer(i).Vel(), receiverPos, CVector(0, 0));
+            double newInterPointDist = pVision->ourPlayer(i).Pos().dist(receiverPos);
+            // not select player blocked by enemy
+            if(me2target.IsPointOnLineOnSegment(enemyproj) && enemy2meLine.mod() < 1200){
+                interTime += 0.5;
+                newInterPointDist += 200;
+            }
+            if(interTime < bestInterTime && newInterPointDist < bestInterPointDist){
+                bestInterTime = interTime;
+                bestInterPointDist = newInterPointDist;
+                tempReceiverNum = i;
+            }
+        }
+    }
+    receiverNum = tempReceiverNum;
+}
+
 // 生成射门的信息
 void CMessiDecisionNew::generateShootInfo(){
     ShootModule::Instance()->generateShootInfo(pVision);
@@ -1056,9 +1091,9 @@ void CMessiDecisionNew::generateShootInfo(){
     canShoot = (ShootModule::Instance()->canShoot() || ShootModule::Instance()->leaderCanShoot())&&(leaderPos.x() > 0);
     // 普通射门情况
     // 维护射门目标点
-    if(!isTouching){
+    // if(!isTouching){
         shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
-    }
+    // }
     if(canShoot&&!NO_SHOOT){
         shootVel = shootVelLimit;
         receiverPos = pVision->ourPlayer(leaderNum).Pos().y() < 0 ? STATIC_POS[0] : STATIC_POS[1];
@@ -1405,7 +1440,25 @@ void CMessiDecisionNew::generatePassInfo(){
     
         if(PASS::weakSidePassQ > PASS::flatPassQ * PASS::WEAK_PASS_THRESHOLD && PASS::weakSidePassQ > PASS::chipPassQ * PASS::WEAK_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && weakSideSafe){
             canWeakSidePass = true;
-            weakSidePassVel = BallModel::instance()->chipPassVel(pVision, weakSideTarget);
+            CGeoSegment passLine(leaderPos, weakSideTarget);
+            bool weakCanFlat = true;
+            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+                if (pVision->ourPlayer(i).Valid()){
+                    auto enemyPos = pVision->ourPlayer(i).Pos();
+                    auto enemyProj = passLine.projection(enemyPos);
+                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passLine.IsPointOnLineOnSegment(enemyProj)){
+                        weakCanFlat = false;
+                        break;
+                    }
+                }
+            }
+            if (weakCanFlat){
+                isFlat = true;
+                weakSidePassVel = BallModel::instance()->flatPassVel(pVision, weakSideTarget, receiverNum, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
+            } else {
+                isFlat = false;
+                weakSidePassVel = BallModel::instance()->chipPassVel(pVision, weakSideTarget);
+            }
             receiverNum = ZCUDAModule::instance()->getBestWeakSideNum();
             receiverPos = weakSideTarget;
         }

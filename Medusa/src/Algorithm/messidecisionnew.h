@@ -93,6 +93,7 @@ private:
     void generatePassInfo();
     void generateDribbleInfo();
     void generateTarget();
+    void generateReceiverTime();
     void judgeLeaderState();
     void generateReceiverAndPos();  //wang lijie add 
     void generateOtherRunPos();
