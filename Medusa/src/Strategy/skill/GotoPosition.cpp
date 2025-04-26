@@ -100,6 +100,7 @@ namespace{
     bool use_imu[PARAM::Field::MAX_PLAYER] = {};
     bool DIR_DEBUG;
     bool VISION_PID;
+    bool rush_use_imu;
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -145,6 +146,7 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_ROTATE_ACC_LIMIT,"CGotoPositionV2/RotateAccLimit",200); //下发角速度最大限制，守门员、后卫除外
 
+    ZSS::ZParamManager::instance()->loadParam(rush_use_imu, "GetBall/rushUseIMU", false);
     ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/angP", 4.5);//5
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/angI", 0.05);//0.05
@@ -272,6 +274,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             use_imu_flag = false;
         }
     }
+    if((playerFlag&PlayerStatus::RUSH) && rush_use_imu) use_imu_flag = true;
     if((playerFlag&PlayerStatus::RUSH) && abs(Utils::Normalize(self.Dir() - final.Dir())) < PARAM::Math::PI/180 *5) {
         //GET BALL RUSH 状态先转动再加速
         // use_imu_flag = false;

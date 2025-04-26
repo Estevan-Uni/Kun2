@@ -71,7 +71,7 @@ void CStaticGetBallNew::plan(const CVisionModule * pVision)
 	else {
         if (Verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(160 * 10, -130 * 10), "GO TO", COLOR_CYAN);
         if (fabs(me2BallDirDiff) > PARAM::Math::PI * 2 / 5) {
-			double gotoDir = Utils::Normalize(finalAngel + staticDir * PARAM::Math::PI * 4 / 5);
+			double gotoDir = Utils::Normalize(finalAngel + staticDir * PARAM::Math::PI * 3 / 5);
             static_get_task.player.pos = ball.Pos() + Utils::Polar2Vector(40 * 10, gotoDir);
             static_get_task.player.vel = Utils::Polar2Vector(100 * 10, (static_get_task.player.pos - me.Pos()).dir());
             if (Verbose) GDebugEngine::Instance()->gui_debug_msg(static_get_task.player.pos, "in front of ball", COLOR_CYAN);

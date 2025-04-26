@@ -96,9 +96,9 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(twoSegFric, "GetBall/twoSegFric", false);
     ZSS::ZParamManager::instance()->loadParam(useBallModelV2, "GetBall/useBallModelV2", false);
     ZSS::ZParamManager::instance()->loadParam(RUSH_ACC, "CircleMotion/ACC", 2000.0);
-    ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CGotoPositionV2/MNormalSpeed",450*10);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CircleMotion/MaxtracklineVel",450*10);
     ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_ACC,"CGotoPositionV2/MNormalAcc",300*10);
-    ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_DEC,"CGotoPositionV2/MNormalDec",300*10);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_DEC,"CircleMotion/tracklineDec",300*10);
     ZSS::ZParamManager::instance()->loadParam(IS_RIGHT, "ZAlert/IsRight", false);
     ZSS::ZParamManager::instance()->loadParam(markingLineMax, "MessiNew/MarkingLineMax", -PARAM::Field::PITCH_LENGTH/12.0);
     ZSS::ZParamManager::instance()->loadParam(CHASE_PREDICT_BALLBELONGS, "MessiNew/ChasePredictBallBelongs", false);
@@ -117,251 +117,6 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
 
 }
 SkillUtils::~SkillUtils() {
-}
-
-
-// new inter strategy
-bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& safePoint, double& go2posTime, CGeoPoint& dangerPoint, double& trackTime, bool& canTrack, double responseTime) {
-    responseTime = 0.5;
-    const MobileVisionT ball = pVision->ball();//获得球
-    const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
-    bool Verbose = false;
-    
-    static bool useProj = true;
-    
-    CVector me2ball = ball.RawPos() - me.Pos();
-   
-    if (!me.Valid()) {//车不存在
-        go2posTime = 99999;
-        safePoint = CGeoPoint(99999, 99999);
-        return false;
-    }
-    if(ball.Vel().mod() < 300) {
-        safePoint = ball.RawPos();//截球点
-        go2posTime = predictedTime(me, safePoint);//截球时间
-        return true;
-    }
-    
-    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
-    CGeoPoint ballLineProjection = ballLine.projection(me.Pos());
-    static CGeoPoint lastDangerPoint = ballLineProjection;
-    static CGeoPoint lastSafePoint = ballLineProjection;
-    double l = ball.Pos().dist(ballLineProjection);
-    double d = me.Pos().dist(ballLineProjection);
-
-
-    
-    
-
-    
-    CVector projection2me = me.Pos() - ballLineProjection;
-    double width = projection2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE ? projection2me.mod() : PARAM::Vehicle::V2::PLAYER_SIZE;
-
-    // test availability of last point
-    bool useLastPoint = false;
-    CGeoPoint last_point_ballLineProjection = ballLine.projection(lastSafePoint);
-
-    double mustTime = 0.0;
-    mustTime = predictedTime(me, ballLineProjection);
-    double ballTime = 0.0;
-    if(!BallModelV2::instance()->ballArrivingTime(pVision, ballLineProjection, ballTime)) ballTime = 9999999;
-    
-
-    double ballArriveTime = 0;
-    double meArriveTime = 9999;
-    double testBallLength = 0;//球移动距离
-    CGeoPoint testPoint = ball.Pos();
-    double testVel = ball.Vel().mod();
-    double maxRollingDist = BallModelV2::instance()->getFinalPos(pVision).dist(ball.Pos());
-    double max_time;
-    BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
-    int cnt = 0;
-    CGeoPoint testPointLast = ball.Pos();
-    CGeoPoint bestPoint(-9999,-9999);
-    double meArriveTimeLast = 9999;
-    if(d < 200){
-        canTrack = true;
-        dangerPoint = CGeoPoint((ball.X()+ballLineProjection.x())/2, (ball.Y()+ballLineProjection.y())/2);
-
-        
-
-        // BallModelV2::instance()->ballArrivingTime(pVision, lastDangerPoint, ballArriveTime);
-        // meArriveTime = predictedTime(me.Pos(), me.Vel(), lastDangerPoint);
-
-        // if(meArriveTime>ballArriveTime + 0.3){
-        //     for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
-        //         cnt++;
-        //         testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
-                
-        //         testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
-        //         CVector me2testPoint = testPoint - me.RawPos();
-        //         meArriveTime = predictedTime(me.Pos(), me.Vel(), testPoint);
-        //         // if(!isSimulation)
-        //         //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
-                
-        //         //如果球出界，停止扫球线 
-        //         // if (!Utils::IsInField(testPoint)) { 
-        //         //     testPoint = testPointLast;
-        //         //     // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-        //         //     meArriveTime = meArriveTimeLast;
-        //         //     break;
-        //         // }
-        //         // //如果球进入禁区，不立即停止扫球线，因为可能滚出禁区
-        //         // if ((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0)){ 
-        //         //     testPoint = testPointLast;
-        //         //     meArriveTime = meArriveTimeLast;
-        //         //     continue;
-        //         // }
-        //         if ((meArriveTime + responseTime) < ballArriveTime) {
-        //             break;
-        //             // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-                    
-        //         }
-    
-        //         // 如果离球很近，球速很快，直接截球
-        //         // if(ball.Pos().dist(BallModelV2::instance()->criticalPos) > ball.Pos().dist(ballLineProjection) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE){
-        //         //     interceptPoint = ballLineProjection;
-        //         //     interTime = predictedTime(me, interceptPoint);//截球时间
-        //         //     if(DEBUG_DETAIL){
-        //         //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-        //         //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-        //         //     }
-        //         //     return true;
-        //         // }
-        //         testPointLast = testPoint;
-        //         meArriveTimeLast = meArriveTime;
-    
-        //         if(MessiDecisionNew::Instance()->getLeaderNum() == robotNum) {
-        //             if(cnt % 15 == 0) {
-        //                 GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-        //                 GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
-        //             }
-        //         }
-        //     }
-        //     dangerPoint = testPoint;
-        //     lastDangerPoint = dangerPoint;
-        //     // interceptPoint = bestPoint;
-        //     trackTime = meArriveTime + responseTime;//截球时间
-        // }
-
-    }
-    else{
-        canTrack = false;
-        dangerPoint = ballLineProjection;
-        safePoint = ballLineProjection;
-
-        if(!BallModelV2::instance()->ballArrivingTime(pVision, ballLineProjection, ballArriveTime)){
-            // 球不会到投影，继续使用投影
-            useProj = true;
-            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-700),QString("Ball cannot arrive proj").toLatin1(),0,0,200);
-        }
-        else{
-            // 球会到投影，判断时间
-            meArriveTime = predictedTime(me.Pos(), me.Vel(), ballLineProjection);
-            if(meArriveTime> ballArriveTime - responseTime){
-                lastSafePoint = ballLine.projection(lastSafePoint);
-                // if(!BallModelV2::instance()->ballArrivingTime(pVision, lastSafePoint, ballArriveTime)){
-                //     // 球不会到lastSafePoint，继续使用该点
-                //     safePoint = lastSafePoint;
-                // }
-                // else{
-                    // 球会到lastSafePoint，判断时间
-                    meArriveTime = predictedTime(me.Pos(), me.Vel(), lastSafePoint);
-                    if(meArriveTime> ballArriveTime || useProj){
-                        // lastSafePoint不能用，重新找点
-                        cnt = 0;
-                        for (ballArriveTime = ballArriveTime; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
-                            cnt++;
-                            testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
-                            
-                            testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
-                            CVector me2testPoint = testPoint - me.RawPos();
-                            meArriveTime = predictedTime(me.Pos(), me.Vel(), testPoint);
-                            // if(!isSimulation)
-                            //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
-                            
-                            //如果球出界，停止扫球线 
-                            // if (!Utils::IsInField(testPoint)) { 
-                            //     testPoint = testPointLast;
-                            //     // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-                            //     meArriveTime = meArriveTimeLast;
-                            //     break;
-                            // }
-                            // //如果球进入禁区，不立即停止扫球线，因为可能滚出禁区
-                            // if ((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0)){ 
-                            //     testPoint = testPointLast;
-                            //     meArriveTime = meArriveTimeLast;
-                            //     continue;
-                            // }
-                            if ((meArriveTime + responseTime) < ballArriveTime) {
-                                break;
-                                // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-                                
-                            }
-                
-                            // 如果离球很近，球速很快，直接截球
-                            // if(ball.Pos().dist(BallModelV2::instance()->criticalPos) > ball.Pos().dist(ballLineProjection) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE){
-                            //     interceptPoint = ballLineProjection;
-                            //     interTime = predictedTime(me, interceptPoint);//截球时间
-                            //     if(DEBUG_DETAIL){
-                            //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-                            //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-                            //     }
-                            //     return true;
-                            // }
-                            // testPointLast = testPoint;
-                            // meArriveTimeLast = meArriveTime;
-                
-                            // if(MessiDecisionNew::Instance()->getLeaderNum() == robotNum) {
-                                // if(cnt % 15 == 0) {
-                                //     GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                                //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
-                                // }
-                            // }
-                            if(Verbose)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-400),QString("useNewSafeP").toLatin1(),0,0,200);
-                        }
-                        safePoint = testPoint;
-                        
-                        // double y = testPoint.dist(ballLineProjection);
-                        // double v0 = me.Vel()*ball.Vel().unit();
-                        // double vm = ((4000*mustTime+v0)/2 + (2*4000*y+v0*v0)/(4000*mustTime+v0))/2;
-                        // double ym = (2*vm*vm - v0*v0)/2/4000;
-                        // safePoint = ballLineProjection + ball.Vel().unit()*ym;
-                        // if(Verbose){GDebugEngine::Instance()->gui_debug_x(ballLineProjection+ball.Vel().unit()*y,0);
-                        // GDebugEngine::Instance()->gui_debug_msg(ballLineProjection+ball.Vel().unit()*y,QString("y: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);}
-                    }
-                    else{
-                        safePoint = lastSafePoint;
-                        if(Verbose)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-300),QString("useLastSafeP").toLatin1(),0,0,200);
-                    }
-                    
-                    if(Verbose){GDebugEngine::Instance()->gui_debug_x(safePoint,0);
-                    GDebugEngine::Instance()->gui_debug_msg(safePoint,QString("safeTime: %1 ballTime: %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),0,0,200);}
-        
-                // }
-                useProj = false;
-            }
-            else{
-                useProj = true;
-            }
-        }
-
-        lastSafePoint = safePoint;
-    }
-
-
-    if(Verbose){
-        if(useProj&&!canTrack){GDebugEngine::Instance()->gui_debug_x(ballLineProjection,0);
-        GDebugEngine::Instance()->gui_debug_msg(ballLineProjection,QString("mustTime: %1 ballTime: %2").arg(mustTime,0,'f',2).arg(ballTime,0,'f',2).toLatin1(),0,0,200);}
-        GDebugEngine::Instance()->gui_debug_x(safePoint);
-        GDebugEngine::Instance()->gui_debug_msg(safePoint,QString("safeP").toLatin1(),0,0,200);
-        // GDebugEngine::Instance()->gui_debug_x(dangerPoint,0);
-        // GDebugEngine::Instance()->gui_debug_msg(dangerPoint,QString("dangerP").toLatin1(),0,0,200);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-500),QString("useProj: %1").arg(useProj,0,'f',2).toLatin1(),0,0,200);
-    }
-
-
-    return true;
 }
 
 
@@ -669,6 +424,12 @@ double SkillUtils::ObsTimeOffset(const CVisionModule* pVision, int playerNum, CG
         const PlayerVisionT& obs = pVision->theirPlayer(i);
         if (!obs.Valid()) continue;
         if (seg.dist2Point(obs.Pos())<r){
+            CGeoPoint proj = seg.projection(obs.Pos());
+            double xdist = proj.dist(end);
+            double ydist = proj.dist(obs.Pos());
+            if(xdist<90){
+                if(ydist>xdist)break;   //给车拿球留出了空间
+            }
             opp_flag = true;
             break;
         }
@@ -681,6 +442,12 @@ double SkillUtils::ObsTimeOffset(const CVisionModule* pVision, int playerNum, CG
             const PlayerVisionT& obs = pVision->ourPlayer(i);
             if (!obs.Valid()) continue;
             if (seg.dist2Point(obs.Pos())<r){
+                CGeoPoint proj = seg.projection(obs.Pos());
+                double xdist = proj.dist(end);
+                double ydist = proj.dist(obs.Pos());
+                if(xdist<90){
+                    if(ydist>xdist)break;   //给车拿球留出了空间
+                }
                 our_flag = true;
                 break;
             }
@@ -1331,10 +1098,20 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         ourBestTime = 9999;
         theirBestTime = 9999;
         double RUSH_BALL_DIR = 45;
+        double bestBackTime = 9999;
+        double bestBackRobot = -1;
         for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
             bool skipDefender = false;
             if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
+
+            // if ((pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)) || !pVision->ourPlayer(i).Valid()){
+            //     skipDefender = true; //排除我方后卫
+            //     if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)){
+            //         if()
+            //     }
+            // }
+                
 
             double ourTime;
             int ourMode;
@@ -1342,9 +1119,18 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
             if(!skipDefender) {
                 // get our time using the same condition in getballv4 when judging rush
                 const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - pVision->ourPlayer(i).RawPos()).dir()));
-                if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0 ||
-                    (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300)
-                ) {
+                if(pVision->ourPlayer(i).RawPos().dist(ball.RawPos())<500){ //近距离不分chase/inter
+                    if(ourChaseTime[i] < ourInterTime[i]){
+                        ourTime = ourChaseTime[i];
+                        ourMode = GETBALL_MODE::MAY_CHASE;
+                    } else {
+                        ourTime = ourInterTime[i];
+                        ourMode = GETBALL_MODE::MAY_INTER;
+                    }
+                }
+                else if(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI /180.0 ||
+                    (diffAngle < PARAM::Math::PI / 1.3 && (ball.RawPos() - pVision->ourPlayer(i).RawPos()).mod() < 300))
+                {
                     ourTime = ourChaseTime[i];
                     ourMode = GETBALL_MODE::MAY_CHASE;
                 } else {
@@ -2064,7 +1850,8 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     int debug_cnt = 0;
     std::vector<CGeoPoint> available_points;
     std::vector<CGeoPoint> solutions;
-
+    double chase_t,obsTime,detourTime;
+    double best_chase_t, best_detourTime, best_obsTime; //only for debug
     for(ballArriveTime = 0;ballArriveTime < max_time; ballArriveTime += 0.4*min(DELTA_T,max_time/100)) {
         // testVel = BallModel::instance()->flatMoveVel(ball.Vel().mod(), ballArriveTime);
         // testBallLength = BallModel::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
@@ -2084,7 +1871,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
         double time;
         CVector a;
         double time_acc, time_dec, time_flat;
-        double inter_predict_factor = 1.25;
+        double inter_predict_factor = ZSS::ZParamManager::instance()->value("GetBall/interPredictFactor",QVariant(1.0)).toDouble();
         double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
         double accel_factor = pre_acc_factor;
         if(isSimulation) {
@@ -2098,10 +1885,11 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
                         accel_factor,
                         a, time, time_acc, time_dec, time_flat, ACCURATE);
 
-        double chase_t = time*inter_predict_factor;    // 1.25
+        chase_t = time*inter_predict_factor;    // 1.25
 
-        meArriveTime = chase_t + detourCost(pVision, robotNum) + ObsTimeOffset(pVision, robotNum, me.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER,(testPoint-me.Pos()).dir()), testPoint, 200, true);//我到截球点的时间
-
+        detourTime = detourCost(pVision, robotNum);
+        obsTime = ObsTimeOffset(pVision, robotNum, me.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, (testPoint - me.Pos()).dir()), testPoint, 100, true);
+        meArriveTime = chase_t + detourTime + obsTime;//我到截球点的时间
         // debug
         // debug_cnt++;
         // if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
@@ -2122,6 +1910,9 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
             meArriveTime = meArriveTimeLast;
             bestPoint = testPoint;
             bestTime = meArriveTime + responseTime;
+            best_chase_t = chase_t;
+            best_detourTime = detourTime;
+            best_obsTime = obsTime;
             break;
         }
         //如果球进入禁区，不立即停止扫球线，因为可能滚出禁区
@@ -2136,6 +1927,9 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
             // break;
             bestPoint = testPoint;
             bestTime = meArriveTime + responseTime;
+            best_chase_t = chase_t;
+            best_detourTime = detourTime;
+            best_obsTime = obsTime;
             available_points.push_back(testPoint);
             curPointValid = true;
 
@@ -2170,6 +1964,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     chasePoint = bestPoint == CGeoPoint(99999, 99999) ? chasePoint : bestPoint;
     chaseTime = bestTime == 99999 ? chaseTime : bestTime;
     if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,200), QString("chaseTime: %1").arg(chaseTime).toLatin1(), COLOR_GREEN);
+    if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,600), QString("%1 %2 %3").arg(best_chase_t, 0, 'f', 2).arg(best_detourTime, 0, 'f', 2).arg(best_obsTime, 0, 'f', 2).toLatin1(), COLOR_GREEN);
 
     // old version: use iterative method to predict chase time
     // double init_chase_t = me2ball.mod() / 800;  // init chase time

@@ -7,12 +7,12 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-5000, 3000),
+  CGeoPoint:new_local(-5000, 4000),
   CGeoPoint:new_local(2000, 3000)
 }
 
-local ballPos = CGeoPoint:new_local(-4000, 2000)
-local startPos = CGeoPoint:new_local(-500, 4000)
+local ballPos = CGeoPoint:new_local(700, 2000)
+local startPos = CGeoPoint:new_local(500, 4000)
 local startAng = math.pi/2
 
 local vel = CVector:new_local(0, 0)
@@ -86,8 +86,8 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "LineMotionBack",
--- firstState = "trackLineGetBall",
+-- firstState = "LineMotionBack",
+firstState = "trackLineGetBall",
 -- firstState = "Chase1",
 -- firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
@@ -244,7 +244,7 @@ firstState = "LineMotionBack",
         local socket = require("socket")
         startTime = socket.gettime()
       end
-      -- return "trackBallLine"
+      return "trackBallLine"
     end
   end,
   Kicker = task.goCmuRush(startPos, startAng),
@@ -260,7 +260,7 @@ firstState = "LineMotionBack",
       return "trackLineGetBall"
     end
   end,
-  Kicker = task.zget(_,_,1000,flag.dribble + flag.safe + flag.rush + flag.kick),
+  Kicker = task.zget(_,_,500,flag.dribble + flag.safe + flag.rush + flag.kick),
   match = ""
 },
 

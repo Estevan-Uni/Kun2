@@ -568,8 +568,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
 
     imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("vel: %1").arg(nextSpeed.mod()).toLatin1());
-    if(nextSpeed.mod() < 1e-4) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,1800),QString("ZeroSpeed!!!!!!!!!!!!!!!!").toLatin1());
+    if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }
@@ -1051,10 +1050,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // }
     vn0_vec = vn1_vec*vn0_vec > 0 ? Utils::Polar2Vector(vn0_vec.mod(),vn1_vec.dir()) : Utils::Polar2Vector(vn0_vec.mod(),-vn1_vec.dir());   //防止target angle变化过大导致vn不垂直于line
     D_vn = vn1_vec - vn0_vec;
-   
+    D_vn = Utils::Polar2Vector(me.RawVel() * Utils::Polar2Vector(1,angle_l-PARAM::Math::PI/2) / 70.0 , angle_l+PARAM::Math::PI/2);
+    // if(abs(D_vn.mod())>60)D_vn = CVector(0,0);
     last_Dv = D_vn;
     // D_vn =  D_vn.unit() *(-1)*( me.RawVel() * Utils::Polar2Vector(1,me.Dir()+PARAM::Math::PI/2));    //延时太长，不可行
-    if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
+    // if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
     // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
     CVector vn_vec;
     if(isSim) {
@@ -1196,7 +1196,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn, COLOR_RED);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + realVel, COLOR_PURPLE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + me.Vel(), COLOR_PURPLE);
-        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_YELLOW);
     }
