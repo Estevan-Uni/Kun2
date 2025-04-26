@@ -14,7 +14,7 @@ double FLAT_KICK_MAX = 6300.0;
 bool IS_SIMULATION = false;
 bool KICK_DEBUG = true;
 bool IS_RIGHT = false;
-bool DEBUG_PRINT = false;
+bool DEBUG_PRINT = true;
 double coef4Robot = 0.0;
 double coef4Ball = 0.0;
 double coef4Chip = 0.8;
@@ -26,7 +26,7 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 }
 
-CKickRegulation::CKickRegulation()
+CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2) 
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
@@ -47,23 +47,29 @@ CKickRegulation::CKickRegulation()
     ZSS::ZParamManager::instance()->loadParam(CHIP_POWER_PRECISION, "KickRegulation/chipPowerPrecision", 50.0);//100mm
 
 }
+
+/**
+ * @brief 计算出球的运动速度(在世界坐标系中)
+ */
 CVector CKickRegulation::getRobotSupportVel(int player){
     auto& me = vision->ourPlayer(player);
+    auto& ball = vision->ball();
     const auto meDir = me.Dir();//my direction
     const auto ballVel = vision->ball().Vel();// ball velocity from vision
     const auto raw_ballVel = vision->ball().RawVel();
     //??? PLAYER_CENTER_TO_BALL_CENTER is not constant value 
     // const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*((1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel())*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x());
+    const auto temp_rotateSupport = Utils::Polar2Vector(1,meDir)*me.ImuRotateVel()*PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;    // 大小对的, 但是方向沿机器人朝向, 在下一行修正
+    // const CVector temp_rotateSupport = (ball.RawPos() - me.RawPos()) * me.ImuRotateVel();
+    const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x()); // 将rotateSupport旋转90度, 得到正确的方向
     //calculate ball rotate velocity contribute to robot, coeficent: coef4RealRotVel
 
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
     //calculate ball flat velocity plus rotate velocity contribute to robot, coeficent: coef4RealVel
     
-    const auto temp_meSupportVel = meSupportVel.rotate(-meDir);
+    const auto temp_meSupportVel = meSupportVel.rotate(-meDir); // 将meSupportVel转换到机器人坐标系
     const auto ball_vel = vision->ball().Valid() ? ballVel : meSupportVel;
-    const auto temp_ballVel = ball_vel.rotate(-meDir);
+    const auto temp_ballVel = ball_vel.rotate(-meDir);  // 将ballVel转换到机器人坐标系
     if(DEBUG_PRINT){
         const auto drawStart1 = me.Pos()+CVector(-300,300);
         GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*ballVel,COLOR_BLUE);
@@ -83,9 +89,12 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     }
     //??? temp_ballVel.x() is not used in the following code
     // return CVector(temp_meSupportVel.x()*coef4Robot,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
-    return CVector(temp_meSupportVel.x()*coef4Robot+temp_ballVel.x()*coef4Ball,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);
+    return CVector(temp_meSupportVel.x()*coef4Robot+temp_ballVel.x()*coef4Ball,temp_ballVel.y()*coef4Ball+temp_meSupportVel.y()*coef4Robot).rotate(meDir);  // 转回世界坐标系
 }
 
+/**
+ * @deprecated this function seems never to be called
+ */
 bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip) {
     auto& ball = vision->ball();
     auto& kicker = vision->ourPlayer(player);
@@ -146,10 +155,6 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
         }
     }
 
-    //3. 角度合成及调整
-    double compensateDir = std::atan2(tanVelCompensate, needBallVel);
-    playerDir -= compensateDir;
-
     //4. 力度合成及调整
     needBallVel = std::sqrt(std::pow(needBallVel, 2) + std::pow(tanVelCompensate, 2));
     if (!(IS_SIMULATION || isChip)) {
@@ -158,13 +163,18 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
     if (isChip) {
         needBallVel = 2 * std::pow(needBallVel, 2) * std::tan(DRIBBLE_CHIP_DIR) / 9800.0;
     }
-
+    
+    //3. 角度合成及调整
+    double compensateDir = std::atan2(tanVelCompensate, needBallVel);
+    playerDir -= compensateDir;
+    
 //    needBallVel = needBallVel > 6000 ? 6000 : needBallVel;
 //    //射门时力度特例
 //    if (Utils::InTheirPenaltyArea(target, 0)) {
 //        needBallVel = std::max(6500.0, needBallVel);
 //    }
 
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -200), QString("CALCREGU").toLatin1(), COLOR_YELLOW);
     if (KICK_DEBUG) {
         GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), kicker.Pos() + CVector(5000,0).rotate(kicker.Dir()));
         GDebugEngine::Instance()->gui_debug_line(kicker.Pos(), kicker.Pos() + CVector(5000,0).rotate(kicker.Dir() + 3 * PARAM::Math::PI / 180), COLOR_GRAY);
@@ -184,6 +194,7 @@ bool CKickRegulation::regulate(int player, const CGeoPoint& target, double& need
 }
 
 CVector CKickRegulation::predictWithKickPower(const int player,const double kickPower, const bool isChip){
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -400), QString("CALCREGU in predictWithKickPower").toLatin1(), COLOR_YELLOW);
     auto& me = vision->ourPlayer(player);
     const auto meSupportVel = getRobotSupportVel(player);
     if(!isChip){
@@ -196,7 +207,12 @@ CVector CKickRegulation::predictWithKickPower(const int player,const double kick
     return float2d*(1/coef4Chip);
 }
 
+/**
+ * @brief 根据想要的球速和方向，计算出实际要执行的球速，并算出目标朝向
+ * @deprecated 似乎后人重写了一版代码，但是不敢把这个的引用去掉？
+ */
 double CKickRegulation::predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir){
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -600), QString("CALCREGU in predict").toLatin1(), COLOR_YELLOW);
     if(!RobotSensor::Instance()->IsInfraredOn(player)){
         return 0.0;
     }
@@ -204,11 +220,14 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
     const auto meSupportVel = getRobotSupportVel(player);
     if(!isChip){
         const auto ballVel = vision->ball().Vel();
-        const auto belta = std::abs(Utils::Normalize(ballVel.dir()-me.Dir()));
+        const auto belta = std::abs(Utils::Normalize(ballVel.dir()-me.Dir()));  // ?????怀疑abs的做法是否正确？是否能考虑到不同方向？
         const double a = meSupportVel.mod();
         const double b = needBallVelMod;
         const auto cos_belta = std::cos(belta);
-        const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));//c^2 = a^2 + b^2 - 2ab*cos_belta
+        const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));// inside sqrt: b**2 - a**2 * sin(belta)**2  ???前面的乘2是为什么?是否可以调?
+        if(b*b - a*a*std::sin(belta)*std::sin(belta)) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -700), QString("warning: negative in predict REGU sqrt").toLatin1(), COLOR_YELLOW);
+        }
         const auto predictVel = meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
         predictDir = predictVel.dir();
         return realKickMod;
@@ -217,61 +236,100 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
 }
 
 CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel, double needDir) {
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -800), QString("CALCREGU in getRegulateFlatVel").toLatin1(), COLOR_YELLOW);
     auto& me = vision->ourPlayer(player);
-    const auto ballVel = vision->ball().Vel();
+    // const auto ballVel = vision->ball().Vel();
     const double needVel = needBallVel;
     const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-    const auto meDir = me.Dir();
+    const auto meDir = me.RawDir();
     CVector meSupportVel = getRobotSupportVel(player);
     CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + meSupportVel, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + originBallVelNeed, COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + kickVel, COLOR_BLUE);
+    }
     return kickVel;
 }
 
 double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
     auto& me = vision->ourPlayer(player);
+    auto& ball = vision->ball();
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1000), QString("get needVel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1100), QString("mepos: (%1, %2), merawpos: (%3, %4)").arg(me.Pos().x()).arg(me.Pos().y()).arg(me.RawPos().x()).arg(me.RawPos().y()).toLatin1(), COLOR_YELLOW);
+    }
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
         if(DEBUG_PRINT) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart, "Kr:incorrect direction", COLOR_GREEN);
         }
+        last_dirError = 0.0;
+        needDirHistory.clear();
+        needBallVelHistory.clear();
         return 0.0;
     }
+
+    needDirHistory.add(needDir);
+    needDir = needDirHistory.average();
+    needBallVelHistory.add(needBallVel);
+    needBallVel = needBallVelHistory.average();
+    if (DEBUG_PRINT) {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1200), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+    }
+
     if(!isChip){
-        const auto ballVel = vision->ball().Vel();
+        // const auto ballVel = vision->ball().Vel();
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-        const auto meDir = me.Dir();
+        const auto meDir = me.Dir();    // ?????这里是否会有误差？
         // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
         // const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
-        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir); // == originBallVelNeed - meSupportVel
+        const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);   // 假想的踢球方向，可能不沿车朝向
 
         const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
         // const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
         // const double dirError = Utils::Normalize(meDir - kickVel.dir());
-        const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
+        const double dirError = Utils::Normalize(meDir - kickVel.dir());
         if(DEBUG_PRINT){
-            const auto drawStart = me.Pos()+CVector(300,300);
-            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);
-            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
-            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -300), QString("meDir: %1, meRawDir: %2").arg(meDir).arg(me.RawDir()).toLatin1(), COLOR_YELLOW);
+
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            const double vec_exaggeration_factor = 0.2;
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*kickVel,COLOR_BLUE);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*meSupportVel,COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*originBallVelNeed,COLOR_PURPLE);
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
-        const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
+        const bool in_tolerance = 
+            std::abs(dirError)<tolerance 
+            || 
+            (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance )
+            ||
+            (last_dirError * dirError < 0.0 && std::abs(dirError) < 3 * tolerance && std::abs(last_dirError) < 3 * tolerance);
         if(DEBUG_PRINT) {
             const auto drawStart = me.Pos() + CVector(300, 500);
-            GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("Kr tolarance:%1 %2").arg(tolerance).arg(in_tolerance).toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart + CVector(0, 100), QString("Kr tolarance:%1 %2").arg(Utils::Rad2Deg(tolerance)).arg(in_tolerance).toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_line(ball.Pos(), ball.Pos() + kickVel, COLOR_YELLOW);   // 假想的踢球方向，可能不沿车朝向
+            GDebugEngine::Instance()->gui_debug_line(ball.Pos(), ball.Pos() + kickVel_real, COLOR_RED); // 实际的踢球方向
         }
         last_dirError = dirError;
         if(in_tolerance){ 
             //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());
             // std::cout << "dirError:" << dirError << "\n" << "last_dirError" << last_dirError << " \ntolerance:" << tolerance << endl ;
-            if(kickVel.mod() > 1.2 * needBallVel)
+            if(kickVel.mod() > 1.2 * needBallVel){
+                CGeoPoint drawStart = me.Pos()+CVector(300,300);
+                GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("too large kickvel").toLatin1(), COLOR_YELLOW);
                 return 1.2 * needBallVel;
-            else if(kickVel.mod() < 0.8 * needBallVel)
+            }
+            else if(kickVel.mod() < 0.8 * needBallVel) {
+                CGeoPoint drawStart = me.Pos()+CVector(300,300);
+                GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("too small kickvel").toLatin1(), COLOR_YELLOW);
                 return 0.8 * needBallVel;
+            }
             return kickVel.mod();
         }
         return 0.0;
@@ -294,6 +352,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
 }
 
 double CKickRegulation::getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip) {
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1200), QString("CALCREGU in getRegulateTouchPower").toLatin1(), COLOR_YELLOW);
     double touch_power = needpower;
     double inVel_t = inVel * sin(beta-alpha);
     double inVel_n = inVel * cos(beta-alpha);

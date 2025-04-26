@@ -3,6 +3,36 @@
 
 #include "singleton.hpp"
 #include "geometry.h"
+#include <deque>
+
+template <typename T>
+class SlideWindow {
+    private:
+        std::deque<T> data;
+        size_t maxSize;
+    public:
+        SlideWindow(size_t size) : maxSize(size) {}
+
+        void add(const T& value) {
+            if (data.size() == maxSize) {
+                data.pop_front();
+            }
+            data.push_back(value);
+        }
+
+        double average() const {
+            double sum = 0;
+            for (const auto& value : data) {
+                sum += value;
+            }
+            return sum / data.size();
+        }
+
+        void clear() {
+            data.clear();
+        }
+};
+
 class CKickRegulation
 {
 public:
@@ -15,6 +45,8 @@ public:
     CVector getRegulateFlatVel(const int player, double needBallVel, double needDir);
 private:
     CVector getRobotSupportVel(int player);
+    SlideWindow<double> needDirHistory;
+    SlideWindow<double> needBallVelHistory;
 };
 typedef Singleton<CKickRegulation> KickRegulation;
 #endif // KICKREGULATION_H
