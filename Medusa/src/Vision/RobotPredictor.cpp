@@ -3,7 +3,7 @@
 #include "RobotsCollision.h"
 #include <string.h>
 #include "parammanager.h"
-#include "GDebugEngine.h"
+
 using namespace std;
 namespace {
 bool USE_IMU;
@@ -88,7 +88,7 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
             if(player.pos.valid){
                 if(_commandLogger.commandValid(cycle - 2)){
                     cmd = _commandLogger.getCommand(cycle - 2);
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2000),"use PAST CYCLE", COLOR_GREEN);
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2200),QString("use PAST CYCLE, now cycle: %1").arg(cycle).toLatin1(), COLOR_GREEN);
                 }
                 else{
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2000),"player vel is set to ZERO!!!", COLOR_GREEN);

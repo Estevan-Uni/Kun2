@@ -649,7 +649,19 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_msg(task().player.pos, QString("11111111111111111, %1").arg(self.ImuRotateVel()).toLatin1());
         }
     //qDebug()<<"goal angle"<<task().player.angle;
-    if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
+    bool circleMotionTaskSet = false;
+    if(task().player.motion_mode==PlayerStatus::MotionMode::CIRCLE_MOTION){
+        CGeoLine ballLine = CGeoLine(initTargetPos, pVision->ball().Pos());
+        if(ballLine.projection(middlePoint).dist(middlePoint) < 100){
+            setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(task()));
+            circleMotionTaskSet = true;
+        }
+        // GDebugEngine::Instance()->gui_debug_msg(task().player.pos+CVector(0,-300), QString("dist: %1").arg(ballLine.projection(middlePoint).dist(middlePoint)).toLatin1());
+    }
+    if(circleMotionTaskSet){
+        
+    }
+    else if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
         switch(task().player.motion_mode){
             case PlayerStatus::MotionMode::CHASE_BALL:{
                 setSubTask(TaskFactoryV2::Instance()->SmoothGoto(task()));

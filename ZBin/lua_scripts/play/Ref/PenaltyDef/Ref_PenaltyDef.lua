@@ -1,7 +1,7 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local linePos = function(num)
-    return CGeoPoint:new_local(param.pitchLength/2 + 100, -param.pitchWidth / 2 + (num - 1) * 325)
+    return CGeoPoint:new_local(-param.pitchLength/4, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
 end
 
 local kicker = -1
@@ -34,7 +34,7 @@ firstState = "Prepare",
 	Special  = task.goCmuRush(linePos(9), -math.pi, _, DSS_FLAG),
 	Defender = task.goCmuRush(linePos(10), -math.pi, _, DSS_FLAG),
 	Goalie   = task.goCmuRush(CGeoPoint:new_local(-param.pitchLength/2, 0), 0, _),
-    match    = "{LRAFMCTBSD}"
+    match    = "{LRAFMCTBSDG}"
 },
 
 ["Defend"] = {
@@ -53,8 +53,8 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zgoalie(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
-    match    = "{LRAFMCTBSD}"
+	Goalie   = task.zpenaltyDef(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
+    match    = "{LRAFMCTBSDG}"
 },
 
 ["ComeOut"] = {
@@ -73,8 +73,8 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
-    match    = "{LRAFMCTBSD}"
+	Goalie   = task.zpenaltyDef(),
+    match    = "{LRAFMCTBSDG}"
 },
 
 name = "Ref_PenaltyDef",

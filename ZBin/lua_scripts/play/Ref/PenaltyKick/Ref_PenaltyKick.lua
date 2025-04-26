@@ -1,6 +1,6 @@
 local defender = 0
-local targetPos = CGeoPoint:new_local(param.pitchLength/2, 600)
-local zgetPos = CGeoPoint:new_local(1000, 800)
+local targetPos = CGeoPoint:new_local(param.pitchLength/2, enemy.posY(defender) and 300 or -300)
+local zgetPos = CGeoPoint:new_local(0, enemy.posY(defender) and 500 or -500)
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 local pushTime = 60
 local function chipPos()
@@ -14,7 +14,7 @@ local shootTarget = function()
 end
 
 local function chipPow()
-    return cp.toTarget(chipPos(), 0.85)
+    return cp.toTarget(chipPos(), 0.95)
 end
 
 local function passPos(dx)
@@ -39,7 +39,7 @@ local movedir = function()
 end
 
 local linePos = function(num)
-    return CGeoPoint:new_local(-param.pitchLength/2 - 100, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
+    return CGeoPoint:new_local(-param.pitchLength/4, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
 end
 
 local function keeperComeOut()
@@ -50,6 +50,29 @@ local function keeperComeOut()
         return false
     end
 end
+local function keeperClose()
+    if (enemy.pos(defender):dist(ball.pos()) < 2500)  then  
+        return true
+    else
+        return false
+    end
+end
+local function getFlag()
+    local flag = function ()
+        local f = flag.dribble + flag.safe + flag.rush
+        if not messinew:getIsFlat() then
+            f = f + flag.chip
+        end
+        if messinew:getCanKick() then    --messinew:getCanKick()
+            f = f + flag.kick
+        end
+        if messinew:getCanKickNow() then
+            f = f + flag.force_kick
+        end
+        return f
+    end
+    return flag
+end
 
 gPlayTable.CreatePlay{
 
@@ -59,7 +82,7 @@ firstState = "Prepare",
     switch = function ()
         if cond.isNormalStart() then
             defender = skillUtils:getTheirGoalie()
-            return "zget"
+            return "selfpass"
         end
     end,
     Leader   = task.staticGetBall(zgetPos, false, flag.free_kick + flag.allow_dss + flag.our_ball_placement),
@@ -76,7 +99,7 @@ firstState = "Prepare",
     match    = "{L}{RAFMCTBSD}"
 },
 
-["zget"] = {
+["selfpass"] = {
 	switch = function ()
 		debugEngine:gui_debug_msg(CGeoPoint:new_local(0,3000), enemy.velMod(defender) * math.cos(enemy.velDir(defender)))
 		if player.kickBall("Leader") then
@@ -86,7 +109,9 @@ firstState = "Prepare",
 			return "Judge"
 		end
 	end,
-	Leader   = task.zget(zgetPos, _,1800, flag.force_kick+ flag.kick),
+	-- Leader   = task.zget(ball.pos(), _,500, flag.dribble + flag.safe + flag.rush+flag.kick),
+	Leader   = task.zattackNew(zgetPos, _,100,  flag.dribble + flag.safe + flag.rush+flag.kick),
+	-- Leader = task.goSelfPass(zgetPos, 0, 0),
 	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
@@ -111,7 +136,9 @@ firstState = "Prepare",
         end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(CGeoPoint:new_local(2000, 1000), _,800, flag.kick),
+	-- Leader = task.zget(CGeoPoint:new_local(2000, 600), _,500, flag.dribble + flag.safe + flag.rush),
+	Leader = task.zattackNew(targetPos, _,100, flag.dribble + flag.safe + flag.rush+flag.kick),
+	-- Leader = task.goSelfPass(targetPos, 0, 0),
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
@@ -148,7 +175,7 @@ firstState = "Prepare",
 ["PrepareShoot"] = {
 	switch = function ()
 	end,
-    Leader   = task.zget(shootTarget,_, 6300, flag.kick),-- task.zbreak(shootTarget, 5500, _, _, 1),
+	Leader   = task.zget(shootTarget,_, 6300, flag.kick + flag.force_kick), --task.zbreak(shootTarget, 5500, _, _, 1),
     Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),
