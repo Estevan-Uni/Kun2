@@ -293,10 +293,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     // 传球精度控制
     double precision = task().player.kickprecision > 0 ? task().player.kickprecision
                                                        : shootGoal ? (SHOOT_ACCURACY) : PASS_ACCURACY;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 100), QString("task precision: %1").arg(task().player.kickprecision).toLatin1(), COLOR_YELLOW);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 200), QString("shootgoal: %1").arg(shootGoal).toLatin1(), COLOR_YELLOW);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 300), QString("set shoot accuracy: %1").arg(SHOOT_ACCURACY).toLatin1(), COLOR_YELLOW);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("get precision: %1").arg(precision).toLatin1(), COLOR_YELLOW);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 100), QString("task precision: %1").arg(task().player.kickprecision).toLatin1(), COLOR_YELLOW);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 200), QString("shootgoal: %1").arg(shootGoal).toLatin1(), COLOR_YELLOW);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 300), QString("set shoot accuracy: %1").arg(SHOOT_ACCURACY).toLatin1(), COLOR_YELLOW);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 0), QString("get precision: %1").arg(precision).toLatin1(), COLOR_YELLOW);
 
 
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
@@ -1479,14 +1479,17 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     //    else {
 
     if (needkick && getBallMode != GetBallModes::INTER && getBallMode != GetBallModes::WAIT_TOUCH && getBallMode != INTER_TOUCH && getBallMode != ROBBERY) {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -100), QString("precision: %1").arg(precision).toLatin1(), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -900), QString("precision: %1").arg(precision).toLatin1(), COLOR_YELLOW);
         if(!isParamTest) power = KickRegulation::instance()->regulateCheck(
             robotNum, 
             power, 
             getballTask.player.angle, 
             chip, 
-            precision*PARAM::Math::PI/180.0);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
+            precision*PARAM::Math::PI/180.0, 
+            false, 
+            true
+        );
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
         if(power > 0.1)
         {
             if(!chip) {

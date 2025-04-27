@@ -240,10 +240,14 @@ void ActionModule::n_mcRecvData(){
         if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
         if(inf >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
+        } else if(inf <= 0){
+            GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
         if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
         if(inf >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
+        } else if(inf <= 0){
+            GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
         if(GlobalData::instance()->robotInformation[team][id].battery>0 && GlobalData::instance()->robotInformation[team][id].battery<1){
             if(GlobalData::instance()->robotInformation[team][id].battery > std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0))
@@ -252,6 +256,7 @@ void ActionModule::n_mcRecvData(){
         else GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
+        GlobalData::instance()->robotInformation[team][id].lastReceiveTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
         // TODO
         GlobalData::instance()->robotInformation[team][id].imucleaned = true;
 

@@ -9,6 +9,7 @@
 #include "parammanager.h"
 #include "actionmodule.h"
 #include "globalsettings.h"
+#include <ctime>
 namespace  {
     auto GS = GlobalSettings::instance();
 }
@@ -19,7 +20,9 @@ const static QColor COLOR_RED(220, 53, 47);
 const static QColor COLOR_GREEN(27,129,62);
 const static QColor COLOR_RED_TRANS(255, 0, 0, 255);
 const static QColor COLOR_WHITE_GREY(200,200,200);
+const static QColor COLOR_YELLOW_GREY(QColor("#78552B"));
 const static QColor COLOR_WHITE(255,255,255);
+const static QColor COLOR_BLACK(0,0,0);
 const static QColor COLOR_WHITE_TRANS(255,255,255,200);
 const static QColor COLOR_ROBOT_BAN[3] = {QColor(255,255,255),QColor(255,0,150,200), QColor(150,0,255,200)};
 }
@@ -158,17 +161,8 @@ void RobotInfoViewer::drawRobotInfo(int n){
     auto info = GlobalData::instance()->robotInformation[_type-2][n];
     std::string ip = info.ip;
     GlobalData::instance()->robotInfoMutex.unlock();
-
-    if(info.wifiMulticast){
-        p.setPen(QPen(QColor("#26E050"),3,Qt::DashDotLine));
-        p.setBrush(Qt::NoBrush);
-        p.drawRoundedRect(x(n,0.05),y(n,0.05),w(0.9),h(0.9),5,5);
-        p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
-        p.setPen(QColor(255,255,255));
-        p.setFont(QFont("Helvetica [Cronyx]", 7));
-        p.drawText(QPointF(x(n,0.1),y(n,0.25)),QString::fromStdString(ip));
-        if(!visiable) return;
-    }
+    auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    
     if(!visiable){
         p.setPen(QPen(QColor(255,255,255,50),3,Qt::DashDotLine));
         p.setBrush(Qt::NoBrush);
@@ -189,7 +183,11 @@ void RobotInfoViewer::drawRobotInfo(int n){
 
     // robot number
     p.setFont(font);
-    p.setPen(COLOR_WHITE_TRANS);
+    if (_type == 2) {
+        p.setPen(QPen(COLOR_WHITE_TRANS,6,Qt::SolidLine));
+    } else {
+        p.setPen(QPen(COLOR_YELLOW_GREY,6,Qt::SolidLine));
+    }
     p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
 
     // origin direction
@@ -200,21 +198,39 @@ void RobotInfoViewer::drawRobotInfo(int n){
 
     // imu direction diff
     commandradian = Normalize(GlobalData::instance()->processRobot[-1].robot[_type-2][n].angle - GlobalData::instance()->robotCommand[_type-2][-1].robotSpeed[n].vr);
-    imuradian = Normalize(GlobalData::instance()->processRobot[-1].robot[_type-2][n].angle - GlobalData::instance()->robotInformation[_type-2][n].imuDir);
+    imuradian = Normalize(GlobalData::instance()->processRobot[-1].robot[_type-2][n].angle - info.imuDir);
     if(GlobalData::instance()->robotCommand[_type-2][-1].robotSpeed[n].use_dir) dx = d_l*qCos(M_PI/2+commandradian)*0.5;
     else dx = d_l*qCos(M_PI/2)*0.5;
     p.setPen(QPen(COLOR_RED_TRANS,3,Qt::SolidLine));
     p.drawLine(center_x - dx,center_y,center_x + dx,center_y-d_l);
+    if ((now - info.lastReceiveTime) > 1) {
+        p.setPen(QPen(COLOR_ROBOT_BAN[_type-1],10,Qt::SolidLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawLine(x(n,0),y(n,0),x(n,1),y(n,1));
+        p.drawLine(x(n,1),y(n,0),x(n,0),y(n,1));
+        return;
+        // info.imucleaned = false;
+    }
+    if(info.wifiMulticast){
+        p.setPen(QPen(QColor("#26E050"),3,Qt::DashDotLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(x(n,0.05),y(n,0.05),w(0.9),h(0.9),5,5);
+        // p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
+        p.setPen(QColor(255,255,255));
+        p.setFont(QFont("Helvetica [Cronyx]", 7));
+        p.drawText(QPointF(x(n,0.1),y(n,0.25)),QString::fromStdString(ip));
+        if(!visiable) return;
+    }
 
     // battery and capacitance
-    double battery = GlobalData::instance()->robotInformation[_type-2][n].battery;
+    double battery = info.battery;
     //qDebug()<<battery;
-    double capacitance = GlobalData::instance()->robotInformation[_type-2][n].capacitance;
+    double capacitance = info.capacitance;
     drawValue(bottom_r.x() + 3,bottom_r.y(),battery);
     drawValue(bottom_r.x() + 16,bottom_r.y(),capacitance);
 
     // imu calibration
-    bool imu_check = GlobalData::instance()->robotInformation[_type-2][n].imucleaned;
+    bool imu_check = info.imucleaned;
     if(!imu_check){
         p.setPen(QPen(COLOR_ROBOT_BAN[_type-1],10,Qt::SolidLine));
         p.setBrush(Qt::NoBrush);
