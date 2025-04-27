@@ -113,6 +113,7 @@ void CVisionModule::receiveVisionMsg() {
     while (true) {
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
         while (visionSocket->state() == QUdpSocket::BoundState && visionSocket->hasPendingDatagrams()) {
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2800),QString("cycle %1").arg(cycle).toLatin1(), COLOR_GREEN);
             buffer.resize(visionSocket->pendingDatagramSize());
             visionSocket->readDatagram(buffer.data(), buffer.size());
             detectionFrame.ParseFromArray(buffer, buffer.size());

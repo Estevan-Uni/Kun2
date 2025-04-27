@@ -58,6 +58,7 @@ bool CActionModule::sendAction() {
             dribble = pCmd->dribble() > 0;
             // 下发运动 <vx vy w>
             pCmd->execute(vecNum); //this by Wang
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2600),QString("cycle %1").arg(_pVision->getCycle()).toLatin1(), COLOR_GREEN);
             // 记录指令
             _pVision->setPlayerCommand(pCmd->number(), pCmd);
         }

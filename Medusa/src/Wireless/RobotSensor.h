@@ -230,11 +230,11 @@ public:
                                 robotMsg[i].fraredOff = robotMsg[i].fraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOff + 1;
                                 // robotMsg[i].infraredStatus = INFRARED_ON;
                                 infConf[i].wrongFrame++;
-                                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and wrong").toLatin1(), COLOR_YELLOW); //on/off为硬件红外，后者为判断
+                                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and wrong").toLatin1(), COLOR_YELLOW); //on/off为硬件红外，后者为判断
                             }
-                            else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and normal").toLatin1(), COLOR_YELLOW);
+                            // else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and normal").toLatin1(), COLOR_YELLOW);
                         }
-                        else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and cannot judge").toLatin1(), COLOR_YELLOW); //视觉信息无法判断红外
+                        // else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("on and cannot judge").toLatin1(), COLOR_YELLOW); //视觉信息无法判断红外
                         robotMsg[i].mayinfrared = 0;
                         robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
                     }
@@ -245,7 +245,7 @@ public:
                                     infConf[i].judgeFrame++;    //可能有红外，judgeFrame增加
                                     if(checkStrictPossibleInfrared(pVision,pVision->ball(),pVision->ourPlayer(i),mayhaveball)){
                                         if(mayhaveball){
-                                            if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
+                                            // if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
                                             if(robotMsg[i].mayinfrared > 3 ){
                                                 // robotMsg[i].infrared = true;
                                                 // robotMsg[i].fraredOn = robotMsg[i].lastfakefraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].lastfakefraredOn + 1;
@@ -257,10 +257,10 @@ public:
                                             else{ 
                                                 robotMsg[i].mayinfrared++;
                                             }
-                                            if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and wrong").toLatin1(), COLOR_YELLOW);
+                                            // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and wrong").toLatin1(), COLOR_YELLOW);
                                         }
                                         else{ 
-                                            if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and loose have but strict not").toLatin1(), COLOR_YELLOW); //不符合红外严格判断的条件 
+                                            // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and loose have but strict not").toLatin1(), COLOR_YELLOW); //不符合红外严格判断的条件 
                                             robotMsg[i].mayinfrared = 0;
                                             robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
                                         }
@@ -283,11 +283,11 @@ public:
                                             robotMsg[i].fraredOn = 0;
                                         }
                                         
-                                        if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and cannot judge, last:%1").arg(robotMsg[i].lastinfrared?"on":"off").toLatin1(), COLOR_YELLOW);
+                                        // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and cannot judge, last:%1").arg(robotMsg[i].lastinfrared?"on":"off").toLatin1(), COLOR_YELLOW);
                                     }
                                 }
                                 else{ 
-                                    if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and normal").toLatin1(), COLOR_YELLOW);
+                                    // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and normal").toLatin1(), COLOR_YELLOW);
                                     robotMsg[i].mayinfrared = 0;
                                     robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
                                 }
@@ -297,7 +297,7 @@ public:
                                 // robotMsg[i].infrared = robotMsg[i].lastinfrared;
                                 robotMsg[i].mayinfrared = 0;
                                 robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
-                                if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and cannot judge").toLatin1(), COLOR_YELLOW);
+                                // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and cannot judge").toLatin1(), COLOR_YELLOW);
                             }
                     }
                     robotMsg[i].lastinfrared = robotMsg[i].infrared;
@@ -372,10 +372,10 @@ public:
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 4),fraredof.toLatin1(),COLOR_YELLOW,0,40);
             if(USE_VISION_FRARED){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 5),infraredConf.toLatin1(), COLOR_YELLOW,0,40);
-                if(VERBOSE){
+                // if(VERBOSE){
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 6),infJudge.toLatin1(), COLOR_YELLOW,0,40);
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X,DEBUG_Y+DEBUG_Y_STEP * 7),infWrong.toLatin1(), COLOR_YELLOW,0,40);
-                }
+                // }
             }
         }
 

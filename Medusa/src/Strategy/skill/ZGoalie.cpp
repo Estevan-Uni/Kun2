@@ -94,10 +94,10 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(DEBUG,"Debug/ZGoalie",false);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAccel        ,"CGotoPositionV2/MGoalieAcc"   ,450*10);
     ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxSpeed        ,"CGotoPositionV2/MGoalieSpeed" ,400*10);
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularAccel ,"CGotoPositionV2/RotationAcc"  ,15 );
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
-    ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularAccel ,"CGotoPositionV2/RotationAcc"  ,15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularSpeed ,"CGotoPositionV2/RotationSpeed",15 );
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxDec          ,"CGotoPositionV2/MGoalieDec"   ,600*10);
+    // ZSS::ZParamManager::instance()->loadParam(GOALIE_CAPABILITY.maxAngularDec   ,"CGotoPositionV2/RotationAcc"  ,15 );
     ZSS::ZParamManager::instance()->loadParam(ang_p, "CGotoPositionV2/GoalieangP", 10);//5
     ZSS::ZParamManager::instance()->loadParam(ang_i, "CGotoPositionV2/GoalieangI", 0.05);//0.05
     ZSS::ZParamManager::instance()->loadParam(ang_d, "CGotoPositionV2/GoalieangD", 5);//8
@@ -105,7 +105,7 @@ CZGoalie::CZGoalie():_state(NOTHING){
     ZSS::ZParamManager::instance()->loadParam(NewGoalie, "ZGoalie/NewGoalie", false);
     ZSS::ZParamManager::instance()->loadParam(ATTACK_STAND, "ZGoalie/ATTACK_STAND", false);
     ZSS::ZParamManager::instance()->loadParam(time_ball_factor, "ZGoalie/time_ball_factor", 0);
-    ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
+    // ZSS::ZParamManager::instance()->loadParam(acc_factor, "ZGoalie/acc_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(ang_factor, "ZGoalie/me2ball_factor", 2);
     ZSS::ZParamManager::instance()->loadParam(USE_ADVANCE_CLEAR, "ZGoalie/USE_ADVANCE_CLEAR", true);
     ZSS::ZParamManager::instance()->loadParam(USE_IMU, "IMU/useIMU", true);
@@ -132,7 +132,10 @@ void CZGoalie::plan(const CVisionModule* pVision) {
 
     // Initialize variables
     int player = task().executor;
-    if(!RobotSensor::Instance()->IsIMUAvailable(player))USE_IMU = false;
+    if(!RobotSensor::Instance()->IsIMUAvailable(player)){
+        USE_IMU = false;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+player*100),QString("ID:%1 IMU not available!!!!!!!!!!!!!!!!!!!!").arg(player).toLatin1(),COLOR_GREEN);
+    }
     double power = task().player.kickpower;//2000
     int kick_flag = task().player.kick_flag;
     auto& pos = task().player.pos;
@@ -267,7 +270,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
     }
     if(nearballNum > 1) clear_padding = -160;
     bool need_clear = (in_our_penalty(ball,clear_padding) && (ball_vel < 20*10 || (lastNeedDribbleBack && ball_vel < 60*10)) && ball.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) > PARAM::Vehicle::V2::PLAYER_SIZE)
-            || (_state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
+            || (in_our_penalty(ball,-160) && _state == CLEAR && ball.dist(self.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE + 50 && ball_vel < 100*10);
     bool need_dribble_back;
     if(in_our_penalty(ball,15*10)&&!in_our_penalty(ball,25*10)){
         need_dribble_back = lastNeedDribbleBack;
@@ -421,6 +424,7 @@ CPlayerCommand* CZGoalie::execute(const CVisionModule* pVision){
     auto& self = pVision->ourPlayer(vecNumber);
     bool use_imu_flag = USE_IMU && use_imu[vecNumber];
     double rotVel = use_imu_flag? Utils::Normalize(rushDir + pVision->ourPlayer(vecNumber).ImuDirBias()) : ang_pid.control(Utils::Normalize(rushDir - self.Dir()));
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,-3000),QString("useIMU: %1 %2 %3 %4").arg(use_imu_flag).arg(USE_IMU).arg(vecNumber).arg(use_imu[vecNumber]).toLatin1(),COLOR_GREEN);
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                   rushSpeed.x(),
                                                   rushSpeed.y(),
@@ -557,10 +561,12 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
         needacc = 1.1 * (me2target.mod() - startVel * time_ball_point) * 2 * std::exp(factor * time_ball_point) / pow(time_ball_point, 2.0);
     }
     CVector crossVel = (startVel + needacc / PARAM::Vision::FRAME_RATE) * me2target.unit();
+    if(needacc < 0)crossVel = needacc / PARAM::Vision::FRAME_RATE * me2target.unit();
     CVector paralVel = std::copysign(std::fmax(std::abs(wasteVel) - GOALIE_CAPABILITY.maxAccel / PARAM::Vision::FRAME_RATE, 0), wasteVel) * me2target.unit().rotate(M_PI/2.0);
     if(DEBUG) {
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + crossVel, COLOR_GREEN);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + paralVel, COLOR_RED);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos()+me.RawVel(),COLOR_PURPLE);
     }
     return  crossVel + paralVel;
 }

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <stdio.h>
 #include <cmath>
+#include "GDebugEngine.h"
 // 视觉信息
 struct RobotRawVisionData{
 	RobotRawVisionData():cycle(0),x(0),y(0),dir(0),xVel(0),yVel(0),rotVel(0){}
@@ -50,6 +51,7 @@ public:
 	const RobotCommandEffect& getCommand(int cycle) const { return _command[(cycle+MAX_INFORMATIONS) % MAX_INFORMATIONS];}
     void setCommand(int cycle, const CVector& vel, double rot_speed, bool use_dir)
 	{
+		// GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2400),QString("cycle %1 stored").arg(cycle).toLatin1(), COLOR_GREEN);
 		_command[(cycle+MAX_INFORMATIONS) % MAX_INFORMATIONS].cycle = cycle;
 
         if ( std::isfinite(vel.mod()) && std::isfinite(rot_speed) ){
