@@ -256,6 +256,7 @@ void ActionModule::n_mcRecvData(){
         else GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
         GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
+        GlobalData::instance()->robotInformation[team][id].lastReceiveTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
         // TODO
         GlobalData::instance()->robotInformation[team][id].imucleaned = true;
 
