@@ -92,6 +92,8 @@ bool FlatParamTest;
 bool ChipParamTest;
 bool NEW_RUSH = true;
 bool useOldRush = false;    //和敌方近距离争球时，用old rush
+bool mildRush = false;   //低速追球
+double decDist = 400;
 bool IF_DEBUG = true;
 bool USE_CHIPSOLVER;
 bool CHIP_GETBALL_DEBUG;
@@ -145,6 +147,8 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(CHIP_GETBALL_DEBUG, "chipsolver/CHIP_GETBALL_DEBUG", false);
     ZSS::ZParamManager::instance()->loadParam(USE_INTER_TOUCH, "GetBall/USE_INTER_TOUCH", true);
     ZSS::ZParamManager::instance()->loadParam(USE_RUSH, "GetBall/USE_RUSH", true);
+    ZSS::ZParamManager::instance()->loadParam(decDist, "GetBall/decDist", 400);
+    ZSS::ZParamManager::instance()->loadParam(mildRush, "GetBall/USE_MILD_RUSH", false);
     ZSS::ZParamManager::instance()->loadParam(aroundTurnBuffer, "GetBall/aroundTurnBuffer", 30);
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_STATIC, "GetBall/USE_NEW_STATIC", true);
     ZSS::ZParamManager::instance()->loadParam(STATIC_TOUCH_ACCURACY, "GetBall/STATIC_TOUCH_ACCURACY", 8.0);
@@ -515,14 +519,14 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
                         double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1360)*0.9;    //确保匀速跟球的速度在3500左右
                         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1000),QString("run_dist: %1").arg(run_dist).toLatin1());
-                        if (ball.Vel().mod()>1000 && me.Pos().dist(ball.Pos()) > 500)run_dist = 1360*0.9;
+                        if (ball.Vel().mod()>1000 && me.Pos().dist(ball.Pos()) > decDist)run_dist = 1360*0.9;
                         CGeoSegment runSeg(ballPos, ballPos + Utils::Polar2Vector(run_dist, target_angle));
                         CGeoPoint theirProj = runSeg.projection(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos());
                         bool onSeg = runSeg.IsPointOnLineOnSegment(theirProj);
                         if (onSeg && theirProj.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) < 300) {    //防止目标点上存在障碍，导致不必要的避障
                             run_dist = fmax(theirProj.dist(ballPos) - 200,20);
                         }
-                        if(ballplacement || IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
+                        if(mildRush || ballplacement || IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if(me.Pos().dist(ball.Pos()) < 100){
                             run_dist = 10.0;

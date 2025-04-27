@@ -396,7 +396,7 @@ public:
             if(!pVision->ourPlayer(i).Valid())continue;
             if (!IsIMUAvailable(i)) {
                 imu_unavailable.push_back(i);
-            } else if(getBattery(i) < 0.2) {
+            } else if(getBattery(i) < 0.5) {
                 low_battery.push_back(i);
             }else{
                 normal.push_back(i);
