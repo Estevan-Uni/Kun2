@@ -226,7 +226,7 @@ double CKickRegulation::predict(const int player,const double needBallVelMod,con
         const auto cos_belta = std::cos(belta);
         const auto realKickMod = 2*(a*cos_belta+std::sqrt(std::max(0.0,a*a*cos_belta*cos_belta+b*b-a*a)));// inside sqrt: b**2 - a**2 * sin(belta)**2  ???前面的乘2是为什么?是否可以调?
         if(b*b - a*a*std::sin(belta)*std::sin(belta)) {
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -700), QString("warning: negative in predict REGU sqrt").toLatin1(), COLOR_YELLOW);
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -700), QString("warning: negative in predict REGU sqrt").toLatin1(), COLOR_YELLOW);
         }
         const auto predictVel = meSupportVel+Utils::Polar2Vector(realKickMod,me.Dir());
         predictDir = predictVel.dir();
@@ -252,15 +252,20 @@ CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel
     return kickVel;
 }
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
+/**
+ * @brief 根据想要的球速和方向，判断现在能不能踢球；debugNumber用于输出debug信息，防止cudamodule输出大量debug信息把代码搞卡
+ */
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall, bool needShowDebugInfo) {
     auto& me = vision->ourPlayer(player);
     auto& ball = vision->ball();
-    if (DEBUG_PRINT) {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1000), QString("get needVel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1100), QString("mepos: (%1, %2), merawpos: (%3, %4)").arg(me.Pos().x()).arg(me.Pos().y()).arg(me.RawPos().x()).arg(me.RawPos().y()).toLatin1(), COLOR_YELLOW);
+    // if (DEBUG_PRINT) {
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1100), QString("mepos: (%1, %2), merawpos: (%3, %4)").arg(me.Pos().x()).arg(me.Pos().y()).arg(me.RawPos().x()).arg(me.RawPos().y()).toLatin1(), COLOR_YELLOW);
+    // }
+    if (needShowDebugInfo) {
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("get needVel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
     }
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
-        if(DEBUG_PRINT) {
+        if(needShowDebugInfo) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart, "Kr:incorrect direction", COLOR_GREEN);
         }
@@ -274,8 +279,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     needDir = needDirHistory.average();
     needBallVelHistory.add(needBallVel);
     needBallVel = needBallVelHistory.average();
-    if (DEBUG_PRINT) {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-200, -1200), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+    if (needShowDebugInfo) {
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1100), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
     }
 
     if(!isChip){
@@ -302,6 +307,9 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*kickVel,COLOR_BLUE);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*meSupportVel,COLOR_GREEN);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+vec_exaggeration_factor*originBallVelNeed,COLOR_PURPLE);
+        }
+        if(needShowDebugInfo) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
         const bool in_tolerance = 
@@ -310,7 +318,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance )
             ||
             (last_dirError * dirError < 0.0 && std::abs(dirError) < 3 * tolerance && std::abs(last_dirError) < 3 * tolerance);
-        if(DEBUG_PRINT) {
+        if(needShowDebugInfo) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart + CVector(0, 100), QString("Kr tolarance:%1 %2").arg(Utils::Rad2Deg(tolerance)).arg(in_tolerance).toLatin1(), COLOR_GREEN);
             GDebugEngine::Instance()->gui_debug_line(ball.Pos(), ball.Pos() + kickVel, COLOR_YELLOW);   // 假想的踢球方向，可能不沿车朝向
