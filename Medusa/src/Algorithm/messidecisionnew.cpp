@@ -128,6 +128,7 @@ namespace{
     bool useWeakSidePass = false;
     bool sideSelfPass = false;
     bool defendzzx = false;
+    bool MidddleSelfpass = false;
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
     int keepTheirFaceCnt = 60;
@@ -235,6 +236,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(sideSelfPass,"MessiNew/SIDE_SELFPASS", false);
         ZSS::ZParamManager::instance()->loadParam(sideSelfPassDiff,"MessiNew/sideSelfPassDiff", 75);
         ZSS::ZParamManager::instance()->loadParam(defendzzx,"MessiNew/defendzzx", false);
+        ZSS::ZParamManager::instance()->loadParam(MidddleSelfpass,"MessiNew/MidddleSelfpass", false);
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_LINE, "MessiNew/weakPassLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
@@ -1546,13 +1548,14 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             }
         }
     }
-    if(enemyInMidLeft && enemyInMidRight){
+    if(MidddleSelfpass){
+        if(enemyInMidLeft && enemyInMidRight){
             if(leaderPos.y() > 0)
             finalPos = CGeoPoint(4600, 3300);
             else
             finalPos = CGeoPoint(4600, -3300);
-    }
-    else{
+        }
+        else{
         if(enemyInLeft && !enemyInRight){
             if(leaderPos.y() > 0)
             finalPos = CGeoPoint(3600, -800);
@@ -1577,6 +1580,13 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
             else
             finalPos = CGeoPoint(4600, -3300);
         }
+    }
+    }
+    else{
+        if(leaderPos.y() > 0)
+            finalPos = CGeoPoint(4600, 3300);
+        else
+            finalPos = CGeoPoint(4600, -3300);
     }
     }
     GDebugEngine::Instance()->gui_debug_msg(finalPos, QString("FinalSelfPassPos").toLatin1(), COLOR_CYAN);
