@@ -275,10 +275,11 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         return 0.0;
     }
 
-    needDirHistory.add(needDir);
-    needDir = needDirHistory.average();
-    needBallVelHistory.add(needBallVel);
-    needBallVel = needBallVelHistory.average();
+    // 如果不想要滤波的话把下面几行注了
+    // needDirHistory.add(needDir);
+    // needDir = needDirHistory.average();
+    // needBallVelHistory.add(needBallVel);
+    // needBallVel = needBallVelHistory.average();
     if (needShowDebugInfo) {
         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1100), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
     }
