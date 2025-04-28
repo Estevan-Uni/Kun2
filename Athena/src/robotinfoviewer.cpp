@@ -203,7 +203,7 @@ void RobotInfoViewer::drawRobotInfo(int n){
     else dx = d_l*qCos(M_PI/2)*0.5;
     p.setPen(QPen(COLOR_RED_TRANS,3,Qt::SolidLine));
     p.drawLine(center_x - dx,center_y,center_x + dx,center_y-d_l);
-    if ((now - info.lastReceiveTime) > 1) {
+    if ((now - info.lastReceiveTime) > 2) { // the unit for time is second
         p.setPen(QPen(COLOR_ROBOT_BAN[_type-1],10,Qt::SolidLine));
         p.setBrush(Qt::NoBrush);
         p.drawLine(x(n,0),y(n,0),x(n,1),y(n,1));
