@@ -26,7 +26,7 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 bool useBallNotatMidCompensate = true;
 double judgeRotateDirectionThreshold = 0.4;
-double compensateAngleValue = atan2(180, 4000);
+double compensateAngleValue = atan2(270, 4000);
 }
 
 CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(8)
@@ -244,7 +244,7 @@ CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel
     // const auto ballVel = vision->ball().Vel();
     const double needVel = needBallVel;
     const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
-    const auto meDir = me.RawDir();
+    const auto meDir = me.Dir();
     CVector meSupportVel = getRobotSupportVel(player);
     CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
     if (DEBUG_PRINT) {
@@ -303,31 +303,35 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         // const CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
         const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);   // 假想的踢球方向，可能不沿车朝向
 
-        const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
+        CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
         
         
         // 考虑球不在嘴正中间，尝试进行补偿 created by Teleporter-20001
+        double medir_ball_theta;
         if (useBallNotatMidCompensate 
             && 
             ball.Valid() 
             && 
             fabs(roughRotateVel) > judgeRotateDirectionThreshold
         ) {
-            double medir_ball_theta = fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1, meDir)));
-            if (medir_ball_theta > Utils::Deg2Rad(5)) {
-                if (needShowDebugInfo) {
-                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need compensate, meballtheta: %1 degree").arg(Utils::Rad2Deg(medir_ball_theta)).toLatin1(), COLOR_GREEN);
-                }
+            medir_ball_theta = fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1, meDir)));
+            if (medir_ball_theta > Utils::Deg2Rad(4.38)) {
                 needCompensateAngle = true;
-                rotateDirection = roughRotateVel > 0 ? 1 : -1;
-                kickVel_real.rotate(-rotateDirection * compensateAngleValue);
             }
-            else {
-                if (needShowDebugInfo) {
-                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need not compensate, meballtheta: %1 degree").arg(Utils::Rad2Deg(medir_ball_theta)).toLatin1(), COLOR_GREEN);
-                }
-                needCompensateAngle = false;
+        }
+        if(needCompensateAngle) {
+            rotateDirection = roughRotateVel > 0 ? 1 : -1;
+            kickVel_real = kickVel_real.rotate(-rotateDirection * compensateAngleValue);
+            if (needShowDebugInfo) {
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need compensate, meballtheta: %1 degree, rotatedir: %2").arg(Utils::Rad2Deg(medir_ball_theta)).arg(rotateDirection).toLatin1(), COLOR_GREEN);
+                GDebugEngine::Instance()->gui_debug_line(ball.Pos(), ball.Pos() + Utils::Polar2Vector(1000, meDir), COLOR_PURPLE);
             }
+        }
+        else {
+            if (needShowDebugInfo) {
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need not compensate, meballtheta: %1 degree").arg(Utils::Rad2Deg(medir_ball_theta)).toLatin1(), COLOR_GREEN);
+            }
+            // needCompensateAngle = false;
         }
 
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
@@ -401,7 +405,8 @@ double CKickRegulation::getRegulateAngle() {
     if (!needCompensateAngle) {
         return 0.0;
     }
-    return rotateDirection * compensateAngleValue;
+    double factor = rotateDirection < 0 ? 1.0 : 1.2;
+    return rotateDirection * compensateAngleValue * factor;
 }
 
 double CKickRegulation::getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip) {

@@ -426,7 +426,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         CVector ball_bel_uint = ball.Vel().mod() > 50 ? ball.Vel().unit() : me2Ball.unit();
                         CVector fixVel = fmax(20, ball.Vel().mod()*0.8)*ball_bel_uint;
                         rushDirFix = true;
-                        setSubTask(PlayerRole::makeItGoto(robotNum, ball.RawPos(), fixDir, fixVel, 0, kick_flag));
+                        setSubTask(PlayerRole::makeItGoto(robotNum, ball.RawPos(), Utils::Normalize(fixDir + KickRegulation::instance()->getRegulateAngle()), fixVel, 0, kick_flag));
                         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "RushDirFix", COLOR_RED);
                     }
                     else {
@@ -556,7 +556,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
-                        newTask.player.angle = target_angle;
+                        newTask.player.angle = Utils::Normalize(target_angle + KickRegulation::instance()->getRegulateAngle());
                         newTask.player.style = OnlyTrackLine;
                         newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
                         newTask.player.max_speed = RUSH_MAX_SPEED;
@@ -620,7 +620,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("distance: %1").arg(ball.Pos().dist(me.Pos())).toLatin1());
                     }
                     RUSH_DIR = angle;
-                    setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, angle, vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
+                    setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, Utils::Normalize(angle + KickRegulation::instance()->getRegulateAngle()), vel, 0, RUSH_ACC, RUSH_ROTATE_ACC, 400*10, 15,getballTask.player.flag));
                 }
 
 
@@ -647,7 +647,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // newTask.player.style = AroundTurnV2;
                 // newTask.player.style = XaviTurnV2;
                 newTask.player.pos = rot_center;
-                newTask.player.angle = TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : (targetPoint - me.RawPos()).dir();;
+                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : (targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle());
                 newTask.player.dribble_power = DRIBBLE_POWER;
                 newTask.player.dribble_power = (newTask.player.style == XaviTurnV2 && !IS_SIMULATION && fabs(angleDiff) > PARAM::Math::PI / 4)? 0 : DRIBBLE_POWER;
                 newTask.player.max_speed = RONALDO_TURN_MAX_SPEED;
