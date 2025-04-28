@@ -2,6 +2,7 @@
 #define ROBOTSENSOR_H
 #include "staticparams.h"
 #include "singleton.hpp"
+#include <ctime>
 struct RobotInformation {
     bool infrared;
     bool flat;
@@ -16,6 +17,7 @@ struct RobotInformation {
     bool imuavailable;
     bool wifiMulticast;
     bool haveIMU;
+    time_t lastReceiveTime;
     std::string ip;
     RobotInformation(): infrared(false), flat(false), chip(false), battery(0), capacitance(0), needreport(false), imuDir(0), rawImuDir(0), imuRotateDir(0), imucleaned(false), imuavailable(false),haveIMU(false),wifiMulticast(false){}
 

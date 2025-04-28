@@ -561,7 +561,7 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
         needacc = 1.1 * (me2target.mod() - startVel * time_ball_point) * 2 * std::exp(factor * time_ball_point) / pow(time_ball_point, 2.0);
     }
     CVector crossVel = (startVel + needacc / PARAM::Vision::FRAME_RATE) * me2target.unit();
-    if(needacc < 0)crossVel = needacc / PARAM::Vision::FRAME_RATE * me2target.unit();
+    // if(needacc < 0)crossVel = needacc / PARAM::Vision::FRAME_RATE * me2target.unit();
     CVector paralVel = std::copysign(std::fmax(std::abs(wasteVel) - GOALIE_CAPABILITY.maxAccel / PARAM::Vision::FRAME_RATE, 0), wasteVel) * me2target.unit().rotate(M_PI/2.0);
     if(DEBUG) {
         GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() + crossVel, COLOR_GREEN);

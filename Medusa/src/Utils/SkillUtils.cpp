@@ -57,6 +57,8 @@ namespace {
     double penaltyOffsetT;
     double WEAK_PASS_LINE;
     double WEAK_PASS_SIDE;
+    double pre_acc_factor = 1.5;
+    double near_pre_acc_factor = 1.0;
 
     bool twoSegFric;
     bool useBallModelV2 = false;
@@ -113,6 +115,8 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_LINE, "MessiNew/weakPassLine", -2300);
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
+    ZSS::ZParamManager::instance()->loadParam(pre_acc_factor, "CGotoPositionV2/pre_acc_factor", 1.3);
+    ZSS::ZParamManager::instance()->loadParam(near_pre_acc_factor, "CGotoPositionV2/near_pre_acc_factor", 1.0);
 
 
 }
@@ -262,7 +266,16 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? CVector(0,0) : me.Vel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
                 // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
-                meArriveTime = predictedTime(myPos, myVel, testPoint);
+
+
+                // meArriveTime = predictedTime(myPos, myVel, testPoint);
+
+                if(me2projection > 700) {
+                    meArriveTime = predictedTime(myPos, myVel, testPoint, pre_acc_factor);
+                }
+                else {
+                    meArriveTime = predictedTime(myPos, myVel, testPoint, near_pre_acc_factor);
+                }
             }
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
@@ -2253,7 +2266,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
         }
     }
     if (leftEnemyNum > rightEnemyNum) {
-        if ((rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) || (rightEnemyNum <= 2 && rightOurNum >= 1)) {
+        if ((rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) || (rightEnemyNum <= 2 && rightOurNum >= 1) || rightEnemyNum == 0) {
             weakSide = RIGHTSIDE;            
             return weakSide;
         } else {
@@ -2261,7 +2274,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
             return weakSide;
         }
     } else {
-        if ((leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) || (leftEnemyNum <= 2 && leftOurNum >= 1)) {
+        if ((leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) || (leftEnemyNum <= 2 && leftOurNum >= 1) || leftEnemyNum == 0) {
             weakSide = LEFTSIDE;
             return weakSide;
         } else {

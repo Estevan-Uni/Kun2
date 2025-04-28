@@ -572,6 +572,28 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
     return time*inter_predict_factor;    // 1.25
 }
 
+double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint & Target , double acc_factor, const CVector& targetVel) {
+    CVector x = start - Target;
+    CVector v = vel.mod() < 2.5*10 ? CVector(0, 0) : vel;
+    double time;
+    CVector a;
+    double time_acc, time_dec, time_flat;
+    if(IS_SIMULATION) {
+        acc_factor = 1.0;
+        inter_predict_factor = 1.0;
+    }
+    compute_motion_2d(x, v, targetVel,
+                      OUR_MAX_ACC,
+                      OUR_MAX_DEC,
+                      OUR_MAX_SPEED,
+                      acc_factor,
+                      a, time, time_acc, time_dec, time_flat);
+
+    if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
+
+    return time*inter_predict_factor;    // 1.25
+}
+
 double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Target, const CVector& targetVel) {
     CVector x = start.Pos() - Target;
     CVector v = (start.RawVel().mod() < 2.5*10) ? CVector(0, 0) : start.RawVel();
