@@ -374,8 +374,7 @@ double CKickRegulation::getRegulateTouchPower(double needpower, double alpha, do
         double ball_needE = ball_m * std::pow(needpower, 2) / 2;
         double touch_W = ball_needE - ball_E;
         touch_power = std::sqrt(2 * touch_W / ball_m);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000,1000),QString("touch:%1 %2 %3").arg(ball_E).arg(ball_needE).arg(touch_W).toLatin1(),COLOR_YELLOW);
     }
-    // touch_power *=0.98;
+    touch_power *=0.98;
     return touch_power;
 }

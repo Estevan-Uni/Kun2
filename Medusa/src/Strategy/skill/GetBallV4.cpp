@@ -752,8 +752,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         */
 
         double alpha = beta/2;
-        double e = 0.55;//e增大touch角度逆时针偏                  
-        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.5;         //for test
+        double e = 0.45;//e增大touch角度逆时针偏                  
+        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.38;         //for test
         // for (int j = 0; j < 5; j++) {
         //     // alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
         //     alpha = alpha - ( power*sin(alpha) - e*inVel*sin(beta)*cos(alpha) + e*inVel*cos(beta)*sin(alpha) ) / ( power*cos(alpha) + e*inVel*sin(beta)*sin(alpha) + e*inVel*cos(beta)*cos(alpha) + 1e-5 );
@@ -873,14 +873,14 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
     /************inter get ball************/
     if (getBallMode == GetBallModes::INTER) {
-        CVector projection2Me = me.RawPos() - ballLineProjection;
+        CVector projection2Me = me.RawPos() - ballLine.projection(me.RawPos());
         CVector interPoint2Ball = ball.RawPos() - interPoint;
         CVector interPoint2Me = me.RawPos() - interPoint;
         bool fast_approach = false;
         // getballTask.player.angle = (me.Pos() - ball.RawPos()).dir();//面向球截球
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
-        bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLineProjection).mod();
+        bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLine.projection(me.RawPos())).mod();
         double inVel;
         if(ball.Vel().mod2() > FRICTION * ball2Me.mod())
             inVel = sqrt(ball.Vel().mod2() - FRICTION * ball2Me.mod());
@@ -890,13 +890,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CGeoPoint new_interPoint = ballLine.projection(me.RawPos())+ Utils::Polar2Vector(-20*regulation, getballTask.player.angle);
         bool interBehindnewinter = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - new_interPoint).mod();
 
-        if (me.RawPos().dist(ballLineProjection) < 365/*old 500*/ && 
+        if (me.RawPos().dist(ballLine.projection(me.RawPos())) < 365/*old 500*/ && 
             me2Ball.mod()<200*10/* old 100*10 */ && 
             fabs(Utils::Normalize(ball2Projection.dir() - ball.Vel().dir()))<0.1 && 
             fabs(Utils::Normalize(me.Dir() - ball.Vel().dir() - PARAM::Math::PI))<PARAM::Math::PI/6 && 
             interBehindProjection &&
             fabs(Utils::Normalize(ball2Me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 5 ||
-            me.RawPos().dist(ballLineProjection) < 140 && interPoint2Me.mod() <1500 && interBehindProjection) {
+            me.RawPos().dist(ballLine.projection(me.RawPos())) < 140 && interPoint2Me.mod() <1500 && interBehindProjection) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_WHITE);
             getballTask.player.pos = ballLine.projection(me.RawPos());
 
