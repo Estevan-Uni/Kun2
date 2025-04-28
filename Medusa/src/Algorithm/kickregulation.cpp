@@ -24,9 +24,12 @@ double coef4RealRotVel = 0.5;
 const double DRIBBLE_CHIP_DIR = 50.0 * PARAM::Math::PI / 180.0;
 double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
+bool useBallNotatMidCompensate = true;
+double judgeRotateDirectionThreshold = 0.4;
+double compensateAngleValue = atan2(180, 4000);
 }
 
-CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2) 
+CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(8)
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
@@ -272,6 +275,9 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         last_dirError = 0.0;
         needDirHistory.clear();
         needBallVelHistory.clear();
+        rotateVelHistory.clear();
+        needCompensateAngle = false;
+        rotateDirection = 0;
         return 0.0;
     }
 
@@ -280,8 +286,10 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     // needDir = needDirHistory.average();
     // needBallVelHistory.add(needBallVel);
     // needBallVel = needBallVelHistory.average();
+    rotateVelHistory.add(me.RotVel());
+    double roughRotateVel = rotateVelHistory.average();
     if (needShowDebugInfo) {
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1100), QString("set needballvel %1, needDir %2").arg(needBallVel).arg(needDir).toLatin1(), COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1100), QString("set needballvel %1, needDir %2; get roughRotvel %3").arg(needBallVel).arg(needDir).arg(roughRotateVel).toLatin1(), COLOR_YELLOW);
     }
 
     if(!isChip){
@@ -296,10 +304,36 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const CVector kickVel = getRegulateFlatVel(player, needBallVel, needDir);   // 假想的踢球方向，可能不沿车朝向
 
         const CVector kickVel_real = Utils::Polar2Vector(kickVel.mod(), meDir);//实际的射球速度
+        
+        
+        // 考虑球不在嘴正中间，尝试进行补偿 created by Teleporter-20001
+        if (useBallNotatMidCompensate 
+            && 
+            ball.Valid() 
+            && 
+            fabs(roughRotateVel) > judgeRotateDirectionThreshold
+        ) {
+            double medir_ball_theta = fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1, meDir)));
+            if (medir_ball_theta > Utils::Deg2Rad(5)) {
+                if (needShowDebugInfo) {
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need compensate, meballtheta: %1 degree").arg(Utils::Rad2Deg(medir_ball_theta)).toLatin1(), COLOR_GREEN);
+                }
+                needCompensateAngle = true;
+                rotateDirection = roughRotateVel > 0 ? 1 : -1;
+                kickVel_real.rotate(-rotateDirection * compensateAngleValue);
+            }
+            else {
+                if (needShowDebugInfo) {
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need not compensate, meballtheta: %1 degree").arg(Utils::Rad2Deg(medir_ball_theta)).toLatin1(), COLOR_GREEN);
+                }
+                needCompensateAngle = false;
+            }
+        }
+
         const CVector calculateBallVel = kickVel_real + meSupportVel;//出球后加上惯性的球速
         // const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
         // const double dirError = Utils::Normalize(meDir - kickVel.dir());
-        const double dirError = Utils::Normalize(meDir - kickVel.dir());
+        const double dirError = Utils::Normalize(kickVel_real.dir() - kickVel.dir());
         if(DEBUG_PRINT){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -300), QString("meDir: %1, meRawDir: %2").arg(meDir).arg(me.RawDir()).toLatin1(), COLOR_YELLOW);
 
@@ -358,6 +392,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
     }
     return best_power;
+}
+
+/**
+ * @brief 计算在需要出球角度补偿时，车需要多转的角度。
+ */
+double CKickRegulation::getRegulateAngle() {
+    if (!needCompensateAngle) {
+        return 0.0;
+    }
+    return rotateDirection * compensateAngleValue;
 }
 
 double CKickRegulation::getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip) {

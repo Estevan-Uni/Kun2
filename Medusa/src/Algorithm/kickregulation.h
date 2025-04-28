@@ -43,10 +43,14 @@ public:
     double getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip);
     CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false);
     CVector getRegulateFlatVel(const int player, double needBallVel, double needDir);
+    double getRegulateAngle();
 private:
     CVector getRobotSupportVel(int player);
+    bool needCompensateAngle;
+    int rotateDirection;
     SlideWindow<double> needDirHistory;
     SlideWindow<double> needBallVelHistory;
+    SlideWindow<double> rotateVelHistory;
 };
 typedef Singleton<CKickRegulation> KickRegulation;
 #endif // KICKREGULATION_H
