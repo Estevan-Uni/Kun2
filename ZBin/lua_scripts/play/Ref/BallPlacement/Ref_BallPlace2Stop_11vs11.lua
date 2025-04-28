@@ -100,10 +100,11 @@ local generateDefendTask = function()
         curindex = curindex +1
     end
     matchStr = matchStr..")"
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
 end 
 
 local defendMatch = function()
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
     return matchStr
 end
 
@@ -117,27 +118,28 @@ gPlayTable.CreatePlay{
 
 firstState = "beginning",
 
-switch = function()
-	if cond.isGameOn() then
-        lock_substitute = false
-		return "exit"
-	end
-	generateDefendTask()
-    if lock_substitute == false then
-        gRoleNum["Receiver"] = substituteNum()
-        lock_substitute = true 
-    end
-	if lastMatchStr ~= matchStr then
-    	lastMatchStr = matchStr
-    	return "beginning"
-    end
-    if defenceSquence:enemyOrderChanged() then
-    	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
-    	return "beginning"
-    end
-end,
+
 
 ["beginning"] = {
+    switch = function()
+        if cond.isGameOn() then
+            lock_substitute = false
+            return "exit"
+        end
+        generateDefendTask()
+        if lock_substitute == false then
+            gRoleNum["Receiver"] = substituteNum()
+            lock_substitute = true 
+        end
+        if lastMatchStr ~= matchStr then
+            lastMatchStr = matchStr
+            return "beginning"
+        end
+        if defenceSquence:enemyOrderChanged() then
+            debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
+            return "beginning"
+        end
+    end,
 	Receiver = defendTask(1),
 	Leader   = defendTask(2),
     Tier     = defendTask(3),

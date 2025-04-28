@@ -80,7 +80,7 @@ firstState = "initial",
 	Breaker  = task.goCmuRush(Init_Pos[8],player.toBallDir,_,DSS_FLAG),
 	Tier     = task.goCmuRush(Init_Pos[9],player.toBallDir,_,DSS_FLAG),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["Start"] = {
@@ -103,7 +103,7 @@ firstState = "initial",
 	Breaker  = task.goCmuRush(Init_Pos[8],player.toBallDir,_,DSS_FLAG),
 	Tier     = task.goCmuRush(Init_Pos[9],player.toBallDir,_,DSS_FLAG),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["Getdir"] = {
@@ -125,7 +125,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["PreparePass"] = {
@@ -145,7 +145,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["avoid"] = {
@@ -165,7 +165,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["PrepareDirect"] = {
@@ -188,7 +188,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["DirectShoot"] = {
@@ -210,7 +210,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["Pass"] = {
@@ -230,7 +230,7 @@ firstState = "initial",
 	Breaker  = task.continue(),
 	Tier     = task.continue(),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMDRBT}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["SecondPass"] = {
@@ -254,7 +254,7 @@ firstState = "initial",
 	Breaker  = task.zback(3,2),
 	Tier     = task.zback(3,1),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMD}"
+	match    = "{LASRBTCFMD}"
 },
 
 ["Fix"] = {
@@ -274,7 +274,7 @@ firstState = "initial",
 	Breaker  = task.zback(3,2),
 	Tier     = task.zback(3,1),
 	Goalie   = task.zgoalie(),
-	match    = "{LASCFMD}"
+	match    = "{LASRBTCFMD}"
 },
 
 name = "Ref_KickOff_Jack",
