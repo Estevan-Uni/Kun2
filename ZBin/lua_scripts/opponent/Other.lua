@@ -75,6 +75,7 @@ elseif playerNum == 11 then
 		-- PenaltyDef = "Ref_PenaltyDef_DiegoAlves",
 		--NorPlay     = "NormalPlayMessi_11vs11",
 		NorPlay     = "NormalPlayNew11vs11",
+		-- NorPlay		= "GamepadPlay3vs3",
 
 		Stop   		= "Ref_StopZMarking_11vs11",
 		Placement   = "Ref_BallPlace2Stop_11vs11",
