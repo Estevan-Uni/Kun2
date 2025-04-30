@@ -217,16 +217,36 @@ Window {
 
     Timer {
         id: startAthenaTimer;
-        interval: 1000;
+        interval: 100;
         running: false;
         repeat: false;
+        onTriggered: {
+            startRest();
+        }
     }
 
     // Auto initialization : added by Teleporter-20001
     property bool shouldBeYellow : false;
-    property bool shouldBeRight : true;
-    property bool shouldBeReal : false;
-    Component.onCompleted: {
+    property bool shouldBeRight : false;
+    property bool shouldBeReal : true;
+
+    function considerToStartgrsim() {
+        // start grsim if in simulation
+        if (controlBoard.simConnectButton) {
+            var simConnectButton = controlBoard.simConnectButton;
+            console.log("Sim Connect Button found.");
+            if (simConnectButton.enabled && !shouldBeReal && !simConnectButton.checked) {
+                simConnectButton.clicked();
+                console.log("Sim Connect Button clicked.");
+            } else {
+                console.log("Sim Connect Button is not enabled or not used.");
+            }
+        } else {
+            console.log("Sim Connect Button not found or ControlBoard not ready.");
+        }
+    }
+
+    function startRest() {
         console.log("Main window loaded, starting auto initialization...");
 
         // set vision channel
@@ -318,19 +338,6 @@ Window {
             console.log("Vision Connect Button not found or ControlBoard not ready.");
         }
 
-        // start grsim if in simulation
-        if (controlBoard.simConnectButton) {
-            var simConnectButton = controlBoard.simConnectButton;
-            console.log("Sim Connect Button found.");
-            if (simConnectButton.enabled && !shouldBeReal && !simConnectButton.checked) {
-                simConnectButton.clicked();
-                console.log("Sim Connect Button clicked.");
-            } else {
-                console.log("Sim Connect Button is not enabled.");
-            }
-        } else {
-            console.log("Sim Connect Button not found or ControlBoard not ready.");
-        }
 
         // choose Medusa channel
         if (controlBoard.medusaComboBox) {
@@ -433,5 +440,30 @@ Window {
         }
 
         console.log("Auto initialization completed.");
+
+        // connect vision again
+        // if (controlBoard.visionConnectButton) {
+        //     var connectButton = controlBoard.visionConnectButton;
+        //     console.log("Vision Connect Button found.");
+        //     if (connectButton.enabled) {
+        //         connectButton.clicked();
+        //         connectButton.clicked();
+        //         console.log("Vision Connect Button clicked.");
+        //     } else {
+        //         console.log("Vision Connect Button is not enabled.");
+        //     }
+        // } else {
+        //     console.log("Vision Connect Button not found or ControlBoard not ready.");
+        // }
+
+    }
+
+    Component.onCompleted: {
+        considerToStartgrsim();
+        if (!shouldBeReal) {
+            startAthenaTimer.start();
+        } else {
+            startRest();
+        }
     }
 }

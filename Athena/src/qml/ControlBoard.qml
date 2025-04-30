@@ -131,7 +131,7 @@ Page{
                     ZComboBox{
                         id:interfaces4vision;
                         model:interaction.getInterfaces();
-                        onActivated: {
+                        onCurrentIndexChanged: {
                             interaction.changeVisionInterface(currentIndex);
                             ZSS.RefereeBoxInstance.setInterfaceIndex(currentIndex);
                         }
@@ -238,7 +238,7 @@ Page{
                     ZComboBox{
                         id:interfaces4WifiComm;
                         model:interaction.getInterfaces();
-                        onActivated: {
+                        onCurrentIndexChanged: {
                             interaction.changeActionWifiCommInterface(currentIndex);
                         }
                         function updateModel(){
