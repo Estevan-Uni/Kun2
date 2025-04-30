@@ -214,4 +214,224 @@ Window {
             height:parent.height;
         }
     }
+
+    Timer {
+        id: startAthenaTimer;
+        interval: 1000;
+        running: false;
+        repeat: false;
+    }
+
+    // Auto initialization : added by Teleporter-20001
+    property bool shouldBeYellow : false;
+    property bool shouldBeRight : true;
+    property bool shouldBeReal : false;
+    Component.onCompleted: {
+        console.log("Main window loaded, starting auto initialization...");
+
+        // set vision channel
+        // Use the alias 'visionComboBox' defined in ControlBoard.qml
+        if (controlBoard.visionComboBox) {
+            var comboBox = controlBoard.visionComboBox; // Access via alias
+            console.log("ComboBox found via alias.");
+            // find camera system
+            var targetString = shouldBeReal ? "en" : "wl";
+            var foundIndex = -1;
+            
+            var interfaceList = comboBox.model;
+            for (var i = 0; i < interfaceList.length; i++) {
+                var itemText = interfaceList[i].text || interfaceList[i].display || (typeof interfaceList[i] === 'string' ? interfaceList[i] : JSON.stringify(interfaceList[i]));
+                console.log("Checking item:", i, itemText); // Debug output
+                if (itemText && itemText.startsWith(targetString)) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            if (foundIndex !== -1) {
+                // Ensure the model item exists before trying to access it
+                var foundItemText = comboBox.textAt(foundIndex);
+                 if (!foundItemText) {
+                     if (typeof comboBox.model.get === 'function') {
+                        var itemObj = comboBox.model.get(foundIndex);
+                        foundItemText = itemObj.text || itemObj.display || (typeof itemObj === 'string' ? itemObj : JSON.stringify(itemObj));
+                     } else if (Array.isArray(comboBox.model)) {
+                         foundItemText = comboBox.model[foundIndex].toString();
+                     }
+                 }
+                console.log("Found camera system: " + foundItemText);
+                comboBox.currentIndex = foundIndex;
+            } else {
+                console.log("Camera system starting with '" + targetString + "' not found");
+            }
+        } else {
+            console.log("Vision ComboBox alias 'visionComboBox' not found or ControlBoard not ready.");
+        }
+
+        // connect to real robots
+        if (controlBoard.visionSetRealSwitch) {
+            var isReal = controlBoard.visionSetRealSwitch.checked;
+            console.log("Vision Set Real Switch found, current state: " + isReal);
+            if (!isReal && shouldBeReal) {
+                controlBoard.visionSetRealSwitch.checked = true;
+                console.log("Vision Set Real Switch set to true.");
+            } else if (isReal && !shouldBeReal) {
+                controlBoard.visionSetRealSwitch.checked = false;
+                console.log("Vision Set Real Switch set to false.");
+            } else {
+                console.log("Vision Set Real Switch is already in the desired state.");
+            }
+        } else {
+            console.log("Vision Set Real Switch not found or ControlBoard not ready.");
+        }
+
+        // check all cameras
+        if (controlBoard.allCameraButton) {
+            var allCameraButton = controlBoard.allCameraButton;
+            console.log("All Camera Button found.");
+            for (var i = 0; i < allCameraButton.children.length; ++i) {
+                var checkbox = allCameraButton.children[i];
+                if (checkbox && checkbox.hasOwnProperty('checked')) {
+                    if (!checkbox.checked) {
+                        checkbox.checked = true;
+                        console.log("Checkbox " + i + " set to true.");
+                    } else {
+                        console.log("Checkbox " + i + " is already true.");
+                    }
+                }
+            }
+        } else {
+            console.log("All Camera Button not found or ControlBoard not ready.");
+        }
+
+        // connect vision
+        if (controlBoard.visionConnectButton) {
+            var connectButton = controlBoard.visionConnectButton;
+            console.log("Vision Connect Button found.");
+            if (connectButton.enabled) {
+                connectButton.clicked();
+                console.log("Vision Connect Button clicked.");
+            } else {
+                console.log("Vision Connect Button is not enabled.");
+            }
+        } else {
+            console.log("Vision Connect Button not found or ControlBoard not ready.");
+        }
+
+        // start grsim if in simulation
+        if (controlBoard.simConnectButton) {
+            var simConnectButton = controlBoard.simConnectButton;
+            console.log("Sim Connect Button found.");
+            if (simConnectButton.enabled && !shouldBeReal && !simConnectButton.checked) {
+                simConnectButton.clicked();
+                console.log("Sim Connect Button clicked.");
+            } else {
+                console.log("Sim Connect Button is not enabled.");
+            }
+        } else {
+            console.log("Sim Connect Button not found or ControlBoard not ready.");
+        }
+
+        // choose Medusa channel
+        if (controlBoard.medusaComboBox) {
+            var medusaComboBox = controlBoard.medusaComboBox;
+            console.log("Medusa ComboBox found.");
+            // find Medusa channel
+            var targetString = shouldBeReal ? "wl" : "lo";
+            var foundIndex = -1;
+            
+            var interfaceList = medusaComboBox.model;
+            for (var i = 0; i < interfaceList.length; i++) {
+                var itemText = interfaceList[i].text || interfaceList[i].display || (typeof interfaceList[i] === 'string' ? interfaceList[i] : JSON.stringify(interfaceList[i]));
+                console.log("Checking item:", i, itemText); // Debug output
+                if (itemText && itemText.startsWith(targetString)) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            if (foundIndex !== -1) {
+                // Ensure the model item exists before trying to access it
+                var foundItemText = medusaComboBox.textAt(foundIndex);
+                 if (!foundItemText) {
+                     if (typeof medusaComboBox.model.get === 'function') {
+                        var itemObj = medusaComboBox.model.get(foundIndex);
+                        foundItemText = itemObj.text || itemObj.display || (typeof itemObj === 'string' ? itemObj : JSON.stringify(itemObj));
+                     } else if (Array.isArray(medusaComboBox.model)) {
+                         foundItemText = medusaComboBox.model[foundIndex].toString();
+                     }
+                 }
+                console.log("Found Medusa channel: " + foundItemText);
+                medusaComboBox.currentIndex = foundIndex;
+            } else {
+                console.log("Medusa channel starting with '" + targetString + "' not found");
+            }
+        } else {
+            console.log("Medusa ComboBox alias 'medusaComboBox' not found or ControlBoard not ready.");
+        }
+
+        // select Medusa side
+        if (controlBoard.medusaSide) {
+            var isRight = controlBoard.medusaSide.checked;
+            console.log("Medusa Side found, current state: " + isRight);
+            if (!isRight && shouldBeRight) {
+                controlBoard.medusaSide.checked = true;
+                console.log("Medusa Side set to right.");
+            } else if (isRight && !shouldBeRight) {
+                controlBoard.medusaSide.checked = false;
+                console.log("Medusa Side set to left.");
+            } else {
+                console.log("Medusa Side is already in the desired state.");
+            }
+        } else {
+            console.log("Medusa Side not found or ControlBoard not ready.");
+        }
+
+        // set Medusa color
+        if (!shouldBeYellow) {  // blue
+            if (controlBoard.medusaConnectBlue) {
+                var blueButton = controlBoard.medusaConnectBlue;
+                console.log("Medusa Connect Blue Button found.");
+                if (blueButton.enabled) {
+                    blueButton.clicked();
+                    blueButton.clicked();
+                    console.log("Medusa Connect Blue Button clicked twice.");
+                } else {
+                    console.log("Medusa Connect Blue Button is not enabled.");
+                }
+            } else {
+                console.log("Medusa Connect Blue Button not found or ControlBoard not ready.");
+            }
+        } else {    // yellow
+            if (controlBoard.medusaConnectYellow) {
+                var yellowButton = controlBoard.medusaConnectYellow;
+                console.log("Medusa Connect Yellow Button found.");
+                if (yellowButton.enabled) {
+                    yellowButton.clicked();
+                    yellowButton.clicked();
+                    console.log("Medusa Connect Yellow Button clicked twice.");
+                } else {
+                    console.log("Medusa Connect Yellow Button is not enabled.");
+                }
+            } else {
+                console.log("Medusa Connect Yellow Button not found or ControlBoard not ready.");
+            }
+        }
+
+        // start Medusa
+        if (controlBoard.medusaStart) {
+            var medusaStartButton = controlBoard.medusaStart;
+            console.log("Medusa start button found");
+            if (medusaStartButton.enabled) {
+                medusaStartButton.clicked();
+                console.log("Medusa start button clicked");
+            } else {
+                console.log("Medusa start button is not enabled");
+            }
+        } else {
+            console.log("Medusa start button not found or ControlBoard not ready.");
+        }
+
+        console.log("Auto initialization completed.");
+    }
 }
