@@ -1,4 +1,5 @@
-local PLACE_POS = CGeoPoint:new_local(2000,-800)
+local PLACE_POS = CGeoPoint:new_local(2000,3000)
+local SHOOT_TARGET = CGeoPoint:new_local(6000, 2400)
 local TURN_DIR = -math.pi
 local function getPassVel()
     local vel = function ()
@@ -19,6 +20,7 @@ gPlayTable.CreatePlay{
 firstState = "fetchBall",
 ["fetchBall"] = {
     switch = function()
+        debugEngine:gui_debug_x(SHOOT_TARGET)
         if bufcnt(ball.toPointDist(PLACE_POS) < 500, 10) then
             return "turn"
         end
@@ -28,6 +30,7 @@ firstState = "fetchBall",
 },
 ["turn"] = {
     switch = function()
+        debugEngine:gui_debug_x(SHOOT_TARGET)
         if bufcnt(player.toTargetDist("Leader") < 50, 20 ,300) then
             return "kick"
         end
@@ -37,11 +40,12 @@ firstState = "fetchBall",
 },
 ["kick"] = {
     switch = function()
+        debugEngine:gui_debug_x(SHOOT_TARGET)
         if bufcnt(player.kickBall("Leader"), 1 ,300) then
             return "fetchBall"
         end
     end,
-    Leader = task.zget(CGeoPoint:new_local(6000, 700), _, getPassVel(), flag.kick),
+    Leader = task.zget(SHOOT_TARGET, _, getPassVel(), flag.kick),
     match = "[L]"
 },
 
