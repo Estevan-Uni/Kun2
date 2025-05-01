@@ -227,9 +227,9 @@ Window {
 
     // Auto initialization : added by Teleporter-20001
     property bool quickStart : true;
-    property bool shouldBeYellow : false;
+    property bool shouldBeYellow : true;
     property bool shouldBeRight : false;
-    property bool shouldBeReal : true;
+    property bool shouldBeReal : false;
 
     function considerToStartgrsim() {
         // start grsim if in simulation
@@ -441,23 +441,18 @@ Window {
             console.log("Medusa start button not found or ControlBoard not ready.");
         }
 
+        // click "Filtered Y" if should be yellow
+        if (fields.currentIndex !== 2 && shouldBeYellow) {
+            fields.currentIndex = 2;
+            console.log("Filtered Y tab selected.");
+        } else if (fields.currentIndex !== 1 && !shouldBeYellow) {
+            fields.currentIndex = 1;
+            console.log("Filtered B tab selected.");
+        } else {
+            console.log("Filtered tab is already right.");
+        }
+
         console.log("Auto initialization completed.");
-
-        // connect vision again
-        // if (controlBoard.visionConnectButton) {
-        //     var connectButton = controlBoard.visionConnectButton;
-        //     console.log("Vision Connect Button found.");
-        //     if (connectButton.enabled) {
-        //         connectButton.clicked();
-        //         connectButton.clicked();
-        //         console.log("Vision Connect Button clicked.");
-        //     } else {
-        //         console.log("Vision Connect Button is not enabled.");
-        //     }
-        // } else {
-        //     console.log("Vision Connect Button not found or ControlBoard not ready.");
-        // }
-
     }
 
     Component.onCompleted: {
