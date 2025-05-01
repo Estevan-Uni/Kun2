@@ -320,6 +320,7 @@ Window {
                         console.log("Checkbox " + i + " is already true.");
                     }
                 }
+                break;  // for only check the first camera
             }
         } else {
             console.log("All Camera Button not found or ControlBoard not ready.");
