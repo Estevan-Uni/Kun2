@@ -21,6 +21,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
 -- gTestPlay = "TestBack"
+-- gTestPlay = "TestGamepad"
 
 gRoleFixNum = {
         
