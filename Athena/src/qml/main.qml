@@ -226,6 +226,7 @@ Window {
     }
 
     // Auto initialization : added by Teleporter-20001
+    property bool quickStart : true;
     property bool shouldBeYellow : false;
     property bool shouldBeRight : false;
     property bool shouldBeReal : true;
@@ -459,11 +460,13 @@ Window {
     }
 
     Component.onCompleted: {
-        considerToStartgrsim();
-        if (!shouldBeReal) {
-            startAthenaTimer.start();
-        } else {
-            startRest();
+        if (quickStart) {
+            considerToStartgrsim();
+            if (!shouldBeReal) {
+                startAthenaTimer.start();
+            } else {
+                startRest();
+            }
         }
     }
 }
