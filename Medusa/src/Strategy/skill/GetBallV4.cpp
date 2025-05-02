@@ -226,7 +226,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     const CVector me2Ball = ball.RawPos() - me.RawPos();
     const CVector ball2Me = me.RawPos() - ball.RawPos();
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
-    ballLineProjection = ballLine.projection(me.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.RawDir()));
+    ballLineProjection = ballLine.projection(me.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER+5, me.RawDir()));
     CVector ball2Projection = ballLineProjection - ball.Pos();
     targetPoint = task().player.pos;//目标点
     //    CVector me2target = targetPoint - me.Pos();
@@ -395,7 +395,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= PlayerStatus::RUSH;
 //            getballTask.player.flag |= PlayerStatus::MIN_DSS;
             getballTask.player.flag |= !PlayerStatus::ALLOW_DSS;
-            needdribble = true;
+            if(fraredOn > 5)needdribble = true;
+            else if(RobotSensor::Instance()->fraredOff(robotNum)>30) needdribble = false;
+            // needdribble = true;
 
             bool rushDirFix = false;
             if(me.Pos().dist(ball.RawPos()) < 1000 && ball.Vel().mod() < 600){
@@ -412,7 +414,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             // useOldRush = true;
             if(useOldRush&&IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "USE OLD Rush", COLOR_GREEN);
                         
-            if(fraredOn < 25){  // 10
+            if(fraredOn < 15){  // 10
             // if(true){
                 if (!useOldRush && NEW_RUSH)
                 {
@@ -463,7 +465,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         CGeoPoint melastProPoint = last_target_line.projection(me.Pos());
                         double lla = last_target_angle;
                         double theta = std::atan(melastProPoint.dist(me.Pos()) / melastProPoint.dist(ballPos));
-                        if(fabs(Utils::Normalize((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() - last_target_angle))>PARAM::Math::PI/2.0){    //不合理
+                        if(!ball.Valid())use_last_angle = true;
+                        else if(fabs(Utils::Normalize((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() - last_target_angle))>PARAM::Math::PI/2.0){    //不合理
                             use_last_angle = false;
                         }
                         else if(melastProPoint.dist(ballPos) < 250 && melastProPoint.dist(me.Pos())< 50){   //非常近
@@ -526,11 +529,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if (onSeg && theirProj.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) < 300) {    //防止目标点上存在障碍，导致不必要的避障
                             run_dist = fmax(theirProj.dist(ballPos) - 200,20);
                         }
-                        if(mildRush || ballplacement || IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
+                        if(mildRush || ballplacement || IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.2), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if(me.Pos().dist(ball.Pos()) < 100){
                             run_dist = 10.0;
                         }
+                        if(fraredOn>5)run_dist = 0;
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
                         // do not avoid their vehicle when close to ball
@@ -566,6 +570,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
                             Utils::MakeInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                         }
+                        // if(Utils::InOurPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)  ) {
+                        //     Utils::MakeOutOfOurPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                        // }
+                        // if ( Utils::InTheirPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)) {
+                        //     Utils::MakeOutOfTheirPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+                        // }
                         if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                             newTask.player.vel = CVector(0,0);
                         }
@@ -753,7 +763,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         double alpha = beta/2;
         double e = 0.45;//e增大touch角度逆时针偏                  
-        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.38;         //for test
+        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.48;         //for test
         // for (int j = 0; j < 5; j++) {
         //     // alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
         //     alpha = alpha - ( power*sin(alpha) - e*inVel*sin(beta)*cos(alpha) + e*inVel*cos(beta)*sin(alpha) ) / ( power*cos(alpha) + e*inVel*sin(beta)*sin(alpha) + e*inVel*cos(beta)*cos(alpha) + 1e-5 );
@@ -829,13 +839,22 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             //     getballTask.player.pos = lastBallLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
             //     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_YELLOW);//离车很近了，垂点视为不变
             // }
-            getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
-            lastBallLineProjection = ballLineProjection;
+            getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-5, getballTask.player.angle);
+            if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.5, -PARAM::Math::PI/1.5), QString("in:%1 ").arg(fabs(Utils::Normalize(beta-alpha))).toLatin1(), COLOR_YELLOW);
+            if (fabs(Utils::Normalize(beta-alpha)) > 50*PARAM::Math::PI/180){
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*2, -PARAM::Math::PI/1.5), "avoid collision", COLOR_GREEN);
+                getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-20, getballTask.player.angle);
+            }
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_GREEN);
+            lastBallLineProjection = ballLineProjection;
         }
         else {
             // wzf modified: normal intertouch
             getballTask.player.pos = interPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+            if (fabs(Utils::Normalize(beta-alpha)) > 50*PARAM::Math::PI/180){
+                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*2, -PARAM::Math::PI/1.5), "avoid collision", COLOR_GREEN);
+                getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-20, getballTask.player.angle);
+            }
             lastBallLineProjection = ballLineProjection;
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_CYAN); //比较远，去预测的截球点
         }
@@ -1106,14 +1125,18 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                                     300*10, 15, //max speed
                                                     getballTask.player.flag));
                 } else {
-                    if (fabs(me2BallDirDiff) > PARAM::Math::PI / 2) {
+                    if (fabs(me.Dir()-me2Ball.dir()) > PARAM::Math::PI / 2) {
                         double gotoDir = Utils::Normalize(finalDir + staticDir * PARAM::Math::PI * 3.5 / 5);
-                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(40*10, gotoDir);                        
-                    } else if(fabs(me2BallDirDiff) <  15 * PARAM::Math::PI / 180) {
-                        getballTask.player.pos = ball.RawPos();                        
+                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(40*10, gotoDir); 
+                        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "clear case1", COLOR_WHITE);                       
+                    } else if(fabs(me.Dir()-me2Ball.dir()) <  15 * PARAM::Math::PI / 180) {
+                        getballTask.player.pos = ball.RawPos();  
+                        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "clear case2", COLOR_WHITE);                        
                     } else {
+                        // double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
                         double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
-                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));                        
+                        getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));  
+                        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "clear case3", COLOR_WHITE);                  
                     }
                     if (!(getballTask.player.flag&PlayerStatus::NOT_AVOID_PENALTY) && Utils::InTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
                         getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
