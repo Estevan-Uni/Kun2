@@ -26,10 +26,10 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 bool useBallNotatMidCompensate = true;
 double judgeRotateDirectionThreshold = 0.4;
-double compensateAngleValue = atan2(270, 4000);
+double compensateAngleValue = atan2(230, 4000);
 }
 
-CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(8)
+CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(4)
 {
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
     ZSS::ZParamManager::instance()->loadParam(KICK_DEBUG, "KickRegulation/Debug", true);
@@ -280,6 +280,15 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         rotateDirection = 0;
         return 0.0;
     }
+    if (RobotSensor::Instance()->IsKickerOn(player)) {
+        last_dirError = 0.0;
+        needDirHistory.clear();
+        needBallVelHistory.clear();
+        rotateVelHistory.clear();
+        needCompensateAngle = false;
+        rotateDirection = 0;
+        return 0.0;
+    }
 
     // 如果不想要滤波的话把下面几行注了
     // needDirHistory.add(needDir);
@@ -315,13 +324,14 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             fabs(roughRotateVel) > judgeRotateDirectionThreshold
         ) {
             medir_ball_theta = fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1, meDir)));
-            if (medir_ball_theta > Utils::Deg2Rad(4.38)) {
+            if (medir_ball_theta > Utils::Deg2Rad(4.38) || (fabs(Utils::Normalize(meDir - needDir)) > PARAM::Math::PI / 3 && fabs(Utils::Normalize(meDir - needDir)) < PARAM::Math::PI / 2)) {
                 needCompensateAngle = true;
             }
         }
         if(needCompensateAngle) {
             rotateDirection = roughRotateVel > 0 ? 1 : -1;
-            kickVel_real = kickVel_real.rotate(-rotateDirection * compensateAngleValue);
+            double factor = rotateDirection > 0 ? 1 : 1;   // anti-counter rotate needs larger compensate angle
+            kickVel_real = kickVel_real.rotate(-rotateDirection * compensateAngleValue * factor);
             if (needShowDebugInfo) {
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need compensate, meballtheta: %1 degree, rotatedir: %2").arg(Utils::Rad2Deg(medir_ball_theta)).arg(rotateDirection).toLatin1(), COLOR_GREEN);
                 GDebugEngine::Instance()->gui_debug_line(ball.Pos(), ball.Pos() + Utils::Polar2Vector(1000, meDir), COLOR_PURPLE);
@@ -390,6 +400,12 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
     for(double power = power_min; power < power_max; power += CHIP_POWER_PRECISION) {
         auto predictVel = predictWithKickPower(player,power,true);
         double dirErr = std::abs(Utils::Normalize(needDir - predictVel.dir()));
+        if(needShowDebugInfo) {
+            const auto drawStart = me.Pos() + CVector(300, 500);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirErr/M_PI*180).c_str(),COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart + CVector(0, 100), QString("Kr tolarance:%1 %2").arg(Utils::Rad2Deg(tolerance)).arg(dirErr < tolerance).toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart + CVector(0, 200), QString("curr best power: %1, dirErr: %2").arg(best_power).arg(best_dir_err).toLatin1());
+        }
         if(dirErr < best_dir_err && dirErr < tolerance) {
             best_power = power;
             best_dir_err = dirErr;
