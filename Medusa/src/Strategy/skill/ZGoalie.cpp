@@ -178,9 +178,9 @@ void CZGoalie::plan(const CVisionModule* pVision) {
         const MobileVisionT Ball = pVision->ball();
         double delT = -9999;
         CGeoPoint testPoint = Ball.Pos();
-        double deltalength = 40;
+        double deltalength = 20;
 
-        for (int index = 0; index < 16; index++) {
+        for (int index = 0; index < 32; index++) {
             if (_laststate == DANGER && dangercnt >= 8) {
                 target_pos = DangerPoint;
                 if (DEBUG) {
@@ -304,7 +304,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             const CVector ball2target = (pos - ball);
             const double dribble_back_dir = ball.x() < DRIBBLE_TARGET_X ? ball2target.dir() : Utils::Normalize(ball2target.dir());
             DribbleStatus::Instance()->setDribbleCommand(player, 3);
-            if (fraredOn > 4) {
+            if (fraredOn > 40) {
             // setSubTask(PlayerRole::makeItGoto(player,dribble_back_pos,dribble_back_dir,CVector(0,0),0,200*10,15,50*10,5,flag));
                 setSubTask(PlayerRole::makeItGoto(player, dribble_back_pos, dribble_back_dir, CVector(0, 0), 0, 100 * 10, 15, 30 * 10, 5, flag));
             } else {
