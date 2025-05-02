@@ -38,13 +38,14 @@ struct RobotMsg{
     int mayinfrared;
     int lastfakefraredOn;
     bool lastinfrared;
+    int lastfraredOn;
     infraredState infraredStatus;
     bool haveIMU;
     double battery;
     unsigned char flat_kick;
     unsigned char chip_kick;
     CGeoPoint dribblePoint;
-    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),battery(0.0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
+    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastfraredOn(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),battery(0.0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
     }
     void reset(){
         dribblePoint = CGeoPoint(-99990,-99990);
@@ -244,20 +245,21 @@ public:
                                 if (mayhaveball) {
                                     infConf[i].judgeFrame++;    //可能有红外，judgeFrame增加
                                     if(checkStrictPossibleInfrared(pVision,pVision->ball(),pVision->ourPlayer(i),mayhaveball)){
-                                        if(mayhaveball){
+                                        if(mayhaveball&&robotMsg[i].lastinfrared){
                                             // if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
-                                            if(robotMsg[i].mayinfrared > 3 ){
-                                                // robotMsg[i].infrared = true;
+                                            // if(robotMsg[i].mayinfrared > 3 ){
+                                                robotMsg[i].infrared = true;
+                                                robotMsg[i].fraredOn = robotMsg[i].lastfraredOn++;
                                                 // robotMsg[i].fraredOn = robotMsg[i].lastfakefraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].lastfakefraredOn + 1;
                                                 robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
-                                                // robotMsg[i].fraredOff = 0;
+                                                robotMsg[i].fraredOff = 0;
                                                 // robotMsg[i].infraredStatus = INFRARED_OFF;
                                                 infConf[i].wrongFrame++;
-                                            }
-                                            else{ 
-                                                robotMsg[i].mayinfrared++;
-                                            }
-                                            // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and wrong").toLatin1(), COLOR_YELLOW);
+                                            // }
+                                            // else{ 
+                                            //     robotMsg[i].mayinfrared++;
+                                            // }
+                                            if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and wrong").toLatin1(), COLOR_YELLOW);
                                         }
                                         else{ 
                                             // if(VERBOSE)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(debugX, debugStep * i+debugY ),QString("off and loose have but strict not").toLatin1(), COLOR_YELLOW); //不符合红外严格判断的条件 
@@ -301,7 +303,7 @@ public:
                             }
                     }
                     robotMsg[i].lastinfrared = robotMsg[i].infrared;
-
+                    robotMsg[i].lastfraredOn = robotMsg[i].fraredOn;
 
                     if(infConf[i].judgeFrame!=0)infConf[i].confidence = 1 - (double)(infConf[i].wrongFrame) / (double)infConf[i].judgeFrame;
                     else infConf[i].confidence = 1;
