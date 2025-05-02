@@ -91,6 +91,7 @@ namespace  {
     // bool useDSS = false;
 
     double rawRotVelRatio;
+    double rotateMaxAcc;
     
 //     // 示例：假设状态维度nx=3（例如：位置x, 位置y, 朝向θ），输入维度nu=3（横向速度、纵向速度、角速度）
 //     int nx = 3;
@@ -179,6 +180,8 @@ CCircleMotionV2::CCircleMotionV2()
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
     imu_flag = false;
+
+    ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
 
     // pid controller init
     if(isSim) {
@@ -879,6 +882,7 @@ void CCircleMotionV2::trackCircle(
             vy_factor = 1.0;
             dot_vw*=1.2;
         }
+        dot_vw = rotateMaxAcc;
         double aw_real, time_acc, time_dec, time_flat, time_all;
         // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
