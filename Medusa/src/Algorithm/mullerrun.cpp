@@ -21,11 +21,11 @@ const int ATTACK_AREA_NUM = 6;
 const float pitchl = PARAM::Field::PITCH_LENGTH;//场地长
 const float pitchw = PARAM::Field::PITCH_WIDTH;//场地宽
 CGeoRectangle SUPPORT_AREA_LEFT(- pitchl / 4, 0, pitchl / 4, pitchw / 2);
-CGeoRectangle THROUGH_AREA_LEFT(pitchl / 4, pitchw / 6, pitchl / 2, pitchw / 2);
+CGeoRectangle THROUGH_AREA_LEFT(pitchl / 4, pitchw / 6, pitchl / 2 - 600, pitchw / 2);
 CGeoRectangle SHOOT_AREA(pitchl / 4, -pitchw / 6, pitchl / 2 - PARAM::Field::PENALTY_AREA_DEPTH, pitchw / 6);
 CGeoRectangle SAFE_AREA(-pitchl / 4, - pitchw / 2, pitchl / 4, pitchw / 2);
 CGeoRectangle SUPPORT_AREA_RIGHT(- pitchl / 4, - pitchw / 2, pitchl / 4, 0);
-CGeoRectangle THROUGH_AREA_RIGHT(pitchl / 4, - pitchw / 2, pitchl / 2, - pitchw / 6);
+CGeoRectangle THROUGH_AREA_RIGHT(pitchl / 4, - pitchw / 2, pitchl / 2 - 600, - pitchw / 6);
 CGeoRectangle ATTACK_AREA[6] = {THROUGH_AREA_LEFT, THROUGH_AREA_RIGHT, SHOOT_AREA, SUPPORT_AREA_LEFT, SUPPORT_AREA_RIGHT, SAFE_AREA};
 mullerRunProperties areaRawPoint[6];
 }
