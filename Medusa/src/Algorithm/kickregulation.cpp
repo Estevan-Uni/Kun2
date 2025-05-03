@@ -26,7 +26,7 @@ double CHIP_POWER_PRECISION = 50;
 double last_dirError = PARAM::Math::PI / 2;
 bool useBallNotatMidCompensate = true;
 double judgeRotateDirectionThreshold = 0.4;
-double compensateAngleValue = atan2(230, 4000);
+double compensateAngleValue = atan2(210, 4000);
 }
 
 CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(4)
@@ -330,7 +330,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
         if(needCompensateAngle) {
             rotateDirection = roughRotateVel > 0 ? 1 : -1;
-            double factor = rotateDirection > 0 ? 1 : 1;   // anti-counter rotate needs larger compensate angle
+            double factor = rotateDirection > 0 ? 1 : 1;   // ??? maybe anti-counter rotate needs larger compensate angle?
             kickVel_real = kickVel_real.rotate(-rotateDirection * compensateAngleValue * factor);
             if (needShowDebugInfo) {
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1400), QString("Kr:need compensate, meballtheta: %1 degree, rotatedir: %2").arg(Utils::Rad2Deg(medir_ball_theta)).arg(rotateDirection).toLatin1(), COLOR_GREEN);
@@ -421,7 +421,7 @@ double CKickRegulation::getRegulateAngle() {
     if (!needCompensateAngle) {
         return 0.0;
     }
-    double factor = rotateDirection < 0 ? 1.0 : 1.2;
+    double factor = rotateDirection < 0 ? 1.0 : 0.95;
     return rotateDirection * compensateAngleValue * factor;
 }
 
