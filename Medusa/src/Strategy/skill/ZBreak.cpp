@@ -28,13 +28,14 @@ namespace {
     bool staticMode;
     bool aroundBallTurnMode;
     bool pushMode;
+    bool testMode;
     enum {
         SIDEMOVE = 1,
         DRIBBLE = 2,
-        MARSEILLETURN = 3,
-        AroundBallTurn = 4,
-        PUSHTURN = 5,
-        QUICKKICK = 6
+        MARSEILLETURN = 3,     //不用
+        AroundBallTurn = 4,    //不用
+        PUSHTURN = 5,          //不用
+        QUICKKICK = 6          //不用
     };
     int maxFrared = 210;
     int MOVEPOINT_UPDATE_INTERVAL = 30;
@@ -64,6 +65,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(USE_QUICK_KICK,"ZBreak/USE_QUICK_KICK",true);
     ZSS::ZParamManager::instance()->loadParam(pushMode,"ZBreak/pushMode",true);
     ZSS::ZParamManager::instance()->loadParam(MOVEPOINT_UPDATE_INTERVAL, "ZBreak/MPInterVal", 30);
+    ZSS::ZParamManager::instance()->loadParam(testMode,"ZBreak/testMode",false);
     // ZSS::ZParamManager::instance()->loadParam(MARKING_DIST, "ZAttackNew/MARKING_DIST", 800);
     // ZSS::ZParamManager::instance()->loadParam(MARKING_ANGLE, "ZAttackNew/MARKING_ANGLE", PARAM::Math::PI/2.2);
 
@@ -98,6 +100,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     bool canShoot = true;
     bool needBreakThrough = task().player.ispass;
     if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("needBreakThrough: %1").arg(needBreakThrough).toLatin1());
+    if(testMode) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 600), QString("ZBreak in testMode!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!").toLatin1(), COLOR_GREEN);
     bool shootGoal = Utils::InTheirPenaltyArea(final_target, 0);
     bool canShootGoal = false;
     if(shootGoal) {
@@ -119,6 +122,9 @@ void CZBreak::plan(const CVisionModule* pVision) {
 
     // calculate move point
     CGeoPoint realTimeMovePoint = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+    if(testMode){
+        realTimeMovePoint = calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
+    }
     if(pVision->getCycle() - movePointCycle > MOVEPOINT_UPDATE_INTERVAL) {
         move_point = realTimeMovePoint;
         movePointCycle = pVision->getCycle();
@@ -462,17 +468,18 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //         power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
 //     }
     if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
-
-    if(forceKick)
-        KickStatus::Instance()->setKick(vecNumber, power);
-    else{
-        bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
-        power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
-        if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
-        
-        if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
-            if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
-            else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+    if(!testMode){
+        if(forceKick)
+            KickStatus::Instance()->setKick(vecNumber, power);
+        else{
+            bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
+            power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
+            
+            if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
+                if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
+                else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+            }
         }
     }
 
