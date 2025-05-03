@@ -92,6 +92,7 @@ namespace  {
 
     double rawRotVelRatio;
     double rotateMaxAcc;
+    bool forceIMU=false;
     
 //     // 示例：假设状态维度nx=3（例如：位置x, 位置y, 朝向θ），输入维度nu=3（横向速度、纵向速度、角速度）
 //     int nx = 3;
@@ -179,6 +180,8 @@ CCircleMotionV2::CCircleMotionV2()
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
+    if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
+
     imu_flag = false;
 
     ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
@@ -246,8 +249,12 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(task().executor);
     if(!RobotSensor::Instance()->IsIMUAvailable(task().executor)){
         use_imu[task().executor] = false;
+        forceIMU = false;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU not available!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
     }
+    else forceIMU = true;
+    if(forceIMU)use_imu[task().executor] = true;
+    // if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
     style = task().player.style;
     vx_offset = task().player.vel.rotate(-me.Dir()).x(); //player.speed_x
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
