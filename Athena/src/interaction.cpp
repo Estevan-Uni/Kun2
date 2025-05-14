@@ -95,11 +95,13 @@ void Interaction::showIfEdgeTest() {
 void Interaction::setVision(bool needStart, bool real) {
     ZSS::ZActionModule::instance()->setSimulation(!real);
     if (needStart) {
+        // qDebug() << "start vision: " << needStart << ", " << real;
         ZSS::ZParamManager::instance()->changeParam("Alert/IsSimulation", !real);
         ZCommunicator::instance()->reloadSimulation();
         VisionModule::instance()->udpSocketConnect(real);
         //Maintain::instance()->udpSocketConnect();
     } else {
+        // qDebug() << "stop vision: " << needStart << ", " << real;
         ZSS::ZParamManager::instance()->changeParam("Alert/IsSimulation", !real);
         ZCommunicator::instance()->reloadSimulation();
         VisionModule::instance()->udpSocketDisconnect();

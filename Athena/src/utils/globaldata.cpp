@@ -153,7 +153,7 @@ void CGlobalData::CameraInit() {
 //        cameraMatrix[i].upedge.min = cameraMatrix[i].campos.y() + PARAM::Field::PITCH_WIDTH/2;
 //        cameraMatrix[i].upedge.max = cameraMatrix[i].campos.y() + PARAM::Field::PITCH_WIDTH/2 + 100;
 //    }
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PARAM::CAMERA; i++) {
         cameraMatrix[i].leftedge.min = 0;
         cameraMatrix[i].leftedge.max = 0;
         cameraMatrix[i].rightedge.min = 0;

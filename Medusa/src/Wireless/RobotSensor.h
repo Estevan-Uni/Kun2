@@ -245,11 +245,11 @@ public:
                                 if (mayhaveball) {
                                     infConf[i].judgeFrame++;    //可能有红外，judgeFrame增加
                                     if(checkStrictPossibleInfrared(pVision,pVision->ball(),pVision->ourPlayer(i),mayhaveball)){
-                                        if(mayhaveball && robotMsg[i].lastinfrared){
+                                        if(mayhaveball&&robotMsg[i].lastinfrared){
                                             // if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
                                             // if(robotMsg[i].mayinfrared > 3 ){
                                                 robotMsg[i].infrared = true;
-                                                robotMsg->fraredOn = robotMsg[i].lastfraredOn++;
+                                                robotMsg[i].fraredOn = robotMsg[i].lastfraredOn++;
                                                 // robotMsg[i].fraredOn = robotMsg[i].lastfakefraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].lastfakefraredOn + 1;
                                                 robotMsg[i].lastfakefraredOn = robotMsg[i].fraredOn;
                                                 robotMsg[i].fraredOff = 0;
@@ -304,7 +304,6 @@ public:
                     }
                     robotMsg[i].lastinfrared = robotMsg[i].infrared;
                     robotMsg[i].lastfraredOn = robotMsg[i].fraredOn;
-
 
                     if(infConf[i].judgeFrame!=0)infConf[i].confidence = 1 - (double)(infConf[i].wrongFrame) / (double)infConf[i].judgeFrame;
                     else infConf[i].confidence = 1;

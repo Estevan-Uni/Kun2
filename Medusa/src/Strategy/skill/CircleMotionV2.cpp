@@ -91,6 +91,8 @@ namespace  {
     // bool useDSS = false;
 
     double rawRotVelRatio;
+    double rotateMaxAcc;
+    bool forceIMU=false;
     
 //     int nx = 3;
 //     int nu = 3;
@@ -177,7 +179,11 @@ CCircleMotionV2::CCircleMotionV2()
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
+    if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
+
     imu_flag = false;
+
+    ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
 
     // pid controller init
     if(isSim) {
@@ -241,8 +247,12 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(task().executor);
     if(!RobotSensor::Instance()->IsIMUAvailable(task().executor)){
         use_imu[task().executor] = false;
+        forceIMU = false;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU not available!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
     }
+    else forceIMU = true;
+    if(forceIMU)use_imu[task().executor] = true;
+    // if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
     style = task().player.style;
     vx_offset = task().player.vel.rotate(-me.Dir()).x(); //player.speed_x
     if (task().player.max_speed!=0) vmax = task().player.max_speed;
@@ -895,7 +905,7 @@ void CCircleMotionV2::trackCircle(
             vy_factor = 1.0;
             dot_vw*=1.2;
         }
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("aw :%1").arg(wmax).toLatin1(),COLOR_GREEN);
+        dot_vw = rotateMaxAcc;
         double aw_real, time_acc, time_dec, time_flat, time_all;
         // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5

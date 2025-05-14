@@ -40,7 +40,7 @@ namespace {
     auto lastTaskMode = TaskMode::NO_TASK;
     auto nextTaskMode = TaskMode::NO_TASK;
     const double DEBUG_TEXT_MOD = -50*10;
-    const double DEBUG_TEXT_STEP = -200;
+    const double DEBUG_TEXT_STEP = 200;
     const double DEBUG_TEXT_DIR = -PARAM::Math::PI/2.5;
     double FRICTION = 135;
     const int maxFrared = 100;

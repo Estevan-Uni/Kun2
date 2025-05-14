@@ -53,7 +53,7 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = IS_YELLOW and "attack1" or "defense",
+firstState = IS_YELLOW and "defense" or "defense",
 
 ["defense"] = {
 	switch = function()

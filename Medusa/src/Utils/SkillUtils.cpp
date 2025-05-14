@@ -328,14 +328,14 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
     // 避免快接到球的时候截球点突然往后跳
-    if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-        interceptPoint = ballLineProjection;
-        interTime = predictedTime(me, interceptPoint);//截球时间
-        if(DEBUG_DETAIL){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-        }
-    }
+    // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
+    //     interceptPoint = ballLineProjection;
+    //     interTime = predictedTime(me, interceptPoint);//截球时间
+    //     if(DEBUG_DETAIL){
+    //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+    //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+    //     }
+    // }
 
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;
@@ -1115,7 +1115,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         double bestBackRobot = -1;
         for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
             bool skipDefender = false;
-            if ((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
+            if ((pVision->ourPlayer(i).Valid() && (Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || TaskMediator::Instance()->isGoalie(i)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
 
             // if ((pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)) || !pVision->ourPlayer(i).Valid()){
@@ -1216,6 +1216,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     bool theirKeep = !their && ourTimeAdvantage < TIME_FOR_THEIR_BOTH_KEEP;
     //cout << "Time : ourTimeAdvantage : " << ourTimeAdvantage << endl;
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if (TaskMediator::Instance()->isGoalie(i)) continue;
         auto mine = pVision->ourPlayer(i);
         if (!pVision->ourPlayer(i).Valid()) continue;
         if (RobotSensor::Instance()->IsInfraredOn(i)){
@@ -1237,6 +1238,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2 + 200),"Ball invalid!!!",COLOR_WHITE);
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (TaskMediator::Instance()->isGoalie(i)) continue;
             const MobileVisionT ball = pVision->ball();
             auto mine = pVision->ourPlayer(i);
             auto ourDist = (ball.Pos() - mine.Pos()).mod();
@@ -1286,6 +1288,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     else{
         // zak debug: solving problem where we consider ball ours when a robot is near the ball but the ball is actually held by opponent
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (TaskMediator::Instance()->isGoalie(i)) continue;
             const MobileVisionT ball = pVision->ball();
             auto mine = pVision->ourPlayer(i);
             auto ourDist = (ball.Pos() - mine.Pos()).mod();
@@ -2201,7 +2204,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
         if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
-            me.Pos().dist(ball.Pos()) < 40*10)) {
+            me.Pos().dist(ball.Pos()) < 55*10)) {
                 // maintain the last state
                 getBallMode = lastGetBallMode;
         } 
@@ -2234,7 +2237,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
         getBallMode = DANGER;
     }
-    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
 
     return getBallMode;
 
@@ -2266,7 +2269,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
         }
     }
     if (leftEnemyNum > rightEnemyNum) {
-        if ((rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) || (rightEnemyNum <= 2 && rightOurNum >= 1) || rightEnemyNum == 0) {
+        if (pVision->ball().Pos().y() > 0 && ((rightEnemyNum <= 3 && rightOurNum >= rightEnemyNum && rightOurNum >= 1) || (rightEnemyNum <= 2 && rightOurNum >= 1) || rightEnemyNum == 0)) {
             weakSide = RIGHTSIDE;            
             return weakSide;
         } else {
@@ -2274,7 +2277,7 @@ int SkillUtils::calculateWeakSideArea(const CVisionModule* pVision)
             return weakSide;
         }
     } else {
-        if ((leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) || (leftEnemyNum <= 2 && leftOurNum >= 1) || leftEnemyNum == 0) {
+        if (pVision->ball().Pos().y() < 0 && ((leftEnemyNum <= 3 && leftOurNum >= leftEnemyNum && leftOurNum >= 1) || (leftEnemyNum <= 2 && leftOurNum >= 1) || leftEnemyNum == 0)) {
             weakSide = LEFTSIDE;
             return weakSide;
         } else {

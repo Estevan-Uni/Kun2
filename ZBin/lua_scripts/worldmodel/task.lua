@@ -757,7 +757,7 @@ end
 
 function substitution()
 	local targetX = -200
-	local targetY = IS_RIGHT and param.pitchWidth / 2 - 100 or -param.pitchWidth / 2 + 100
+	local targetY = IS_RIGHT and (param.pitchWidth / 2 - 100) or -(-param.pitchWidth / 2 + 100)
 	local p = CGeoPoint:new_local(targetX, targetY)
 	local idir = 0
 	local f= flag.allow_dss + flag.avoid_stop_ball_circle

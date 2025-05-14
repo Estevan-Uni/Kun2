@@ -90,6 +90,7 @@ gRefPlayTable = {
     "Ref/PenaltyDef/Ref_PenaltyDef_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick_11V11",
     "Ref/PenaltyKick/Ref_PenaltyKick",
+    "Ref/PenaltyKick/Ref_PenaltyKick_Yundou",
     "Ref/PenaltyKick/Ref_PenaltyKick_Aguero",
     "Ref/PenaltyDef/Ref_PenaltyDef",
     "Ref/PenaltyDef/Ref_PenaltyDef_Jack",
@@ -165,6 +166,7 @@ gBayesPlayTable = {
     "Nor/NormalPlayMessi_11vs11",
     "Nor/NormalPlayMessi_8vs8",   
     "Nor/NormalPlayNew11vs11",  
+    "Nor/GamepadPlay3vs3",
     -- "Nor/NormalPlay4"
 }
 
@@ -252,5 +254,6 @@ gTestPlayTable = {
     "Test/TestNonzeroInter",
     "Test/TestBack",
     -- "Test/TestVelSkill",
+    "Test/TestBreak",
     "Test/TestBallSpeed"
 }

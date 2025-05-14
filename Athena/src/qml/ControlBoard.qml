@@ -27,6 +27,18 @@ Page{
     property bool autoIMUBlue : false;
     property bool autoIMUYellow : false;
 
+    // Add alias to expose some properties
+    property alias visionComboBox: interfaces4vision;
+    property alias visionSetRealSwitch: simulation;
+    property alias allCameraButton: cameraControls;
+    property alias visionConnectButton: visionConnectButton;
+    property alias medusaComboBox: interfaces4WifiComm;
+    property alias medusaSide: medusaSide;
+    property alias medusaConnectBlue: medusaConnectBlue;
+    property alias medusaConnectYellow: medusaConnectYellow;
+    property alias medusaStart: medusaStart;
+    property alias simConnectButton: simConnectButton;
+
     Timer{
         id:oneSecond;
         interval:800;
@@ -119,7 +131,7 @@ Page{
                     ZComboBox{
                         id:interfaces4vision;
                         model:interaction.getInterfaces();
-                        onActivated: {
+                        onCurrentIndexChanged: {
                             interaction.changeVisionInterface(currentIndex);
                             ZSS.RefereeBoxInstance.setInterfaceIndex(currentIndex);
                         }
@@ -197,6 +209,7 @@ Page{
                         }
                     }
                     Button{
+                        id: visionConnectButton;
                         width:parent.itemWidth;
                         icon.source:visionControls.ifConnected ? "/source/connect.png" : "/source/disconnect.png";
                         onClicked: {
@@ -225,7 +238,7 @@ Page{
                     ZComboBox{
                         id:interfaces4WifiComm;
                         model:interaction.getInterfaces();
-                        onActivated: {
+                        onCurrentIndexChanged: {
                             interaction.changeActionWifiCommInterface(currentIndex);
                         }
                         function updateModel(){
@@ -238,6 +251,7 @@ Page{
                         }
                     }
                     ZButton{
+                        id: medusaStart;
                         icon.source:control.monitorConnect ? "/source/stop.png" : "/source/start.png";
                         onClicked: {
                             control.monitorConnect = !control.monitorConnect;
@@ -478,8 +492,9 @@ Page{
                             }
                         }
                         ZButton{
+                            id: medusaConnectBlue;
                             icon.source:control.medusaConnect ? "/source/stop.png" : "/source/start.png";
-                            icon.color: "#3BC2C7";
+                            icon.color: "#3BC2C7";  // blue
                             onClicked: {
                                 control.medusaConnect = !control.medusaConnect;
                                 interaction.changeMedusaSettings(false,medusaSide.checked,medusaTest.checked)
@@ -492,8 +507,9 @@ Page{
                             }
                         }
                         ZButton{
+                            id: medusaConnectYellow;
                             icon.source:control.medusaConnect2 ? "/source/stop.png" : "/source/start.png";
-                            icon.color: "#D7FC4C";
+                            icon.color: "#D7FC4C";  // yellow
                             onClicked: {
                                 control.medusaConnect2 = !control.medusaConnect2;
                                 interaction.changeMedusaSettings(true,!medusaSide.checked,medusaTest.checked)
@@ -526,6 +542,7 @@ Page{
                         checked: false;
                     }
                     ZButton{
+                        id: simConnectButton;
                         icon.source:control.simConnect ? "/source/stop.png" : "/source/start.png";
                         onClicked: {
                             control.simConnect = !control.simConnect;

@@ -100,10 +100,11 @@ local generateDefendTask = function()
         curindex = curindex +1
     end
     matchStr = matchStr..")"
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
 end 
 
 local defendMatch = function()
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
     return matchStr
 end
 
@@ -139,7 +140,6 @@ firstState = "beginning",
             return "beginning"
         end
     end,
-
 	Receiver = defendTask(1),
 	Leader   = defendTask(2),
     Tier     = defendTask(3),

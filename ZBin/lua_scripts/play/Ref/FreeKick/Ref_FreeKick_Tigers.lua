@@ -6,6 +6,7 @@ local pick_pos = CGeoPoint:new_local(0,0)
 local target_pos = CGeoPoint:new_local(0,0)
 local fake_pos = CGeoPoint:new_local(0,0)
 local mid_pos = CGeoPoint:new_local(0,0)
+local shoot_pos = CGeoPoint:new_local(0,0)
 local substitution_pos = CGeoPoint:new_local(0, -param.pitchWidth / 2 + 100)
 local transparent_pos = CGeoPoint:new_local(0,0)
 local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroundBall()
@@ -79,11 +80,19 @@ local initVariable = function()
 	else
 		leftFlag = 1
 	end
+    local ballX = ball_pos:x()
     pick_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 400, leftFlag * (param.penaltyWidth / 2 + 400))
     near_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, -leftFlag * param.penaltyWidth / 2)
-    far_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 200, leftFlag * (param.penaltyWidth / 2 + 400))
+    if ballX < param.pitchLength / 2 - param.penaltyDepth then
+        far_pos = CGeoPoint:new_local(4500, leftFlag * 2200) -- CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth + 300, leftFlag * (param.penaltyWidth / 2 + 400))    
+    else 
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(0,0), "ballX: " .. ballX, 1)
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(0,200), "FAR X: " .. (4700 - (ballX - param.pitchLength / 2 - param.penaltyDepth) / param.penaltyDepth * 1000), 1)
+        far_pos = CGeoPoint:new_local(4700 - (ballX - param.pitchLength / 2 + param.penaltyDepth) / param.penaltyDepth * 1000, leftFlag * 2200)
+    end
     fake_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1000, leftFlag * param.penaltyWidth / 2)
     mid_pos = CGeoPoint:new_local(param.pitchLength / 2 - param.penaltyDepth - 1300, 0)
+    shoot_pos = CGeoPoint:new_local(param.pitchLength / 2, -leftFlag * 750)
     -- transparent_pos = CGeoPoint:new_local(param.pitchLength / 12, leftFlag * (param.penaltyWidth / 2 + 1000))
     transparent_pos = CGeoPoint:new_local(2000, 0)
 	BACK_KICK     = false
@@ -131,32 +140,34 @@ local chooseTarget = function()
     -- end
 
     -- only far
-    -- target_pos = far_pos
-    -- pick_pos = near_pos
-    -- BREAK = true
-    -- three toPoint
+    target_pos = far_pos
+    pick_pos = near_pos
+    BREAK = true
 
-    if distNear > distFar + 100 then
-        if distMid < distFar then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = far_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    else
-        if distMid < distNear + 100 then
-            target_pos = mid_pos
-            pick_pos = near_pos
-            BREAK = true
-        else
-            target_pos = near_pos
-            pick_pos = mid_pos
-            BREAK = true
-        end
-    end
+    -- three toPoint
+    -- if distNear > distFar + 100 then
+    --     if distMid < distFar then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = far_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- else
+    --     if distMid < distNear + 100 then
+    --         target_pos = mid_pos
+    --         pick_pos = near_pos
+    --         BREAK = true
+    --     else
+    --         target_pos = near_pos
+    --         pick_pos = mid_pos
+    --         BREAK = true
+    --     end
+    -- end
+
+
     local lineAngle = (target_pos - ball.pos()):dir()
     local randAngle = lineAngle + math.pi / 2
     math.randomseed(os.time())
@@ -166,7 +177,7 @@ local chooseTarget = function()
     --     -- target_pos = messinew:freeKickPos()
     --     -- BREAK = false
     -- end
-    kickPower = cp.toTarget(target_pos, 0.65)
+    kickPower = cp.toTarget(target_pos, 0.9)
 end
 
 local KICKER_TASK = function()
@@ -212,7 +223,8 @@ local DefendTask = function(num)
     end
 end
 local SHOOT_POS = function()
-    return messinew:getShootTarget()
+    return shoot_pos
+    -- return messinew:getShootTarget()
 end
 
 local directShoot = function()
@@ -302,6 +314,11 @@ firstState = "initState",
             ,20 ,100) then
 			STOP_BALL_PLACE = true
 		end
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1000), "STOP_BALL_PLACE: ".. (STOP_BALL_PLACE and "1" or "0"), 1)
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1200), "ourBallPlace: ".. (not cond.ourBallPlace() and "1" or "0"), 1)
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1400), "theirBallPlace: ".. (not cond.theirBallPlace() and "1" or "0"), 1)
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1600), "isGameStop: ".. (not cond.isGameStop() and "1" or "0"), 1)
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1800), "toTargetDist: ".. (player.toTargetDist("Leader") < 200 and "1" or "0"), 1)
 		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() and player.toTargetDist("Leader") < 200 then
             initVariable()
             chooseTarget()
@@ -477,6 +494,7 @@ firstState = "initState",
 
 ["Break"] = {
     switch = function()
+        debugEngine:gui_debug_msg(shoot_pos, "FREE KICK POS", 1)
         -- if bufcnt(messinew:getMessiState() == 2,30,1000) or player.kickBall("Leader") or ball.toTheirGoalDist() > 500 or bufcnt(player.toBallDist("Receiver") < 1000,10) or bufcnt(true,2000) then
         if bufcnt(messinew:getMessiState() == 2, 30, 400) or player.kickBall("Receiver") or ball.toTheirGoalDist() > 5000 then -- defend state
             return "finish"

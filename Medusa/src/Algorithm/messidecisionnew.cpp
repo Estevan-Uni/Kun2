@@ -1023,6 +1023,7 @@ void CMessiDecisionNew::generateReceiverAndTarget() {
     }
     //receiver's running pos when leader is normally passing
     if(canPass && !canWeakSidePass){
+        canDribble = false;
         if(isFlat){
             receiverPos = passTarget;
             target = passTarget;
@@ -1305,20 +1306,6 @@ void CMessiDecisionNew::generatePassInfo(){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 2200), QString("receiver near target").toLatin1(), COLOR_GREEN);
         normalCanKick = true;
     }
-    //判断传球点是否非法
-    if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !normalCanKick){
-        inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;
-    }
-    else {
-        inValidPassCnt = 0;
-    }
-
-    if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !canPass){
-        inValidShootCnt = inValidShootCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidShootCnt + 1;
-    }
-    else {
-        inValidShootCnt = 0;
-    }
     // 当receiver离挑球点比较近的时候踢出
     //can't pass cases
     bool distantChip = (pVision->ourPlayer(leaderNum).Pos().dist(passTarget) > 3500 && leaderPos.x() < chipLine);
@@ -1374,6 +1361,19 @@ void CMessiDecisionNew::generatePassInfo(){
         canPass = true;
         canKick = true;
         normalCanKick = true;
+    }
+    CGeoSegment passSeg(passTarget, pVision->ball().Pos());
+    if (isFlat) {
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+            if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
+                auto allayPos = pVision->ourPlayer(i).Pos();
+                auto allayProj = passSeg.projection(allayPos);
+                if (allayProj.dist(allayPos) < PARAM::Vehicle::V2::PLAYER_SIZE / 2.0 && passSeg.IsPointOnLineOnSegment(allayProj)){
+                    normalCanKick = false;
+                    break;
+                }
+            }
+        }
     }
     if((leaderPosition.dist(ballPosition) < HOLDBALL_DIST || RobotSensor::Instance()->IsInfraredOn(leaderNum)) && !normalCanKick){
             inValidPassCnt = inValidPassCnt >= RECALCULATE::MAX_INVALID_CNT ? RECALCULATE::MAX_INVALID_CNT : inValidPassCnt + 1;
@@ -1461,11 +1461,11 @@ void CMessiDecisionNew::generatePassInfo(){
         bool weakSideSafe = true;
         if(divideArea(weakSideTarget) == backMidWayArea || divideArea(weakSideTarget) == backSideWayArea){
             weakSideSafe = false;
-        }else if(fabs(Utils::Normalize(pVision->ourPlayer(leaderNum).Dir() - (weakSideTarget - leaderPos).dir())) >= PARAM::Math::PI / 6){
+        }else if(fabs(Utils::Normalize(pVision->ourPlayer(leaderNum).Dir() - (weakSideTarget - leaderPos).dir())) >= PARAM::Math::PI / 3){
             weakSideSafe = false;
         }
     
-        if(PASS::weakSidePassQ > PASS::flatPassQ * PASS::WEAK_PASS_THRESHOLD && PASS::weakSidePassQ > PASS::chipPassQ * PASS::WEAK_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && weakSideSafe){
+        if(PASS::weakSidePassQ > 0 && PASS::weakSidePassQ > PASS::flatPassQ * PASS::WEAK_PASS_THRESHOLD && PASS::weakSidePassQ > PASS::chipPassQ * PASS::WEAK_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && weakSideSafe){
             canWeakSidePass = true;
             CGeoSegment passLine(leaderPos, weakSideTarget);
             auto receiverProj = passLine.projection(pVision->ourPlayer(receiverNum).Pos());

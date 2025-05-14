@@ -1,7 +1,14 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local linePos = function(num)
-    return CGeoPoint:new_local(-param.pitchLength/4, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
+    return CGeoPoint:new_local(param.pitchLength/4, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
+end
+
+local function goaliePassPos()
+    local gPos = function ()
+        return messinew:goaliePassPos()
+    end
+    return gPos
 end
 
 local kicker = -1
@@ -53,7 +60,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zpenaltyDef(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
+	Goalie   = task.zpenaltyDef(), --,  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
     match    = "{LRAFMCTBSDG}"
 },
 
@@ -73,7 +80,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zpenaltyDef(),
+	Goalie   = task.zpenaltyDef(), --task.zpenaltyDef(),
     match    = "{LRAFMCTBSDG}"
 },
 

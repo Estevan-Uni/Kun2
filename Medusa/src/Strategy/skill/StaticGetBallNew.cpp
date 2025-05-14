@@ -46,6 +46,7 @@ void CStaticGetBallNew::plan(const CVisionModule * pVision)
     if (Verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(160 * 10, -150 * 10), "STATIC", COLOR_CYAN);
 	static int staticDir;
 	staticDir = getStaticDir(pVision, staticDir);
+	if (Verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(160 * 10, -170 * 10), QString("STATICDIR:%1").arg(staticDir).toLatin1(), COLOR_CYAN);
 	if (needAvoidBall) {
         if (Verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(160 * 10, -130 * 10), "AVOID BALL", COLOR_CYAN);
         if (fabs(me2BallDirDiff) > PARAM::Math::PI* 2 / 5) {

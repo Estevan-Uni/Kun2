@@ -74,6 +74,7 @@ void CVisionModule::udpSocketConnect(bool real) {
     //qDebug() << "VisionPort : " << vision_port;
     udpReceiveSocket.bind(QHostAddress::AnyIPv4, vision_port, QUdpSocket::ShareAddress);
     udpReceiveSocket.joinMulticastGroup(QHostAddress(ZSS::SSL_ADDRESS),ZNetworkInterfaces::instance()->getFromIndex(interface));
+    // qDebug() << "ZNetworkInterfaces: " << ZNetworkInterfaces::instance()->getFromIndex(interface);
     connect(&udpReceiveSocket, SIGNAL(readyRead()), this, SLOT(storeData()), Qt::DirectConnection);
     for (int i = 0; i < PARAM::CAMERA; i++) {
         ReceiveVisionMessage temp;
