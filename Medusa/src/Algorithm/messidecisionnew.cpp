@@ -1461,7 +1461,7 @@ void CMessiDecisionNew::generatePassInfo(){
         bool weakSideSafe = true;
         if(divideArea(weakSideTarget) == backMidWayArea || divideArea(weakSideTarget) == backSideWayArea){
             weakSideSafe = false;
-        }else if(fabs(Utils::Normalize(pVision->ourPlayer(leaderNum).Dir() - (weakSideTarget - leaderPos).dir())) >= PARAM::Math::PI / 6){
+        }else if(fabs(Utils::Normalize(pVision->ourPlayer(leaderNum).Dir() - (weakSideTarget - leaderPos).dir())) >= PARAM::Math::PI / 3){
             weakSideSafe = false;
         }
     

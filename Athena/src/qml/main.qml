@@ -226,7 +226,7 @@ Window {
     }
 
     // Auto initialization : added by Teleporter-20001
-    property bool quickStart : true;
+    property bool quickStart : false;
     property bool shouldBeYellow : true;
     property bool shouldBeRight : false;
     property bool shouldBeReal : false;
