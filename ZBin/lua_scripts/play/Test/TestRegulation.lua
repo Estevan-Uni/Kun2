@@ -1,5 +1,5 @@
-local PLACE_POS = CGeoPoint:new_local(2000,3000)
-local SHOOT_TARGET = CGeoPoint:new_local(6000, 2400)
+local PLACE_POS = CGeoPoint:new_local(3500,4275-2500)
+local SHOOT_TARGET = CGeoPoint:new_local(0, 4275)
 local TURN_DIR = -math.pi
 local function getPassVel()
     local vel = function ()
@@ -45,7 +45,7 @@ firstState = "fetchBall",
             return "fetchBall"
         end
     end,
-    Leader = task.zget(SHOOT_TARGET, _, getPassVel(), flag.kick),
+    Leader = task.zget(SHOOT_TARGET, _, 6300, flag.kick),
     match = "[L]"
 },
 

@@ -11,6 +11,7 @@
 #include <thread>
 #include <GDebugEngine.h>
 #include <fmt/format.h>
+#include "SkillUtils.h"
 CCommandInterface* CCommandInterface::_instance = 0;
 namespace {
 bool side;
@@ -244,6 +245,7 @@ void CCommandInterface::showCommands(){
     QString Chip_Power = "CP";
     QString Use_Dir = "UD";
     QString isDribbling = "DRI";
+    QString interTime = "IT";
 
     QTextStream ID_stream(&ID);
     QTextStream Velocity_X_stream(&Velocity_X);
@@ -253,6 +255,7 @@ void CCommandInterface::showCommands(){
     QTextStream Chip_Power_stream(&Chip_Power);
     QTextStream Use_Dir_stream(&Use_Dir);
     QTextStream isDribbling_stream(&isDribbling);
+    QTextStream interTime_stream(&interTime);
 
     for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
         ID_stream << qSetFieldWidth(6) << i;
@@ -263,6 +266,8 @@ void CCommandInterface::showCommands(){
         Chip_Power_stream << qSetFieldWidth(6) << QString::number(commands[i].chip_kick*1000,'f',0);
         isDribbling_stream << qSetFieldWidth(6) << QString::number(commands[i].dribble_spin,'f',0);
         Use_Dir_stream << qSetFieldWidth(6) << (commands[i].use_dir ? "1" : "0");
+        double _t = ZSkillUtils::instance()->getOurInterTime(i);
+        interTime_stream << qSetFieldWidth(6) << ((_t > 9990) ? (QString("nan")) : (QString::number(_t,'f',2)));
     }
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * -1), ID.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
@@ -272,4 +277,5 @@ void CCommandInterface::showCommands(){
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 4), Chip_Power.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 5), Use_Dir.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 6), isDribbling.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 7), interTime.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
 }

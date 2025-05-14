@@ -490,10 +490,10 @@ void ObstaclesNew::addObs(const CVisionModule * pVision, const TaskT & task, boo
     }
 
     // Goal Gate
-    CGeoPoint goal_left_up(-PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::GOAL_DEPTH, PARAM::Field::GOAL_WIDTH / 2 - 2*PARAM::Field::GOAL_POST_THICKNESS);
-    CGeoPoint goal_right_up(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::GOAL_POST_AVOID_LENGTH, PARAM::Field::GOAL_WIDTH / 2 - PARAM::Field::GOAL_POST_THICKNESS);
-    CGeoPoint goal_left_down(-PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::GOAL_DEPTH, -PARAM::Field::GOAL_WIDTH / 2 + 2*PARAM::Field::GOAL_POST_THICKNESS);
-    CGeoPoint goal_right_down(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::GOAL_POST_AVOID_LENGTH, -PARAM::Field::GOAL_WIDTH / 2 + PARAM::Field::GOAL_POST_THICKNESS);
+    CGeoPoint goal_left_up(-PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::GOAL_DEPTH, PARAM::Field::GOAL_WIDTH / 2 - 0*PARAM::Field::GOAL_POST_THICKNESS);
+    CGeoPoint goal_right_up(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::GOAL_POST_AVOID_LENGTH, PARAM::Field::GOAL_WIDTH / 2 +1*PARAM::Field::GOAL_POST_THICKNESS);
+    CGeoPoint goal_left_down(-PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::GOAL_DEPTH, -PARAM::Field::GOAL_WIDTH / 2 + 0*PARAM::Field::GOAL_POST_THICKNESS);
+    CGeoPoint goal_right_down(-PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::GOAL_POST_AVOID_LENGTH, -PARAM::Field::GOAL_WIDTH / 2 -1*PARAM::Field::GOAL_POST_THICKNESS);
     addRectangle(goal_left_up, goal_right_up, 0.0);
     addRectangle(goal_left_down, goal_right_down, 0.0);
 

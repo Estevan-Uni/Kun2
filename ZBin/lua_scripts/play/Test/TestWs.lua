@@ -7,8 +7,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-5000, 4000),
-  CGeoPoint:new_local(2000, 3000)
+  CGeoPoint:new_local(-5000, 3000),
+  CGeoPoint:new_local(5000, 3000)
 }
 
 local ballPos = CGeoPoint:new_local(700, 2000)
@@ -20,7 +20,7 @@ local maxvel=0
 local time = 120
 local kick_power = 4000
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
-local showtime = true -- 是否显示trackline用时? (需要sudo apt install lua-socket)
+local showtime = false -- 是否显示trackline用时? (需要sudo apt install lua-socket)
 
 local startTime = 0
 function showTime()
@@ -86,8 +86,8 @@ end
 
 gPlayTable.CreatePlay{
 
--- firstState = "LineMotionBack",
-firstState = "trackLineGetBall",
+firstState = "LineMotionBack",
+-- firstState = "trackLineGetBall",
 -- firstState = "Chase1",
 -- firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
@@ -208,7 +208,7 @@ firstState = "trackLineGetBall",
       return "LineMotionBack"
     end
   end,
-  Kicker = task.goCircleV2(lineMotionPos[2], 0, _, 0, 3),
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
   -- Kicker = task.goCmuRush(lineMotionPos[2], 0),
   match = ""
 },

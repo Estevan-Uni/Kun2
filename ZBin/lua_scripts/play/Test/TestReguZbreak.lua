@@ -1,7 +1,7 @@
 -- TestReguZbreak
 
 local testPos  = {
-	CGeoPoint:new_local(6000,0),
+	CGeoPoint:new_local(3000,2600),
 }
 local vel = CVector:new_local(0, 0)
 local maxvel=0

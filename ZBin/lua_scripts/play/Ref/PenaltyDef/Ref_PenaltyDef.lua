@@ -60,7 +60,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zgoalie(goaliePassPos(), 5000), --task.zpenaltyDef(),  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
+	Goalie   = task.zpenaltyDef(), --,  --task.zget(_,_,_,flag.rush + flag.kick + flag.force_kick),
     match    = "{LRAFMCTBSDG}"
 },
 
@@ -80,7 +80,7 @@ firstState = "Prepare",
 	Breaker  = task.stop(),
 	Special  = task.stop(),
 	Defender = task.stop(),
-	Goalie   = task.zgoalie(goaliePassPos(), 5000), --task.zpenaltyDef(),
+	Goalie   = task.zpenaltyDef(), --task.zpenaltyDef(),
     match    = "{LRAFMCTBSDG}"
 },
 

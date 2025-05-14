@@ -515,11 +515,11 @@ namespace  {
         const auto straight_dist = (enemy-ballPos).mod();
         bool canKick = true;
         double dir = (target - ballPos).dir();
-        if (std::fabs(Utils::Normalize(meDir - dir)) > 2 * PARAM::Math::PI / 180){
+        if (std::fabs(Utils::Normalize(meDir - dir)) > 15 * PARAM::Math::PI / 180){
             canKick = false;
         }
         if(isChip){
-            if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<1.2*PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<3*PARAM::Vehicle::V2::PLAYER_SIZE){
+            if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
                 if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
                 canKick = false;
             }
@@ -532,8 +532,8 @@ namespace  {
                 // to_proj_factor = 0.6;
             }
             else {
-                proj_factor = 2.0;
-                to_proj_factor = 0.6;
+                proj_factor = 1.5;
+                to_proj_factor = 0.9;
             }
             bool enemyMayBlock = projection_dist<std::max(/*straight_dist*0.28,*/0.0,proj_factor*RADIUS);
             // bool enemyTooClose = to_projection_dist > to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;

@@ -2204,7 +2204,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
         if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
-            me.Pos().dist(ball.Pos()) < 40*10)) {
+            me.Pos().dist(ball.Pos()) < 55*10)) {
                 // maintain the last state
                 getBallMode = lastGetBallMode;
         } 
@@ -2237,7 +2237,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
         getBallMode = DANGER;
     }
-    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
 
     return getBallMode;
 

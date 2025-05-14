@@ -65,10 +65,10 @@
 
 
 testPos = {
-    CGeoPoint:new_local(5800,4300),
-    CGeoPoint:new_local(6050,0),
+    CGeoPoint:new_local(1000,1400),
+    CGeoPoint:new_local(4000,3000),
     CGeoPoint:new_local(2000,3000),
-	CGeoPoint:new_local(-2000,3000),
+	CGeoPoint:new_local(2800,2400),
     -- CGeoPoint:new_local(-2000,3000),
     CGeoPoint:new_local(3000,-400)
 }
@@ -100,22 +100,22 @@ firstState = "selfpass1",
 
 ["selfpass1"] = {
 	switch = function()
-		-- if bufcnt(ball.toPointDist(testPos[3]) < 500,10) then
-        --     return "selfpass2"
-		-- end
+		if bufcnt(player.toPointDist("Kicker",testPos[1]) < 500,10) then
+            return "selfpass2"
+		end
 	end,
-    Kicker = task.goSelfPass(IS_YELLOW and testPos[3] or testPos[4]),
-	match = ""
+    Kicker = task.goSelfPass(testPos[1]),-- task.goSelfPass(IS_YELLOW and testPos[3] or testPos[4]),
+	match = "[K]",
 },
 
 ["selfpass2"] = {
 	switch = function()
-		if bufcnt(ball.toPointDist(testPos[3]) < 500,10)  then
+		if bufcnt(player.toPointDist("Kicker",testPos[2]) < 500,10) then
             return "selfpass1"
 		end
 	end,
-    Kicker = task.goSelfPass(testPos[1]),
-	match = ""
+    Kicker = task.goSelfPass(testPos[2]),
+	match = "[K]",
 },
 
 name = "TestSelfPass",

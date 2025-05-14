@@ -8,10 +8,10 @@ local chip_kick = false
 -- }
 
 local revposes = {
-	CGeoPoint:new_local(3900, 1200),
-	CGeoPoint:new_local(1000,    0),
-	CGeoPoint:new_local(1300, 750),
-	CGeoPoint:new_local(2000, 1250),
+	CGeoPoint:new_local(4800, 1900),
+	-- CGeoPoint:new_local(1000,    0),
+	-- CGeoPoint:new_local(1300, 750),
+	-- CGeoPoint:new_local(2000, 1250),
 }
 -- local revposes = {
 -- 	CGeoPoint:new_local(1000,   0),
@@ -21,10 +21,10 @@ local revposes = {
 -- }
 
 
-local goal_point = CGeoPoint:new_local(6000	, 0)
+local goal_point = CGeoPoint:new_local(6000,500)
 
 local poses = {
-	CGeoPoint:new_local(5400,3000),
+	CGeoPoint:new_local(4400,-2300),
 }
 
 -- local poses = {
@@ -65,7 +65,7 @@ end
 local function getFlag()
     local flag = function ()
         -- local f = flag.dribble + flag.safe + flag.rush
-        local f = flag.dribble + flag.safe + flag.rush + flag.kick
+        local f = flag.dribble + flag.safe + flag.rush + flag.kick 
         -- if messi:needChip() then
         --     f = f + flag.chip
         -- end
@@ -109,7 +109,7 @@ local getRevPos = function()
 end
 
 local kickWork = function()
-    return task.zget(getTarget(),_,3700,getFlag(),_,0.3)
+    return task.zget(getTarget(),_,3600,flag.dribble + flag.safe + flag.rush + flag.kick+ flag.chip,_)
 end
 
 
@@ -171,7 +171,7 @@ firstState = "init",
 		end
 	end,
 	Leader = task.stop(),
-	Receiver = task.zget(goal_point, _, 3000, getFlag()),
+	Receiver = task.zget(goal_point, _, 6300, getFlag()),
 	match = ""
 },
 
