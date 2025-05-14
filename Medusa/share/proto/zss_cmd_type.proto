@@ -25,6 +25,19 @@ message CmdWheel {
 
 message CmdVel {
     // velocity in m/s
+    sint32 velocity_x = 1;
+    sint32 velocity_y = 2;
+    // if use_imu is false, than use velocity_r
+    // if use_imu is true, than use imu_theta (need calibrate)
+    bool use_imu = 3;
+    // use_imu == false
+    sint32 velocity_r = 4;
+    // use_imu == true
+    sint32 imu_theta = 5;
+}
+
+message CmdVel_Sim {
+    // velocity in m/s
     float velocity_x = 1;
     float velocity_y = 2;
     // if use_imu is false, than use velocity_r

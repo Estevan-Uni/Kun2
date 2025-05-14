@@ -22,6 +22,7 @@ public:
     void setSimulation(bool);
     int team[PARAM::TEAMS];
     void changeAddress(int team,int index);
+    void sendMiniPacket(int team, int id, ZSS::New::Robot_Command cmd);
     QStringList getAllAddress();
     QString getRealAddress(int team);
     int getAddressNum();
@@ -64,9 +65,11 @@ private:
     int _n_mcPort;
     int _n_recvPort;
     int _n_sendPort;
+    int _n_sendMiniPort;
     QUdpSocket _n_recvMcSocket;
     QUdpSocket _n_recvSocket;
     QUdpSocket _n_sendSocket;
+    QUdpSocket _n_sendMiniSocket;   
     
     // wifi下发命令队列
     std::queue<ZSS::New::Robots_Command> sendQueue[PARAM::TEAMS];

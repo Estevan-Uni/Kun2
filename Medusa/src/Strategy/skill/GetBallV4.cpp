@@ -46,6 +46,8 @@ double RUSH_SPEED = 1200;
 double RUSH_MAX_SPEED = 3500;
 double RUSH_ROTATE_ACC = 100;
 double STATIC_ROTATE_ACC = 16;
+bool RUSH_FORCE_ACC = false;
+double RUSH_FORCE_NEAR_ACC = -2000;
 
 // turn param
 double RONALDO_TURN_MAX_SPEED = 760;
@@ -160,6 +162,8 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(WEAK_DRIBBLE_FETCH, "GetBall/WeakDribbleFetch", false);
     ZSS::ZParamManager::instance()->loadParam(touch_debug, "GetBall/TouchDebug", false);
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_INTER, "GetBall/USE_NEW_INTER", false);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_FORCE_ACC, "GetBall/useRushForceAcc", false);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_FORCE_NEAR_ACC, "GetBall/RushForceNearAcc", -2000);
     // ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
     ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
@@ -484,7 +488,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         else {
                             use_last_angle = true;
                         }
-                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("uselastangle: %1 tar:%2 initL:%3 lastAng:%4 ").arg(use_last_angle).arg((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir()).arg(lla).arg(last_target_angle).toLatin1());
+                        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("uselastangle: %1 tar:%2 initL:%3 lastAng:%4 ").arg(use_last_angle).arg((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir()).arg(lla).arg(last_target_angle).toLatin1());
 
                         // if(robotNum == MessiDecisionNew::Instance()->getLeaderNum()){
                         //     if(ball.Vel().mod() > 1000 && ball.Vel().mod() < 2000){
@@ -531,7 +535,12 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(me.Pos().dist(ball.Pos()) < 100){
                             run_dist = 10.0;
                         }
+                        if(RobotSensor::Instance()->fraredOn(robotNum) > 5)run_dist=0;
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+                        if(me.Pos().dist(ball.Pos()) < 1000) {
+                            newTask.player.FORCE_ACC = RUSH_FORCE_ACC;
+                            newTask.player.force_acc = RUSH_FORCE_NEAR_ACC;
+                        }
 
                         // do not avoid their vehicle when close to ball
                         std::vector<int> enemiesAroundBall;
@@ -569,6 +578,14 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
                             newTask.player.vel = CVector(0,0);
                         }
+                        // if (!ballplacement && Utils::InTheirPenaltyArea(newTask.player.pos,AVOID_PENALTY)){
+                        //     newTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(newTask.player.pos,AVOID_PENALTY);
+                        //     newTask.player.vel = CVector(0,0);
+                        // }
+                        // if (!ballplacement && robotNum != goalieNumber && Utils::InOurPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                        //     newTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+                        //     newTask.player.vel = CVector(0,0);
+                        // }
                         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
                     }
                 }

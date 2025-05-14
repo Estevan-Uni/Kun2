@@ -44,6 +44,7 @@ namespace{
     /// 用于解决到点晃动的问题
     const double DIST_REACH_CRITICAL = 50;	// [unit : mm]
     bool useReverseVel = false;
+    bool useSlowerDec = false;
 
     /// 底层运动控制参数 ： 默认增大平动的控制性能
     double MAX_TRANSLATION_SPEED = 4000;
@@ -110,6 +111,7 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(DRAW_DEBUG_MSG,"CGotoPositionV2/Debug",false);
     ZSS::ZParamManager::instance()->loadParam(useReverseVel,"CGotoPositionV2/UseReverseVel",false);
+    ZSS::ZParamManager::instance()->loadParam(useSlowerDec,"CGotoPositionV2/UseSlowerDec",false);
     ZSS::ZParamManager::instance()->loadParam(MAX_DIST_NOT_STOP,"CGotoPositionV2/MaxDistNotStop",60*10);
     ZSS::ZParamManager::instance()->loadParam(MIN_DIST_NOT_STOP,"CGotoPositionV2/MinDistNotStop",20*10);
 
@@ -123,6 +125,10 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_SPEED_NEW,"CGotoPositionV2/MNormalSpeed_New",350*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_ACC_NEW,"CGotoPositionV2/MNormalAcc_New",450*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_DEC_NEW,"CGotoPositionV2/MNormalDec_New",450*10);
+    if(isSim){
+        ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_ACC_NEW,"CGotoPositionV2/MNormalAcc_Sim",450*10);
+        ZSS::ZParamManager::instance()->loadParam(MAX_TRANSLATION_DEC_NEW,"CGotoPositionV2/MNormalDec_Sim",450*10);
+    }
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_SPEED_NEW,"CGotoPositionV2/RotationSpeed_New",15);
     ZSS::ZParamManager::instance()->loadParam(MAX_ROTATION_ACC_NEW,"CGotoPositionV2/RotationAcc_New",50);
 
@@ -274,7 +280,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             use_imu_flag = false;
         }
     }
-    if((playerFlag&PlayerStatus::RUSH) && rush_use_imu) use_imu_flag = true;
+    if((playerFlag&PlayerStatus::RUSH) && rush_use_imu && use_imu_flag) use_imu_flag = true;
     if((playerFlag&PlayerStatus::RUSH) && abs(Utils::Normalize(self.Dir() - final.Dir())) < PARAM::Math::PI/180 *5) {
         //GET BALL RUSH 状态先转动再加速
         // use_imu_flag = false;
@@ -300,6 +306,14 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
         control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     
+    }
+
+    bool decSlower = target.dist(self.Pos()) < 500 ? true : false; //快到点时减小加速度，以确保朝向闭环
+    if (useSlowerDec && decSlower){
+        PlayerCapabilityT slowCapability = capability;
+        slowCapability.maxAccel = capability.maxAccel * 0.5;
+        slowCapability.maxDec = capability.maxDec * 0.5;
+        control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     }
 
     usedtime = predictedTime(self, final.Pos(), final.Vel());
@@ -535,10 +549,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
                                                       use_imu_flag,
                                                       dribblePower));
         // return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
-        //                                                 1000,
         //                                                 0,
+        //                                                 -1000,
         //                                                 0/*Utils::Normalize(2 - task().player.dirBias)*/,
-        //                                                 true,
+        //                                                 false,
         //                                                 dribblePower));
 }
 

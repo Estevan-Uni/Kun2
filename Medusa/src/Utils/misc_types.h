@@ -21,7 +21,7 @@ struct PlayerStatus{
 	/// 构造函数 ： 任务参数默认初始化
     PlayerStatus(): flag(0),kick_flag(0),
 					pos(0.0,0.0),angle(0.0),vel(0.0,0.0),rotvel(0.0),
-                    max_acceleration(0.0),max_deceleration(0.0),max_rot_acceleration(0.0),max_speed(0.0),max_rot_speed(0.0),rotdir(0),
+                    max_acceleration(0.0),max_deceleration(0.0),max_rot_acceleration(0.0),max_speed(0.0),max_rot_speed(0.0),rotdir(0),FORCE_ACC(false),force_acc(0.0),
                     is_specify_ctrl_method(false),specified_ctrl_method(ZERO_FINAL),
 					needkick(true),needdribble(false),ispass(false),ischipkick(false),kickprecision(0.0),kickpower(0.0),chipkickpower(0.0),
                     speed_x(0.0),speed_y(0.0),rotate_speed(0.0),rotate_radius(90.0),path_plan_in_circle(false),path_plan_circle_center(CGeoPoint(1e8, 1e8)),path_plan_circle_radius(1e8),
@@ -46,6 +46,8 @@ struct PlayerStatus{
     double max_rot_acceleration;
     double max_speed;
     double max_rot_speed;
+	bool FORCE_ACC;													// 是否指定加速度
+ 	double force_acc;												// 指定加/减速度
 
 	/// 控制方法 ： 用于底层运动控制 ，指定控制方法
 	bool is_specify_ctrl_method;									// 是否指定运动控制方法

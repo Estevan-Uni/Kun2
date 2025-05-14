@@ -78,9 +78,10 @@ local openspeed_move = function (role, vx, vy, vr)
         end
     end
 end
+local rotateReverse = -1
 local backPos = function (role)
     return function ()
-        return player.pos(role) + CVector(math.cos(player.rawDir(role)), math.sin(player.rawDir(role))) * (-1000)
+        return player.pos(role) + CVector(math.cos(rotateReverse*math.pi/2 + player.rawDir(role)), math.sin(rotateReverse*math.pi/2 + player.rawDir(role))) * (-1000)
     end
 end
 

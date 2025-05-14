@@ -140,27 +140,30 @@ void CCommandInterface::sendCommands() {
 
         robot_command->set_cmd_type(ZSS::New::Robot_Command::CmdType::Robot_Command_CmdType_CMD_VEL);
         auto robot_cmd_vel = robot_command->mutable_cmd_vel();
-        robot_cmd_vel->set_velocity_x(commands[i].velocity_x);
-        robot_cmd_vel->set_velocity_y(commands[i].velocity_y);
-        robot_cmd_vel->set_velocity_r(commands[i].velocity_r);
+        robot_cmd_vel->set_velocity_x((int)(commands[i].velocity_x*1000)); // mm/s
+        robot_cmd_vel->set_velocity_y((int)(commands[i].velocity_y*1000));
+        robot_cmd_vel->set_velocity_r((int)(commands[i].velocity_r*1000));
         // robot_cmd_vel->set_compvel_x(commands[i].compVel_x);
         // robot_cmd_vel->set_compvel_y(commands[i].compVel_y);
-        robot_command->set_dribble_spin(commands[i].dribble_spin);
+        robot_command->set_dribble_spin((int)(commands[i].dribble_spin));
         if(/*USEIMU && */commands[i].use_dir){
             robot_cmd_vel->set_use_imu(true);
-            robot_command->add_angle_pid(IMU_ANGLE_P);
-            robot_command->add_angle_pid(IMU_ANGLE_I);
-            robot_command->add_angle_pid(IMU_ANGLE_D);
+            robot_command->add_angle_pid((int)(IMU_ANGLE_P*1000));
+            robot_command->add_angle_pid((int)(IMU_ANGLE_I*1000));
+            robot_command->add_angle_pid((int)(IMU_ANGLE_D*1000));
             if(side){
-                robot_cmd_vel->set_imu_theta(Normalize(commands[i].velocity_r+PARAM::Math::PI));
-                robot_cmd_vel->set_velocity_r(Normalize(commands[i].velocity_r + PARAM::Math::PI));
+                robot_cmd_vel->set_imu_theta((int)((Normalize(commands[i].velocity_r+PARAM::Math::PI))*1000));
+                robot_cmd_vel->set_velocity_r((int)((Normalize(commands[i].velocity_r + PARAM::Math::PI))*1000));
             }
-            else
-                robot_cmd_vel->set_imu_theta(Normalize(commands[i].velocity_r));
+            else{
+                robot_cmd_vel->set_imu_theta((int)((Normalize(commands[i].velocity_r))*1000));
+                robot_cmd_vel->set_velocity_r((int)((Normalize(commands[i].velocity_r))*1000));
+            }
+            
         }
         else {
             robot_cmd_vel->set_use_imu(false);
-            robot_cmd_vel->set_velocity_r(commands[i].velocity_r);
+            robot_cmd_vel->set_velocity_r((int)(commands[i].velocity_r*1000));
         }
         //qDebug()<<"command use_dir: "<<robot_command->use_dir();
         if(commands[i].dribble_spin >=1){

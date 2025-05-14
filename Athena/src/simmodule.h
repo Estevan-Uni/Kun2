@@ -14,7 +14,7 @@ public:
     ~SimModule();
     bool connectSim(int);
     bool disconnectSim(int);
-    void sendSim(int t, ZSS::New::Robots_Command& command);
+    void sendSim(int t, ZSS::New::Robots_Command_Sim& command);
 private:
     void readTeamData(int, QUdpSocket&);
     // void readYellowData();

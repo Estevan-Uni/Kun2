@@ -140,6 +140,7 @@ ActionModule::~ActionModule() {
     _n_recvMcSocket.disconnectFromHost();
     _n_recvSocket.disconnectFromHost();
     _n_sendSocket.disconnectFromHost();
+    _n_sendMiniSocket.disconnectFromHost();
 
     for(int i = 0; i < PARAM::TEAMS; i++) {
         // avoid memory leak
@@ -169,6 +170,7 @@ void ActionModule::resetWifiCommInterface(int _interface_index){
     ZSS::ZParamManager::instance()->loadParam(_n_mcAddr,"WifiComm/MulticastAddress","225.225.225.225");
     ZSS::ZParamManager::instance()->loadParam(_n_recvPort,"WifiComm/ReceivePort",14134);
     ZSS::ZParamManager::instance()->loadParam(_n_sendPort,"WifiComm/SendPort",14234);
+    ZSS::ZParamManager::instance()->loadParam(_n_sendMiniPort,"WifiComm/SendMiniPort",14334);
     if(_n_binded){
         disconnect(&_n_recvMcSocket);
         disconnect(&_n_recvSocket);
@@ -218,10 +220,13 @@ void ActionModule::n_mcRecvData(){
         }else{
             continue;
         }
+        std::ostringstream oss;
+        oss << "192.168.31." << mc_status.ip();
+        std::string MCip = oss.str();
         if(team >= 0){
             const auto ip = source.toString();//QString::fromStdString(mc_status.ip());
-            if (ip != QString::fromStdString(mc_status.ip())){
-                qDebug() << "return ip in protobuf not equal to real ip : " << ip << QString::fromStdString(mc_status.ip()) << team << id;
+            if (ip != QString::fromStdString(MCip)){
+                qDebug() << "return ip in protobuf not equal to real ip : " << ip << QString::fromStdString(MCip) << team << id;
             }
             if(id <0 || id >= PARAM::ROBOTNUM){
                 qDebug() << "wifi multicast msg [id]("<< id <<") not correct" << team << ip;
@@ -243,19 +248,15 @@ void ActionModule::n_mcRecvData(){
         } else if(inf <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
-        if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
-        if(inf >= 5){// 5ms
-            GlobalData::instance()->robotInformation[team][id].infrared = true;
-        } else if(inf <= 0){
-            GlobalData::instance()->robotInformation[team][id].infrared = false;
-        }
+        double battery = mc_status.battery() / 10.0;
+        double capacitance = mc_status.capacitance() / 10.0;
         if(GlobalData::instance()->robotInformation[team][id].battery>0 && GlobalData::instance()->robotInformation[team][id].battery<1){
-            if(GlobalData::instance()->robotInformation[team][id].battery > std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0))
-                GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0);
+            if(GlobalData::instance()->robotInformation[team][id].battery > std::clamp((battery-14)/(16.8-14),0.0,1.0))
+                GlobalData::instance()->robotInformation[team][id].battery = std::clamp((battery-14)/(16.8-14),0.0,1.0);
         }
-        else GlobalData::instance()->robotInformation[team][id].battery = std::clamp((mc_status.battery()-14)/(16.8-14),0.0,1.0);
-        GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(mc_status.capacitance()/255.0,0.0,1.0);
-        GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!="" ? mc_status.ip() : "no ip";
+        else GlobalData::instance()->robotInformation[team][id].battery = std::clamp((battery-14)/(16.8-14),0.0,1.0);
+        GlobalData::instance()->robotInformation[team][id].capacitance = std::clamp(capacitance/255.0,0.0,1.0);
+        GlobalData::instance()->robotInformation[team][id].ip = mc_status.ip()!=0 ? MCip : "no ip";
         GlobalData::instance()->robotInformation[team][id].lastReceiveTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
         // TODO
         GlobalData::instance()->robotInformation[team][id].imucleaned = true;
@@ -300,6 +301,12 @@ void ActionModule::n_recvData(){
         for (int j = 0; j < pb_status.wheel_encoder_size(); j++) {
             wheel_vel[j] = pb_status.wheel_encoder(j);
         }
+        // std::ofstream outFile("wheel_vel", std::ios::out | std::ios::app); 
+        // QDateTime UTCa(QDateTime::currentDateTimeUtc());
+        // long long int nowTime = UTCa.toMSecsSinceEpoch();
+        // outFile << nowTime << std::endl;
+        // outFile << wheel_vel[0] << " " << wheel_vel[1] << " " << wheel_vel[2] << " " << wheel_vel[3] << std::endl;
+        // outFile.close();
 //        qDebug() << QString::fromStdString(pb_status.DebugString());
         
         
@@ -311,28 +318,36 @@ void ActionModule::n_recvData(){
         }else if(pb_status.infrared() <= 0){
             GlobalData::instance()->robotInformation[team][id].infrared = false;
         }
-        float imu_data[12];
-        for (int i = 0; i < pb_status.imu_data_size(); i++){
-            imu_data[i] = pb_status.imu_data(i);
-        }
-        if (imu_data[11] != 0){
-            GlobalData::instance()->robotInformation[team][id].imuavailable = true;
-            GlobalData::instance()->robotInformation[team][id].imuDir = imu_data[10] / 360 * 2*M_PI;
-            GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_data[6] / 360 * 2*M_PI;
-            RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
-            // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
-        }
-        short wheelVel[4];
-        for (int i = 0; i < pb_status.wheel_encoder_size(); i++){
-            wheelVel[i] = pb_status.wheel_encoder(i);
-        }
-//        qDebug() << id << pb_status.infrared();
-        GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
-        GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
+        // float imu_data[12];
+        // for (int i = 0; i < pb_status.imu_data_size(); i++){
+        //     imu_data[i] = pb_status.imu_data(i);
+        // }
+        // if (imu_data[11] != 0){
+        //     GlobalData::instance()->robotInformation[team][id].imuavailable = true;
+        //     GlobalData::instance()->robotInformation[team][id].imuDir = imu_data[10] / 360 * 2*M_PI;
+        //     GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_data[6] / 360 * 2*M_PI;
+        //     RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+        //     // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
+        // }
 
         bool haveImu = pb_status.have_imu();
         GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
         // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
+
+        if (haveImu){
+            double imu_theta = pb_status.imu_theta_z() / 100.0;
+            double imu_w = pb_status.imu_omega_z() / 100.0;
+            GlobalData::instance()->robotInformation[team][id].imuavailable = true;
+            GlobalData::instance()->robotInformation[team][id].imuDir = imu_theta / 360 * 2*M_PI;
+            GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_w / 360 * 2*M_PI;
+            RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+            // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
+        }
+        
+//        qDebug() << id << pb_status.infrared();
+        GlobalData::instance()->robotInformation[team][id].flat = pb_status.flat_kick()<=60&&pb_status.flat_kick()>=0; // 13ms*5
+        GlobalData::instance()->robotInformation[team][id].chip = pb_status.chip_kick()<=60&&pb_status.chip_kick()>=0;
+
         
         if(DEBUG_RECEIVE_TIME) {
             double id_length = 400 * id;
@@ -345,7 +360,7 @@ void ActionModule::n_recvData(){
             saveData(team, id, last_receive_time[team][id], wheel_vel);
         }
         GlobalData::instance()->robotInfoMutex.unlock();
-        // qDebug() << "in actionmodule,n_recvdata: team=" << team << ", id=" << id << ", flat=" << GlobalData::instance()->robotInformation[team][id].flat << ", chip=" << GlobalData::instance()->robotInformation[team][id].chip;
+            // qDebug() << "in actionmodule,n_recvdata: team=" << team << ", id=" << id << ", flat=" << GlobalData::instance()->robotInformation[team][id].flat << ", chip=" << GlobalData::instance()->robotInformation[team][id].chip;
         emit receiveRobotInfo(team, id);
     }
 }
@@ -419,6 +434,35 @@ void ActionModule::sendStartPacket(int t, int frequency) {
     qDebug() << "Frequency:" << frequency << " Send IP:" << radioSendAddress[t] << " Receive IP:" << radioReceiveAddress[t];
 }
 
+void ActionModule::sendMiniPacket(int team , int id, ZSS::New::Robot_Command cmd){
+    ZSS::New::Robot_Command_Mini mini_cmd;
+    auto kickMode = cmd.kick_mode();
+    auto km = ZSS::New::Robot_Command_Mini::KickMode::Robot_Command_Mini_KickMode_NONE;
+    auto kdt = cmd.kick_discharge_time();
+    switch (kickMode)
+    {
+    case (ZSS::New::Robot_Command::KickMode::Robot_Command_KickMode_KICK):
+        km = ZSS::New::Robot_Command_Mini::KickMode::Robot_Command_Mini_KickMode_KICK;
+        break;
+    case (ZSS::New::Robot_Command::KickMode::Robot_Command_KickMode_CHIP):
+        km = ZSS::New::Robot_Command_Mini::KickMode::Robot_Command_Mini_KickMode_CHIP;
+        break;    
+    default:
+        km = ZSS::New::Robot_Command_Mini::KickMode::Robot_Command_Mini_KickMode_NONE;
+        break;
+    }
+    mini_cmd.set_kick_mode(km);
+    mini_cmd.set_kick_discharge_time(kdt);
+    std::string data = mini_cmd.SerializeAsString();
+    if(data.size() <= 0){
+        return;
+    }
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-200),QString("cmds size:%1").arg(data.size()).toLatin1(),COLOR_GREEN);
+    for(int i = 0; i < 5; i++){
+        _n_sendMiniSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[team][id]), _n_sendMiniPort);
+    }
+}
+
 void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
     // this 't' is color
     auto& socket = sendSocket;
@@ -466,6 +510,12 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
                         ZSS::New::Robot_Command cmd;
                         cmd.CopyFrom(commands.command(i));
                         encodeWifiCmd(cmd,id/*(team)*/);
+                        cmd.clear_robot_id();
+                        cmd.clear_comm_type();
+                        if(!isSim){
+                            cmd.clear_cmd_type();
+                            cmd.clear_desire_power();
+                        }
                         std::string data = cmd.SerializeAsString();
                         if(data.size() <= 0){
                             qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
@@ -473,6 +523,31 @@ void ActionModule::sendLegacy(int t, ZSS::New::Robots_Command& commands) {
                         }
     //                    qDebug() << QString::fromStdString(commands.command(i).DebugString());
     //                    qDebug() << "!!!!!" << id << robot_id << _n_address[id][robot_id];
+                        // auto velx = cmd.cmd_vel().velocity_x();
+                        // auto vely = cmd.cmd_vel().velocity_y();
+                        // std::ofstream outFile("robot_vel", std::ios::out | std::ios::app); 
+                        // QDateTime UTCb(QDateTime::currentDateTimeUtc());
+                        // long long int nowTime = UTCb.toMSecsSinceEpoch();
+                        // outFile << nowTime << std::endl;
+                        // outFile << velx << " " << vely << std::endl;
+                        // outFile.close();
+
+                        if(cmd.kick_discharge_time() > 0){
+                            sendMiniPacket(id, robot_id, cmd);
+                        }
+
+                        // QString debugStr = QString::fromStdString(cmd.DebugString());
+                        // QStringList lines = debugStr.split('\n');
+
+                        // int baseY = 2000;
+                        // int lineHeight = -200;
+
+                        // for (int j = 0; j < lines.size(); ++j) {
+                        //     CGeoPoint pos(-3000, baseY + j * lineHeight);
+                        //     GDebugEngine::instance()->gui_debug_msg(pos, lines[j].toLatin1(), COLOR_GREEN);
+                        // }
+                        // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("cmds size:%1").arg(data.size()).toLatin1(),COLOR_GREEN);
+                        
                         _n_sendSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[id][robot_id]), _n_sendPort);//segmentation fault here !!
                     }else{
     //                    qDebug() << "ERROR: address not valid but set to udp_wifi comm mode!" << (id==0?"blue":"yellow") << robot_id;
@@ -541,6 +616,9 @@ void ActionModule::sendVehicleData(int t, const ZSS::New::Robot_Command& command
             ZSS::New::Robot_Command cmd;
             cmd.CopyFrom(command);
             encodeWifiCmd(cmd,id/*(team)*/);
+            cmd.clear_robot_id();
+            cmd.clear_comm_type();
+            cmd.clear_cmd_vel();
             std::string data = cmd.SerializeAsString();
             if(data.size() <= 0){
                 qDebug() << "ERROR: wifi comm mode data size <= 0!" << (id==0?"blue":"yellow") << robot_id;
@@ -936,6 +1014,7 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
     const auto power = cmd.desire_power()*1000; // m -> mm
     const auto kickmode = cmd.kick_mode();
     double discharge_time = 0;
+    GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1").arg(power).toLatin1());
     if(power > 0)
     {
         if (!USE_LEVEL_OF_KICK) {
@@ -947,12 +1026,13 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
                 break;
             case ZSS::New::Robot_Command_KickMode_KICK:
                 discharge_time = kickStandardization(team,cmd.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+                GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("dict:%1").arg(discharge_time).toLatin1());
                 break;
             default:
                 break;
             }
         }
-        float dribble_spin = std::clamp(cmd.dribble_spin(),0.0f,3.0f);
+        int dribble_spin = std::clamp(cmd.dribble_spin(),0,3);
         if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
         cmd.set_kick_discharge_time(discharge_time);
         AutoShootFit::instance()->getKickPower(discharge_time, power);

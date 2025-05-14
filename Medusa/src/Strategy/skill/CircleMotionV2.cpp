@@ -92,11 +92,10 @@ namespace  {
 
     double rawRotVelRatio;
     
-//     // 示例：假设状态维度nx=3（例如：位置x, 位置y, 朝向θ），输入维度nu=3（横向速度、纵向速度、角速度）
 //     int nx = 3;
 //     int nu = 3;
 //     int N = 20;         // 预测步数
-//     double dt = 1/PARAM::Vision::FRAME_RATE; // 控制周期（70Hz）
+//     double dt = 1/PARAM::Vision::FRAME_RATE; // 控制周期
 //     // 创建MPC控制器实例
 //     MPCController mpc(nx, nu, N, dt);
 
@@ -172,7 +171,7 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(Kp_nearline, "CircleMotion/Kp_nearline", 1);
     ZSS::ZParamManager::instance()->loadParam(Kd_nearline, "CircleMotion/Kd_nearline", 5);
     ZSS::ZParamManager::instance()->loadParam(use_expert_pid, "CircleMotion/use_expert_pid", false);
-    if(isSim)use_expert_pid = false;
+    // if(isSim)use_expert_pid = false;
 
     ZSS::ZParamManager::instance()->loadParam(globalImu, "IMU/useIMU", false);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
@@ -231,7 +230,6 @@ void CCircleMotionV2::clearParam()
     keep_danger = false;
     vn0_vec = CVector(0, 0);
     last_vn = CVector(0, 0);
-    last_Dv = CVector(0, 0);
     deltheta_l_0 = 0;
 }
 
@@ -567,6 +565,24 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     }
 
     imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
+    bool writeFile = false;
+    if(writeFile){
+        if(isSim){
+            std::ofstream outFile("circle_vel_sim", std::ios::out | std::ios::app); 
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+            long long int nowTime = UTC.toMSecsSinceEpoch();
+            outFile << nowTime << std::endl;
+            outFile << rotVel << " " << me.RawRotVel() << std::endl;
+            outFile.close();
+        }else{
+            std::ofstream outFile("circle_vel", std::ios::out | std::ios::app); 
+            QDateTime UTC(QDateTime::currentDateTimeUtc());
+            long long int nowTime = UTC.toMSecsSinceEpoch();
+            outFile << nowTime << std::endl;
+            outFile << rotVel << " " << me.RawRotVel() << std::endl;
+            outFile.close();
+        }
+    }
 
     if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
@@ -879,6 +895,7 @@ void CCircleMotionV2::trackCircle(
             vy_factor = 1.0;
             dot_vw*=1.2;
         }
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("aw :%1").arg(wmax).toLatin1(),COLOR_GREEN);
         double aw_real, time_acc, time_dec, time_flat, time_all;
         // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
@@ -942,15 +959,19 @@ void CCircleMotionV2::trackCircle(
 void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision)
 {
     const int vecNum = task().executor;
-    const double linewmax = 8;
+    double linewmax = 8;  //角度pid速度阈值
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     double target_angle_l = angle_l;
-    CVector me_dir = Utils::Polar2Vector(1,me.Dir());
+    CVector me_dir = Utils::Polar2Vector(1,me.RawDir());
     CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
-    double theta_me2target = (contact_l-me.RawPos()).theta(target_dir);
-    double deltheta_l = target_dir.theta(me_dir);
-    double D_theta = deltheta_l - deltheta_l_0;
-
+    double theta_me2target = (contact_l-me.RawPos()).theta(target_dir); //我与目标线的夹角
+    double deltheta_l = target_dir.theta(me_dir);   //我的朝向误差
+    // double D_theta = deltheta_l - deltheta_l_0;
+    double D_theta = -me.RawRotVel();    //微分先行，使用角速度作为微分项，而非朝向差的微分，以避免目标角度突变带来的朝向突变
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("dTheta: %1").arg(D_theta).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("Theta: %1").arg(deltheta_l).toLatin1());
+    if(fabs(deltheta_l) < PARAM::Math::PI* 45.0 / 180.0 ) linewmax = 3;
+    if(fabs(deltheta_l) < PARAM::Math::PI* 20.0 / 180.0 ) linewmax = 1;
     if(globalImu && use_imu[vecNum]){
         imu_flag = true;
         rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
@@ -961,7 +982,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         if (fabs(deltheta_l_0) < 1e-4) D_theta = 0;
         if (isSim) rotVel = deltheta_l*Kp_angle_l_sim + D_theta*Kd_angle_l_sim;
         else {
-            bool BAN_KD = true;
+            bool BAN_KD = false;
             if(me.Pos().dist(contact_l) < 200 && BAN_KD) rotVel = deltheta_l*Kp_angle_l_real;
             else rotVel = deltheta_l*Kp_angle_l_real + D_theta*Kd_angle_l_real;
         }
@@ -981,25 +1002,28 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CVector delta_x = me.RawVel() * future_t;
     CGeoPoint me_future_pos = me.RawPos() + delta_x;
     CGeoPoint me_future_pro_l = targetline_l.projection(me_future_pos);
-    static CGeoPoint lastPos[PARAM::ROBOTNUM];
-    static bool _init = true;
-    if(_init){
-            for(int j = 0; j < PARAM::ROBOTNUM; j++){
-                lastPos[j] = CGeoPoint(0,0);
-            }
-        _init = false;
-    }
-    CVector realVel = (me.Pos() - lastPos[vecNum])*PARAM::Vision::FRAME_RATE;
+
+    // static CGeoPoint lastPos[PARAM::ROBOTNUM];
+    // static bool _init = true;
+    // if(_init){
+    //         for(int j = 0; j < PARAM::ROBOTNUM; j++){
+    //             lastPos[j] = CGeoPoint(0,0);
+    //         }
+    //     _init = false;
+    // }
+    // CVector realVel = (me.Pos() - lastPos[vecNum])*PARAM::Vision::FRAME_RATE;
+    CVector realVel = me.RawVel();
 
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
-    CVector vn1_vec = mepro_l-me.RawPos();
-    // vnmax = std::min(std::max((int)(46.7*sqrt(vn1_vec.mod()) - 309),500 ), 1500);
-    vnmax = 1500;
+    CVector vn1_vec = mepro_l-me.RawPos();  //y方向误差
+    vnmax = 1500;   //y方向pid速度限制
     if(use_expert_pid){
+        // 分情况选择pid参数、速度限制
         bool isnearpos = me.Pos().dist(contact_l) < 1000 ? true : false;
         bool largedirdiff = (fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500 &&me.Pos().dist(contact_l) > 1000) ? true : false;
         bool farline = (me.Pos().dist(mepro_l) > 1000&&me.Pos().dist(contact_l) > 1000) ? true : false;
         if(fabs(me.Pos().dist(mepro_l))/fabs(contact_l.dist(mepro_l)) > tan(20.0/180.0*PARAM::Math::PI)) farline = true;
+
         if(isnearpos /*&& fabs(Utils::Normalize(me.Dir()-angle_l))<0.1*/ && me.Pos().dist(mepro_l) < 10)vnmax = nearline_vnmax;    //nearpos
         else if(isnearpos /*&& me.Pos().dist(mepro_l) > 10*/)vnmax = nearline_dirdiff_vnmax;
         else if(farline) vnmax = farline_vnmax;                                                 //farline
@@ -1007,7 +1031,6 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1||me.Pos().dist(mepro_l)>50&&fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))<500)vnmax = nearline_dist_vnmax;    //nearline
         else if(fabs(Utils::Normalize(me.Dir()-angle_l))>0.1||me.Pos().dist(mepro_l)>10)vnmax = nearline_dirdiff_vnmax;
         else vnmax = nearline_vnmax;
-
 
         if(farline){                                //far away
             Kp_dist_l_real = Kp_farline;
@@ -1024,9 +1047,9 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
             Kp_dist_l_real = Kp_largedirdiff;
             Kd_dist_l_real = Kd_largedirdiff;
         }
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,3000),QString("ldirdiff: %1 %2 %3 %4 %5").arg(largedirdiff).arg(fabs(Utils::Normalize(me.Dir()-angle_l))>0.6).arg(me.Pos().dist(mepro_l)>500).arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500).arg(me.Pos().dist(contact_l) > 1000).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,3000),QString("ldirdiff: %1 %2 %3 %4 %5").arg(largedirdiff).arg(fabs(Utils::Normalize(me.Dir()-angle_l))>0.6).arg(me.Pos().dist(mepro_l)>500).arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500).arg(me.Pos().dist(contact_l) > 1000).toLatin1());
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2500),QString("vnmax: %1").arg(vnmax).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2500),QString("vnmax: %1").arg(vnmax).toLatin1());
     
     if(USE_FUTURE_PREDICT) {
         mepro_l = me_future_pro_l;
@@ -1036,26 +1059,13 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     CVector D_vn;
 
-    static int dcount = 0;
-    // if (last_Dv * (vn1_vec - vn0_vec) < 0) {
-    //     dcount++;
-    //     if (dcount > 1) {
-    //         D_vn = vn1_vec - vn0_vec;
-    //         dcount = 0;
-    //     }
-    // }
-    // else {
-    //     dcount = 0;
-    //     D_vn = vn1_vec - vn0_vec;
-    // }
-    vn0_vec = vn1_vec*vn0_vec > 0 ? Utils::Polar2Vector(vn0_vec.mod(),vn1_vec.dir()) : Utils::Polar2Vector(vn0_vec.mod(),-vn1_vec.dir());   //防止target angle变化过大导致vn不垂直于line
-    D_vn = vn1_vec - vn0_vec;
-    D_vn = Utils::Polar2Vector(me.RawVel() * Utils::Polar2Vector(1,angle_l-PARAM::Math::PI/2) / 70.0 , angle_l+PARAM::Math::PI/2);
-    // if(abs(D_vn.mod())>60)D_vn = CVector(0,0);
-    last_Dv = D_vn;
-    // D_vn =  D_vn.unit() *(-1)*( me.RawVel() * Utils::Polar2Vector(1,me.Dir()+PARAM::Math::PI/2));    //延时太长，不可行
+    // vn0_vec = vn1_vec*vn0_vec > 0 ? Utils::Polar2Vector(vn0_vec.mod(),vn1_vec.dir()) : Utils::Polar2Vector(vn0_vec.mod(),-vn1_vec.dir());   //防止target angle变化过大导致vn不垂直于line
+    // D_vn = vn1_vec - vn0_vec;
     // if (vn0_vec.mod() < 1e-4) D_vn = CVector(0,0);
-    // CVector vn_vec = isSim ? (mepro_l-me.RawPos())*Kp_dist_l_sim : vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+
+    D_vn = Utils::Polar2Vector(me.RawVel() * Utils::Polar2Vector(1,angle_l-PARAM::Math::PI/2) / 70.0 , angle_l+PARAM::Math::PI/2);  //微分先行，使用y方向速度作为微分项
+
+
     CVector vn_vec;
     if(isSim) {
         vn_vec = vn1_vec*Kp_dist_l_sim + D_vn*Kd_dist_l_sim;
@@ -1065,23 +1075,24 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         bool BAN_KD = false;
         if(me.Pos().dist(contact_l) < 200 && BAN_KD) vn_vec = vn1_vec*Kp_dist_l_real;
         else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
-        // if(use_expert_pid){
-        //     if(farline) vn_vec = vn1_vec*Kp_farline + D_vn*Kd_farline;
-        //     else if(largedirdiff)vn_vec = vn1_vec*Kp_largedirdiff + D_vn*Kd_largedirdiff;
-        // }
     }
+    // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
+
     // if((vn_vec-last_vn).mod() > TRACKLINE_ACC*delt && vn1_vec.mod() < 300){
     //     vn_vec = last_vn + (vn_vec-last_vn).unit()*TRACKLINE_ACC*delt;
     // }
-    // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
+
     vn0_vec = vn1_vec;
     last_vn = vn_vec;
+
     //calculate vx
     double a_factor = 1.5, vel_factor = 2.0; //vel_factor used to be 2.8
     double aw_real, time_acc, time_dec, time_flat, time_all;
-    double reverse = 0;
+    double reverse = 0; //是否已经冲过目标点，需要后退
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
+
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
@@ -1099,8 +1110,14 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     y_decay_factor = (1-dist_factor) * y_decay_factor + dist_factor;
     
     
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("trackangle: %1").arg(target_dir.dir()).toLatin1());
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
+    v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt);
+    if(task().player.FORCE_ACC){
+        double dvel = task().player.force_acc * delt;
+        if(fabs(reverse)>1e-2) v_alongline = std::clamp(me.Vel()*target_dir.rotate(reverse).unit() + dvel, -vmax, 0.0);
+        else v_alongline = std::clamp(me.Vel()*target_dir.rotate(reverse).unit() + dvel, 0.0, vmax);
+    }
+    // v_alongline = 3000;
     // if(me.Pos().dist(contact_l) < 40 && realVel*Utils::Polar2Vector(1,angle_l)>1000) v_alongline = 0;
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("realVelY: %1").arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))/*me.Vel()*target_dir.unit()*/).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2300),QString("reverse: %1").arg(reverse).toLatin1());
@@ -1108,9 +1125,9 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l + reverse);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1900),QString("alongVel: %1, %2").arg(v_alongline_vec.x()).arg(v_alongline_vec.y()).toLatin1());
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+vel_comp));
-    v_along_local_vec = v_alongline_vec;//.rotate(-me.Dir());
+    v_along_local_vec = v_alongline_vec;    // 全局坐标系下
     
-    CVector vn = vn_vec;    //only for dubug
+    CVector vn = vn_vec;    // only for dubug
 
     // vn_vec = vn_vec.rotate(-(me.Dir()+rotVel * delt));
     // vn_vec = vn_vec.rotate(-me.Dir());  //use imu
@@ -1121,19 +1138,20 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     // compose nextSpeed
     // vn_vec = CVector(0,0);
-    nextSpeed = v_along_local_vec + vn_vec;
+    nextSpeed = v_along_local_vec + vn_vec; // 全局坐标系下
     
     if(velDebug){
         // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,-500),QString("nSx:%1 v:%2").arg(nextSpeed.x()).arg(v_alongline_vec.x()).toLatin1(),COLOR_YELLOW);
-        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);  //沿目标线方向（x方向）的速度
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_GREEN);
     }
-    nextSpeed = nextSpeed.rotate(-me.Dir());
+    nextSpeed = nextSpeed.rotate(-me.Dir());    // 局部坐标系下
     //temp
     if(velDebug){
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_GREEN);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.y(),me.Dir()+PARAM::Math::PI/2), COLOR_GREEN);
     }
+
     // if (nextSpeed.y() > vnmax){
     //     double vn_remain = vnmax;// - v_along_local_vec.y();
     //     if (vn_remain < 0 ) nextSpeed = v_along_local_vec.rotate(-me.Dir());
@@ -1178,6 +1196,8 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //     }
     //     vn_vec = vn_vec_new;
     // }
+
+    // 对vn_vec限幅
     CVector vn_vec_new = (vn_vec.mod())>vnmax ? vnmax/(vn_vec.mod()) * vn_vec : vn_vec;
     if(vn_vec_new*vn_vec < 0){
         vn_vec_new = vn_vec_new.rotate(PARAM::Math::PI);
@@ -1195,12 +1215,13 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_alongline_vec, COLOR_RED);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn, COLOR_RED);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + realVel, COLOR_PURPLE);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + pVision->ourPlayer(vecNum).RawVel(), COLOR_CYAN);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + me.Vel(), COLOR_PURPLE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed.rotate(me.Dir()), COLOR_BLUE);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + v_along_local_vec, COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_YELLOW);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + vn_vec, COLOR_YELLOW);    // 沿y方向的速度
     }
-    lastPos[vecNum] = me.Pos();
+    // lastPos[vecNum] = me.Pos();
     if (show_CircleMotionV2_plot)
     {
         GDebugEngine::Instance()->gui_debug_line(mepro_l, contact_l, 6);
@@ -1253,7 +1274,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
             outFile << distX << " " << distY << " " << distW << std::endl;
             outFile.close();
         }else{
-            std::ofstream outFile("trackLine_vel_real", std::ios::out | std::ios::app); // 追加模式
+            std::ofstream outFile("trackLine_vel_real", std::ios::out | std::ios::app);
             QDateTime UTC(QDateTime::currentDateTimeUtc());
             long long int nowTime = UTC.toMSecsSinceEpoch();
             CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1).rotate(pVision->ourPlayer(pVision->getCycle()-1,vecNum).RawDir());
@@ -1284,12 +1305,12 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // double max_ax = 6000;
     // double max_ay = 3000;
     
-    // // 当前状态 x0（从传感器/状态估计获得，示例中假设为零）
+    // // 当前状态 x0
     // Eigen::VectorXd x0(nx);
     // // x0 << me.RawPos().x(), me.RawPos().y(), me.RawDir();
     // x0 << 0, 0, 0;
 
-    // // 目标状态（例如：直线终点，且终点速度为0，参考轨迹由梯形规划生成，此处为占位示例）
+    // // 目标状态
     // Eigen::VectorXd target(nx);
     // // target << contact_l.x(), contact_l.y(), angle_l;
     // CVector local_cl = (contact_l - me.RawPos()).rotate(-me.RawDir());
@@ -1301,10 +1322,10 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     // start << local_start.x(), local_start.y(), target_angle_l - me.RawDir();
 
     // double start_x = 0;
-    // double target_x = me.RawPos().dist(contact_l)*fabs(cos(theta_me2target));  // target 已经过转换为机器人局部坐标
+    // double target_x = me.RawPos().dist(contact_l)*fabs(cos(theta_me2target));  // target 已经转换为机器人局部坐标
     // double d_total = target_x - start_x;
     // double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
-    // // 这里假设当前机器人沿 x 方向的速度 current_vx 已知
+
     // double current_vx = me.Vel()*target_dir.rotate(reverse).unit();
     // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, TRACKLINE_ACC, vmax, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, MOVE_X);
 
@@ -1361,7 +1382,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //     ref_state << ref_x, ref_y, ref_angle;
     //     X_ref.segment(i * nx, nx) = ref_state;
         
-    //     // 调试显示：将局部参考点转换回全局坐标并显示
+    //     // 将局部参考点转换回全局坐标并显示
     //     CVector local_pt(ref_x, ref_y);
     //     CVector global_pt = local_pt.rotate(me.RawDir());
     //     CGeoPoint pt(global_pt.x() + me.RawPos().x(), global_pt.y() + me.RawPos().y());
@@ -1391,7 +1412,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     // // std::cout << "Optimal control command: " << u_cmd.transpose() << std::endl;
     
-    // // 调试：获取预测状态序列并绘制
+    // // 获取预测状态序列并绘制
     // Eigen::VectorXd X_pred = mpc.getPredictedStateSequence(x0);
 
     // // 遍历预测状态序列，每步绘制一个点和对应朝向线
@@ -1402,11 +1423,10 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     //     CGeoPoint pt = CGeoPoint(local_pt.rotate(me.RawDir()).x() + me.RawPos().x(),local_pt.rotate(me.RawDir()).y() + me.RawPos().y());
     //     // 用蓝色绘制预测位置点
     //     GDebugEngine::Instance()->gui_debug_x(pt, COLOR_BLUE);
-    //     // 用黄色绘制朝向线（例如长度为50）
+    //     // 用黄色绘制朝向线
     //     GDebugEngine::Instance()->gui_debug_line(pt, pt + Utils::Polar2Vector(50, state_i(2) + me.RawDir()), COLOR_GREEN);
     // }
 
-    // 此处可以添加循环及与实际控制器硬件的通信代码，以实现实时控制
     // nextSpeed = CVector(u_cmd(0), u_cmd(1));
     // rotVel = u_cmd(2);
 
