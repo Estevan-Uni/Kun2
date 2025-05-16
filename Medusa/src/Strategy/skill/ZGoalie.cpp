@@ -193,7 +193,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             }
 
             testPoint = target_pos + Utils::Polar2Vector(deltalength * index, Ball.Vel().dir());
-            if (abs(testPoint.x()) > 5850 && !(target_pos == testPoint)) {
+            if (abs(testPoint.x()) > 5850.0 * PARAM::Field::PITCH_LENGTH/12000 && !(target_pos == testPoint)) {
                 break;
             }
 
