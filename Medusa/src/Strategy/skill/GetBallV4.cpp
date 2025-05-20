@@ -399,9 +399,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.flag |= PlayerStatus::RUSH;
 //            getballTask.player.flag |= PlayerStatus::MIN_DSS;
             getballTask.player.flag |= !PlayerStatus::ALLOW_DSS;
-            if(fraredOn > 5)needdribble = true;
-            else if(RobotSensor::Instance()->fraredOff(robotNum)>30) needdribble = false;
-            // needdribble = true;
+            // if(fraredOn > 5)needdribble = true;
+            // else if(RobotSensor::Instance()->fraredOff(robotNum)>30) needdribble = false;
+            needdribble = true;
 
             bool rushDirFix = false;
             if(me.Pos().dist(ball.RawPos()) < 1000 && ball.Vel().mod() < 600){
@@ -533,17 +533,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if (onSeg && theirProj.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) < 300) {    //防止目标点上存在障碍，导致不必要的避障
                             run_dist = fmax(theirProj.dist(ballPos) - 200,20);
                         }
-                        if(mildRush || ballplacement || IS_SIMULATION)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.2), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
+                        if(mildRush || ballplacement /*|| IS_SIMULATION*/)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if(me.Pos().dist(ball.Pos()) < 100){
                             run_dist = 10.0;
                         }
                         if(fraredOn>5)run_dist = 0;
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
-                        if(me.Pos().dist(ball.Pos()) < 1000) {
-                            newTask.player.FORCE_ACC = RUSH_FORCE_ACC;
-                            newTask.player.force_acc = RUSH_FORCE_NEAR_ACC;
-                        }
 
                         // do not avoid their vehicle when close to ball
                         std::vector<int> enemiesAroundBall;
@@ -672,6 +668,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 newTask.player.style = Cristiano_Ronaldo_dos_Santos_Aveiro_Turn;
                 // newTask.player.style = AroundTurnV2;
                 // newTask.player.style = XaviTurnV2;
+                if(fraredOn < 25) {
+                    newTask.player.FORCE_ACC = true;
+                    newTask.player.force_acc = 30;
+                }
+                else newTask.player.FORCE_ACC = false;
                 newTask.player.pos = rot_center;
                 newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : (targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle());
                 newTask.player.dribble_power = DRIBBLE_POWER;

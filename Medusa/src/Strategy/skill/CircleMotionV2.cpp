@@ -909,10 +909,26 @@ void CCircleMotionV2::trackCircle(
         double aw_real, time_acc, time_dec, time_flat, time_all;
         // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+        if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
         compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
         rotVel = rotVelNow + aw_real*delt;
-        if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
-        nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
+        double ct, st;
+        st = sin(0.23515097);
+        ct = cos(0.23515097);
+        double l = sqrt(pow(23,2)+pow(96,2));
+        double vx, vy;
+        if(rotVel > 0){
+            vx = rotVel*l*st;
+            vy = -rotVel*l*ct;
+        }
+        else{
+            vx = -rotVel*l*st;
+            vy = -rotVel*l*ct;
+        }
+        // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
+        // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
+        nextSpeed = CVector(vx, vy);
     }
     else if (circleMode == XaviTurnV2) 
     {
