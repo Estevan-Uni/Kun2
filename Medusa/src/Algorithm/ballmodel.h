@@ -25,8 +25,10 @@ public:
     double chipJumpTime(double chipPower);
     // 计算平射传球力度
     double flatPassVel(const CVisionModule* pVision, CGeoPoint passPos, int receiver, double bufferTime=0, double angleError=0);
+    double flatPassVel(CGeoPoint ballPos, CGeoPoint passPos, CGeoPoint receiverPos, CVector receiverVel, double bufferTime = 0.4, double angleError = 2); // for lua
     // 计算挑射传球力度
     double chipPassVel(const CVisionModule* pVision, CGeoPoint passPos);
+    double chipPassVel(CGeoPoint ballPos, CGeoPoint passPos); // for lua
     // seperate flat model to only roll
     double rollVel(const double initVel, const double time);
     double rollDist(const double initVel, const double time);

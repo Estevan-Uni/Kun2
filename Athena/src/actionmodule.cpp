@@ -57,6 +57,7 @@ bool DEBUG_SEND_TIME;
 bool DEBUG_RECEIVE_TIME;
 bool WIFI_SEND_EVENLY;
 bool isSim;
+bool debug_discharge_time;
 std::thread* wifiSendThread[PARAM::TEAMS];
 }
 
@@ -88,6 +89,7 @@ ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
     ZSS::ZParamManager::instance()->loadParam(DEBUG_RECEIVE_TIME, "Debug/ComdReceiveTime", false);
     ZSS::ZParamManager::instance()->loadParam(WIFI_SEND_EVENLY, "Alert/SendWifiEvenly", false);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
+    ZSS::ZParamManager::instance()->loadParam(debug_discharge_time, "Debug/DischargeTime", false);
     
     // new wifi version
     ZNetworkInterfaces::instance()->updateInterfaces();
@@ -1032,6 +1034,7 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
                 break;
             }
         }
+        if(debug_discharge_time)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3000,800),QString("discharge_time:%1").arg(discharge_time).toLatin1());
         int dribble_spin = std::clamp(cmd.dribble_spin(),0,3);
         if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
         cmd.set_kick_discharge_time(discharge_time);

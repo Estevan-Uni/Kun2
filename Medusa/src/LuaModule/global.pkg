@@ -16,6 +16,7 @@ CDefenceInfo* defenceInfo;
 //CAssistPoint* assistPoint;
 CMessiDecision* messi;
 CMessiDecisionNew* messinew;
+CBallModel* ballmodel;
 CDefenceSquence* defenceSquence;
 //XBoxControl* xboxControl;
 CGamepadMonitor* gamepadMonitor;

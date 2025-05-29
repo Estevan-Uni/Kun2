@@ -255,5 +255,6 @@ gTestPlayTable = {
     "Test/TestBack",
     -- "Test/TestVelSkill",
     "Test/TestBreak",
+    "Test/TestLevelofkick",
     "Test/TestBallSpeed"
 }

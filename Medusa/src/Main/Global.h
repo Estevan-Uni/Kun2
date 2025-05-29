@@ -39,6 +39,7 @@ extern SkillUtils* skillUtils;
 extern CDefenceInfo* defenceInfo;
 extern CMessiDecision* messi;
 extern CMessiDecisionNew* messinew;
+extern CBallModel* ballmodel;
 // extern CPassRectangle* passrec;
 //extern CGetLuaData* getluadata;
 extern CDefenceSquence* defenceSquence;

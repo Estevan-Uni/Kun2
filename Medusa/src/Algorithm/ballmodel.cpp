@@ -164,9 +164,38 @@ double CBallModel::flatPassVel(const CVisionModule *pVision, CGeoPoint passPos, 
     return passVel;
 }
 
+double CBallModel::flatPassVel(CGeoPoint ballPos, CGeoPoint passPos, CGeoPoint receiverPos, CVector receiverVel, double bufferTime, double angleError){
+    double passVel = 0;
+    CVector passLine = passPos - ballPos;
+    double distance = ballPos.dist(passPos);
+    CGeoPoint abnormalPos1 = ballPos + Utils::Polar2Vector(distance, passLine.dir() + angleError*PARAM::Math::PI/180);
+    CGeoPoint abnormalPos2 = ballPos + Utils::Polar2Vector(distance, passLine.dir() - angleError*PARAM::Math::PI/180);
+    double abnormalTime = std::max(predictedTime(receiverPos, receiverVel, abnormalPos1), predictedTime(receiverPos, receiverVel, abnormalPos2));
+    double predictTime = std::max(predictedTime(receiverPos, receiverVel, passPos), abnormalTime);
+    double arriveTime = predictTime + bufferTime;
+    arriveTime = std::max(arriveTime, 0.4);
+    double minPassVel = sqrt(ROLL_FRICTION*distance);
+    passVel = std::max((distance + 1/2* ROLL_BALL_ACC * pow(arriveTime, 2))/arriveTime, minPassVel);
+    passVel /= FLAT_ROLL_RATIO;
+    passVel = std::min(passVel, 5000.0);
+    passVel = std::max(passVel, 2000.0);
+    double ratio = passVel > 3000 ? 1.0 : (passVel < 2000 ? 1.5 : ((3000 - passVel) / 2000.0 + 1.0));
+    passVel *= ratio;
+    return passVel;
+}
+
 double CBallModel::chipPassVel(const CVisionModule *pVision, CGeoPoint passPos){
     double passVel = 0;
     CGeoPoint ballPos = pVision->ball().Pos();
+    double distance = ballPos.dist(passPos);
+    passVel = distance / CHIP_LENGTH_RATIO;
+    passVel = std::min(passVel, 4000.0);
+    passVel = std::max(passVel, 500.0);
+    return passVel;
+}
+
+double CBallModel::chipPassVel(CGeoPoint ballPos, CGeoPoint passPos){
+    double passVel = 0;
     double distance = ballPos.dist(passPos);
     passVel = distance / CHIP_LENGTH_RATIO;
     passVel = std::min(passVel, 4000.0);

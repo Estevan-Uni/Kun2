@@ -17,6 +17,7 @@ CDefenceInfo* defenceInfo;
 //CAssistPoint* assistPoint;
 CMessiDecision* messi;
 CMessiDecisionNew* messinew;
+CBallModel* ballmodel;
 //CGetLuaData* getluadata;
 CDefenceSquence* defenceSquence;
 CZJUmotion* zjumotion;
@@ -36,6 +37,7 @@ void initializeSingleton()
     messi = MessiDecision::Instance();
 //	getluadata = GetLuaData::Instance();
     messinew = MessiDecisionNew::Instance();
+    ballmodel = BallModel::instance();
     guardpos = GuardPos::Instance();
     guardposV2 = GuardPosV2::Instance();
     guardposV3 = GuardPosV3::Instance();
