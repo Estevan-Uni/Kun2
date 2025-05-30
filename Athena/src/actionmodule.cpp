@@ -1034,7 +1034,7 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
                 break;
             }
         }
-        if(debug_discharge_time)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3000,800),QString("discharge_time:%1").arg(discharge_time).toLatin1());
+        if(debug_discharge_time)GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-3000,800),QString("discharge_time:%1").arg(discharge_time/50).toLatin1());
         int dribble_spin = std::clamp(cmd.dribble_spin(),0,3);
         if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
         cmd.set_kick_discharge_time(discharge_time);

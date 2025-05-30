@@ -928,7 +928,7 @@ void CCircleMotionV2::trackCircle(
         // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
         // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
-        nextSpeed = CVector(vx, vy);
+        nextSpeed = CVector(vx + vx_offset, vy);
     }
     else if (circleMode == XaviTurnV2) 
     {

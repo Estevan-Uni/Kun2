@@ -1,8 +1,9 @@
 -- 测试分档：下发力度和目标接球点的映射是否合适
-local isChip = false -- 测试平射or挑射
-local fixPos = false -- Leader每次都回到起始点
-local kickPos = CGeoPoint:new_local(-2000, 0)
+local isChip = true -- 测试平射or挑射
+local fixPos = true -- Leader每次都回到起始点
+local kickPos = CGeoPoint:new_local(-4000, 3000)
 local receivePos = kickPos + CVector:new_local(5000, 0)
+local target = kickPos + CVector:new_local(3500,500)
 local isShoot = false -- 是否测试射门速度
 
 
@@ -20,29 +21,29 @@ gPlayTable.CreatePlay{
                 return "kick"
             end
         end,
-        Leader = task.fetchBall(kickPos,_,true),
+        Kicker = task.fetchBall(kickPos,_,true),
         Receiver = task.goCmuRush(receivePos, player.toBallDir, _, flag.allow_dss),
-        match = "{LR}"
+        match = "{R}"
     },
     ["kick"] = {
         switch = function ()
-            vel = isChip and ballmodel:chipPassVel(ball.pos(), fixPos and receivePos or player.pos("Receiver")) or ballmodel:flatPassVel(ball.pos(), fixPos and receivePos or player.pos("Receiver"), player.pos("Receiver"), player.vel("Receiver"))
+            vel = isChip and ballmodel:chipPassVel(ball.pos(), fixPos and receivePos or player.pos("Receiver")) or ballmodel:flatPassVel(ball.pos(), fixPos and target or player.pos("Receiver"), player.pos("Receiver"), player.vel("Receiver"))
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000, 1000), "power: "..vel, 3)
-            if player.kickBall("Leader") then
+            if player.kickBall("Kicker") then
                 return "getball"
             end
         end,
-        Leader = task.zget(function ()
-            return player.pos("Receiver")
+        Kicker = task.zget(function ()
+            return isChip and player.pos("Receiver") or target
         end, _, function ()
             return vel
         end, kickFlag),
         Receiver = task.stop(),
-        match = "{LR}"
+        match = "{R}"
     },
     ["getball"] = {
         switch = function ()
-            vel = isChip and ballmodel:chipPassVel(ball.pos(), fixPos and kickPos or player.pos("Leader")) or ballmodel:flatPassVel(ball.pos(), fixPos and kickPos or player.pos("Leader"), player.pos("Leader"), player.vel("Leader"))
+            vel = isChip and ballmodel:chipPassVel(ball.pos(), fixPos and kickPos or player.pos("Kicker")) or ballmodel:flatPassVel(ball.pos(), fixPos and kickPos or player.pos("Kicker"), player.pos("Kicker"), player.vel("Kicker"))
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000, 1000), "power: "..vel, 3)
             if player.kickBall("Receiver") then
                 if fixPos then
@@ -52,13 +53,13 @@ gPlayTable.CreatePlay{
                 end
             end
         end,
-        Leader = task.stop(),
+        Kicker = task.stop(),
         Receiver = task.zget(function ()
-            return player.pos("Leader")
+            return player.pos("Kicker")
         end, _, function ()
             return vel
         end, kickFlag),
-        match = "{LR}"
+        match = "{R}"
     },
 
 
@@ -68,27 +69,27 @@ gPlayTable.CreatePlay{
                 return "shoot"
             end
         end,
-        Leader = task.fetchBall(kickPos,_,true),
-        match = "{L}"
+        Kicker = task.fetchBall(kickPos,_,true),
+        match = "{}"
     },
     ["shoot"] = {
         switch = function ()
             vel =  CGetSettings("Shoot/FlatKickMax","Int")
             debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000, 1000), "power: "..vel, 3)
-            if player.kickBall("Leader") then
+            if player.kickBall("Kicker") then
                 return "stop"
             end
         end,
-        Leader = task.zget(receivePos, _, function ()
+        Kicker = task.zget(receivePos, _, function ()
             return vel
         end, flag.kick),
-        match = "{L}"
+        match = "{}"
     },
     ["stop"] = {
         switch = function ()
         end,
-        Leader = task.stop(),
-        match = "{L}"
+        Kicker = task.stop(),
+        match = "{}"
     },
 
     name = "TestLevelofkick",

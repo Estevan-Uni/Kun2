@@ -72,22 +72,32 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
 //    localcommand = localcommand.rotate(-me.RawDir());
     speedX = localcommand.x();
     speedY = localcommand.y();
+    // if(task().player.flag & PlayerStatus::KICK){
+    //     CGeoPoint targetPos = task().player.pos;
+    //     double power = task().player.kickpower;
+    //     qDebug()<<"power:"<<power;
+    //     GDebugEngine::Instance()->gui_debug_x(targetPos);
+    //     if(power > 6300) power = KickRegulation::instance()->regulateCheck(num, 6300, (targetPos-pVision->ourPlayer(num).Pos()).dir(), false, 5.0/180.0*M_PI);
+    //     qDebug()<<"Regulation power:"<<power;
+    //     KickStatus::Instance()->setKick(num, power);
+    // }
+
     if(task().player.flag & PlayerStatus::KICK){
-        CGeoPoint targetPos = task().player.pos;
         double power = task().player.kickpower;
         qDebug()<<"power:"<<power;
-        GDebugEngine::Instance()->gui_debug_x(targetPos);
-        if(power > 6300) power = KickRegulation::instance()->regulateCheck(num, 6300, (targetPos-pVision->ourPlayer(num).Pos()).dir(), false, 5.0/180.0*M_PI);
-        qDebug()<<"Regulation power:"<<power;
-        KickStatus::Instance()->setKick(num, power);
-    }
-    if(task().player.flag & PlayerStatus::FORCE_KICK){
-        double power = task().player.kickpower;
-        qDebug()<<"power:"<<power;
-        KickStatus::Instance()->setKick(num, power);
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 1000), QString("Force Kick").toLatin1(), 4);
+        if(task().player.flag & PlayerStatus::CHIP){
+            KickStatus::Instance()->setChipKick(num, power);
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 800), QString("chip Kick").toLatin1(), 4);
+        }
+        else {
+            KickStatus::Instance()->setKick(num, power);
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 800), QString("flat Kick").toLatin1(), 4);
+        }
     }
     if(task().player.flag & PlayerStatus::DRIBBLING || task().player.flag & PlayerStatus::DRIBBLE){
         dribblePower = 3;
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 600), QString("dribble").toLatin1(), 4);
     }
 
     if(WRITE_DATA_TO_FILE){
