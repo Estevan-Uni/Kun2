@@ -1,27 +1,31 @@
--- 测试前打开zbreak的testMode，防止踢球，测试完后关闭
+-- 如果不想踢球测试前打开zbreak的testMode，测试完后关闭
 testPos = {
     CGeoPoint:new_local(3000,-400),
     CGeoPoint:new_local(-4500,3000)
 }
-local dis = 500
+local dis = 1000
 local pi = 3.14
+local shootvel = 6300
 
-local function targetPos()
-    x = math.random() *6.28 - pi
-    y = math.random() *6.28 - pi
-    local gPos = function ()
-        return CGeoPoint:new_local(player.posX("Leader")+dis*math.cos(player.dir("Leader")+x),player.posY("Leader")+dis*math.sin(player.dir("Leader")+y))
-    end
-    return gPos
-end
+TargetPos = CGeoPoint:new_local(0,0)
 
 -- local function targetPos()
---     return CGeoPoint:new_local(6000,0)
+--     x = math.random() *6.28 - pi
+--     y = math.random() *6.28 - pi
+--     -- local gPos = function ()
+--     --     return CGeoPoint:new_local(player.posX("Leader")+dis*math.cos(x),player.posY("Leader")+dis*math.sin(x))
+--     -- end
+--     -- return gPos
+--     TargetPos = CGeoPoint:new_local(player.posX("Leader")+dis*math.cos(x),player.posY("Leader")+dis*math.sin(x))
 -- end
+
+local function targetPos()
+    return CGeoPoint:new_local(6000,0)
+end
     
 gPlayTable.CreatePlay{
 
-    firstState = "init",
+    firstState = IS_YELLOW and "defense" or "break",
 
     ["init"] = {
         switch = function()
@@ -38,12 +42,28 @@ gPlayTable.CreatePlay{
 
     ["break"] = {
         switch = function()
-            if bufcnt(true, 4000) then
+            if bufcnt(true, 80) then
+                targetPos()
+                debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,-1000), "x:"..TargetPos:x().."y:"..TargetPos:y())
                 return "break"
             end
         end,
-        Leader = task.zbreak(targetPos(), 1000, _, flag.kick),
+        -- Leader = task.zbreak(function ()
+        --     return TargetPos
+        -- end, shootvel, _, flag.kick),
+        Leader = task.zbreak(targetPos(), shootvel, _, flag.kick),
         match = "{L}"
+    },
+
+    ["defense"] = {
+        switch = function()
+        end,
+        -- Tier     = task.siuuuBack(2,1),
+        -- Middle   = task.siuuuBack(2,2),
+        Tier     = task.siuuuBack(3,1),
+        Middle   = task.siuuuBack(3,2),
+        Defender = task.siuuuBack(3,3),
+        match = "[TMD]"
     },
 
 
