@@ -27,13 +27,13 @@ double MarkingLine = -PARAM::Field::PITCH_LENGTH/2.0 + PARAM::Field::PENALTY_ARE
 const int defenceAreaNum = 7;
 int leftFlag = 1;
 const CGeoRectangle defenceRect[defenceAreaNum] = {
-    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
-    CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),
+    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, 0)),   // positive area in front of penalty from marking line to middle line 
+    CGeoRectangle(CGeoPoint(MarkingLine, 0), CGeoPoint(0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),  // negative area in front of penalty from marking line to middle line 
+    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(MarkingLine, PARAM::Field::PENALTY_AREA_WIDTH/2.0)), // positive corner to positive penalty area
+    CGeoRectangle(CGeoPoint(-PARAM::Field::PITCH_LENGTH/2.0, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(MarkingLine, -PARAM::Field::PITCH_WIDTH/2.0)),   // negative corner to negative penalty area
+    CGeoRectangle(CGeoPoint(MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(0, -PARAM::Field::PITCH_WIDTH/2.0)), // negative area sideways from marking line to middle line
+    CGeoRectangle(CGeoPoint(MarkingLine, PARAM::Field::PITCH_WIDTH/2.0), CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0)),   // positive area sideways from marking line to middle line
+    CGeoRectangle(CGeoPoint(0, PARAM::Field::PENALTY_AREA_WIDTH/2.0), CGeoPoint(-MarkingLine, -PARAM::Field::PENALTY_AREA_WIDTH/2.0)),  // front area of enemy part
 };
 //wang lijie corrects
 double MarkingLineMax = -PARAM::Field::PITCH_LENGTH/12.0; //1000 tigers
@@ -67,6 +67,12 @@ CDefenceSquence::CDefenceSquence()
 
 void CDefenceSquence::update() {
     _cycle = vision->getCycle();
+    int flag = 1;
+    auto ballPlacePos = vision->getBallPlacementPosition();
+    if (ballPlacePos.y() > 0) {
+        flag = -1;
+    }
+    _farPoint = CGeoPoint(-(PARAM::Field::PITCH_LENGTH / 2.0 - PARAM::Field::PENALTY_AREA_DEPTH + 400), (PARAM::Field::PENALTY_AREA_WIDTH / 2.0 + 2 * PARAM::Vehicle::V2::PLAYER_SIZE) * flag);
     std::vector<std::pair<int, int>> defendRectNum;
     for (int i=0; i<defenceAreaNum; i++)
         defendRectNum.push_back(std::pair<int, double>(i, 0));
@@ -172,6 +178,7 @@ void CDefenceSquence::update() {
         _lastUpDateCycle = _cycle;
 
     }
+
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4500), QString("dangerNum:%1").arg(dangerOrder.size()).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -4350), QString("attackerNum:%1").arg(_attackerAmount).toLatin1());
     if(debug) {

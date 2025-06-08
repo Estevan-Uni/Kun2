@@ -64,6 +64,9 @@ public:
         index = index >= supportAmount()? supportAmount()-1:index;
         return supportPos[index];
     }
+    const CGeoPoint getFarPoint() const {
+        return _farPoint;
+    }
     std::vector<robotThreat> enemyOrder;
     std::vector<robotThreat> dangerOrder;
     std::vector<robotThreat> lastEnemyOrder;
@@ -80,6 +83,7 @@ private:
     std::vector<CGeoPoint> supportPos = {};
     std::vector<int> ourPenaltyDefender = {};
     debugMessage debugTemp[PARAM::Field::MAX_PLAYER];
+    CGeoPoint _farPoint;
 };
     typedef NormalSingleton< CDefenceSquence > DefenceSquence;
 #endif // DEFENCESQUENCE_H

@@ -7,6 +7,7 @@ local SIDE_POS, MIDDLE_POS, INTER_POS , SIDE2_POS, INTER2_POS = pos.refStopAroun
 local blockPoint = {
 	INTER_POS, SIDE_POS, MIDDLE_POS
 }
+local far_point = CGeoPoint:new_local(0, 0)
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 local function backTask(total, num)
@@ -68,6 +69,12 @@ local generateDefendTask = function()
     end
     matchStr = matchStr..")("
     local attackerAmount_new = attackerAmount
+    -- Far Pos
+    far_point = defenceSquence:getFarPoint()
+    table.insert(defendTaskTable, task.goCmuRush(far_point, player.toBallDir, _, DSS_FLAG))
+    matchStr = matchStr..subStr[curindex]
+    curindex = curindex +1
+    matchStr = matchStr..")("
     -- Marking
     for i=dangerAmount+1, attackerAmount do
         local markingNum = defenceSquence:getAttackNum(i-dangerAmount-1)
@@ -104,6 +111,9 @@ local generateDefendTask = function()
     end
     matchStr = matchStr..")"
     debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    -- debugEngine:gui_debug_msg(blockPoint[1](), "Block1")
+    -- debugEngine:gui_debug_msg(blockPoint[2](), "Block2")
+    -- debugEngine:gui_debug_msg(blockPoint[3](), "Block3")
 end 
 
 local defendMatch = function()

@@ -10,4 +10,5 @@ class CDefenceSquence{
 	int supportAmount();
 	bool enemyOrderChanged();
 	CGeoPoint getSupportPos(int index);
+	CGeoPoint getFarPoint();
 };
