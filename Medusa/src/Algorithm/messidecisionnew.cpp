@@ -137,6 +137,7 @@ namespace{
     int chipSolverCnt = 0;
     CGeoPoint chipReceive(-9999, -9999);
     double chipLine = -2300;
+    bool forceSelfPass = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -732,7 +733,7 @@ void CMessiDecisionNew::generateTarget()
     //inter touch时生成信息延时
     getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode, !isFlat);
     isTouching = (getBallMode == GetBallModes::INTER_TOUCH);
-    if(needRunPosUpdate() && leaderState != LeaderStates::Dribble){
+    if(needRunPosUpdate() && !forceSelfPass){
         if(!isTouching){
             ZCUDAModule::instance()->calculateBestPass();
         }
@@ -1364,13 +1365,26 @@ void CMessiDecisionNew::generatePassInfo(){
     }
     CGeoSegment passSeg(passTarget, pVision->ball().Pos());
     if (isFlat) {
-        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-            if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
-                auto allayPos = pVision->ourPlayer(i).Pos();
-                auto allayProj = passSeg.projection(allayPos);
-                if (allayProj.dist(allayPos) < PARAM::Vehicle::V2::PLAYER_SIZE / 2.0 && passSeg.IsPointOnLineOnSegment(allayProj)){
-                    normalCanKick = false;
-                    break;
+        if (isTouching) {
+            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+                if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
+                    auto allayPos = pVision->ourPlayer(i).Pos();
+                    auto allayProj = passSeg.projection(allayPos);
+                    if (allayProj.dist(allayPos) < PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(allayProj)){
+                        normalCanKick = false;
+                        break;
+                    }
+                }
+            }
+        } else {
+            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+                if (pVision->theirPlayer(i).Valid()){
+                    auto enemyPos = pVision->theirPlayer(i).Pos();
+                    auto enemyProj = passSeg.projection(enemyPos);
+                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
+                        isFlat = false;
+                        break;
+                    }
                 }
             }
         }
@@ -1472,10 +1486,10 @@ void CMessiDecisionNew::generatePassInfo(){
             CGeoSegment receiverLine(leaderPos, receiverProj);
             bool weakCanFlat = true;
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if (pVision->ourPlayer(i).Valid()){
-                    auto enemyPos = pVision->ourPlayer(i).Pos();
+                if (pVision->theirPlayer(i).Valid()){
+                    auto enemyPos = pVision->theirPlayer(i).Pos();
                     auto enemyProj = receiverLine.projection(enemyPos);
-                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && receiverLine.IsPointOnLineOnSegment(enemyProj)){
+                    if (enemyProj.dist(enemyPos) < 5 * PARAM::Vehicle::V2::PLAYER_SIZE && receiverLine.IsPointOnLineOnSegment(enemyProj)){
                         weakCanFlat = false;
                         break;
                     }
@@ -1519,7 +1533,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     }
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     //wang lijie change
-    bool forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && !canWeakSidePass && sideSelfPass);
+    forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && !canWeakSidePass && sideSelfPass);
     // forceSelfPass = 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
     maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);
