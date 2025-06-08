@@ -473,7 +473,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             KickStatus::Instance()->setKick(vecNumber, power);
         else{
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
-            power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
+            // power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
             
             if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
@@ -526,20 +526,20 @@ namespace  {
         }else{
             double proj_factor, to_proj_factor;
             if(isShootGoal) {
-                proj_factor = 1.0;
-                to_proj_factor = 0.5;
+                proj_factor = 0.4;
+                to_proj_factor = 1.0;
                 // proj_factor = 2.0;
                 // to_proj_factor = 0.6;
             }
             else {
-                proj_factor = 1.5;
-                to_proj_factor = 0.9;
+                proj_factor = 0.8;
+                to_proj_factor = 1.0;
             }
             bool enemyMayBlock = projection_dist<std::max(/*straight_dist*0.28,*/0.0,proj_factor*RADIUS);
             // bool enemyTooClose = to_projection_dist > to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;
             bool enemyInWay = to_projection_dist > to_proj_factor*PARAM::Vehicle::V2::PLAYER_SIZE;
             if(test_seg.IsPointOnLineOnSegment(projection) &&
-                enemyMayBlock && enemyInWay){
+                enemyMayBlock /*&& enemyInWay*/){
                 canKick = false;
 
                 if (VERBOSE) {

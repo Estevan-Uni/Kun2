@@ -8,7 +8,7 @@ local chip_kick = false
 -- }
 
 local revposes = {
-	CGeoPoint:new_local(4800, 1900),
+	CGeoPoint:new_local(4300, 2300),
 	-- CGeoPoint:new_local(1000,    0),
 	-- CGeoPoint:new_local(1300, 750),
 	-- CGeoPoint:new_local(2000, 1250),
@@ -21,7 +21,7 @@ local revposes = {
 -- }
 
 
-local goal_point = CGeoPoint:new_local(6000,500)
+local goal_point = CGeoPoint:new_local(6000,0)
 
 local poses = {
 	CGeoPoint:new_local(4400,-2300),
