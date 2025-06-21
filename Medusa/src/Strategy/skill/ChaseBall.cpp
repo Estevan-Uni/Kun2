@@ -166,7 +166,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             {
                 myTask.player.rotate_radius = rotate_radius;
                 myTask.player.style = 0; //Xavi turn
-                myTask.player.dribble_power = 2;    // 3 before japan
+                myTask.player.dribble_power = 3;    
                 myTask.player.rotdir = rot_dir;
                 myTask.player.max_rot_speed = wmax;
                 if (chaseball_verbose)
