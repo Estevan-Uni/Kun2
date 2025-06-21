@@ -132,12 +132,15 @@ namespace{
     int LautaroRunThreshold = 400;
     int keepCounterCnt = 200;
     int keepTheirFaceCnt = 60;
+    int dribbleKeepCnt = 0;
     double sideSelfPassDiff = 70;
     int weakSide = 0;
     int chipSolverCnt = 0;
     CGeoPoint chipReceive(-9999, -9999);
     double chipLine = -2300;
     bool forceSelfPass = false;
+    // double selfPassDecay = 0.0;
+    double selfPassDecayStep = 0.02;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -241,6 +244,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_LINE, "MessiNew/weakPassLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
+        ZSS::ZParamManager::instance()->loadParam(selfPassDecayStep, "MessiNew/selfPassDecayStep", 0.02);
 
 
     }
@@ -323,11 +327,12 @@ void CMessiDecisionNew::judgeState()
         bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
         bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(leaderNum);
         bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
-        if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState) {
-            temp = MessiStates::Attack;
-        }
-        else if(theirBall || enemyHoldBall) {
+        if(theirBall || enemyHoldBall || (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().Pos().x() < PARAM::Field::PITCH_LENGTH / 0)) {
             temp = MessiStates::Defend;
+        
+        }
+        else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState || (DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().Pos().x() > PARAM::Field::PITCH_LENGTH / 6)){
+            temp = MessiStates::Attack;
         }
         else {
             if(pVision->ball().X() > ATTACK_X)
@@ -916,7 +921,12 @@ void CMessiDecisionNew::judgeLeaderState()
         }
         generateReceiverTime();
     }
-    
+    if (leaderState == LeaderStates::Dribble) {
+        dribbleKeepCnt++;
+    } else {
+        dribbleKeepCnt = 0;
+    }
+
 
 }
 
@@ -1376,13 +1386,14 @@ void CMessiDecisionNew::generatePassInfo(){
                     }
                 }
             }
-        } else {
+        } else if (canKick) {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
                 if (pVision->theirPlayer(i).Valid()){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
                     auto enemyProj = passSeg.projection(enemyPos);
                     if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
                         isFlat = false;
+                        chipReceive = passTarget;
                         break;
                     }
                 }
@@ -1531,6 +1542,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
         }
         lastCalculateDribbleCycle = cycle;
     }
+    PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     //wang lijie change
     forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && !canWeakSidePass && sideSelfPass);
@@ -1679,9 +1691,9 @@ CGeoPoint CMessiDecisionNew::getFinalSelfPassPos()
     }
     else{
         if(leaderPos.y() > 0)
-            finalPos = CGeoPoint(4600, 3300);
+            finalPos = CGeoPoint(4000, 3000);
         else
-            finalPos = CGeoPoint(4600, -3300);
+            finalPos = CGeoPoint(4000, -3000);
     }
     }
     GDebugEngine::Instance()->gui_debug_msg(finalPos, QString("FinalSelfPassPos").toLatin1(), COLOR_CYAN);
