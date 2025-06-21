@@ -515,7 +515,7 @@ namespace  {
         const auto straight_dist = (enemy-ballPos).mod();
         bool canKick = true;
         double dir = (target - ballPos).dir();
-        if (std::fabs(Utils::Normalize(meDir - dir)) > 15 * PARAM::Math::PI / 180){
+        if (std::fabs(Utils::Normalize(meDir - dir)) > 30 * PARAM::Math::PI / 180){
             canKick = false;
         }
         if(isChip){
@@ -528,11 +528,9 @@ namespace  {
             if(isShootGoal) {
                 proj_factor = 0.4;
                 to_proj_factor = 1.0;
-                // proj_factor = 2.0;
-                // to_proj_factor = 0.6;
             }
             else {
-                proj_factor = 0.8;
+                proj_factor = 0.4;
                 to_proj_factor = 1.0;
             }
             bool enemyMayBlock = projection_dist<std::max(/*straight_dist*0.28,*/0.0,proj_factor*RADIUS);
