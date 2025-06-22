@@ -67,7 +67,7 @@ void CZDrag::plan(const CVisionModule* pVision) {
     CGeoPoint purposeTarget = CGeoPoint(task().player.kickpower, task().player.chipkickpower);
     const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
     const double me2BallDir = Utils::Normalize((pVision->ball().RawPos() - me.RawPos()).dir());
-    const CGeoPoint interPoint = ZSkillUtils::instance()->predictedTheirInterPoint(me.RawPos(), pVision->ball().RawPos());
+    const CGeoPoint interPoint = ZSkillUtils::instance()->getOurInterPoint(vecNumber);
     const double me2InterPoint = me.RawPos().dist(interPoint);
 
     if (Utils::IsInField(purposeTarget) && purposeTarget.dist(target) > 1000) {

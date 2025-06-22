@@ -753,16 +753,6 @@ CGeoPoint SkillUtils::getChipInterPoint(int num){
     return chipInterPoint[num];
 }
 
-CGeoPoint SkillUtils::predictedTheirInterPoint(CGeoPoint enemy, CGeoPoint ball) {
-    static const double ballAcc = FRICTION / 2;//球减速度
-    constexpr double carAcc = 4000;
-    constexpr double maxBallSpeed = 6500;
-    double dist = (enemy - ball).mod();
-    double delta = maxBallSpeed * maxBallSpeed + 2 * (carAcc - ballAcc) * dist;
-    double t = (std::sqrt(delta) - maxBallSpeed) / (carAcc - ballAcc);
-    double enemy2point = 0.5 * carAcc * t * t;
-    return enemy + Utils::Polar2Vector(enemy2point, (ball - enemy).dir());
-}
 
 bool SkillUtils::IsBallReachable(double ballVel, double length, double friction) {
     double max_dist = ballVel * ballVel / (2 * friction);
@@ -1650,7 +1640,7 @@ CGeoPoint SkillUtils::getZMarkingPos(const CVisionModule* pVision, const int rob
     const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
     const MobileVisionT& ball = pVision->ball();
 
-    CGeoPoint interceptPoint = predictedTheirInterPoint(enemy.Pos(), ball.RawPos());
+    CGeoPoint interceptPoint = getTheirInterPoint(enemyNum);
     // only enemyNum and ball vision
     double interDist = MARKING_DIST_RATE * (enemy.Pos() - interceptPoint).mod();
     // the distance of inter
