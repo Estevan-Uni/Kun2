@@ -10,7 +10,7 @@ testPos = {
 
 gPlayTable.CreatePlay{
 
-	firstState = IS_YELLOW and "drag" or "marking",
+firstState = IS_YELLOW and "drag" or "marking",
 ["drag"] = {
 	switch = function()
 	end,
@@ -26,7 +26,7 @@ gPlayTable.CreatePlay{
 },
 
 
-name = "TestMarking",
+name = "TestDrag",
 applicable ={
 	exp = "a",
 	a = true
