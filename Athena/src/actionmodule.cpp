@@ -244,7 +244,8 @@ void ActionModule::n_mcRecvData(){
 //        qDebug() << "got mc " << team << id;
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
-        if(haveImu)GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        if(haveImu) GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        else GlobalData::instance()->robotInformation[team][id].haveIMU = false;
         if(inf >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
         } else if(inf <= 0){
@@ -460,7 +461,7 @@ void ActionModule::sendMiniPacket(int team , int id, ZSS::New::Robot_Command cmd
         return;
     }
     // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-200),QString("cmds size:%1").arg(data.size()).toLatin1(),COLOR_GREEN);
-    for(int i = 0; i < 5; i++){
+    for(int i = 0; i < 10; i++){
         _n_sendMiniSocket.writeDatagram(data.c_str(), data.size(), QHostAddress(_n_address[team][id]), _n_sendMiniPort);
     }
 }

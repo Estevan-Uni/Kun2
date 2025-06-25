@@ -80,7 +80,7 @@ int CKickOffDefPosV2::GetPosNum(const CVisionModule *pVision, const CGeoPoint po
 CGeoPoint CKickOffDefPosV2::GetMidPos(const CVisionModule *pVision)
 {
 	//return this->GetKickOffDefPos(pVision, 1);
-	return CGeoPoint(- PARAM::Field::CENTER_CIRCLE_R - PARAM::Vehicle::V2::PLAYER_SIZE - 1, 0);
+	return pVision->ball().Pos() + CVector(- PARAM::Field::CENTER_CIRCLE_R - PARAM::Vehicle::V2::PLAYER_SIZE - 1, 0);
 }
 CGeoPoint CKickOffDefPosV2::GetLeftPos(const CVisionModule *pVision)
 {

@@ -841,7 +841,8 @@ void CMessiDecisionNew::judgeLeaderState()
         canPass = true;
         // mess为比较特殊的状态，所以在此重新赋值计算receiver,暂时未想到优雅的代码处理方式 added by lhc 2025.04.27
         receiverPos = chipReceive;
-        target = chipPassPos;
+        // target = chipPassPos;
+        target = chipReceive;
         generateReceiverTime();
     }
     //wang li jie add, counter情况，挑球传递
@@ -1391,7 +1392,7 @@ void CMessiDecisionNew::generatePassInfo(){
                 if (pVision->theirPlayer(i).Valid()){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
                     auto enemyProj = passSeg.projection(enemyPos);
-                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
+                    if (enemyProj.dist(enemyPos) < 2 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
                         isFlat = false;
                         chipReceive = passTarget;
                         break;
@@ -1545,7 +1546,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     //wang lijie change
-    forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && !canWeakSidePass && sideSelfPass);
+    forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff - dribbleKeepCnt * selfPassDecayStep && !canWeakSidePass && sideSelfPass);
     // forceSelfPass = 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
     maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);

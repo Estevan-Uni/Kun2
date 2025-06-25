@@ -473,7 +473,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             KickStatus::Instance()->setKick(vecNumber, power);
         else{
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
-            // power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
+            power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
             
             if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
@@ -519,10 +519,10 @@ namespace  {
             canKick = false;
         }
         if(isChip){
-            if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
-                if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
-                canKick = false;
-            }
+            // if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
+            //     if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
+            //     canKick = false;
+            // }
         }else{
             double proj_factor, to_proj_factor;
             if(isShootGoal) {
