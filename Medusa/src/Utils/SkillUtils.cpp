@@ -1703,9 +1703,6 @@ CGeoPoint SkillUtils::getZMarkingPos(const CVisionModule* pVision, const int rob
             else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(3000, 2000 + 100 * i), QString("%1 -> NONE").arg(i).toLatin1(), COLOR_RED);
         }
     }
-    //for inter or touch,仿照MarkingTouchPos.cpp？？？？？？？？？？？？？
-    if(enemy.Vel().mod() <  50*10) 
-        markingPos = enemy.Pos() + Utils::Polar2Vector(150, (ball.Pos() - enemy.Pos()).dir());
 
     //防止车出场
     if (!Utils::IsInField(markingPos, PARAM::Vehicle::V2::PLAYER_SIZE * 2))
@@ -1730,9 +1727,9 @@ CGeoPoint SkillUtils::getZMarkingPos(const CVisionModule* pVision, const int rob
         }
     }
 
-    // //防止禁区前车挤车,绕前marking
-    // if ((markingPos - enemy.Pos()).mod() < 23 * 10)
-    //     markingPos = enemy.Pos() + Utils::Polar2Vector(20 * 10, (ball.Pos()- enemy.Pos()).dir());
+    //防止禁区前车挤车,绕前marking
+    if ((markingPos - enemy.Pos()).mod() < 23 * 10)
+        markingPos = enemy.Pos() + Utils::Polar2Vector(20 * 10, (ball.Pos()- enemy.Pos()).dir());
 
     if(VERBOSE_MODE){
         GDebugEngine::Instance()->gui_debug_line(enemy.Pos(),ball.Pos(),COLOR_CYAN);
