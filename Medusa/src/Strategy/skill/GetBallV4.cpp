@@ -87,7 +87,6 @@ double NORMAL_TOUCH_DIR = 60.0;   //根据球踢出后偏移的角度判断是�
 bool FORCE_AVOID = true;
 bool USE_INTER_TOUCH = false;
 bool USE_RUSH = false;
-bool USE_FAST_APPROACH = false;
 bool USE_NEW_STATIC = true;
 bool IS_SIMULATION;
 bool FlatParamTest;
@@ -155,7 +154,6 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(aroundTurnBuffer, "GetBall/aroundTurnBuffer", 30);
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_STATIC, "GetBall/USE_NEW_STATIC", true);
     ZSS::ZParamManager::instance()->loadParam(STATIC_TOUCH_ACCURACY, "GetBall/STATIC_TOUCH_ACCURACY", 8.0);
-    ZSS::ZParamManager::instance()->loadParam(USE_FAST_APPROACH, "GetBall/USE_FAST_APPROACH", true);
     ZSS::ZParamManager::instance()->loadParam(DRIBBLE_POWER, "GetBall/DribblePower", 3);
     ZSS::ZParamManager::instance()->loadParam(RONALDO_TURN_MAX_SPEED, "GetBall/RonaldoTurnMaxSpeed", 760);
     ZSS::ZParamManager::instance()->loadParam(RONALDO_TURN_MAX_ROT_SPEED, "GetBall/RonaldoTurnMaxRotSpeed", 10);
@@ -927,7 +925,6 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector projection2Me = me.RawPos() - ballLine.projection(me.RawPos());
         CVector interPoint2Ball = ball.RawPos() - interPoint;
         CVector interPoint2Me = me.RawPos() - interPoint;
-        bool fast_approach = false;
         // getballTask.player.angle = (me.Pos() - ball.RawPos()).dir();//面向球截球
         getballTask.player.angle = me2Ball.dir();//面向球截球
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
@@ -959,57 +956,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         //普通情况，计算接球点
         else {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
-
             double dirDiff = Utils::Normalize(abs(me2Ball.dir() - interPoint2Ball.dir()));
             double interDiff = abs(Utils::Normalize(interPoint2Me.dir() - interPoint2Ball.dir()));
-
-            // if is far away from ball and inter point, face towards inter point (run faster)
-            // interDiff: 0 ~ PI. 0~PI/4: 0, PI/4~PI/2: 1, PI/2~3PI/4: 2, 3PI/4~PI: 3
-            double accel_dist = 3000;
-            bool FORCE_TOWARDS = false;
-            int level = interDiff / (M_PI / 4);
-            if(me.RawPos().dist(interPoint) > accel_dist && USE_FAST_APPROACH) {
-                if(FORCE_TOWARDS) {
-                    getballTask.player.angle = interPoint2Me.dir() + M_PI;
-                }
-                else if(level == 0 || (level == 1 && me.RawPos().dist(interPoint) > accel_dist * 2)) {
-                    getballTask.player.angle = interPoint2Me.dir();
-                }
-                else if (level == 3 || (level == 2 && me.RawPos().dist(interPoint) > accel_dist * 2)) {
-                    getballTask.player.angle = interPoint2Me.dir() + M_PI;
-                }
-                else if (level == 1 || level == 2) {
-                    double ball2InterDir = (interPoint - ball.Pos()).dir();
-                    double ball2MeDir = ball2Me.dir();
-                    double rotDiff = ball2InterDir - ball2MeDir;
-                    if(rotDiff > PARAM::Math::PI) rotDiff -= 2 * PARAM::Math::PI;
-                    if(rotDiff < -PARAM::Math::PI) rotDiff += 2 * PARAM::Math::PI;
-                    double rotdir = (rotDiff > 0) ? 1 : -1;
-
-                    getballTask.player.angle = interPoint2Me.dir() - M_PI / 2 * rotdir;
-
-                    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 300), QString("rotdir: %1").arg(rotdir).toLatin1(), COLOR_YELLOW);
-                }
-                fast_approach = true;
-
-                if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Fast Approach").toLatin1(), COLOR_YELLOW);
-            }
-            else {
-                // if(me2Ball.mod() > 50*10 && dirDiff > M_PI / 4.0) getballTask.player.angle = interPoint2Ball.dir();//面向球截球
-                // else getballTask.player.angle = me2Ball.dir();//面向球截球
-                getballTask.player.angle = me2Ball.dir();//面向球截球
-                if(IF_DEBUG && USE_FAST_APPROACH) GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 200), QString("Face Ball").toLatin1(), COLOR_YELLOW);
-            }
-
-            if(IF_DEBUG && fast_approach) {
-                GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - 3 * M_PI / 4), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() + M_PI / 4), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - M_PI / 4), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() + 3 * M_PI / 4), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir()), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - M_PI), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_line(interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() - M_PI / 2), interPoint + Utils::Polar2Vector(accel_dist, interPoint2Ball.dir() + M_PI / 2), COLOR_YELLOW);
-                GDebugEngine::Instance()->gui_debug_arc(interPoint, accel_dist, 0.0f, 360.0f, COLOR_YELLOW);                
-                GDebugEngine::Instance()->gui_debug_msg(interPoint+CVector(0, 100), QString("level: %1").arg(level).toLatin1(), COLOR_YELLOW);
-            }
-
             if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                     (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10))//追在球屁股后面，且可能撞上球
                 getballTask.player.pos = interPoint + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
