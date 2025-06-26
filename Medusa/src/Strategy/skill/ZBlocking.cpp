@@ -35,7 +35,7 @@ void CZBlocking::plan(const CVisionModule* pVision){
 
     TaskT BlockingTask(task());
 
-    BlockingTask.player.pos = ZSkillUtils::instance()->getMarkingPoint(enemyPos, enemy.Vel(), 450*10, 450*10, 450, 300*10, defPos);
+    BlockingTask.player.pos = ZSkillUtils::instance()->getMarkingPoint(enemyPos, enemy.Vel(), 500*10, 500*10, 450, 350*10, defPos);
     BlockingTask.player.angle = (ball.RawPos() - me.RawPos()).dir();//me2enemy.dir();//CVector(CGeoPoint(PARAM::Field::PITCH_LENGTH/2.0,0) - me.Pos()).dir();
     BlockingTask.player.is_specify_ctrl_method = true;
     BlockingTask.player.specified_ctrl_method = CMU_TRAJ;
