@@ -6,8 +6,16 @@
 #include "defence/DefenceInfo.h"
 #include "SkillUtils.h"
 #include "TaskMediator.h"
+namespace {
+    bool IF_DEBUG;
+    double MAX_ACC;     
+    double MAX_VEL;
+}
 
 CZMarking::CZMarking(){
+    ZSS::ZParamManager::instance()->loadParam(IF_DEBUG, "Debug/ZMarking", true);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"ZMarking/MAX_ACC",600*10);
+    ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"ZMarking/MAX_VEL",800*10);
 	_lastCycle = 0;
 }
 
@@ -18,9 +26,7 @@ void CZMarking::plan(const CVisionModule* pVision){
 
 	const MobileVisionT& ball = pVision->ball();
 	int vecNumber = task().executor;   //我方小车
-//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4500, -2400 + 200 * vecNumber), QString("vecNum = %1").arg(vecNumber).toLatin1());
 	int enemyNum = task().ball.Sender;  //敌方
-//    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -2400 + 200 * enemyNum), QString("enmNum = %1").arg(enemyNum).toLatin1());
     int pri = task().ball.receiver;
     int flag = task().player.flag;
     bool stop_mode = flag & PlayerStatus::AVOID_STOP_BALL_CIRCLE;
@@ -28,15 +34,22 @@ void CZMarking::plan(const CVisionModule* pVision){
 
 	const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
 	const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
-	CGeoPoint enemyPos = enemy.Pos();
+
 	CGeoPoint mePos = me.Pos();	
+    CGeoPoint enemyPos = enemy.Pos();
+    CGeoPoint markingPos = ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
+
 	double me2ballDir = CVector(ball.Pos() - mePos).dir();
+	double me2targetDir = CVector(markingPos - mePos).dir();
+
 	TaskT MarkingTask(task());
     if(stop_mode) MarkingTask.player.flag |= PlayerStatus::AVOID_STOP_BALL_CIRCLE;
 
     MarkingTask.player.angle = me2ballDir;
-    MarkingTask.player.pos = ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
-    GDebugEngine::Instance()->gui_debug_arc(MarkingTask.player.pos, 180, 0.0f, 360.0f);
+    // MarkingTask.player.angle = me2targetDir;
+
+    MarkingTask.player.pos = markingPos;
+    if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_arc(MarkingTask.player.pos, 180, 0.0f, 360.0f);
     if(half_field_mode) {
         MarkingTask.player.specify_path_plan_area = true;
 //        if(MarkingTask.player.pos.x() > -15) MarkingTask.player.pos.setX(-15);
@@ -46,7 +59,7 @@ void CZMarking::plan(const CVisionModule* pVision){
         DefenceInfo::Instance()->setMarkMode(vecNumber,enemyNum,false);
     }
 
-    if(enemy.Valid()){
+    if(IF_DEBUG && enemy.Valid()){
         GDebugEngine::Instance()->gui_debug_line(enemyPos,MarkingTask.player.pos,COLOR_GRAY);
     }
     MarkingTask.player.flag = (flag | PlayerStatus::ALLOW_DSS);// use DSS add by Wang in 2019.5.29
@@ -67,7 +80,10 @@ void CZMarking::plan(const CVisionModule* pVision){
     if(enemy.Vel().mod() <  50*10) meVelMod = 0;
 //    if(Utils::InOurPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE) || Utils::InTheirPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE)) meVelMod = 0;
 //    GDebugEngine::Instance()->gui_debug_line(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), MarkingTask.player.pos, COLOR_ORANGE);
-    MarkingTask.player.vel = Utils::Polar2Vector(meVelMod, meVelDir);
+    MarkingTask.player.vel = Utils::Polar2Vector(meVelMod, meVelDir); 
+    MarkingTask.player.max_acceleration = MAX_ACC;
+    MarkingTask.player.max_deceleration = MAX_ACC;
+    MarkingTask.player.max_speed = MAX_VEL;
 
     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
 
