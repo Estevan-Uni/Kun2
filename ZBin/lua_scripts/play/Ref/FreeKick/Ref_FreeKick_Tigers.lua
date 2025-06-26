@@ -173,10 +173,10 @@ local chooseTarget = function()
     math.randomseed(os.time())
     local offset = math.random(0, RAND_RANGE)
     target_pos = target_pos + CVector:new_local(offset * math.cos(randAngle), offset * math.sin(randAngle))
-    -- if BACK_KICK then
-    --     -- target_pos = messinew:freeKickPos()
-    --     -- BREAK = false
-    -- end
+    if BACK_KICK then
+        target_pos = messinew:freeKickPos()
+        BREAK = false
+    end
     kickPower = cp.toTarget(target_pos, 0.9)
 end
 

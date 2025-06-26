@@ -327,12 +327,12 @@ void CMessiDecisionNew::judgeState()
         bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
         bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(leaderNum);
         bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
-        if(theirBall || enemyHoldBall || (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().Pos().x() < PARAM::Field::PITCH_LENGTH / 0)) {
-            temp = MessiStates::Defend;
-        
-        }
-        else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState || (DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().Pos().x() > PARAM::Field::PITCH_LENGTH / 6)){
+
+        if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall) || (DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().X() > ATTACK_X)) && !isChipState){
             temp = MessiStates::Attack;
+        }
+        else if(theirBall || enemyHoldBall || (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0)) {
+            temp = MessiStates::Defend;
         }
         else {
             if(pVision->ball().X() > ATTACK_X)
@@ -922,9 +922,17 @@ void CMessiDecisionNew::judgeLeaderState()
         generateReceiverTime();
     }
     if (leaderState == LeaderStates::Dribble) {
-        dribbleKeepCnt++;
-    } else {
-        dribbleKeepCnt = 0;
+        CGeoRound leaderRound(pVision->ourPlayer(leaderNum).Pos(), 500);
+        int inRoundEnemyNum = 0;
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (pVision->theirPlayer(i).Valid() && leaderRound.inRound(pVision->theirPlayer(i).Pos())) {
+                inRoundEnemyNum++;
+            }
+        }
+        if (inRoundEnemyNum > 3) inRoundEnemyNum = 3; //限制人数
+        dribbleKeepCnt += inRoundEnemyNum;
+    } else if (dribbleKeepCnt > 0) {
+        dribbleKeepCnt--;
     }
 
 
@@ -1375,18 +1383,7 @@ void CMessiDecisionNew::generatePassInfo(){
     }
     CGeoSegment passSeg(passTarget, pVision->ball().Pos());
     if (isFlat) {
-        if (isTouching) {
-            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
-                    auto allayPos = pVision->ourPlayer(i).Pos();
-                    auto allayProj = passSeg.projection(allayPos);
-                    if (allayProj.dist(allayPos) < PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(allayProj)){
-                        normalCanKick = false;
-                        break;
-                    }
-                }
-            }
-        } else if (canKick) {
+        if (canKick) {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
                 if (pVision->theirPlayer(i).Valid()){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
@@ -1394,6 +1391,18 @@ void CMessiDecisionNew::generatePassInfo(){
                     if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
                         isFlat = false;
                         chipReceive = passTarget;
+                        break;
+                    }
+                }
+            }
+        }
+        if (isTouching && !isFlat) {
+            for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+                if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
+                    auto allayPos = pVision->ourPlayer(i).Pos();
+                    auto allayProj = passSeg.projection(allayPos);
+                    if (allayProj.dist(allayPos) < PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(allayProj)){
+                        normalCanKick = false;
                         break;
                     }
                 }
@@ -1493,14 +1502,14 @@ void CMessiDecisionNew::generatePassInfo(){
         if(PASS::weakSidePassQ > 0 && PASS::weakSidePassQ > PASS::flatPassQ * PASS::WEAK_PASS_THRESHOLD && PASS::weakSidePassQ > PASS::chipPassQ * PASS::WEAK_PASS_THRESHOLD && (!canShoot || NO_SHOOT) && weakSideSafe){
             canWeakSidePass = true;
             CGeoSegment passLine(leaderPos, weakSideTarget);
-            auto receiverProj = passLine.projection(pVision->ourPlayer(receiverNum).Pos());
-            CGeoSegment receiverLine(leaderPos, receiverProj);
+            // auto receiverProj = passLine.projection(pVision->ourPlayer(receiverNum).Pos());
+            // CGeoSegment receiverLine(leaderPos, receiverProj);
             bool weakCanFlat = true;
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
                 if (pVision->theirPlayer(i).Valid()){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
-                    auto enemyProj = receiverLine.projection(enemyPos);
-                    if (enemyProj.dist(enemyPos) < 5 * PARAM::Vehicle::V2::PLAYER_SIZE && receiverLine.IsPointOnLineOnSegment(enemyProj)){
+                    auto enemyProj = passLine.projection(enemyPos);
+                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passLine.IsPointOnLineOnSegment(enemyProj)){
                         weakCanFlat = false;
                         break;
                     }
@@ -1545,7 +1554,12 @@ void CMessiDecisionNew::generateDribbleInfo(){
     PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);
     //wang lijie change
-    forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && PASS::maxPassScore < sideSelfPassDiff && !canWeakSidePass && sideSelfPass);
+    if (dribbleKeepCnt * selfPassDecayStep > 5) {
+        forceSelfPass = false;
+    } else if (dribbleKeepCnt * selfPassDecayStep < 1) {
+        forceSelfPass = pVision->getValidNum() <= 1 || (leaderPos.x() > -2000 && leaderPos.x() < 1800 && pVision->ball().Pos().x() > -2000 && divideArea(leaderPos) ==middleSideWayArea && divideArea(pVision->ball().Pos()) ==middleSideWayArea && (PASS::maxPassScore < sideSelfPassDiff) && !canWeakSidePass && sideSelfPass);
+    }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, -2000), QString("forceSelfPass: %1").arg(forceSelfPass).toLatin1(), COLOR_GREEN);
     // forceSelfPass = 1;
     double maxScore = max(PASS::maxPassScore, PASS::maxShootScore);
     maxScore = max(maxScore, PASS::directPassQ / PASS::DIRECT_PASS_THRESHOLD);
@@ -1558,7 +1572,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     else if(PASS::selfPassScore < maxScore - PASS::CHOOSE_SELFPASS_DIFF){
         canDribble = false;
     }
-    if(forceSelfPass){
+    if(forceSelfPass && !forceChip){
         canDribble = true;
         canPass = false;
         canDirectPass = false;

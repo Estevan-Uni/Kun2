@@ -349,7 +349,7 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()<= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
         inPenaltyCorner = 0.5;
     }
-    if(Utils::InTheirPenaltyArea(candidate, 0) && !Utils::InTheirPenaltyArea(candidate, -400) && ballPos.x() > PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && (leaderPos.y() * ballPos.y() < 0)) {
+    if(Utils::InTheirPenaltyArea(candidate, 0) && !Utils::InTheirPenaltyArea(candidate, -400) && ballPos.x() > PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && (candidate.y() * ballPos.y() < 0)) {
         double dist2base = PARAM::Field::PITCH_LENGTH / 2 - candidate.x();
         if (dist2base > PARAM::Field::PENALTY_AREA_DEPTH / 2) {
             inPenaltyThreat = 0.6;

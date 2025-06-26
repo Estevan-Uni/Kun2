@@ -2297,7 +2297,7 @@ bool SkillUtils::isInWeakSideArea(CGeoPoint pos)
 
 int SkillUtils::judgeSide(CGeoPoint pos)
 {
-    if (pos.x() >= WEAK_PASS_LINE) {
+    if (pos.x() >= -WEAK_PASS_LINE) {
         if (pos.y() >=WEAK_PASS_SIDE) {
             return LEFTSIDE;
         } else if (pos.y() <= -WEAK_PASS_SIDE) {
