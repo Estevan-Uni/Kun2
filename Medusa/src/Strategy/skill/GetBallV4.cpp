@@ -308,7 +308,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     fraredOff = RobotSensor::Instance()->fraredOff(robotNum);
     /********* 判断方式 **********/
     // judgeMode(pVision);
-    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
+    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, needkick, isTouch, rushMode, safeMode);
 
 //    getBallMode = ball.Vel().mod()<500?RUSH:INTER;
     /*****************决策执行********************/
@@ -362,7 +362,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             waitPoint = CGeoPoint(99999,99999);
             isTouch = false;
             // judgeMode(pVision);
-            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
+            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, needkick, isTouch, rushMode, safeMode);
         }
         else if (canInterceptBall) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Wait Touch", COLOR_YELLOW);
@@ -373,7 +373,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         } else {
             isTouch = false;
             // judgeMode(pVision);//随你咋办
-            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, isTouch, rushMode, safeMode);
+            getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, robotNum, targetPoint, lastGetBallMode, chip, needkick, isTouch, rushMode, safeMode);
         }
     }
     /***************** rush *****************/

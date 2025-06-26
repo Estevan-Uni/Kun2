@@ -2143,7 +2143,7 @@ void SkillUtils::iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos,
 }
 
 
-int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool chip, bool wait_touch, bool rushMode, bool safeMode) {
+int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool chip, bool needkick, bool wait_touch, bool rushMode, bool safeMode) {
     auto me = pVision->ourPlayer(vecNum);
     auto ball = pVision->ball();
     CGeoPoint interPoint = getOurInterPoint(vecNum);
@@ -2201,8 +2201,13 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
                 getBallMode = lastGetBallMode;
         } 
         else if(USE_INTER_TOUCH && !chip) {
-            // intertouch cnt no use here
             getBallMode = GetBallModes::INTER_TOUCH;
+        }
+        if(needkick){
+            getBallMode = GetBallModes::INTER_TOUCH;
+        }
+        else{
+            getBallMode = GetBallModes::INTER;    
         }
     }
     else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase

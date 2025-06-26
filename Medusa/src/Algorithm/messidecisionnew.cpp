@@ -737,7 +737,6 @@ void CMessiDecisionNew::generateTarget()
         freeKickFlatPass();
     }
     //inter touch时生成信息延时
-    
     isTouching = (getBallMode == GetBallModes::INTER_TOUCH);
     if(needRunPosUpdate() && !forceSelfPass){
         if(!isTouching){
@@ -763,7 +762,7 @@ void CMessiDecisionNew::generateTarget()
     if(needRunPos()){
         generateOtherRunPos();
     }
-    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode, !isFlat);
+    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode, !isFlat, canKick);
 }
 
 //判断当前leader状态, 决策树
