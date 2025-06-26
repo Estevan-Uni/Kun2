@@ -327,8 +327,11 @@ void CMessiDecisionNew::judgeState()
         bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
         bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(leaderNum);
         bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
-
-        if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall) || (DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().X() > ATTACK_X)) && !isChipState){
+        if ((DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().X() > ATTACK_X) && !isChipState) {
+            temp = MessiStates::Attack;
+        } else if (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0) {
+            temp = MessiStates::Defend;
+        }else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState){
             temp = MessiStates::Attack;
         }
         else if(theirBall || enemyHoldBall || (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0)) {
@@ -736,7 +739,7 @@ void CMessiDecisionNew::generateTarget()
         freeKickFlatPass();
     }
     //inter touch时生成信息延时
-    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode, !isFlat);
+    
     isTouching = (getBallMode == GetBallModes::INTER_TOUCH);
     if(needRunPosUpdate() && !forceSelfPass){
         if(!isTouching){
@@ -762,6 +765,7 @@ void CMessiDecisionNew::generateTarget()
     if(needRunPos()){
         generateOtherRunPos();
     }
+    getBallMode = ZSkillUtils::instance()->judgeOurGetBallMode(pVision, leaderNum, target, getBallMode, !isFlat);
 }
 
 //判断当前leader状态, 决策树
