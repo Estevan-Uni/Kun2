@@ -331,13 +331,11 @@ void CMessiDecisionNew::judgeState()
             temp = MessiStates::Attack;
         } else if (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0) {
             temp = MessiStates::Defend;
-        }else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState){
+        } else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState){
             temp = MessiStates::Attack;
-        }
-        else if(theirBall || enemyHoldBall || (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0)) {
+        } else if(theirBall || enemyHoldBall) {
             temp = MessiStates::Defend;
-        }
-        else {
+        } else {
             if(pVision->ball().X() > ATTACK_X)
                 temp = MessiStates::Attack;
             else if(pVision->ball().X() < DEFEND_X)
