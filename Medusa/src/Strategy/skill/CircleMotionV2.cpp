@@ -93,6 +93,7 @@ namespace  {
     double rawRotVelRatio;
     double rotateMaxAcc;
     bool forceIMU=false;
+    double selfpassRelativeVel = 1000;
     
 //     int nx = 3;
 //     int nu = 3;
@@ -184,6 +185,7 @@ CCircleMotionV2::CCircleMotionV2()
     imu_flag = false;
 
     ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
+    ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/selfpassRelativeVel", 500);
 
     // pid controller init
     if(isSim) {
@@ -252,6 +254,10 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     }
     else forceIMU = true;
     if(forceIMU)use_imu[task().executor] = true;
+
+    // for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+    //     use_imu[task().executor] = false;
+    // }
     // if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
     style = task().player.style;
     vx_offset = task().player.vel.rotate(-me.Dir()).x(); //player.speed_x
@@ -982,8 +988,9 @@ void CCircleMotionV2::trackCircle(
     }
 }
 
-void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l, const double v_closetarget, const CVisionModule *pVision)
+void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l,  double v_closetarget, const CVisionModule *pVision)
 {
+    // v_closetarget = selfpassRelativeVel;
     const int vecNum = task().executor;
     double linewmax = 8;  //角度pid速度阈值
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
@@ -1043,11 +1050,12 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     CGeoPoint mepro_l = targetline_l.projection(me.RawPos());
     CVector vn1_vec = mepro_l-me.RawPos();  //y方向误差
     vnmax = 1500;   //y方向pid速度限制
+    // 分情况选择pid参数、速度限制
+    bool isnearpos = me.Pos().dist(contact_l) < 1000 ? true : false;
+    bool largedirdiff = ((fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500) &&me.Pos().dist(contact_l) > 1000) ? true : false;
+    bool farline = (me.Pos().dist(mepro_l) > 500&&me.Pos().dist(contact_l) > 1000) ? true : false;
+        
     if(use_expert_pid){
-        // 分情况选择pid参数、速度限制
-        bool isnearpos = me.Pos().dist(contact_l) < 1000 ? true : false;
-        bool largedirdiff = (fabs(Utils::Normalize(me.Dir()-angle_l))>0.6||me.Pos().dist(mepro_l)>500||fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))>500 &&me.Pos().dist(contact_l) > 1000) ? true : false;
-        bool farline = (me.Pos().dist(mepro_l) > 1000&&me.Pos().dist(contact_l) > 1000) ? true : false;
         if(fabs(me.Pos().dist(mepro_l))/fabs(contact_l.dist(mepro_l)) > tan(20.0/180.0*PARAM::Math::PI)) farline = true;
 
         if(isnearpos /*&& fabs(Utils::Normalize(me.Dir()-angle_l))<0.1*/ && me.Pos().dist(mepro_l) < 10)vnmax = nearline_vnmax;    //nearpos
@@ -1113,12 +1121,20 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     //calculate vx
     double a_factor = 1.5, vel_factor = 2.0; //vel_factor used to be 2.8
+    // a_factor = 2.5;
     double aw_real, time_acc, time_dec, time_flat, time_all;
+    time_acc = 0;
+    time_dec = 0;
+    time_flat = 0;
+    time_all = 0;
     double reverse = 0; //是否已经冲过目标点，需要后退
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
 
+    // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.RawVel()*target_dir.rotate(reverse).unit(), Utils::Polar2Vector(v_closetarget,me.RawDir())*target_dir.rotate(reverse).unit(), 4000/*TRACKLINE_ACC*/, 4000/*tracklineDec*/, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
-    
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200),QString("dist: %1 v0: %2 v1: %3").arg(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target))).arg(me.Vel()*target_dir.rotate(reverse).unit()).arg( v_closetarget).toLatin1());
+            
     double v_alongline;
 
     // control strategy: if pid in y and rot direction haven't converge, then lower the speed in x direction
@@ -1138,7 +1154,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt);
-    if(task().player.FORCE_ACC){
+    if(task().player.FORCE_ACC && !farline && !largedirdiff){
         double dvel = task().player.force_acc * delt;
         if(fabs(reverse)>1e-2) v_alongline = std::clamp(me.Vel()*target_dir.rotate(reverse).unit() + dvel, -vmax, 0.0);
         else v_alongline = std::clamp(me.Vel()*target_dir.rotate(reverse).unit() + dvel, 0.0, vmax);

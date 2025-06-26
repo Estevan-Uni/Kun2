@@ -18,7 +18,7 @@ namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const double vball_thread = 50;
     const double angle_thread = 0.2;
-    const bool chaseball_verbose = false;
+    const bool chaseball_verbose = true;
     double CHASE_ACC = 4000;
     double CHASE_SPEED = 4000;
     double RUSH_SPEED = 1200;
@@ -26,6 +26,8 @@ namespace  {
     double FRICTION;
     double meDirRatio = 0.8;
     double kickPowerRatio = 0.6;
+    double decDist = 300;
+    double selfpassRelativeVel = 1000;
 }
 
 CChaseBall::CChaseBall()
@@ -39,10 +41,13 @@ CChaseBall::CChaseBall()
     lastBallPos = CGeoPoint(-9999,-9999);   // fix bugs in new rush very ugly, need a more elegant way
 
     clearParams();
+    ZSS::ZParamManager::instance()->loadParam(decDist, "GetBall/decDist", 400);
     ZSS::ZParamManager::instance()->loadParam(isSim, "Alert/IsSimulation", false);
     ZSS::ZParamManager::instance()->loadParam(CHASE_ACC,"CGotoPositionV2/MNormalAcc",4000);
     ZSS::ZParamManager::instance()->loadParam(CHASE_SPEED,"CGotoPositionV2/MNormalSpeed",4000);
-    ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "GetBall/RushSpeed", 1200);
+    // ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "GetBall/RushSpeed", 1200);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "CircleMotion/MaxtracklineVel", 1500);
+    ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/SelfpassRelativeVel", 500);
     if (isSim)
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
     else
@@ -73,6 +78,8 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
         kick_power = me.Pos().dist(target_pos) - me.Vel().rotate(-me.Dir()).x();
         kick_power = fmin(kick_power, 4000);
         kick_power = fmax(kick_power, 2000);
+        kick_power = kick_power / kickPowerRatio;
+        kick_power = 3000;
     }
     else
     {
@@ -98,6 +105,7 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
     }
     if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
     kick_power*=kickPowerRatio;
+    if(!isSim)kick_power = 10;
     if (chaseball_verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4500,3600), QString("chaseballPower: %1").arg(kick_power).toLatin1(),COLOR_WHITE);
     return kick_power;
 }
@@ -127,8 +135,13 @@ void CChaseBall::plan(const CVisionModule* pVision)
     const PlayerVisionT& me = pVision->ourPlayer(robotNum);
     CVector me_dir = Utils::Polar2Vector(1, me.Dir());
     bool frared = RobotSensor::Instance()->IsInfraredOn(robotNum);
+    int fraredOn = RobotSensor::Instance()->fraredOn(robotNum);
 
     bool chaseBallFix = false;
+    if(me.Pos().x() > PARAM::Field::PITCH_LENGTH/12.0*3.0){ // 接近敌方禁区，确保控球稳定
+        frared = fraredOn > 10 ? true : false;
+    }
+    static bool mild_rush = false;
 
     //can't see the ball
     CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
@@ -142,7 +155,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
         if (canKick(pVision, target_pos, kick_power))
         {
             KickStatus::Instance()->setKick(robotNum, kick_power);
-            myTask.player.style = 1; //style
+            myTask.player.style = 3; //style
             myTask.player.pos = ballPos;
             myTask.player.angle = (target_pos-me.RawPos()).dir();
             myTask.player.dribble_power = 0;
@@ -198,6 +211,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"turning");          
         }
+        mild_rush = false;
     }
 
     else //!frared
@@ -208,19 +222,21 @@ void CChaseBall::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_line(me.RawPos(), ballPos, COLOR_ORANGE);
         }
         bool USE_CHSAE_FIX = false;
-        if((me.RawPos().dist(ballPos) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && chaseAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && USE_CHSAE_FIX) {
-            // fix direction
-            myTask.player.pos = ballPos;
-            myTask.player.angle = ball.Vel().dir();
-            // myTask.player.angle = me2ball.dir();
-            myTask.player.flag = kick_flag;
-            myTask.player.vel = ball.Vel()*0.8;
-            chaseBallFix = true;
-            setSubTask(PlayerRole::makeItGoto(robotNum, myTask.player.pos, myTask.player.angle, myTask.player.vel, 0, myTask.player.flag));
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,200), QString("ChaseBallFix").toLatin1(), COLOR_ORANGE);
-            GDebugEngine::Instance()->gui_debug_line(myTask.player.pos, myTask.player.pos + myTask.player.vel, COLOR_ORANGE);
-        }
-        else {
+        bool USE_GETBALL_RUSH = true;
+        // if((me.RawPos().dist(ballPos) <= (PARAM::Vehicle::V2::PLAYER_SIZE + PARAM::Field::BALL_SIZE)*2) && chaseAngDiff > PARAM::Vehicle::V2::DRIBBLE_ANGLE && USE_CHSAE_FIX) {
+        //     // fix direction
+        //     myTask.player.pos = ballPos;
+        //     myTask.player.angle = ball.Vel().dir();
+        //     // myTask.player.angle = me2ball.dir();
+        //     myTask.player.flag = kick_flag;
+        //     myTask.player.vel = ball.Vel()*0.8;
+        //     chaseBallFix = true;
+        //     setSubTask(PlayerRole::makeItGoto(robotNum, myTask.player.pos, myTask.player.angle, myTask.player.vel, 0, myTask.player.flag));
+        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,200), QString("ChaseBallFix").toLatin1(), COLOR_ORANGE);
+        //     GDebugEngine::Instance()->gui_debug_line(myTask.player.pos, myTask.player.pos + myTask.player.vel, COLOR_ORANGE);
+        // }
+        // else 
+        if(!USE_GETBALL_RUSH){
             //chaseball
             // ball almost static, added by wzf 2024.5.16
             double ballStaticVel = 20;
@@ -252,10 +268,16 @@ void CChaseBall::plan(const CVisionModule* pVision)
             double relative_vel0 = ball.Vel().mod() > 10 && ball.Vel().mod() < 7000 ? (me.Vel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.Vel()*Utils::Polar2Vector(1, target_angle);
 
             double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
+                        traj_time = 0;
+            traj_time_acc = 0;
+            traj_time_dec = 0;
+            traj_time_flat = 0;
             compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
                             CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
                             traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                             MOVE_X, ACCURATE);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(traj_time_acc).arg(traj_time_dec).arg(traj_time_flat).arg(traj_time).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2700),QString("dist: %1 v0: %2 v1: %3").arg(-meProPoint.dist(ballPos)).arg(relative_vel0).arg(0).toLatin1());
             double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
             run_dist = fmax(0, run_dist);
             double vclose = fmin(ball.Vel().mod()+1000, 2*RUSH_SPEED);
@@ -270,6 +292,211 @@ void CChaseBall::plan(const CVisionModule* pVision)
             GDebugEngine::Instance()->gui_debug_msg(myTask.player.pos,"rush_pos",COLOR_GREEN);
             if (chaseball_verbose)
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2400,2800),"chaseball");
+        }
+        else{
+            const CVector me2Ball = ball.RawPos() - me.RawPos();
+            const CVector ball2Me = me.RawPos() - ball.RawPos();
+            bool IF_DEBUG = true;
+            // double meDirRatio = fmin(500, me2Ball.mod())/500;
+            // double meDirRatio = 0.5;
+            double meBallDist = me.Pos().dist(ball.Pos());
+            // if(ballVel.mod()<1000)meDirRatio = std::fmin(std::fmax((-0.5/1000.0*(meBallDist-1000) + 1.0),0.5),1.0);   //越靠近越大
+            double meDirRatio = (me.Pos().dist(ball.Pos()) < 200 )? 0.5 : 0; // 0.2
+            // double meDirRatio =  (fabs((ball.Pos()-me.Pos()).theta(Utils::Polar2Vector(1,me.Dir())) )> (45.0/180.0*PARAM::Math::PI)) ? 1.0 : 0.0;
+
+            // ball almost static, added by wzf 2024.5.16
+            double ballStaticVel = 20;
+            if(ball.Vel().mod() < ballStaticVel && pVision->getCycle() - last_cycle < 10 && ball.Pos().dist(lastBallPos) < 6) {
+                double rushAng = fabs(Utils::Normalize((newRushStartPos - ball.RawPos()).dir() - ball2Me.dir()));   // rush over the ball, reset the start pos
+                if((newRushStartPos == CGeoPoint(-9999,-9999) || (!(newRushStartPos == CGeoPoint(-9999,-9999)) && rushAng > PARAM::Math::PI / 4.0)) && Utils::IsInField(me.RawPos()))
+                    newRushStartPos = me.RawPos();
+            }
+            else newRushStartPos = CGeoPoint(-9999,-9999);
+
+            CVector meFrontVec = Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.Dir());
+            CGeoPoint ballPos = ball.Valid() ? ball.Pos() : me.RawPos() + meFrontVec;
+            CVector ballVel;
+            if(newRushStartPos == CGeoPoint(-9999,-9999))
+                ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-me.RawPos();
+            else ballVel = ball.Vel().mod() > ballStaticVel && ball.Vel().mod() < 7000 && ball.Vel()*(ballPos-me.RawPos())>0 ? ball.Vel() : ballPos-newRushStartPos;
+            if(IF_DEBUG && !(newRushStartPos == CGeoPoint(-9999,-9999))) {
+                GDebugEngine::Instance()->gui_debug_x(newRushStartPos, COLOR_YELLOW);
+                GDebugEngine::Instance()->gui_debug_line(newRushStartPos, ball.Pos(), COLOR_YELLOW);
+            }
+            static double last_target_angle, ballangle;
+            bool use_last_angle = false;
+            CGeoLine last_target_line(ballPos, last_target_angle);
+            CGeoPoint melastProPoint = last_target_line.projection(me.Pos());
+            double lla = last_target_angle;
+            double theta = std::atan(melastProPoint.dist(me.Pos()) / melastProPoint.dist(ballPos));
+            if(!ball.Valid())use_last_angle = true;
+            else if(fabs(Utils::Normalize((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() - last_target_angle))>PARAM::Math::PI/2.0){    //不合理
+                use_last_angle = false;
+            }
+            else if(melastProPoint.dist(ballPos) < 250 && melastProPoint.dist(me.Pos())< 50){   //非常近
+                use_last_angle = true;
+                if(ball.Vel().mod()>300)last_target_angle = ballVel.dir();
+            }
+            else if(ball.Vel().mod()>300){
+                use_last_angle = false;
+            }
+            else if(theta > (20.0/180.0*PARAM::Math::PI)) {
+                use_last_angle = false;
+            }
+            else if(theta > (10.0/180.0*PARAM::Math::PI)){
+                use_last_angle = true;
+                if((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() > last_target_angle)last_target_angle = last_target_angle + 10.0/180.0*PARAM::Math::PI;
+                else last_target_angle = last_target_angle - 10.0/180.0*PARAM::Math::PI;
+            }
+            else {
+                use_last_angle = true;
+            }
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("uselastangle: %1 tar:%2 initL:%3 lastAng:%4 ").arg(use_last_angle).arg((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir()).arg(lla).arg(last_target_angle).toLatin1());
+
+            // if(robotNum == MessiDecisionNew::Instance()->getLeaderNum()){
+            //     if(ball.Vel().mod() > 1000 && ball.Vel().mod() < 2000){
+            //         ballangle = last_target_angle;
+            //     }
+            // }
+
+            CVector me2ball_vel = (ballPos-me.RawPos()).unit();
+            double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+            // if(me2ball_vel.mod()<200)target_angle = me2ball_vel.dir();
+            // GDebugEngine::Instance()->gui_debug_line(ballPos, ballPos + Utils::Polar2Vector(1000, me2ball_vel.dir()), COLOR_CYAN);
+            if(use_last_angle && ballPos.dist(me.RawPos()) < 200){//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
+                target_angle = last_target_angle;
+            }
+            // if (needforcekick && me.RawPos().dist(ball.RawPos()) < 500) {           //penalty有bug！！！
+            //     target_angle = Utils::Normalize((task().player.pos - ball.RawPos()).dir());
+            // }
+            CGeoLine target_line(ballPos, target_angle);
+            CGeoPoint meProPoint = target_line.projection(me.Pos());
+            double relative_vel0 = ball.Vel().mod() > 180 && ball.Vel().mod() < 7000 ? (me.RawVel()-ball.Vel())*Utils::Polar2Vector(1, target_angle) : me.RawVel()*Utils::Polar2Vector(1, target_angle);
+
+            double traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat;
+            traj_time = 0;
+            traj_time_acc = 0;
+            traj_time_dec = 0;
+            traj_time_flat = 0;
+            double final_relative_vel = selfpassRelativeVel;
+            // if(me.Pos().dist(ball.Pos())>500) mild_rush = true;
+            if(mild_rush){
+                compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
+                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
+                            MOVE_X, ACCURATE);                
+            }
+            else
+                compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, final_relative_vel,
+                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
+                            MOVE_X, ACCURATE);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(traj_time_acc).arg(traj_time_dec).arg(traj_time_flat).arg(traj_time).toLatin1());
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2700),QString("dist: %1 v0: %2 v1: %3 mild_rush: %4").arg(-meProPoint.dist(ballPos)).arg(relative_vel0).arg(final_relative_vel).arg(mild_rush).toLatin1());
+            // myTask.player.FORCE_ACC = true;
+            // myTask.player.force_acc = traj_accel>0 ? 4000 : -4000; // 4000 for acc, -4000 for dec
+
+
+            // double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
+        //     run_dist = fmax(20, run_dist);
+        //    if(me.Pos().dist(ball.Pos()) < 100){
+        //        run_dist = 10.0;
+        //    }
+
+            double run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), 1360)*0.9;    //确保匀速跟球的速度在3500左右
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,1000),QString("run_dist: %1").arg(run_dist).toLatin1());
+            if (ball.Vel().mod()>2000 && me.Pos().dist(ball.Pos()) > decDist)run_dist = 1360*0.9;
+            CGeoSegment runSeg(ballPos, ballPos + Utils::Polar2Vector(run_dist, target_angle));
+            CGeoPoint theirProj = runSeg.projection(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos());
+            bool onSeg = runSeg.IsPointOnLineOnSegment(theirProj);
+            if (onSeg && theirProj.dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos()) < 300) {    //防止目标点上存在障碍，导致不必要的避障
+                run_dist = fmax(theirProj.dist(ballPos) - 200,20);
+            }
+            run_dist = fmax(20, run_dist);
+            if(me.Pos().dist(ball.Pos()) < 200){
+                run_dist = 10.0;
+            }
+            if(fraredOn>5)run_dist = 0;
+
+            run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time), PARAM::Field::PENALTY_AREA_DEPTH) ;
+            run_dist = fmax(0, run_dist);
+
+            if(!mild_rush){
+                double acc_dist, flat_dist, dec_dist;
+                if(relative_vel0>0){
+                    acc_dist = me.RawVel().mod() * traj_time_acc + 0.5 * 4000 * std::pow(traj_time_acc, 2);
+                    flat_dist = traj_time_flat * (me.RawVel().mod() + 4000 * traj_time_acc);
+                    dec_dist = (me.RawVel().mod() + 4000 * traj_time_acc) * traj_time_dec - 0.5 * (4000) * std::pow(traj_time_dec, 2);
+                }
+                else{
+                    double dec0 = fabs(relative_vel0)/(4000-FRICTION/2.0);
+                    double dec1 = traj_time_dec - dec0;
+                    double acc = dec0 + traj_time_acc;
+                    acc_dist = me.RawVel().mod() * acc + 0.5 * 4000 * std::pow(acc, 2);
+                    flat_dist = traj_time_flat * (me.RawVel().mod() + 4000 * acc);
+                    dec_dist = (me.RawVel().mod() + 4000 * acc) * dec1 - 0.5 * (4000) * std::pow(dec1, 2);
+                }
+                run_dist = acc_dist + flat_dist + dec_dist;
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2900),QString("origin_dist: %1 acc:%2 flat:%3 dec:%4").arg(run_dist).arg(acc_dist).arg(flat_dist).arg(dec_dist).toLatin1());
+                run_dist = run_dist - meProPoint.dist(ballPos);
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("run_dist: %1").arg(run_dist).toLatin1());
+            }
+            
+                    //   double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
+
+            // do not avoid their vehicle when close to ball
+            std::vector<int> enemiesAroundBall;
+            bool enemyBlockBall = false;
+            if(WorldModel::Instance()->getEnemyAmountInArea(ball.Pos(), 1000, enemiesAroundBall, 0)) {
+                for(auto enemyNum : enemiesAroundBall) {
+                    auto enemy = pVision->theirPlayer(enemyNum);
+                    CVector ball2enemy = enemy.Pos() - ball.Pos();
+                    CVector ball2Me = me.Pos() - ball.Pos();
+                    double enemyBlockAngle = fabs(Utils::Normalize(ball2enemy.dir() - ball2Me.dir()));
+                    if(enemyBlockAngle < PARAM::Math::PI/3.0) {
+                        enemyBlockBall = true;
+                        break;
+                    }
+                }
+            }
+            if(!enemyBlockBall && me2Ball.mod() < 1000 && me.RawVel().mod() < 1100) {
+                myTask.player.flag |= PlayerStatus::NOT_AVOID_THEIR_VEHICLE;
+                // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "NOT_AVOID_THEIR_VEHICLE", COLOR_YELLOW);
+            }
+            last_target_angle = target_angle;
+
+            double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
+            if( !(fabs(Utils::Polar2Vector(1,me.Dir()).theta(ball.Vel()))>15.0/180.0*PARAM::Math::PI && me.Pos().dist(ball.Pos())<300) )vclose = fmin(ball.Vel().mod()+selfpassRelativeVel, RUSH_SPEED);
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
+            myTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
+            myTask.player.angle = Utils::Normalize(target_angle + KickRegulation::instance()->getRegulateAngle(robotNum));
+            myTask.player.style = OnlyTrackLine;
+            myTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
+            myTask.player.max_speed = CHASE_SPEED;
+            myTask.player.dribble_power = 3;
+            myTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+//                    myTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
+            if(!Utils::IsInField(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+                Utils::MakeInField(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+            }
+            // if(Utils::InOurPenaltyArea(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)  ) {
+            //     Utils::MakeOutOfOurPenaltyArea(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+            // }
+            // if ( Utils::InTheirPenaltyArea(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)) {
+            //     Utils::MakeOutOfTheirPenaltyArea(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
+            // }
+            if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                myTask.player.vel = CVector(0,0);
+            }
+            // if (!ballplacement && Utils::InTheirPenaltyArea(myTask.player.pos,AVOID_PENALTY)){
+            //     myTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(myTask.player.pos,AVOID_PENALTY);
+            //     myTask.player.vel = CVector(0,0);
+            // }
+            // if (!ballplacement && robotNum != goalieNumber && Utils::InOurPenaltyArea(myTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+            //     myTask.player.pos = Utils::MakeOutOfOurPenaltyArea(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE);
+            //     myTask.player.vel = CVector(0,0);
+            // }
+        
         }
     }
 
@@ -346,6 +573,9 @@ bool CChaseBall::canKick(const CVisionModule* pVision, const CGeoPoint targetPos
     CVector composeVec = meDir.unit()*meDirRatio + ball_predicted_vel.unit()*(1-meDirRatio);
     CVector targetVec = targetPos-me.RawPos();
     if (fabs(composeVec.theta(targetVec)) > angle_thread) return false;
+
+    //增加一个逻辑判断：如果球踢出后，无法在球出界前拿到球，则返回false
+
 
     std::vector<int> enemyNumVec;
     if (fabs(me.RotVel()) > 1 && WorldModel::Instance()->getEnemyAmountInArea(me.RawPos(), 2000, enemyNumVec, 0))

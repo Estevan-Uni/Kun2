@@ -38,12 +38,12 @@ class CKickRegulation
 public:
     CKickRegulation();
     bool regulate(int player, const CGeoPoint& target, double& needBallVel, double& playerDir, bool isChip = false);
-    double regulateCheck(int player, double needBallVel, double needDir, bool isChip = false, double tolerance = 0.08, bool isTurnAroundBall = false, bool needShowDebugInfo = false);
+    double regulateCheck(int player, double needBallVel, double needDir, bool isChip = false, double tolerance = 0.08, bool isTurnAroundBall = false);
     double predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir);
     double getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip);
     CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false);
     CVector getRegulateFlatVel(const int player, double needBallVel, double needDir);
-    double getRegulateAngle();
+    double getRegulateAngle(const int player);
 private:
     CVector getRobotSupportVel(int player);
     bool needCompensateAngle;

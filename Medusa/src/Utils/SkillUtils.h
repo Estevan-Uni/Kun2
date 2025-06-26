@@ -120,8 +120,6 @@ class SkillUtils {
     //计算敌方某辆车的截球时间和截球点
     bool predictedTheirInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
 
-    //计算对方某辆车的截球时间和截球点
-    CGeoPoint predictedTheirInterPoint(CGeoPoint enemy, CGeoPoint ball);
     //
     double getOurBestInterTime();
 
@@ -271,7 +269,7 @@ class SkillUtils {
 
     void iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos, CVector vel, double offset);
 
-    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
+    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot, ourBestRobot_holding;
     double ourBestTime, theirBestTime;
     int ourBestMode, theirBestMode;
     int weakSide;

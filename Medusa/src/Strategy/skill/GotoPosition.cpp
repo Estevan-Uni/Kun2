@@ -509,9 +509,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         dribblePower = DRIBBLE_DISABLED;
     }
 
-    if (dribble) {
-        dribblePower = DRIBBLE_NORAML;
-    }
+    // if (dribble) {
+    //     dribblePower = DRIBBLE_NORAML;
+    // }
     
 //    // TestMove
 //    if (IsTestMove)

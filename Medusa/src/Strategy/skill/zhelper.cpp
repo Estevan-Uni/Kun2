@@ -55,7 +55,7 @@ void CZHelper::plan(const CVisionModule* pVision){
     auto vel = Utils::Polar2Vector(meVelMod, meVelDir);
 
     if (enemy2ball.mod()>PARAM::Vehicle::V2::PLAYER_SIZE*1.5){
-        setSubTask(PlayerRole::makeItAMarkEnemy(vecNumber, enemyNum, ballPos));
+        setSubTask(PlayerRole::makeItAMarkEnemy(vecNumber, enemyNum, ballPos)); //zblocking
         GDebugEngine::Instance()->gui_debug_msg(me.Pos(),"H:Blocking");
     }else{
         int flag = 0;

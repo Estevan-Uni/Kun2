@@ -841,7 +841,8 @@ void CMessiDecisionNew::judgeLeaderState()
         canPass = true;
         // mess为比较特殊的状态，所以在此重新赋值计算receiver,暂时未想到优雅的代码处理方式 added by lhc 2025.04.27
         receiverPos = chipReceive;
-        target = chipPassPos;
+        // target = chipPassPos;
+        target = chipReceive;
         generateReceiverTime();
     }
     //wang li jie add, counter情况，挑球传递
@@ -1388,7 +1389,7 @@ void CMessiDecisionNew::generatePassInfo(){
                 if (pVision->theirPlayer(i).Valid()){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
                     auto enemyProj = passSeg.projection(enemyPos);
-                    if (enemyProj.dist(enemyPos) < 4 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
+                    if (enemyProj.dist(enemyPos) < 2 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
                         isFlat = false;
                         chipReceive = passTarget;
                         break;

@@ -81,12 +81,12 @@ void compute_motion_1d(double x0, double v0, double v1,
         return;
     }
 
-    //v 同向且v1>v0 x方向 ， 加速度拉最大
-    if(pT == MOVE_X && fabs(v1) > 1e-8
-            && fabs(v0) < fabs(v1) && v0 * v1 > 0) {
-        traj_accel = copysign(a_max, v1);
-        return;
-    }
+    // //v 同向且v1>v0 x方向 ， 加速度拉最大
+    // if(pT == MOVE_X && fabs(v1) > 1e-8
+    //         && fabs(v0) < fabs(v1) && v0 * v1 > 0) {
+    //     traj_accel = copysign(a_max, v1);
+    //     return;
+    // }
 
 
     double decFactor = (pT == ROTATE ? 1.0 : DEC_FACTOR);
@@ -131,14 +131,14 @@ void compute_motion_1d(double x0, double v0, double v1,
         double time_to_accel = fabs(v1) / a_max;
         double x_to_accel = (v1 * v1) / (2.0 * a_max);
 
-        if (fabs(v1) > 1e-8 && mode == ACCURATE) {
-            compute_motion_1d(x0 + copysign(x_to_accel, v1), v0, 0, a_max * a_factor, d_max * a_factor,
-                              v_max, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);
-            traj_time += time_to_accel;
-            if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R4").toLatin1(), timeDebugColor);
-            return;
-        }
-        else {
+        // if (fabs(v1) > 1e-8 && mode == ACCURATE) {
+        //     compute_motion_1d(x0 + copysign(x_to_accel, v1), v0, 0, a_max * a_factor, d_max * a_factor,
+        //                       v_max, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);
+        //     traj_time += time_to_accel;
+        //     if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R4").toLatin1(), timeDebugColor);
+        //     return;
+        // }
+        // else {
             compute_motion_1d(x0 + copysign(x_to_stop, v0), 0, v1, a_max * a_factor, d_max * a_factor,
                               v_max, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);    // 递归运算直到跳出这一条件
             traj_time += time_to_stop;                                                                    // 加上路径规划时间
@@ -158,7 +158,7 @@ void compute_motion_1d(double x0, double v0, double v1,
             }
             if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R5").toLatin1(), timeDebugColor);
             return;
-        }
+        // }
     }
 
     if (accel_dist_to_v1 > fabs(x0) && fabs(v0) < fabs(v1)) {

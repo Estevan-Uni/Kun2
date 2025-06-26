@@ -39,13 +39,14 @@ struct RobotMsg{
     int lastfakefraredOn;
     bool lastinfrared;
     int lastfraredOn;
+    int realfraredOff; // 记录硬件的fraredOff
     infraredState infraredStatus;
     bool haveIMU;
     double battery;
     unsigned char flat_kick;
     unsigned char chip_kick;
     CGeoPoint dribblePoint;
-    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastfraredOn(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),battery(0.0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
+    RobotMsg():infrared(false),fraredOn(0),fraredOff(0),mayinfrared(0),lastfakefraredOn(0),lastfraredOn(0),realfraredOff(0),lastinfrared(false),infraredStatus(INFRARED_NORMAL),haveIMU(false),battery(0.0),flat_kick(0),chip_kick(0),dribblePoint(CGeoPoint(-99990,-99990)){
     }
     void reset(){
         dribblePoint = CGeoPoint(-99990,-99990);
@@ -187,6 +188,7 @@ public:
             if(robotMsg[i].infrared && checkPossibleInfrared(ballValid,ballPos,pVision->ourPlayer(i))){
                 robotMsg[i].fraredOn = robotMsg[i].fraredOn >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOn + 1;
                 robotMsg[i].fraredOff = 0;
+                robotMsg[i].realfraredOff = 0;
             }else{
                 robotMsg[i].infrared = false;
                 // if(robotMsg[i].fraredOff == 0) robotMsg[i].lastfraredOn = robotMsg[i].fraredOn;
@@ -195,6 +197,7 @@ public:
                     robotMsg[i].fraredOn = 0;
                 }
                 robotMsg[i].fraredOff = robotMsg[i].fraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].fraredOff + 1;
+                robotMsg[i].realfraredOff = robotMsg[i].realfraredOff >= MAX_FRARED ? MAX_FRARED : robotMsg[i].realfraredOff + 1;
             }
             if(robotMsg[i].fraredOn){
                 GDebugEngine::Instance()->gui_debug_arc(robotMsg[i].dribblePoint,1000,0,360,COLOR_BLACK);
@@ -245,7 +248,7 @@ public:
                                 if (mayhaveball) {
                                     infConf[i].judgeFrame++;    //可能有红外，judgeFrame增加
                                     if(checkStrictPossibleInfrared(pVision,pVision->ball(),pVision->ourPlayer(i),mayhaveball)){
-                                        if(mayhaveball&&robotMsg[i].lastinfrared){
+                                        if(mayhaveball&&robotMsg[i].lastinfrared&&robotMsg[i].realfraredOff < 3){
                                             // if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, 800),QString("mayinf count: %1").arg(robotMsg[i].mayinfrared).toLatin1(), COLOR_YELLOW); //off/on为硬件红外，后者为判断
                                             // if(robotMsg[i].mayinfrared > 3 ){
                                                 robotMsg[i].infrared = true;

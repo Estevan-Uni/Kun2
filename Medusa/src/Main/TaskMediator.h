@@ -187,7 +187,12 @@ public:
         // TODO
         // SpecialRole maintain
         for(int i=0;i<PARAM::Field::MAX_PLAYER;i++){
-            if(VisionModule::Instance()->getCycle() - _role[i]._cycle > 1){
+            if(_role[i]._role != SpecialRole::RoleName::GETBALLV4){
+                if(VisionModule::Instance()->getCycle() - _role[i]._cycle > 1){
+                    _role[i]._role = SpecialRole::RoleName::NOTHING;
+                }
+            }
+            else if(VisionModule::Instance()->getCycle() - _role[i]._cycle > 60){ // getBallV4角色保持60帧
                 _role[i]._role = SpecialRole::RoleName::NOTHING;
             }
         }
