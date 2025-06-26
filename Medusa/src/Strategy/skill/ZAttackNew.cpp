@@ -168,7 +168,9 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     bool ZSelfPass_ZBreak = false;
     bool MINI_SELFPASS = false;
     double dirDiff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir()));
-    const auto ballBias = fabs(Utils::Normalize(ball.Vel().dir() - (me.RawPos() - ball.RawPos()).dir()));
+    const auto ballBias = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir())) / PARAM::Math::PI * 180;
+    bool debugSelfPass = false;
+    static bool selfpassState = false;  // 能否保持在selfpass
     static CGeoPoint clearStartPos = me.Pos();
     if(fraredOn == 0) clearStartPos = me.Pos();
     nextTaskMode = TaskMode::NO_TASK;
@@ -230,8 +232,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
 
             // deceide to dribble to target point
             case CMessiDecisionNew::LeaderStates::Dribble: {
-                
-                if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
+                debugSelfPass = true;
                 nextTaskMode = TaskMode::ZSELFPASS;
                 if(verbose) {
                     // enemyInFront detect area
@@ -289,7 +290,11 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     // judge anglediff to selfpass next pos
     if (needAvoidEnemy && nextTaskMode == TaskMode::ZSELFPASS) {
         if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "ZBreak For Selfpass", COLOR_ORANGE);
+        debugSelfPass = false;
         currentTaskMode = TaskMode::ZBREAK;
+    }
+    if(leaderState != CMessiDecisionNew::LeaderStates::Dribble) {
+        selfpassState = false;
     }
 
     // holding ball
@@ -338,6 +343,10 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
                 GDebugEngine::Instance()->gui_debug_arc(me.Pos(), debug_radius, Utils::Normalize(me2target.dir() - markingAng)/M_PI*180, 2*markingAng/M_PI*180, COLOR_ORANGE);
             }
         }
+
+        if(leaderState == CMessiDecisionNew::LeaderStates::Dribble) {
+            selfpassState = true;
+        }
     }
 
     // not holding ball
@@ -381,10 +390,40 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         }
 
         // judge touch for selfpass
-        if(ballBias < RUSH_BALL_ANGLE*1.2 && nextTaskMode == TaskMode::ZSELFPASS) {
-            currentTaskMode = TaskMode::ZGET;
+        bool rightBehindBall = false;
+
+        if(!ball.Valid()) rightBehindBall = true;
+        else if(ball.Vel().mod() > 500 && ball.Pos().dist(me.Pos()) > 200){
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 8*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), ("ballbias"), COLOR_GREEN);
+            if(ballBias < RUSH_BALL_ANGLE*1.2) rightBehindBall = true;
+        }
+        else{
+            double ballDir = fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1,me.Dir())));
+            if(ball.Pos().dist(me.Pos()) > 200){
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 8*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), ("balldir30"), COLOR_GREEN);
+                if(ballDir < 30 / 180.0 * PARAM::Math::PI) {
+                    rightBehindBall = true;
+                }
+            }
+            else if(ball.Pos().dist(me.Pos()) > 150){
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 8*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), ("balldir60"), COLOR_GREEN);
+                if(ballDir < 60 / 180.0 * PARAM::Math::PI) {
+                    rightBehindBall = true;
+                }
+            }
+            else /*if(RobotSensor::Instance()->fraredOff(robotNum)<20)*/ rightBehindBall = true;
         }
 
+        if((!rightBehindBall || !selfpassState) && nextTaskMode == TaskMode::ZSELFPASS) {
+            if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "ZGET to Selfpass", COLOR_ORANGE);
+            debugSelfPass = false;
+            selfpassState = false;
+            currentTaskMode = TaskMode::ZGET;
+        }
+        if(debugSelfPass){
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 7*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), QString("ballvel:%1 me2ball:%2").arg(ball.Vel().dir()).arg((ball.RawPos() - me.RawPos()).dir()).toLatin1(), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - 6*DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), QString("BallBias:%1 balldir:%2 bb:%3").arg(ballBias).arg(fabs((ball.Pos() - me.Pos()).theta(Utils::Polar2Vector(1,me.Dir())))).arg(rightBehindBall).toLatin1(), COLOR_GREEN);
+        }
         markingCnt = 0;
     }
 
@@ -398,7 +437,9 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         nextTaskMode = TaskMode::ZGET;
         currentTaskMode = nextTaskMode;
     }
-
+    if(debugSelfPass){
+        if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Selfpass", COLOR_ORANGE);
+    }
 
     /* ---------------------------------- Step 4. set subtask ----------------------------------*/
 

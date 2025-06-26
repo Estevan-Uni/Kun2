@@ -128,7 +128,7 @@ CGetBallV4::CGetBallV4() {
     ZSS::ZParamManager::instance()->loadParam(NEW_RUSH, "GetBall/NewRush", false);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION, "Alert/IsSimulation", false);
 
-    ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "GetBall/RushSpeed", 1200);
+    ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "CircleMotion/MaxtracklineVel", 1200);
     // ZSS::ZParamManager::instance()->loadParam(RUSH_ACC,"CGotoPositionV2/MNormalAcc",4000);
     ZSS::ZParamManager::instance()->loadParam(RUSH_MAX_SPEED,"CGotoPositionV2/MNormalSpeed",450*10);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_ACCURACY, "GetBall/ShootAccuracy", 5.0);
@@ -575,7 +575,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         }
                         last_target_angle = target_angle;
 
-                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, RUSH_SPEED);
+                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, 2000.0);
+                        if( (fabs(Utils::Polar2Vector(1,me.Dir()).theta(ball.Vel()))<15.0/180.0*PARAM::Math::PI && me.Pos().dist(ball.Pos())>300) )vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                         newTask.player.angle = Utils::Normalize(target_angle);
                         newTask.player.style = OnlyTrackLine;

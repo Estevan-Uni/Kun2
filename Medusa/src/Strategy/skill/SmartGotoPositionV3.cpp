@@ -496,7 +496,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 //        newTask.player.vel = CVector(0,0);
 //    }
 
-    if (rec) DribbleStatus::Instance()->setDribbleCommand(vecNumber,2); //吸球指令
+    // if (rec) DribbleStatus::Instance()->setDribbleCommand(vecNumber,2); //吸球指令
 
     newTask.player.pos = middlePoint;
 

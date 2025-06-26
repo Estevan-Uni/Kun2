@@ -48,6 +48,7 @@ namespace {
     bool IS_RIGHT;
     bool USE_INTER_TOUCH = false;
     bool USE_NEW_STATIC = true;
+    double BEST_PALYER_THRESHOLD = 0.0;
     double markingLineMax;
     double directInterBallVel = 300;
     double waittime_coef;
@@ -92,6 +93,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(AVOID_PENALTY, "GetBall/AvoidPenalty", 20.0*10);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_INTER_TOLERANCE, "Shoot/SHOOT_INTER_TOLERANCE", 0);
     ZSS::ZParamManager::instance()->loadParam(ourResponseTime, "GetBall/OurResponseTime", 0.0);//used to be 0.25
+    ZSS::ZParamManager::instance()->loadParam(BEST_PALYER_THRESHOLD, "GetBall/BestPlayerThreshold", 0.0);
     ZSS::ZParamManager::instance()->loadParam(ourObsOffsetT, "GetBall/ourObsOffsetT", 0.3);
     ZSS::ZParamManager::instance()->loadParam(oppObsOffsetT, "GetBall/oppObsOffsetT", 0.5);
     ZSS::ZParamManager::instance()->loadParam(penaltyOffsetT, "GetBall/penaltyOffsetT", 0.5);
@@ -1141,7 +1143,8 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                     ourMode = GETBALL_MODE::MAY_INTER;
                 }
 
-                if(ourTime < ourBestTime) {
+                bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
+                if(ourTime < (needholdbest ? ourBestTime - BEST_PALYER_THRESHOLD : ourBestTime)) {
                     ourBestTime = ourTime;
                     ourBestRobot = i;
                     ourBestMode = ourMode;
@@ -1175,9 +1178,12 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         theirBestTime = 9999;
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
             bool skipDefender = false;
+            bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
             if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
-            if(ourInterTime[i] < ourBestTime && !skipDefender) {
+            if(ourInterTime[i] < (needholdbest ? ourBestTime - BEST_PALYER_THRESHOLD : ourBestTime) && !skipDefender) {
+                if(ourBestTime==9999) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
+                else  GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1700), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
                 ourBestTime = ourInterTime[i];
                 ourBestRobot = i;
             }
@@ -1477,6 +1483,7 @@ double SkillUtils::getTheirBestInterTime() {
 int SkillUtils::getOurBestPlayer() {
     // return ourBestInterRobot;
     return ourBestRobot;
+    // return ourBestRobot_holding;
 }
 
 int SkillUtils::getTheirBestPlayer() {

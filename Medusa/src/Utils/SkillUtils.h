@@ -269,7 +269,7 @@ class SkillUtils {
 
     void iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos, CVector vel, double offset);
 
-    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot;
+    int ourBestInterRobot, theirBestInterRobot, theirGoalie, holdBallEnemy, ourBestRobot, theirBestRobot, ourBestRobot_holding;
     double ourBestTime, theirBestTime;
     int ourBestMode, theirBestMode;
     int weakSide;

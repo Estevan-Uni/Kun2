@@ -33,7 +33,7 @@ namespace  {
     };
     double selfpassAvoidDist = 1400;
     double selfpassAvoidAngle = PARAM::Math::PI/3;
-    bool verbose = false;
+    bool verbose = true;
     const int maxFrared = 100;
 
     // rainbow kick param
@@ -339,6 +339,8 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         setSubTask(TaskFactoryV2::Instance()->ChaseBall(myTask));
         if(verbose) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "CHASEBALL");
+            GDebugEngine::Instance()->gui_debug_msg(next_pos, "next_pos", COLOR_CYAN);
+            GDebugEngine::Instance()->gui_debug_msg(next_pos+CVector(0,200), QString("power: %1").arg(task().player.kickpower).toLatin1(), COLOR_CYAN);
         }
     }
     else if(taskMode == INTERCEPT) {
