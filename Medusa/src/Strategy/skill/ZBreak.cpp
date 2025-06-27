@@ -515,9 +515,16 @@ namespace  {
         const auto straight_dist = (enemy-ballPos).mod();
         bool canKick = true;
         double dir = (target - ballPos).dir();
-        if (std::fabs(Utils::Normalize(meDir - dir)) > 30 * PARAM::Math::PI / 180){
+
+        if(ballPos.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
+            if (std::fabs(Utils::Normalize(meDir - dir)) > 10 * PARAM::Math::PI / 180){
+                canKick = false;
+            }
+        }
+        else if(std::fabs(Utils::Normalize(meDir - dir)) > 30 * PARAM::Math::PI / 180){
             canKick = false;
         }
+
         if(isChip){
             // if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
             //     if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
