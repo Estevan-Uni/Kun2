@@ -307,6 +307,14 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     
     }
+    static bool checkVel[16];
+    if(dist > 300)checkVel[vecNumber] = false;
+    if (!checkVel[vecNumber] && dist <= 300 && !(playerFlag&PlayerStatus::RUSH)) {
+        PlayerVisionT newme = self;
+        newme.SetVel(self.RawVel());
+        control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+        checkVel[vecNumber] = true;
+    }
 
     bool decSlower = target.dist(self.Pos()) < 500 ? true : false; //快到点时减小加速度，以确保朝向闭环
     if (useSlowerDec && decSlower){

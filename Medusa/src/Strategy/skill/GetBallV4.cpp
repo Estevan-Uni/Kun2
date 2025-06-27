@@ -465,33 +465,59 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         }
                         static double last_target_angle, ballangle;
                         bool use_last_angle = false;
+                        static bool firstNear = true;
+                        static bool angleInit = false;
+
+                        CGeoLine ballLine(ball.Pos(), last_target_angle);
+                        CGeoPoint meproPoint = ballLine.projection(me.Pos());
+                        GDebugEngine::Instance()->gui_debug_msg(meproPoint,"mepro", COLOR_CYAN);
+                        GDebugEngine::Instance()->gui_debug_msg(me.Pos(),"me", COLOR_CYAN);
+                        GDebugEngine::Instance()->gui_debug_msg(ball.Pos(),"ball", COLOR_CYAN);
+                        double errorAngle = std::atan2(meproPoint.dist(me.Pos()) , meproPoint.dist(ball.Pos()));
+                        if(fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI)) angleInit = false;
+                        if(me.Pos().dist(ball.Pos()) > 300){
+                            firstNear = true;
+                            use_last_angle = false;
+                        }
+                        else{
+                            if(firstNear && !angleInit){
+                                use_last_angle = true;
+                                firstNear = false;
+                                angleInit = true;
+                            }
+                            else if(angleInit){
+                                use_last_angle = true;
+                            }
+                        }
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2300),QString("uselastangle: %1 angleInit:%2 firstNear:%3 lastAng:%4 errorAngle:%5").arg(use_last_angle).arg(angleInit).arg(firstNear).arg(last_target_angle).arg(errorAngle/PARAM::Math::PI*180).toLatin1());
+
                         CGeoLine last_target_line(ballPos, last_target_angle);
                         CGeoPoint melastProPoint = last_target_line.projection(me.Pos());
                         double lla = last_target_angle;
-                        double theta = std::atan(melastProPoint.dist(me.Pos()) / melastProPoint.dist(ballPos));
+                        double theta = fabs(std::atan(melastProPoint.dist(me.Pos()) / melastProPoint.dist(ballPos)));
                         static int nearCycle = pVision->getCycle();
-                        if(!ball.Valid())use_last_angle = true;
-                        else if(fabs(Utils::Normalize((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() - last_target_angle))>PARAM::Math::PI/2.0){    //不合理
-                            use_last_angle = false;
-                        }
-                        else if(melastProPoint.dist(ballPos) < 250 && melastProPoint.dist(me.Pos())< 50){   //非常近
-                            use_last_angle = true;
-                            if(ball.Vel().mod()>300)last_target_angle = ballVel.dir();
-                        }
-                        else if(ball.Vel().mod()>300){
-                            use_last_angle = false;
-                        }
-                        else if(theta > (20.0/180.0*PARAM::Math::PI)) {
-                            use_last_angle = false;
-                        }
-                        else if(theta > (10.0/180.0*PARAM::Math::PI)){
-                            use_last_angle = true;
-                            if((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() > last_target_angle)last_target_angle = last_target_angle + 10.0/180.0*PARAM::Math::PI;
-                            else last_target_angle = last_target_angle - 10.0/180.0*PARAM::Math::PI;
-                        }
-                        else {
-                            use_last_angle = true;
-                        }
+                        // if(!ball.Valid())use_last_angle = true;
+                        // else if(fabs(Utils::Normalize((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() - last_target_angle))>PARAM::Math::PI/2.0){    //不合理
+                        //     use_last_angle = false;
+                        // }
+                        // else if(melastProPoint.dist(ballPos) < 250 && melastProPoint.dist(me.Pos())< 50){   //非常近
+                        //     use_last_angle = true;
+                        //     // if(ball.Vel().mod()>300)last_target_angle = ballVel.dir();
+                        // }
+                        // else if(ball.Vel().mod()>300){
+                        //     use_last_angle = false;
+                        // }
+                        // else if(theta > (20.0/180.0*PARAM::Math::PI)) {
+                        //     use_last_angle = false;
+                        // }
+                        // else if(theta > (10.0/180.0*PARAM::Math::PI)){
+                        //     use_last_angle = true;
+                        //     if((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir() > last_target_angle)last_target_angle = last_target_angle + 10.0/180.0*PARAM::Math::PI;
+                        //     else last_target_angle = last_target_angle - 10.0/180.0*PARAM::Math::PI;
+                        // }
+                        // else {
+                        //     use_last_angle = true;
+                        // }
                         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("uselastangle: %1 tar:%2 initL:%3 lastAng:%4 ").arg(use_last_angle).arg((meDirRatio*(ballPos-me.RawPos()).unit() + (1-meDirRatio)*ballVel.unit()).dir()).arg(lla).arg(last_target_angle).toLatin1());
 
                         // if(robotNum == MessiDecisionNew::Instance()->getLeaderNum()){
@@ -502,9 +528,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
                         CVector me2ball_vel = (ballPos-me.RawPos()).unit();
                         double target_angle = (meDirRatio*me2ball_vel + (1-meDirRatio)*ballVel.unit()).dir();
+                        if(!firstNear)angleInit = true;
                         // if(me2ball_vel.mod()<200)target_angle = me2ball_vel.dir();
                         // GDebugEngine::Instance()->gui_debug_line(ballPos, ballPos + Utils::Polar2Vector(1000, me2ball_vel.dir()), COLOR_CYAN);
-                        if(use_last_angle && ballPos.dist(me.RawPos()) < 200){//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
+                        if(use_last_angle){//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
                             target_angle = last_target_angle;
                         }
                         
@@ -546,7 +573,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         }
                         if(mildRush || ballplacement /*|| IS_SIMULATION*/)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
-                        if(me.Pos().dist(ball.Pos()) < 100){
+                        if(me.Pos().dist(ball.Pos()) < 200){
                             run_dist = 10.0;
                         }
                         if(fraredOn>5)run_dist = 0;

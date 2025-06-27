@@ -257,7 +257,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 double nearDist = 300;
                 double me2projection = (me.Pos() - ballLineProjection).mod();
                 CGeoPoint myPos = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? ballLineProjection : me.Pos();
-                CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? CVector(0,0) : me.Vel();
+                CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? (me.RawVel() - Utils::Polar2Vector(me.RawVel()*Utils::Polar2Vector(1,Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI)), Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI))) : me.RawVel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
                 // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
 
@@ -1174,8 +1174,8 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
             if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
             if(ourInterTime[i] < (needholdbest ? ourBestTime - BEST_PALYER_THRESHOLD : ourBestTime) && !skipDefender) {
-                if(ourBestTime==9999) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
-                else  GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1700), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
+                // if(ourBestTime==9999) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
+                // else  GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1700), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
                 ourBestTime = ourInterTime[i];
                 ourBestRobot = i;
             }

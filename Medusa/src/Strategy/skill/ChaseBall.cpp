@@ -47,7 +47,7 @@ CChaseBall::CChaseBall()
     ZSS::ZParamManager::instance()->loadParam(CHASE_SPEED,"CGotoPositionV2/MNormalSpeed",4000);
     // ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "GetBall/RushSpeed", 1200);
     ZSS::ZParamManager::instance()->loadParam(RUSH_SPEED, "CircleMotion/MaxtracklineVel", 1500);
-    ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/SelfpassRelativeVel", 500);
+    ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/selfpassRelativeVel", 500);
     if (isSim)
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
     else

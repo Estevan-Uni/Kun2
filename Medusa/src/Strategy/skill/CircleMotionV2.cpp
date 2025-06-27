@@ -186,6 +186,7 @@ CCircleMotionV2::CCircleMotionV2()
 
     ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
     ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/selfpassRelativeVel", 500);
+    if(isSim)selfpassRelativeVel = 0;
 
     // pid controller init
     if(isSim) {

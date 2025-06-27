@@ -1331,16 +1331,16 @@ void CMessiDecisionNew::generatePassInfo(){
     //can't pass cases
     bool distantChip = (pVision->ourPlayer(leaderNum).Pos().dist(passTarget) > 3500 && leaderPos.x() < chipLine);
     if(!isFlat && pVision->ourPlayer(receiverNum).Pos().dist(passTarget) > 2000 && !distantChip){ //Jack note, avoid distant flat pass
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1000), QString("too distant").toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1000), QString("too distant %1").arg(receiverNum).toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     // receiver 接不到球
     if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 1000) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > 1.5 * BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), ballPosition.dist(passTarget))){
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check").toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check %1").arg(receiverNum).toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     if(!isFlat&&!Utils::IsInField(passTarget, 500)){
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1400), QString("out of field").toLatin1(), COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1400), QString("out of field %1").arg(receiverNum).toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
     // NO KICK计数
