@@ -479,7 +479,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             firstNear = true;
                             use_last_angle = false;
                         }
-                        else{
+                        else if(ball.Vel().mod() < 1000){
                             if(firstNear && !angleInit){
                                 use_last_angle = true;
                                 firstNear = false;
@@ -601,7 +601,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         last_target_angle = target_angle;
 
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, 2000.0);
-                        if( (fabs(Utils::Polar2Vector(1,me.Dir()).theta(ball.Vel()))<15.0/180.0*PARAM::Math::PI && me.Pos().dist(ball.Pos())>300) )vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
+                        if( (fabs(Utils::Polar2Vector(1,me.Dir()).theta(ball.Vel()))<15.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || ball.Vel().mod()>1000)) )vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
                         newTask.player.pos = ballPos + Utils::Polar2Vector(run_dist, target_angle);
                         newTask.player.angle = Utils::Normalize(target_angle);
