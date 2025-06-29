@@ -6,16 +6,22 @@
 #include "defence/DefenceInfo.h"
 #include "SkillUtils.h"
 #include "TaskMediator.h"
+#include "CMmotion.h"
 namespace {
+    const CGeoPoint LEFT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,-PARAM::Field::GOAL_WIDTH/2 - 300);
+    const CGeoPoint RIGHT_GOAL_POST(-PARAM::Field::PITCH_LENGTH/2,PARAM::Field::GOAL_WIDTH/2 + 300);
+    const CGeoSegment GOAL_LINE(LEFT_GOAL_POST,RIGHT_GOAL_POST);
     bool IF_DEBUG;
     double MAX_ACC;     
     double MAX_VEL;
+    bool markingTouchMode;
 }
 
 CZMarking::CZMarking(){
     ZSS::ZParamManager::instance()->loadParam(IF_DEBUG, "Debug/ZMarking", true);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"ZMarking/MAX_ACC",600*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"ZMarking/MAX_VEL",800*10);
+    ZSS::ZParamManager::instance()->loadParam(markingTouchMode,"ZMarking/markingTouchMode",false);
 	_lastCycle = 0;
 }
 
@@ -31,13 +37,27 @@ void CZMarking::plan(const CVisionModule* pVision){
     int flag = task().player.flag;
     bool stop_mode = flag & PlayerStatus::AVOID_STOP_BALL_CIRCLE;
     bool half_field_mode = flag & PlayerStatus::AVOID_HALF_FIELD;
+    bool isTouching = enemyTouchCheck(pVision, enemyNum);
 
 	const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
 	const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
 
 	CGeoPoint mePos = me.Pos();	
     CGeoPoint enemyPos = enemy.Pos();
-    CGeoPoint markingPos = ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
+    CGeoPoint markingPos =  ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
+    if(markingTouchMode){
+        if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2700, 3600), QString("use markingTouchMode").toLatin1(), COLOR_GREEN);
+        markingPos = isTouching ? getMarkingTouchPos(pVision, enemyNum) : ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
+    }
+
+    if(IF_DEBUG){
+        if(isTouching){
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking touchenemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
+        }
+        else{
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking enemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
+        }
+    }
 
 	double me2ballDir = CVector(ball.Pos() - mePos).dir();
 	double me2targetDir = CVector(markingPos - mePos).dir();
@@ -62,8 +82,6 @@ void CZMarking::plan(const CVisionModule* pVision){
     if(IF_DEBUG && enemy.Valid()){
         GDebugEngine::Instance()->gui_debug_line(enemyPos,MarkingTask.player.pos,COLOR_GRAY);
     }
-    MarkingTask.player.flag = (flag | PlayerStatus::ALLOW_DSS);// use DSS add by Wang in 2019.5.29
-
     CVector enemy2ball = ball.RawPos() - enemy.Pos();
     CVector me2ball = ball.RawPos() - me.RawPos();
 
@@ -77,16 +95,27 @@ void CZMarking::plan(const CVisionModule* pVision){
     double theta_2 = atan2(meVn, meVt);
     double meVelDir = Utils::Normalize(theta_2 + me2ball.dir());//速度线 = 夹角 + 球线
     double meVelMod = 200*10;//sqrt(meVn*meVn + meVt*meVt);
+
     if(enemy.Vel().mod() <  50*10) meVelMod = 0;
+
+    //非零速到点防止进入禁区
 //    if(Utils::InOurPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE) || Utils::InTheirPenaltyArea(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), PARAM::Vehicle::V2::PLAYER_SIZE)) meVelMod = 0;
+
 //    GDebugEngine::Instance()->gui_debug_line(MarkingTask.player.pos + Utils::Polar2Vector(meVelMod/3, meVelDir), MarkingTask.player.pos, COLOR_ORANGE);
     MarkingTask.player.vel = Utils::Polar2Vector(meVelMod, meVelDir); 
     MarkingTask.player.max_acceleration = MAX_ACC;
     MarkingTask.player.max_deceleration = MAX_ACC;
     MarkingTask.player.max_speed = MAX_VEL;
-
-    setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
-
+    if(isTouching && markingTouchMode){
+        MarkingTask.player.flag = (flag | PlayerStatus::MIN_DSS);
+        // setSubTask(PlayerRole::makeItSimpleGoto(vecNumber, markingPos, me2targetDir, MarkingTask.player.vel, 0, flag));
+        setSubTask(TaskFactoryV2::Instance()->GotoPosition(MarkingTask));
+    }
+    else{
+        MarkingTask.player.flag = (flag | PlayerStatus::ALLOW_DSS);// use DSS add by Wang in 2019.5.29
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
+        // setSubTask(TaskFactoryV2::Instance()->GotoPosition(MarkingTask));
+    }
 	_lastCycle = pVision->getCycle();
 	CStatedTask::plan(pVision);
 }
@@ -95,4 +124,75 @@ void CZMarking::plan(const CVisionModule* pVision){
 CPlayerCommand* CZMarking::execute(const CVisionModule* pVision){
 	if( subTask() ) return subTask()->execute(pVision);
     return nullptr;
+}
+
+bool CZMarking::enemyTouchCheck(const CVisionModule *pVision,int enemyNum){
+    const MobileVisionT& ball = pVision->ball();
+    const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
+
+    // 1. 检查敌方车有效性
+    if (!enemy.Valid()) {
+        return false;
+    }
+
+    // 2. 球运动方向与敌方车位置关系
+    CVector ball2enemy = enemy.Pos() - ball.Pos();
+    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
+    CGeoPoint ballLineProjection = ballLine.projection(enemy.Pos());
+    CVector pro2enemy = enemy.Pos() - ballLineProjection;
+    if (ball2enemy.mod() > 3000 || pro2enemy.mod() > 200) { 
+        return false;
+    }
+
+    // 3. 敌方车速需低于阈值
+    if (enemy.Vel().mod() > 500) {
+        return false;
+    }
+
+    // 4. 检查敌方车朝向或预测出球方向
+    double enemyDir = enemy.Dir();
+    // 4.1 检查是否指向球门
+    CGeoLine touchLine(enemy.Pos(), enemy.Dir());
+    CGeoLineLineIntersection danger_intersection(touchLine,GOAL_LINE);
+    if(danger_intersection.Intersectant()){
+        return true;
+    }
+
+    // 4.2 检查是否指向接球车
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+        if (i == enemyNum || !pVision->theirPlayer(i).Valid()) {
+            continue;
+        }
+
+        const PlayerVisionT& receiver = pVision->theirPlayer(i);
+        CVector enemy2receiver = receiver.Pos() - enemy.Pos();
+        double receiverDist = enemy2receiver.mod();
+        double receiverAngleDiff = fabs(Utils::Normalize(enemyDir - enemy2receiver.dir()));
+        double receiverVelAngleDiff = fabs(Utils::Normalize(receiver.Vel().dir() - enemyDir));
+        // 接球车在范围内且角度匹配或快速接近
+        if((receiverDist < 3000 && receiverAngleDiff < 45 * PARAM::Math::PI / 180) /*&& (receiver.Vel().mod() < 1000 || receiverVelAngleDiff < PARAM::Math::PI / 4)*/){
+            return true;
+        }     
+
+    }
+
+    return false;
+}
+
+CGeoPoint CZMarking::getMarkingTouchPos(const CVisionModule* pVision, int enemyNum){
+    const MobileVisionT& ball = pVision->ball();
+    const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
+    CGeoPoint markingPos = ZSkillUtils::instance()->getTheirInterPoint(enemyNum);
+    // markingPos = enemy.Pos() + Utils::Polar2Vector(20 * 10, (ball.Pos()- enemy.Pos()).dir());
+    markingPos = enemy.Pos() + Utils::Polar2Vector(20 * 10, enemy.Dir());
+    if(!Utils::IsInField(markingPos,PARAM::Vehicle::V2::PLAYER_SIZE)){
+        Utils::MakeInField(markingPos,PARAM::Vehicle::V2::PLAYER_SIZE);
+    }
+    if (Utils::InTheirPenaltyArea(markingPos,2*PARAM::Vehicle::V2::PLAYER_SIZE)){
+        markingPos = Utils::MakeOutOfTheirPenaltyArea(markingPos,2*PARAM::Vehicle::V2::PLAYER_SIZE);
+    }
+    if (Utils::InOurPenaltyArea(markingPos,2*PARAM::Vehicle::V2::PLAYER_SIZE)){
+        markingPos = Utils::MakeOutOfOurPenaltyArea(markingPos,2*PARAM::Vehicle::V2::PLAYER_SIZE);
+    }
+    return markingPos;
 }
