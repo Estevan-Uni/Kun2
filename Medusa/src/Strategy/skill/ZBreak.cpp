@@ -533,11 +533,11 @@ namespace  {
         }else{
             double proj_factor, to_proj_factor;
             if(isShootGoal) {
-                proj_factor = 0.4;
+                proj_factor = 0.6;
                 to_proj_factor = 1.0;
             }
             else {
-                proj_factor = 0.4;
+                proj_factor = 0.6;
                 to_proj_factor = 1.0;
             }
             bool enemyMayBlock = projection_dist<std::max(/*straight_dist*0.28,*/0.0,proj_factor*RADIUS);
