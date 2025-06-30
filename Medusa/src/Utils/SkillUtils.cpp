@@ -1101,9 +1101,9 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         double bestBackRobot = -1;
         for (int i=0;i<PARAM::Field::MAX_PLAYER; i++) {
             bool skipDefender = false;
-            if ((pVision->ourPlayer(i).Valid() && (Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || TaskMediator::Instance()->isGoalie(i)) || !pVision->ourPlayer(i).Valid())
+            if ((pVision->ourPlayer(i).Valid() && (Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || TaskMediator::Instance()->isGoalie(i)) || !pVision->ourPlayer(i).Valid() || (TaskMediator::Instance()->isBack(i) && Utils::InOurPenaltyArea(pVision->ball().Pos(), 200))) {
                 skipDefender = true; //排除我方后卫
-
+            }
             // if ((pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)) || !pVision->ourPlayer(i).Valid()){
             //     skipDefender = true; //排除我方后卫
             //     if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)){
