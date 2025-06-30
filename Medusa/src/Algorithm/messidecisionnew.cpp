@@ -329,7 +329,7 @@ void CMessiDecisionNew::judgeState()
         bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
         if ((DefenceSquence::Instance()->attackerAmount() < 2 && pVision->ball().X() > ATTACK_X) && !isChipState) {
             temp = MessiStates::Attack;
-        } else if (DefenceSquence::Instance()->attackerAmount() > 3 && pVision->ball().X() < PARAM::Field::PITCH_LENGTH / 0) {
+        } else if (DefenceSquence::Instance()->attackerAmount() > 1 && pVision->ball().X() < 0) {
             temp = MessiStates::Defend;
         } else if((ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState){
             temp = MessiStates::Attack;
@@ -1387,7 +1387,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if (isFlat) {
         if (canKick) {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
-                if (pVision->theirPlayer(i).Valid()){
+                if (pVision->theirPlayer(i).Valid() && !Utils::InTheirPenaltyArea(pVision->theirPlayer(i).Pos(), 0)){
                     auto enemyPos = pVision->theirPlayer(i).Pos();
                     auto enemyProj = passSeg.projection(enemyPos);
                     if (enemyProj.dist(enemyPos) < 2 * PARAM::Vehicle::V2::PLAYER_SIZE && passSeg.IsPointOnLineOnSegment(enemyProj)){
@@ -1398,7 +1398,7 @@ void CMessiDecisionNew::generatePassInfo(){
                 }
             }
         }
-        if (isTouching && !isFlat) {
+        if (isTouching) {
             for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
                 if (pVision->ourPlayer(i).Valid() || receiverNum != i || leaderNum != i){
                     auto allayPos = pVision->ourPlayer(i).Pos();
