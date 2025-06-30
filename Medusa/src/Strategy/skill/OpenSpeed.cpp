@@ -97,7 +97,7 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
     }
     if(task().player.flag & PlayerStatus::DRIBBLING || task().player.flag & PlayerStatus::DRIBBLE){
         dribblePower = 3;
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 600), QString("dribble").toLatin1(), 4);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, 600), QString("dribble").toLatin1(), 4);
     }
 
     if(WRITE_DATA_TO_FILE){

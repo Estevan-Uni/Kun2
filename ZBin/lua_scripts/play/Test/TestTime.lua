@@ -1,7 +1,7 @@
 -- 测试接球
 local TIME_UPVALUE = 120
 local error = 200
-local x = 0
+local x = 3000
 local y = 0
 
 local last_time = math.random(TIME_UPVALUE)
@@ -15,7 +15,7 @@ local last_vel = CVector:new_local(math.random(-1000,4000),math.random(-4000,100
 local isChase = false
 local kickPos = CGeoPoint:new_local(x-1000,y+4000)
 local receivePos = CGeoPoint:new_local(x-300,y+1500) --(-1000,3000)--(0,3700)--(500,1900)--(-650,-1500)--(0,3000)p2000 --(-300,1500)--(-350,1000)    --(-700,0)
-local kickPower = 4000 --2000,3000,4000,5000
+local kickPower = 3000 --2000,3000,4000,5000
 if isChase then
     kickPower = messinew:getPassVel() * 0.95
 end
@@ -50,7 +50,7 @@ gPlayTable.CreatePlay{
         switch = function ()
             -- debugEngine:gui_debug_arc(target(),error,0,360,3)
             -- debugEngine:gui_debug_line(player.pos("Goalie"),target(),3)
-            if bufcnt((ball.pos()-kickPos):mod() < 300, 100) and player.toTargetDist("Assister") < error then
+            if bufcnt((ball.pos()-kickPos):mod() < 300, 10) and player.toTargetDist("Assister") < error then
                 -- change()
                 return "shoot"
             end
@@ -85,7 +85,7 @@ gPlayTable.CreatePlay{
         --     return player.pos("Assister")
         -- end
         -- ,_,kickPower,flag.kick),   -- CGeoPoint:new_local(0,0),_,kickPower,flag.kick),
-        Leader = task.zget(CGeoPoint:new_local(-1000+x,0),_,kickPower,flag.kick),
+        Leader = task.zget(CGeoPoint:new_local(-1500+x,0),_,kickPower,flag.kick),
         Assister = task.stop(),
         match = "{LA}"--"[K]"
     },

@@ -253,10 +253,11 @@ gTestPlayTable = {
     "Test/IMUTest",
     "Test/TestNonzeroInter",
     "Test/TestBack",
-    -- "Test/TestVelSkill",
+    "Test/TestTime",
     "Test/TestBreak",
     "Test/TestLevelofkick",
     "Test/TestKickStatic",
     "Test/TestBallSpeed",
     "Test/TestTouchPass",
+    "Test/TestGetNearBall",
 }
