@@ -62,6 +62,7 @@ namespace {
 
     bool twoSegFric;
     bool useBallModelV2 = false;
+    bool USE_RUSH = true;
 
     bool tackle;
 
@@ -117,7 +118,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
     ZSS::ZParamManager::instance()->loadParam(pre_acc_factor, "CGotoPositionV2/pre_acc_factor", 1.3);
     ZSS::ZParamManager::instance()->loadParam(near_pre_acc_factor, "CGotoPositionV2/near_pre_acc_factor", 1.0);
-
+    ZSS::ZParamManager::instance()->loadParam(USE_RUSH, "GetBall/USE_RUSH", true);
 
 }
 SkillUtils::~SkillUtils() {
@@ -168,9 +169,9 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     CGeoPoint last_point_ballLineProjection = ballLine.projection(lastInterceptPoint);
     auto dist = (ball.Pos() - last_point_ballLineProjection).mod();
     auto maxRollingDist = ball.Vel().mod2()/(2*ballAcc);
-    if(useBallModelV2){
-        maxRollingDist = BallModelV2::instance()->getFinalPos(pVision).dist(ball.Pos());
-    }
+    // if(useBallModelV2){
+    //     maxRollingDist = BallModelV2::instance()->getFinalPos(pVision).dist(ball.Pos());
+    // }
     auto res_time = 0.0;
     auto diffTime = 0.0;
     if(dist < maxRollingDist){
@@ -179,7 +180,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         auto& A = ballAcc;
         auto& D = dist;
         res_time = (V-sqrt(V*V-2*A*D))/A;
-        if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
+        // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
         auto arrTime = predictedTime(me, lastInterceptPoint);
         if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
@@ -215,9 +216,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     if(!useLastPoint){
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
             cnt++;
-            if(useBallModelV2){
-                testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime); //新的球模型，两段减速
-            }else if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
+            // if(useBallModelV2){
+            //     testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime); //新的球模型，两段减速
+            // }else 
+            if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
             {
                 
                 acc = ballAcc;
@@ -394,11 +396,11 @@ bool SkillUtils::predictedTheirInterTime(const CVisionModule* pVision, int robot
     CGeoPoint testPoint = ball.Pos();
     double testVel = ball.Vel().mod();
     double max_time = ball.Vel().mod() / ballAcc;
-    if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
+    // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
     for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
         testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
         testBallLength = (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-        if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
+        // if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
         testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir()) + Utils::Polar2Vector(AVOID_DIST, (me.Pos() - testPoint).dir());
         meArriveTime = predictedTheirTime(me, testPoint);//我到截球点的时间
         CVector me2testPoint = testPoint - me.RawPos();
@@ -576,10 +578,10 @@ bool SkillUtils::predictedChipInterTime(const CVisionModule* pVision, int robotN
         auto& A = ballAcc;
         auto& D = dist;
         res_time = (V-sqrt(V*V-2*A*D))/A + chipWaitTime;
-        if(useBallModelV2){
-            BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
-            res_time += chipWaitTime;
-        }
+        // if(useBallModelV2){
+        //     BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
+        //     res_time += chipWaitTime;
+        // }
         auto arrTime = predictedTime(me, lastInterceptPoint);
         if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
@@ -605,7 +607,7 @@ bool SkillUtils::predictedChipInterTime(const CVisionModule* pVision, int robotN
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
             testVel = rollvel.mod() - ballAcc * ballArriveTime; //v_0-at
             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (rollvel.mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-            if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(rollvel, ballArriveTime);
+            // if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(rollvel, ballArriveTime);
             testPoint = secondPoint + Utils::Polar2Vector(testBallLength, rollvel.dir());
             CVector me2testPoint = testPoint - me.RawPos();
             meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
@@ -810,7 +812,7 @@ bool SkillUtils::isSafeShoot(const CVisionModule* pVision, double ballVel, CGeoP
             testVel = ballVel - ballAcc * ballArriveTime; //v_0-at
             if (testVel < 0) testVel = 0;//球已静止
             testBallLength = (ballVel + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-            // if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(ballVel*ball2target.unit(),ballArriveTime);
+            //  // if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(ballVel*ball2target.unit(),ballArriveTime);
             testPoint.setX(ballPos.x() + testBallLength * std::cos(ball2target.dir()));//截球点坐标
             testPoint.setY(ballPos.y() + testBallLength * std::sin(ball2target.dir()));
             meArriveTime = predictedTime(me, testPoint);//对方车到截球点的时间
@@ -871,10 +873,10 @@ bool SkillUtils::validShootPos(const CVisionModule *pVision, CGeoPoint shootPos,
             CGeoPoint ballPos = BallModel::instance()->flatPos(shootPos, vecVel, ballMoveTime);
             double ballMoveDist = BallModel::instance()->flatMoveDist(vecVel, ballMoveTime);
             double ballVel = BallModel::instance()->flatMoveVel(shootVel, ballMoveTime);
-            // if(useBallModelV2){
-            //     ballMoveDist = BallModelV2::instance()->flatMoveDist(vecVel, ballMoveTime);
-            //     ballVel = BallModelV2::instance()->flatMoveVel(shootVel, ballMoveTime);
-            // }
+            //     // if(useBallModelV2){
+            //     //     ballMoveDist = BallModelV2::instance()->flatMoveDist(vecVel, ballMoveTime);
+            //     //     ballVel = BallModelV2::instance()->flatMoveVel(shootVel, ballMoveTime);
+            //     // }
             //截球点坐标
             ballPos = shootPos + Utils::Polar2Vector(ballMoveDist, passLineDir);
             if(DEBUG_MODE) {
@@ -1049,7 +1051,7 @@ void SkillUtils::run(const CVisionModule* pVision) {
     //zak debug: when vision lost sight of ball, keep last state
     if(pVision->ball().Valid()){
         ourBestInterRobot = theirBestInterRobot = theirGoalie = 1;
-        BallModelV2::instance()->run(pVision);
+        // BallModelV2::instance()->run(pVision);
         if(USE_CHIPSOLVER)
             judgeChipResult(pVision);
         generateInterInformation(pVision);
@@ -1854,7 +1856,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
     double testVel = ball.Vel().mod();
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
     double max_time = (ball.Vel().mod()) / acc;
-    if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
+    // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
     int debug_cnt = 0;
     std::vector<CGeoPoint> available_points;
     std::vector<CGeoPoint> solutions;
@@ -1866,10 +1868,10 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
         testVel = ball.Vel().mod() - acc * ballArriveTime; //v_0-at 末速度
         testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
 
-        if(useBallModelV2){
-            testVel = BallModelV2::instance()->flatMoveVel(ball.Vel().mod(), ballArriveTime);
-            testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
-        }
+        // if(useBallModelV2){
+        //     testVel = BallModelV2::instance()->flatMoveVel(ball.Vel().mod(), ballArriveTime);
+        //     testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
+        // }
         testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
         CVector me2testPoint = testPoint - me.RawPos();
         CVector getBallVelVec = testVel * 1.2 * ball.Vel().unit();//车到截球点的速度
@@ -2056,14 +2058,14 @@ bool SkillUtils::predictedTheirChaseTime(const CVisionModule* pVision, int robot
     CGeoPoint testPoint = ball.Pos();
     double testVel = ball.Vel().mod();
     double max_time = ball.Vel().mod() / ballAcc;
-    if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
+    // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, BallModelV2::instance()->getFinalPos(pVision), max_time);
     for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
         testVel = ball.Vel().mod() - ballAcc * ballArriveTime; //v_0-at
         testBallLength = (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-        if(useBallModelV2){
-            testVel = BallModelV2::instance()->flatMoveVel(ball.Vel().mod(), ballArriveTime);
-            testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
-        }
+        // if(useBallModelV2){
+        //     testVel = BallModelV2::instance()->flatMoveVel(ball.Vel().mod(), ballArriveTime);
+        //     testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
+        // }
         testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir()) + Utils::Polar2Vector(AVOID_DIST, (me.Pos() - testPoint).dir());
         meArriveTime = predictedTheirTime(me, testPoint);//我到截球点的时间
         CVector me2testPoint = testPoint - me.RawPos();
@@ -2236,6 +2238,10 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     }
     // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
 
+    if (USE_RUSH && getBallMode == GetBallModes::INTER &&
+        ((fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
+                    (fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2ball.mod() <= 40*10)))//追在球屁股后面，且可能撞上球
+        getBallMode = GetBallModes::RUSH;
     return getBallMode;
 
 }

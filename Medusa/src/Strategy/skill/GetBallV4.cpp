@@ -479,7 +479,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             firstNear = true;
                             use_last_angle = false;
                         }
-                        else if(ball.Vel().mod() < 1000){
+                        else if(ball.Vel().mod() < 500){
                             if(firstNear && !angleInit){
                                 use_last_angle = true;
                                 firstNear = false;
@@ -987,7 +987,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Intercept", COLOR_RED);
             double dirDiff = Utils::Normalize(abs(me2Ball.dir() - interPoint2Ball.dir()));
             double interDiff = abs(Utils::Normalize(interPoint2Me.dir() - interPoint2Ball.dir()));
-            if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
+            if(USE_RUSH) getballTask.player.pos = interPoint;
+            else if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                     (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10))//追在球屁股后面，且可能撞上球
                 getballTask.player.pos = interPoint + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
             else

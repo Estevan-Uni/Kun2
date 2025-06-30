@@ -258,7 +258,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
             ball_line.IsPointOnLineOnSegment(danger_intersection.IntersectPoint()) &&
             (time_ball_point - time_player_point > SAFE_ARRIVED_TIME || (self.Pos().dist(target_pos)<=PARAM::Vehicle::V2::PLAYER_SIZE && self.Vel().mod()<1000));
 
-    double clear_padding = -(PARAM::Field::BALL_SIZE+10);   
+    double clear_padding = -50;//-(PARAM::Field::BALL_SIZE+10);   
     int nearballNum = 0;      
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i) && i != player){

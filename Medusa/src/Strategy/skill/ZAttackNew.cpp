@@ -206,7 +206,10 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             case CMessiDecisionNew::LeaderStates::Shoot: {
                 // can shoot goal
                 if ((needkick || forcekick) && !meShoot) {
-                    nextTaskMode = TaskMode::ZGET;
+                    if(me.Pos().x() > (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH - 1400) && me.Pos().x() < (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH + 700) && fabs(me.Pos().y()) < (PARAM::Field::PENALTY_AREA_WIDTH/2.0 + 800)){
+                        nextTaskMode = TaskMode::ZBREAK;
+                    }
+                    else nextTaskMode = TaskMode::ZGET;
                     if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_MOD - DEBUG_TEXT_STEP, DEBUG_TEXT_DIR), "Shoot", COLOR_ORANGE);
                 }
                 // cannot shoot goal

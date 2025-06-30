@@ -117,8 +117,8 @@ local computeTime = function()
     if TO_TARGET_CNT > CHIP_CNT then
         HOLDING_CNT = TO_TARGET_CNT - CHIP_CNT
     end
-    if HOLDING_CNT < 70 then    --ensure basic holding time
-        HOLDING_CNT = 70
+    if HOLDING_CNT < 100 then    --ensure basic holding time
+        HOLDING_CNT = 100
     end
 end
 
@@ -318,8 +318,8 @@ firstState = "initState",
         debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1200), "ourBallPlace: ".. (not cond.ourBallPlace() and "1" or "0"), 1)
         debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1400), "theirBallPlace: ".. (not cond.theirBallPlace() and "1" or "0"), 1)
         debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1600), "isGameStop: ".. (not cond.isGameStop() and "1" or "0"), 1)
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1800), "toTargetDist: ".. (player.toTargetDist("Leader") < 200 and "1" or "0"), 1)
-		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() and player.toTargetDist("Leader") < 200 then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(1500,1800), "toTargetDist: ".. (player.toTargetDist("Leader") < 500 and "1" or "0"), 1)
+		if STOP_BALL_PLACE and not cond.ourBallPlace() and not cond.theirBallPlace() and not cond.isGameStop() and player.toTargetDist("Leader") < 500 then
             initVariable()
             chooseTarget()
             return "Judge"
