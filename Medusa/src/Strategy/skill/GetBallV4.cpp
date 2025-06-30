@@ -822,7 +822,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         double alpha = beta/2;
         double e = 0.45;//e增大touch角度逆时针偏                  
-        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.48;         //for test
+        if(Utils::InTheirPenaltyArea(targetPoint,0)) e = 0.46;        
         // for (int j = 0; j < 5; j++) {
         //     // alpha = alpha - ( power*sin(alpha) + kn*inVel*sin(alpha)*cos(beta-alpha) - kt*inVel*cos(alpha)*sin(beta-alpha) ) / ( power*cos(alpha) + (kn+kt)*inVel*cos(2*alpha-beta) + 1e-5 );
         //     alpha = alpha - ( power*sin(alpha) - e*inVel*sin(beta)*cos(alpha) + e*inVel*cos(beta)*sin(alpha) ) / ( power*cos(alpha) + e*inVel*sin(beta)*sin(alpha) + e*inVel*cos(beta)*cos(alpha) + 1e-5 );
@@ -898,7 +898,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             //     getballTask.player.pos = lastBallLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
             //     if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Inter Touch", COLOR_YELLOW);//离车很近了，垂点视为不变
             // }
-            getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-10, getballTask.player.angle);
+            getballTask.player.pos = ballLineProjection + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER-5, getballTask.player.angle);
             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*1.5, -PARAM::Math::PI/1.5), QString("in:%1 ").arg(fabs(Utils::Normalize(beta-alpha))).toLatin1(), COLOR_YELLOW);
             if (fabs(Utils::Normalize(beta-alpha)) > 50*PARAM::Math::PI/180){
                 if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*2, -PARAM::Math::PI/1.5), "avoid collision", COLOR_GREEN);
@@ -1575,7 +1575,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     else if (needkick && (getBallMode == WAIT_TOUCH || getBallMode == INTER_TOUCH /*|| lastGetBallMode == INTER_TOUCH*/) && fabs(Utils::Normalize(me.Dir() - getballTask.player.angle)) < TOUCH_ACCURACY*PARAM::Math::PI/180.0) {
         if(power > 0.1){
             if(!chip) KickStatus::Instance()->setKick(robotNum, power);                                              
-            else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);                            
+            // else if(fraredOn >= 10) KickStatus::Instance()->setChipKick(robotNum, power);     
+            else KickStatus::Instance()->setChipKick(robotNum, power);                            
+
         }
     }
 

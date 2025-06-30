@@ -38,6 +38,15 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? pVision->theirPlayer(bestenemy).Pos() : pVision->theirPlayer(holdenemy).Pos();
     if(!Utils::IsInField(shootPos)) shootPos = CGeoPoint(0, 0);
     bool is_ball_in_penalty = PENALTY_LEFT_UP.x()<shootPos.x() && shootPos.x()<PENALTY_RIGHT_UP.x() && PENALTY_LEFT_UP.y()>shootPos.y() && shootPos.y()>PENALTY_LEFT_DOWN.y();
+
+    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
+    CGeoPoint ballLineProjection = ballLine.projection(me.RawPos());
+    CVector pro2me = me.RawPos() - ballLineProjection;
+    bool force_stop = false;
+    if (is_ball_in_penalty && pro2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE) { 
+        force_stop = true;
+    }
+
     TaskT GuardTask(task());
     GuardPosV2::Instance()->updateVision(pVision, guardNum);
     GuardPosV3::Instance()->updateVision(pVision, guardNum);
@@ -171,7 +180,10 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             lastTask[player] = "CircleMoveV2";
         }
     }
-    else {
+    else if(force_stop){
+        setSubTask(TaskFactoryV2::Instance()->StopRobot(GuardTask));
+    }
+    else{
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
     }
 

@@ -317,8 +317,11 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",dirError/M_PI*180).c_str(),COLOR_GREEN);
         }
         double merotvel = IS_SIMULATION ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel();
-        if(fabs(merotvel) < 3)tolerance = 1.3 / 180 * 3.1415926;
-        else tolerance = 2.3 / 180 * 3.1415926;
+        if(tolerance < 3/180.0 * M_PI){
+            if(fabs(merotvel) < 3) tolerance = 1.3 / 180 * M_PI;
+            else tolerance = 2.3 / 180 * M_PI;
+        }
+
         const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
         if(DEBUG_PRINT) {
             const auto drawStart = me.Pos() + CVector(300, 500);
