@@ -21,12 +21,20 @@ public:
         double toTargetDist = 99999;
         double straightDist = 99999;
         double enemyInterDist = 0;
+        bool isChip;
         // compare function
         bool operator < (const GeneratedPoint& p) const{
             if(!canKick && p.canKick) return true;
             if(canKick && !p.canKick) return false;
-            if(enemyInterDist < p.enemyInterDist) return true;
-            if(enemyInterDist > p.enemyInterDist) return false;
+            if(isChip){
+                if(straightDist < p.straightDist) return true;
+                if(straightDist > p.straightDist) return false;
+            }
+            else{
+                if(enemyInterDist < p.enemyInterDist) return true;
+                if(enemyInterDist > p.enemyInterDist) return false;
+            }
+
             return toTargetDist>p.toTargetDist;
         }
     };

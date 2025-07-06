@@ -473,8 +473,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
             KickStatus::Instance()->setKick(vecNumber, power);
         else{
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
-            power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall,true);
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
+            power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4 %5").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).arg(isChip).toLatin1(),COLOR_GREEN);
             
             if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
                 if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
@@ -585,6 +585,12 @@ namespace  {
                 if(Utils::InOurPenaltyArea(test_point, 50*10)) test_point = Utils::MakeOutOfOurPenaltyArea(test_point,50*10);
                 if(needBreakThrough && test_point.x()<pVision->ball().X()) continue;
                 newPos.point = test_point;
+                if(isChip){
+                    newPos.isChip = true;
+                }
+                else{
+                    newPos.isChip = false;                   
+                }
                 if (VERBOSE) GDebugEngine::Instance()->gui_debug_x(test_point, COLOR_PURPLE);
                 test_points.push_back(std::move(newPos));
             }
@@ -608,9 +614,22 @@ namespace  {
         }
 
         CZBreak::GeneratedPoint bestPoint;
+        if(isChip){
+            bestPoint.isChip = true;
+        }
+        else{
+            bestPoint.isChip = false;                   
+        }                 
         int noEnemyCnt = 0;
         for(auto& test_g_point : test_points){
-            if(VERBOSE) GDebugEngine::Instance()->gui_debug_msg(test_g_point.point,fmt::format("{},{:.0f}",(test_g_point.canKick?"1":"0"),test_g_point.enemyInterDist).c_str(),1,0,50);
+            if(VERBOSE){
+                if(isChip){
+                    GDebugEngine::Instance()->gui_debug_msg(test_g_point.point,fmt::format("{},{:.0f}",(test_g_point.canKick?"1":"0"),test_g_point.straightDist).c_str(),10,255255,50);
+                }
+                else{
+                    GDebugEngine::Instance()->gui_debug_msg(test_g_point.point,fmt::format("{},{:.0f}",(test_g_point.canKick?"1":"0"),test_g_point.enemyInterDist).c_str(),1,0,50);
+                }
+            }
             if(bestPoint < test_g_point)
                 bestPoint = test_g_point;
 
@@ -691,6 +710,7 @@ namespace  {
 
         return move_point;
     }
+
 }
 
 bool CZBreak::marseilleTurnCheck(const CVisionModule *pVision, int& rotate_dir, double& radius)
