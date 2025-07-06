@@ -1170,8 +1170,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     } else {
                         double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*2 + PARAM::Field::BALL_SIZE + 1;
                         if (fabs(me2BallDirDiff) < 0.2) {
-                            getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist - 5*10, Utils::Normalize(finalDir - PARAM::Math::PI));
-                            // getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, Utils::Normalize(finalDir - PARAM::Math::PI));
+                            getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, Utils::Normalize(finalDir - PARAM::Math::PI));
                             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "clear case12", COLOR_WHITE); 
                         } else {
                             getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));
