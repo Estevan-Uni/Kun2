@@ -58,7 +58,7 @@ CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), ro
 /**
  * @brief 计算出球的运动速度(在世界坐标系中)
  */
-CVector CKickRegulation::getRobotSupportVel(int player){
+CVector CKickRegulation::getRobotSupportVel(int player, bool forceDebug){
     auto& me = vision->ourPlayer(player);
     auto& ball = vision->ball();
     static double lastDir = me.RawDir();
@@ -92,7 +92,7 @@ CVector CKickRegulation::getRobotSupportVel(int player){
     const auto temp_meSupportVel = meSupportVel.rotate(-meDir); // 将meSupportVel转换到机器人坐标系
     const auto ball_vel = vision->ball().Valid() ? ballVel : meSupportVel;
     const auto temp_ballVel = ball_vel.rotate(-meDir);  // 将ballVel转换到机器人坐标系
-    if(DEBUG_PRINT){
+    if(DEBUG_PRINT || forceDebug){
         const auto drawStart1 = me.Pos()+CVector(-300,300);
         GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*ballVel,COLOR_BLUE);
         GDebugEngine::Instance()->gui_debug_line(drawStart1,drawStart1+0.2*rotateSupport,COLOR_GREEN);
@@ -278,10 +278,10 @@ CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel
 }
 
 
-double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall) {
+double CKickRegulation::regulateCheck(int player, double needBallVel, double needDir, bool isChip, double tolerance, bool isTurnAroundBall, bool forceDebug) {
     auto& me = vision->ourPlayer(player);
     if (std::fabs(Utils::Normalize(me.Dir() - needDir)) > PARAM::Math::PI / 2) {
-        if(DEBUG_PRINT) {
+        if(DEBUG_PRINT || forceDebug) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart, "Kr:incorrect direction", COLOR_GREEN);
         }
@@ -308,7 +308,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         // const double dirError = Utils::Normalize(calculateBallVel.dir() - originBallVelNeed.dir());
         // const double dirError = Utils::Normalize(meDir - kickVel.dir());
         const double dirError = std::abs(Utils::Normalize(meDir - kickVel.dir()));
-        if(DEBUG_PRINT){
+        if(DEBUG_PRINT || forceDebug){
             GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(2000,meDir), COLOR_YELLOW);
             const auto drawStart = me.Pos()+CVector(300,300);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);
@@ -323,7 +323,7 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         }
 
         const bool in_tolerance = std::abs(dirError)<tolerance || (std::abs(dirError) < 1.2*tolerance && std::abs(last_dirError) < 1.2*tolerance );
-        if(DEBUG_PRINT) {
+        if(DEBUG_PRINT || forceDebug) {
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("Kr tolarance:%1 %2").arg(tolerance).arg(in_tolerance).toLatin1(), COLOR_GREEN);
         }

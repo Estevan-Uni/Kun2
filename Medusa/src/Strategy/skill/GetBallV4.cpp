@@ -1542,7 +1542,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.angle, 
             chip, 
             precision*PARAM::Math::PI/180.0, 
-            false
+            false,
+            true
         );
         
         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
