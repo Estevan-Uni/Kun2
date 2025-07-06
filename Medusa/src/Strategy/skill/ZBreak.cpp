@@ -467,7 +467,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
 // //        canShoot = KickDirection::Instance()->getKickValid();
 //         power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
 //     }
-    if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
+    // if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
     if(!testMode){
         if(forceKick)
             KickStatus::Instance()->setKick(vecNumber, power);

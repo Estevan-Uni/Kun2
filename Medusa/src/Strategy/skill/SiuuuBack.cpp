@@ -42,8 +42,9 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
     CGeoPoint ballLineProjection = ballLine.projection(me.RawPos());
     CVector pro2me = me.RawPos() - ballLineProjection;
+    CVector ball2me = me.RawPos() - ball.Pos();
     bool force_stop = false;
-    if (is_ball_in_penalty && pro2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE) { 
+    if (is_ball_in_penalty && pro2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball2me.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2) { 
         force_stop = true;
     }
 
@@ -181,6 +182,7 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
         }
     }
     else if(force_stop){
+        // setSubTask(PlayerRole::makeItSimpleGoto(player, ballLineProjection, GuardTask.player.angle, Utils::Polar2Vector(0,0), 0, GuardTask.player.flag));
         setSubTask(TaskFactoryV2::Instance()->StopRobot(GuardTask));
     }
     else{

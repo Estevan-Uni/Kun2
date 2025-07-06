@@ -206,7 +206,13 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
             case CMessiDecisionNew::LeaderStates::Shoot: {
                 // can shoot goal
                 if ((needkick || forcekick) && !meShoot) {
-                    if(me.Pos().x() > (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH - 1400) && me.Pos().x() < (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH + 700) && fabs(me.Pos().y()) < (PARAM::Field::PENALTY_AREA_WIDTH/2.0 + 800)){
+                    bool needLargeRotate;
+                    if( fabs(me2ball.theta(me2target)) > 60.0 * PARAM::Math::PI / 180.0) {
+                        needLargeRotate = true;
+                    } else {
+                        needLargeRotate = false;
+                    }
+                    if( !needLargeRotate && me.Pos().x() > (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH - 1400) && me.Pos().x() < (PARAM::Field::PITCH_LENGTH/2.0 - PARAM::Field::PENALTY_AREA_DEPTH + 700) && fabs(me.Pos().y()) < (PARAM::Field::PENALTY_AREA_WIDTH/2.0 + 800)){
                         nextTaskMode = TaskMode::ZBREAK;
                     }
                     else nextTaskMode = TaskMode::ZGET;
