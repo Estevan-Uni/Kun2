@@ -467,14 +467,14 @@ void CZBreak::plan(const CVisionModule* pVision) {
 // //        canShoot = KickDirection::Instance()->getKickValid();
 //         power = ZSS::ZParamManager::instance()->value("Shoot/FlatKickMax",630*10).toInt();
 //     }
-    if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
+    // if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
     if(!testMode){
         if(forceKick)
             KickStatus::Instance()->setKick(vecNumber, power);
         else{
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
             power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall);
-            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4 %5").arg(canShoot).arg(setKick).arg(isChip).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
             
             if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
                 if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);

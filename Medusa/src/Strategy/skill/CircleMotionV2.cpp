@@ -997,6 +997,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     double target_angle_l = angle_l;
     CVector me_dir = Utils::Polar2Vector(1,me.RawDir());
+    // CVector me_dir = Utils::Polar2Vector(1,(pVision->ball().Valid() ? (pVision->ball().Pos()-me.Pos()).dir() : target_angle_l));
     CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
     double theta_me2target = (contact_l-me.RawPos()).theta(target_dir); //我与目标线的夹角
     double deltheta_l = target_dir.theta(me_dir);   //我的朝向误差
@@ -1009,6 +1010,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if(globalImu && use_imu[vecNum]){
         imu_flag = true;
         rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
+        // rotVel = Utils::Normalize( (pVision->ball().Valid() ? (pVision->ball().Pos()-me.Pos()).dir() : target_angle_l) + pVision->ourPlayer(vecNum).ImuDirBias());
     }
     else {
         imu_flag = false;

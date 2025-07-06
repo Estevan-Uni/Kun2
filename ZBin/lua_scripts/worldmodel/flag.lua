@@ -14,6 +14,7 @@ not_avoid_their_vehicle			= 0x00000400
 -- accurately						= 0x00000800
 turn_around_front				= 0x00001000
 dodge_referee_area				= 0x00002000
+use_dir	   			= 0x00004000
 -- specify_speed	   			= 0x00004000
 -- specify_rotate_speed			= 0x00008000
 -- specify_acceleration 		= 0x00010000
