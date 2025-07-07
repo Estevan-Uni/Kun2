@@ -37,7 +37,15 @@ void CZMarking::plan(const CVisionModule* pVision){
     int flag = task().player.flag;
     bool stop_mode = flag & PlayerStatus::AVOID_STOP_BALL_CIRCLE;
     bool half_field_mode = flag & PlayerStatus::AVOID_HALF_FIELD;
-    bool judge_touch_mode = (half_field_mode || half_field_mode);
+    bool judge_touch_mode = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") 
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirKickOff")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirDirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurKickOff")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurDirectKick");
     bool isTouching = enemyTouchCheck(pVision, enemyNum, judge_touch_mode);
 
 	const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
@@ -110,8 +118,8 @@ void CZMarking::plan(const CVisionModule* pVision){
     if(isTouching && markingTouchMode){
         MarkingTask.player.flag = (flag | PlayerStatus::MIN_DSS);
         // setSubTask(PlayerRole::makeItSimpleGoto(vecNumber, markingPos, me2targetDir, MarkingTask.player.vel, 0, flag));
-        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
-        // setSubTask(TaskFactoryV2::Instance()->GotoPosition(MarkingTask));
+        // setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
+        setSubTask(TaskFactoryV2::Instance()->GotoPosition(MarkingTask));
     }
     else{
         MarkingTask.player.flag = (flag | PlayerStatus::ALLOW_DSS);// use DSS add by Wang in 2019.5.29

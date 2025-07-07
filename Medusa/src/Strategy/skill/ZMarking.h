@@ -1,7 +1,8 @@
 ﻿#ifndef _ZMARKING_H_
 #define _ZMARKING_H_
 #include <skill/PlayerTask.h>
-
+#include <WorldDefine.h>
+#include <VisionModule.h>
 /************************************************************************
 @Brief: 非零速盯人
 Add by Wang Yunkai in 2018.05.18
