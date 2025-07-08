@@ -37,7 +37,16 @@ void CZMarking::plan(const CVisionModule* pVision){
     int flag = task().player.flag;
     bool stop_mode = flag & PlayerStatus::AVOID_STOP_BALL_CIRCLE;
     bool half_field_mode = flag & PlayerStatus::AVOID_HALF_FIELD;
-    bool isTouching = enemyTouchCheck(pVision, enemyNum);
+    bool judge_touch_mode = (WorldModel::Instance()->CurrentRefereeMsg() == "GameStop") 
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirKickOff")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirBallPlacement")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirIndirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "TheirDirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurKickOff")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurBallPlacement")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurIndirectKick")
+                            ||(WorldModel::Instance()->CurrentRefereeMsg() == "OurDirectKick");
+    bool isTouching = enemyTouchCheck(pVision, enemyNum, judge_touch_mode);
 
 	const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
 	const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
@@ -109,6 +118,7 @@ void CZMarking::plan(const CVisionModule* pVision){
     if(isTouching && markingTouchMode){
         MarkingTask.player.flag = (flag | PlayerStatus::MIN_DSS);
         // setSubTask(PlayerRole::makeItSimpleGoto(vecNumber, markingPos, me2targetDir, MarkingTask.player.vel, 0, flag));
+        // setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(MarkingTask));
         setSubTask(TaskFactoryV2::Instance()->GotoPosition(MarkingTask));
     }
     else{
@@ -126,12 +136,15 @@ CPlayerCommand* CZMarking::execute(const CVisionModule* pVision){
     return nullptr;
 }
 
-bool CZMarking::enemyTouchCheck(const CVisionModule *pVision,int enemyNum){
+bool CZMarking::enemyTouchCheck(const CVisionModule *pVision,int enemyNum,bool judge_touch_mode){
     const MobileVisionT& ball = pVision->ball();
     const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
 
-    // 1. 检查敌方车有效性
+    // 1. 检查敌方车有效性和当前状态
     if (!enemy.Valid()) {
+        return false;
+    }
+    if(judge_touch_mode){
         return false;
     }
 
@@ -140,7 +153,7 @@ bool CZMarking::enemyTouchCheck(const CVisionModule *pVision,int enemyNum){
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
     CGeoPoint ballLineProjection = ballLine.projection(enemy.Pos());
     CVector pro2enemy = enemy.Pos() - ballLineProjection;
-    if (ball2enemy.mod() > 3000 || pro2enemy.mod() > 200) { 
+    if (ball2enemy.mod() > 3000 || pro2enemy.mod() > 200 || ball2enemy.mod() < 300) { 
         return false;
     }
 

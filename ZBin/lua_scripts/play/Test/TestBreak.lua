@@ -51,7 +51,7 @@ gPlayTable.CreatePlay{
         -- Leader = task.zbreak(function ()
         --     return TargetPos
         -- end, shootvel, _, flag.kick),
-        Leader = task.zbreak(targetPos(), shootvel, _, flag.kick),
+        Leader = task.zbreak(targetPos(), shootvel, 0),
         match = "{L}"
     },
 
