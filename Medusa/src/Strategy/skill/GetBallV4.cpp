@@ -553,11 +553,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
                         double target_angle = (meDirRatio*me2ball_vel.unit() + (1-meDirRatio)*ballVel.unit()).dir();
 
-                        GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000, target_angle), COLOR_RED);
-                        GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*meDirRatio, me2ball_vel.dir()), COLOR_RED);
-                        GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*(1-meDirRatio), ballVel.dir()), COLOR_ORANGE);
-                        GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ball.Vel().dir()), COLOR_GREEN);
-                        GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ballFiltered.dir()), COLOR_BLUE);
+                        // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000, target_angle), COLOR_RED);
+                        // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*meDirRatio, me2ball_vel.dir()), COLOR_RED);
+                        // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*(1-meDirRatio), ballVel.dir()), COLOR_ORANGE);
+                        // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ball.Vel().dir()), COLOR_GREEN);
+                        // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ballFiltered.dir()), COLOR_BLUE);
           
                         if(!firstNear)angleInit = true;
                         // if(me2ball_vel.mod()<200)target_angle = me2ball_vel.dir();
@@ -605,9 +605,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(mildRush || ballplacement /*|| IS_SIMULATION*/)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if((me.Pos().dist(ball.Pos()) < 200) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) {
-                            run_dist = 0.0;
+                            run_dist = 20.0;
                         }
-                        if(fraredOn>5)run_dist = 0;
+                        if(fraredOn>5)run_dist = 20;
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
                         // do not avoid their vehicle when close to ball
@@ -631,7 +631,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         }
                         last_target_angle = target_angle;
 
-                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((me.Pos().dist(ball.Pos()) < 200) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : 2000.0);
+                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : 2000.0);
                         if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000)) )vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3500),QString("run_dist: %1").arg(run_dist).toLatin1(),COLOR_GREEN);
@@ -749,7 +749,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 else newTask.player.FORCE_ACC = false;
                 newTask.player.pos = rot_center;
-                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : (targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum));
+                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum)));
                 GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), COLOR_GREEN);
                 // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), QString("angle: %1").arg(KickRegulation::instance()->getRegulateAngle(robotNum)).toLatin1(), 10, COLOR_YELLOW);
                 newTask.player.dribble_power = DRIBBLE_POWER;
@@ -1170,8 +1170,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     } else {
                         double directDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*2 + PARAM::Field::BALL_SIZE + 1;
                         if (fabs(me2BallDirDiff) < 0.2) {
-                            getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist - 5*10, Utils::Normalize(finalDir - PARAM::Math::PI));
-                            // getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, Utils::Normalize(finalDir - PARAM::Math::PI));
+                            // getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist - 5*10, Utils::Normalize(finalDir - PARAM::Math::PI));
+                            getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, Utils::Normalize(finalDir - PARAM::Math::PI));
                             if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "clear case12", COLOR_WHITE); 
                         } else {
                             getballTask.player.pos = ball.RawPos() + Utils::Polar2Vector(directDist, Utils::Normalize(finalDir - PARAM::Math::PI));

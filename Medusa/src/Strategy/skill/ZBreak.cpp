@@ -23,6 +23,7 @@ namespace {
     double CHECK_OBSTCLE_DIST;
     double DRIBBLE_DIST;
     double NEED_PUSH_DIST;
+    double CHIP_ACCURACY = 5;
     bool USE_QUICK_KICK = true;
     bool safeMode;
     bool staticMode;
@@ -52,6 +53,7 @@ CZBreak::CZBreak():grabMode(DRIBBLE),last_mode(DRIBBLE){
     ZSS::ZParamManager::instance()->loadParam(VERBOSE,"Debug/ZBreak",false);
     ZSS::ZParamManager::instance()->loadParam(SHOOT_ACCURACY,"ZBreak/SHOOT_ACCURACY",5);
     ZSS::ZParamManager::instance()->loadParam(PASS_ACCURACY,"ZBreak/PASS_ACCURACY",3);
+    ZSS::ZParamManager::instance()->loadParam(CHIP_ACCURACY,"ZBreak/CHIP_ACCURACY",5);
     ZSS::ZParamManager::instance()->loadParam(MAX_ACC,"ZBreak/MAX_ACC",350*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_VEL,"ZBreak/MAX_VEL",150*10);
     ZSS::ZParamManager::instance()->loadParam(MAX_ROT_ACC,"ZBreak/MAX_ROT_ACC",20);
@@ -111,7 +113,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
     }
 
     // 传球精度控制
-    double precision = shootGoal ? SHOOT_ACCURACY : PASS_ACCURACY;
+    double precision = isChip ? CHIP_ACCURACY : (shootGoal ? SHOOT_ACCURACY : PASS_ACCURACY);
 
     bool frared = RobotSensor::Instance()->IsInfraredOn(vecNumber);
     if((dribblePoint-RobotSensor::Instance()->dribblePoint(vecNumber)).mod()>0.1){
@@ -208,7 +210,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             }
         }
         grabTask.player.pos = target_ball_pos+Utils::Polar2Vector(-MOVE_RADIUS,me.Dir());
-        grabTask.player.angle = target_dir;
+        grabTask.player.angle = Utils::Normalize(target_dir+ + KickRegulation::instance()->getZbreakRegulateAngle(vecNumber));
         // grabTask.player.angle = dir ? dir.value() : target_dir;
         if(staticMode){
             grabTask.player.pos = me.Pos();
@@ -469,16 +471,46 @@ void CZBreak::plan(const CVisionModule* pVision) {
 //     }
     // if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,50*10),QString("s:%1 %2 %3 %4").arg(canShoot).arg(vel_vertical_target).arg(fabs(me.RotVel())).arg(ballInfront).toLatin1(),COLOR_GREEN);
     if(!testMode){
-        if(forceKick)
+        if(forceKick){
+            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("Force kick!!! power:%1").arg(power).toLatin1(),COLOR_GREEN);
             KickStatus::Instance()->setKick(vecNumber, power);
+        }
         else{
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
+            double origin_power = power;
             power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall,true);
             if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),QString("ss:%1 %2 %3 %4").arg(canShoot).arg(setKick).arg(power).arg(canShootGoal).toLatin1(),COLOR_GREEN);
             
-            if ((setKick && canShoot && power > 0.1) && ((shootGoal && canShootGoal) || !shootGoal)) {
-                if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
-                else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+            if ((setKick && canShoot) && ((shootGoal && canShootGoal) || !shootGoal)) {
+                if((shootGoal && canShootGoal) && !(power > 0.1)){  // 射门时只要能踢就踢
+                    double shootDir = KickRegulation::instance()->getBallVel(vecNumber, origin_power, (final_target - me.Pos()).dir(), true);
+                    CGeoLine shootLine(ball.Pos(), shootDir);
+                    CGeoLine goalLine(CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::GOAL_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::GOAL_WIDTH/2));
+                    CGeoPoint shootTarget = shootLine.Intersection(goalLine);
+                    if(abs(shootTarget.y()) < PARAM::Field::GOAL_WIDTH/2 - 50){ // 朝向在球门内
+                        std::vector<CGeoPoint> enemy_points;
+                        static double PREDICT_ENEMY_FRAME = ZSS::ZParamManager::instance()->value("ZBreak/predictEnemyFrame",1.5).toDouble();
+                        bool ableToShoot = true;
+                        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
+                            auto test_enemy = pVision->theirPlayer(i);
+                            if(test_enemy.Valid() && test_enemy.Pos().x() > me.Pos().x()){  // 检查是否会被拦截
+                                const CGeoPoint predictEnemyPos = test_enemy.Pos() + PREDICT_ENEMY_FRAME*test_enemy.Vel()*1.0/PARAM::Vision::FRAME_RATE;
+                                enemy_points.push_back(predictEnemyPos);
+                            }
+                            for(auto& test_enemy : enemy_points){
+                                ableToShoot &= checkCanKick(ball.Pos(), shootTarget, shootDir, test_enemy, false, true, true);
+                            }
+                        }
+                        if(ableToShoot){
+                            KickStatus::Instance()->setKick(vecNumber, origin_power);
+                            if (VERBOSE) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,40*10),QString("Can shoot NOW!!! power:%1").arg(origin_power).toLatin1(),COLOR_GREEN);
+                        }
+                    }
+                }
+                else if(power > 0.1){
+                    if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
+                    else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+                }
             }
         }
     }
@@ -533,7 +565,7 @@ namespace  {
         }else{
             double proj_factor, to_proj_factor;
             if(isShootGoal) {
-                proj_factor = 0.6;
+                proj_factor = 2.0;
                 to_proj_factor = 1.0;
             }
             else {

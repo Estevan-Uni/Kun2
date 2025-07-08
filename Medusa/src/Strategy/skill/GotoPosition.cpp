@@ -396,7 +396,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     }
     else {
         rotVel = control.getNextStep().RotVel();	
-        if ((fabs(Utils::Normalize(final.Dir() - self.Dir())) <= PARAM::Math::PI * 10 / 180) && !isGoalie) {
+        if ((fabs(Utils::Normalize(final.Dir() - self.RawDir())) <= PARAM::Math::PI * 10 / 180) && !isGoalie) {
             //用前者会小幅抖动，用后三句会很稳
             rotVel /= 2;
         }

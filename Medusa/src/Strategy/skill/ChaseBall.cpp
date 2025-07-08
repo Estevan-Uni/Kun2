@@ -138,7 +138,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
     int fraredOn = RobotSensor::Instance()->fraredOn(robotNum);
 
     bool chaseBallFix = false;
-    if(me.Pos().x() > PARAM::Field::PITCH_LENGTH/12.0*3.0){ // 接近敌方禁区，确保控球稳定
+    if(me.Pos().x() > PARAM::Field::PITCH_LENGTH/12.0*2.0){ // 接近敌方禁区，确保控球稳定
         frared = fraredOn > 10 ? true : false;
     }
     static bool mild_rush = false;
@@ -368,11 +368,11 @@ void CChaseBall::plan(const CVisionModule* pVision)
 
             double target_angle = (meDirRatio*me2ball_vel.unit() + (1-meDirRatio)*ballVel.unit()).dir();
             
-            GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000, target_angle), COLOR_RED);
-            GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*meDirRatio, me2ball_vel.dir()), COLOR_RED);
-            GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*(1-meDirRatio), ballVel.dir()), COLOR_ORANGE);
-            GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ball.Vel().dir()), COLOR_GREEN);
-            GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ballFiltered.dir()), COLOR_BLUE);
+            // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000, target_angle), COLOR_RED);
+            // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*meDirRatio, me2ball_vel.dir()), COLOR_RED);
+            // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(1000*(1-meDirRatio), ballVel.dir()), COLOR_ORANGE);
+            // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ball.Vel().dir()), COLOR_GREEN);
+            // GDebugEngine::Instance()->gui_debug_line(me.RawPos()+CVector(1000,-1000), me.RawPos()+CVector(1000,-1000) + Utils::Polar2Vector(2000, ballFiltered.dir()), COLOR_BLUE);
             
             // if(use_last_angle && ballPos.dist(me.RawPos()) < 200){//PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER){
             //     target_angle = last_target_angle;
@@ -592,7 +592,7 @@ bool CChaseBall::canKick(const CVisionModule* pVision, const CGeoPoint targetPos
     CVector targetVec = targetPos-me.RawPos();
     if (fabs(composeVec.theta(targetVec)) > angle_thread) return false;
 
-    //增加一个逻辑判断：如果球踢出后，无法在球出界前拿到球，则返回false
+    // 增加一个逻辑判断：如果球踢出后，无法在球出界前拿到球，则返回false
 
 
     std::vector<int> enemyNumVec;

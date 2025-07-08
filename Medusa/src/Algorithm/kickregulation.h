@@ -41,9 +41,11 @@ public:
     double regulateCheck(int player, double needBallVel, double needDir, bool isChip = false, double tolerance = 0.08, bool isTurnAroundBall = false, bool forceDebug = false);
     double predict(const int player,const double needBallVelMod,const bool isChip,double& predictDir);
     double getRegulateTouchPower(double needpower, double alpha, double beta, double inVel, double e, bool isChip);
-    CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false);
+    CVector predictWithKickPower(const int player,const double kickPower, const bool isChip=false, bool forceDebug=false);
     CVector getRegulateFlatVel(const int player, double needBallVel, double needDir);
     double getRegulateAngle(const int player);
+    double getZbreakRegulateAngle(const int player);
+    double getBallVel(int player, double& needBallVel, double needDir, bool forceDebug=false);
 private:
     CVector getRobotSupportVel(int player, bool forceDebug = false);
     bool needCompensateAngle;

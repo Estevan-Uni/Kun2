@@ -40,6 +40,9 @@ function ZBreak(task)
     if type(task.power) == "function" then
       mpower = task.power(runner)
     end
+    if type(mpower) == "function" then
+      mpower = mpower(runner)
+    end
     if type(task.flag) == "function" then
       mflag = task.flag()
     end

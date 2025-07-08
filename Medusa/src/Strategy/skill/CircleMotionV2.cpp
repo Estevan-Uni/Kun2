@@ -902,7 +902,7 @@ void CCircleMotionV2::trackCircle(
     else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
     {
         double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
-        angle_dist = Utils::Normalize(circle_out_angle - me.Dir());
+        angle_dist = Utils::Normalize(circle_out_angle - me.RawDir());
         // double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
         double vy_factor = 1;
         double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);

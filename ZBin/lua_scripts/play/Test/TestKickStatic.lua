@@ -14,12 +14,12 @@ local outputFileName = "dddata.csv"  -- 文件路径
 
 -- 示例数据来源（你应该替换为你真实的测试数据来源）
 local function getTestData()
-    local d1 = player.posX("Leader")
-    local d2 = player.posY("Leader")
-    local d4 = player.rawVel("Leader"):x()
-    local d5 = player.rawVel("Leader"):y()
-    local d6 = player.rawRotVel("Leader")
-    local d3= player.dir("Leader")
+    local d1 = player.posX("Kicker")
+    local d2 = player.posY("Kicker")
+    local d4 = player.rawVel("Kicker"):x()
+    local d5 = player.rawVel("Kicker"):y()
+    local d6 = player.rawRotVel("Kicker")
+    local d3= player.dir("Kicker")
     return d1, d2, d3, d4, d5, d6
 end
 
@@ -36,8 +36,8 @@ end
 
 gPlayTable.CreatePlay{
     -- firstState = "dribble",
-    -- firstState = "record",
-    firstState = "turn",
+    firstState = "record",
+    -- firstState = "turn",
     ["dribble"] = {
         switch = function ()
             if bufcnt(true,90) then
@@ -71,8 +71,8 @@ gPlayTable.CreatePlay{
         switch = function ()
             recorddata()
         end,
-        Leader = task.stop(),
-        match = "[L]"
+        Kicker = task.stop(),
+        match = ""
     },
     ["turn"] = {
         switch = function ()
