@@ -260,4 +260,6 @@ gTestPlayTable = {
     "Test/TestBallSpeed",
     "Test/TestTouchPass",
     "Test/TestGetNearBall",
+    "Test/TestShoot",
+    "Test/TestRobotArriveTime",
 }

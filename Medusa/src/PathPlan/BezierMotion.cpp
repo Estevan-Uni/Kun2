@@ -201,7 +201,7 @@ void BezierMotion::bezierGotoPoint(const stateNew &start, const stateNew &target
             maxAngleVel = minMaxAngleSpeed + (capability.maxAngularSpeed * rotateScaleFactor - minMaxAngleSpeed) * rotateFactorSpeed * rotateFactorCurva;
     }
 
-    compute_motion_1d(-deltaAngle, angleVel0, angleVel1, maxAngleAccel, maxAngleDec, maxAngleVel, angleAccFactor, 1.0, rotateAccel, timeRotate, timeRotateAccel, timeRotateDec, timeRotateFlat, ROTATE);
+    compute_motion_1d(-deltaAngle, angleVel0, angleVel1, maxAngleAccel, maxAngleDec, maxAngleVel, angleAccFactor, angleAccFactor, 1.0, rotateAccel, timeRotate, timeRotateAccel, timeRotateDec, timeRotateFlat, ROTATE);
 
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(200,300),"GotoPoint", COLOR_RED);
 

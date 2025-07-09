@@ -1,8 +1,8 @@
 -- 测试接球
 local TIME_UPVALUE = 120
 local error = 200
-local x = 3000
-local y = 0
+local x = -1000
+local y = 1500
 
 local last_time = math.random(TIME_UPVALUE)
 local last_target = CGeoPoint:new_local(math.random(-1000,4000),math.random(-4000,500))
@@ -13,8 +13,8 @@ local last_vel = CVector:new_local(math.random(-1000,4000),math.random(-4000,100
 -- local last_velx = math.random(3000,4000) -- step阶跃速度
 
 local isChase = false
-local kickPos = CGeoPoint:new_local(x-1000,y+4000)
-local receivePos = CGeoPoint:new_local(x-300,y+1500) --(-1000,3000)--(0,3700)--(500,1900)--(-650,-1500)--(0,3000)p2000 --(-300,1500)--(-350,1000)    --(-700,0)
+local kickPos = CGeoPoint:new_local(x,y)
+local receivePos = CGeoPoint:new_local(x+300,y-4500) --(-1000,3000)--(0,3700)--(500,1900)--(-650,-1500)--(0,3000)p2000 --(-300,1500)--(-350,1000)    --(-700,0)
 local kickPower = 3000 --2000,3000,4000,5000
 if isChase then
     kickPower = messinew:getPassVel() * 0.95
@@ -43,6 +43,16 @@ local function velx()
     return last_velx
 end
 
+local startTime = 0
+local showtime = true -- 是否显示时间
+
+local function showTime()
+  local socket = require("socket")
+  local currentTime = socket.gettime()
+  local timeDiff = currentTime - startTime
+  debugEngine:gui_debug_msg(CGeoPoint:new_local(-700, 1350), string.format("UsedTime: %.2f", timeDiff))
+end
+
 gPlayTable.CreatePlay{
     -- firstState = "inter",
     firstState = "init",
@@ -52,6 +62,7 @@ gPlayTable.CreatePlay{
             -- debugEngine:gui_debug_line(player.pos("Goalie"),target(),3)
             if bufcnt((ball.pos()-kickPos):mod() < 300, 10) and player.toTargetDist("Assister") < error then
                 -- change()
+
                 return "shoot"
             end
         end,
@@ -77,6 +88,11 @@ gPlayTable.CreatePlay{
             -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-1000),"last_velx:"..velx(),3)
             -- debugEngine:gui_debug_arc(CGeoPoint:new_local(-500,2000),error,0,360,3)
             -- debugEngine:gui_debug_line(player.pos("Goalie"),CGeoPoint:new_local(-500,2000),3)
+            if showtime then
+                local socket = require("socket")
+                startTime = socket.gettime()
+            end
+
             if player.kickBall("Leader") then
                 return "getball"
             end
@@ -85,7 +101,7 @@ gPlayTable.CreatePlay{
         --     return player.pos("Assister")
         -- end
         -- ,_,kickPower,flag.kick),   -- CGeoPoint:new_local(0,0),_,kickPower,flag.kick),
-        Leader = task.zget(CGeoPoint:new_local(-1500+x,0),_,kickPower,flag.kick),
+        Leader = task.zget(CGeoPoint:new_local(x+0,-4500),_,kickPower,flag.kick),
         Assister = task.stop(),
         match = "{LA}"--"[K]"
     },
@@ -94,12 +110,15 @@ gPlayTable.CreatePlay{
             -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-1000),"time:"..time(),3)
             -- debugEngine:gui_debug_arc(target(),error,0,360,3)
             -- debugEngine:gui_debug_line(player.pos("Goalie"),target(),3)
+            if showtime then
+                showTime()
+            end
             if player.kickBall("Assister") then                --time()) then
                 change()
                 return "init"
             end
         end,
-        Assister = task.zget(_,_,1000,flag.dribble + flag.safe + flag.rush + flag.kick),
+        Assister = task.zget(_,_,2300,flag.dribble + flag.safe + flag.rush + flag.kick),
         Leader = task.stop(),
         -- match = "[G]"
         match = "{LA}"

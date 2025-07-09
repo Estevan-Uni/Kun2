@@ -34,14 +34,31 @@ double OUR_MAX_ACC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNor
 double OUR_MAX_ACC_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_New",QVariant(450*10)).toDouble();
 double OUR_MAX_DEC = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec",QVariant(450*10)).toDouble();
 double OUR_MAX_DEC_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_New",QVariant(450*10)).toDouble();
+double OUR_MAX_ACC_SIM = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_Sim",QVariant(450*10)).toDouble();
+double OUR_MAX_DEC_SIM = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_Sim",QVariant(450*10)).toDouble();
 bool DISPLAY_ROTATION_LIMIT = ZSS::ZParamManager::instance()->value("Debug/RotationLimit",QVariant(false)).toBool();//true;
 bool DEBUG_TIME = ZSS::ZParamManager::instance()->value("Debug/TimePredict", QVariant(false)).toBool();
 bool addComp = true;
 double pre_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_acc_factor",QVariant(1.5)).toDouble();
+double pre_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_dec_factor",QVariant(1.0)).toDouble();
 double inter_predict_factor = ZSS::ZParamManager::instance()->value("GetBall/interPredictFactor",QVariant(1.0)).toDouble();
 int timeDebugColor = COLOR_GREEN;
 int timeItor = 0;
 int isX = 1;
+double real_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_acc_factor",QVariant(1.9)).toDouble();
+double real_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_dec_factor",QVariant(2.0)).toDouble();
+double real_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_rot_acc_factor",QVariant(6.5)).toDouble();
+double sim_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_acc_factor",QVariant(1.16)).toDouble();
+double sim_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_dec_factor",QVariant(2.0)).toDouble();
+double sim_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_rot_acc_factor",QVariant(2.0)).toDouble();
+
+// double pre_max_acc, pre_max_dec, pre_max_speed;
+// pre_max_acc = OUR_MAX_ACC_NEW;
+// pre_max_dec = OUR_MAX_DEC_NEW;
+// pre_max_speed = OUR_MAX_SPEED_NEW;
+double pre_max_acc = IS_SIMULATION ? OUR_MAX_ACC_SIM : OUR_MAX_ACC_NEW;
+double pre_max_dec = IS_SIMULATION ? OUR_MAX_DEC_SIM : OUR_MAX_DEC_NEW;
+double pre_max_speed = OUR_MAX_SPEED_NEW;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -66,7 +83,7 @@ int isX = 1;
 
 
 void compute_motion_1d(double x0, double v0, double v1,
-                       double a_max, double d_max, double v_max, double a_factor, double vel_factor,
+                       double a_max, double d_max, double v_max, double a_factor, double d_factor, double vel_factor,
                        double &traj_accel, double &traj_time, double &traj_time_acc, double &traj_time_dec, double &traj_time_flat, planType pT, nonZeroMode mode) {
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,200), QString("init aFactor:%1 x0:%2 v0:%3 v1:%4").arg(a_factor).arg(x0).arg(v0).arg(v1).toLatin1(), COLOR_GREEN);
     if (x0 == 0. && v0 == v1) {
@@ -91,7 +108,7 @@ void compute_motion_1d(double x0, double v0, double v1,
 
     double decFactor = (pT == ROTATE ? 1.0 : DEC_FACTOR);
     a_max /= (1.0 * a_factor);
-    d_max /= (1.0 * a_factor);
+    d_max /= (1.0 * d_factor);
 
     double accel_time_to_v1 = fabs(v1 - v0) / a_max;                                                  // 最大加速度加速到末速度的时间
     double accel_dist_to_v1 = fabs((v1 + v0) / 2.0) * accel_time_to_v1;                               // 单一加速到末速度时的位移
@@ -107,15 +124,15 @@ void compute_motion_1d(double x0, double v0, double v1,
     else
         period = 1 / 40.0;
 
-
+    // period = 1.0 / 40.0;
 
     // 计算时间部分
     // 需要先后退再加速非零速到点
     if (fabs(v1) > 1e-8 && v1 * x0 > 0 && mode == ACCURATE) {
         double time_to_accel = fabs(v1) / a_max;
         double x_to_accel = (v1 * v1) / (2.0 * a_max);
-        compute_motion_1d(x0 + copysign(x_to_accel, v1), v0, 0, a_max * a_factor, d_max *  a_factor,
-                          v_max, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);
+        compute_motion_1d(x0 + copysign(x_to_accel, v1), v0, 0, a_max * a_factor, d_max *  d_factor,
+                          v_max, a_factor, d_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);
         traj_time += time_to_accel;
         if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R3").toLatin1(), timeDebugColor);
 
@@ -139,8 +156,8 @@ void compute_motion_1d(double x0, double v0, double v1,
         //     return;
         // }
         // else {
-            compute_motion_1d(x0 + copysign(x_to_stop, v0), 0, v1, a_max * a_factor, d_max * a_factor,
-                              v_max, a_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);    // 递归运算直到跳出这一条件
+            compute_motion_1d(x0 + copysign(x_to_stop, v0), 0, v1, a_max * a_factor, d_max * d_factor,
+                              v_max, a_factor, d_factor, vel_factor, traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat, pT, mode);    // 递归运算直到跳出这一条件
             traj_time += time_to_stop;                                                                    // 加上路径规划时间
             traj_time_dec += time_to_stop;
             // 减速
@@ -149,11 +166,11 @@ void compute_motion_1d(double x0, double v0, double v1,
                     traj_accel = compute_stop(v0, a_max);
                 else{
                     //qDebug()<<"time to stop"<<time_to_stop;
-                    traj_accel = time_to_stop / period * (- copysign(d_max * a_factor, v0)) + (1.0 - time_to_stop / period) * traj_accel;
+                    traj_accel = time_to_stop / period * (- copysign(d_max * d_factor, v0)) + (1.0 - time_to_stop / period) * traj_accel;
                 }
             }
             else {
-                traj_accel = - copysign(decFactor * d_max * a_factor, v0);
+                traj_accel = - copysign(decFactor * d_max * d_factor, v0);
                 // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,0), QString("R5 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
             }
             if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R5").toLatin1(), timeDebugColor);
@@ -199,7 +216,7 @@ void compute_motion_1d(double x0, double v0, double v1,
     }
     else if (traj_time_acc < vel_factor * period && traj_time_flat <  period && traj_time_dec > 0.0) {                                         // 加速接近结束且需减速
         traj_time += traj_time_acc + traj_time_flat +  traj_time_dec;
-        traj_accel =  copysign(d_max * a_factor, -v0);
+        traj_accel =  copysign(d_max * d_factor, -v0);
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200), QString("R7 2 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
     }
     else {
@@ -232,7 +249,8 @@ void compute_motion_1d(double x0, double v0, double v1,
 
 void compute_motion_2d(CVector x0, CVector v0, CVector v1,
                        double a_max, double d_max, double v_max,
-                       double a_factor, CVector &traj_accel, double &time, double &time_acc, double &time_dec, double &time_flat, nonZeroMode mode) {
+                       double a_factor, double d_factor, CVector &traj_accel, double &time, double &time_acc, double &time_dec, double &time_flat, nonZeroMode mode)
+{
     double time_x = 0, time_x_acc = 0, time_x_dec = 0, time_x_flat = 0;
     double time_y = 0, time_y_acc = 0, time_y_dec = 0, time_y_flat = 0;
     double rotangle = 0;
@@ -279,19 +297,19 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
 
     timeItor = 0;
     isX = 1;
-    compute_motion_1d(x0.x(), v0.x(), v1.x(), kx * a_max, kx * d_max, v_max, a_factor, velFactorX,
+    compute_motion_1d(x0.x(), v0.x(), v1.x(), kx * a_max, kx * d_max, v_max, a_factor, d_factor, velFactorX,
                       traj_accel_x, time_x, time_x_acc, time_x_dec, time_x_flat, MOVE_X, mode);
     timeItor = 0;
     isX = -1;
-    compute_motion_1d(x0.y(), v0.y(), v1.y(), ky * a_max, ky * d_max, v_max, a_factor, velFactorY,
+    compute_motion_1d(x0.y(), v0.y(), v1.y(), ky * a_max, ky * d_max, v_max, a_factor, d_factor, velFactorY,
                       traj_accel_y, time_y, time_y_acc, time_y_dec, time_y_flat, MOVE_Y, mode);//两轴同样的最大速度、加速度独立考虑求两轴运动时间
 
     if(v1.mod() > 1e-8 && mode == ACCURATE) {
         if (time_x - time_y > FRAME_PERIOD) {
-            compute_motion_1d(x0.y(), v0.y(), 0, a_max, d_max, v_max, a_factor, velFactorX,
+            compute_motion_1d(x0.y(), v0.y(), 0, a_max, d_max, v_max, a_factor, d_factor, velFactorX,
                               traj_accel_y, time_y, time_y_acc, time_y_dec, time_y_flat, MOVE_X, mode);
         } else if (time_y - time_x > FRAME_PERIOD) {
-            compute_motion_1d(x0.x(), v0.x(), 0, a_max, d_max, v_max, a_factor, velFactorY,
+            compute_motion_1d(x0.x(), v0.x(), 0, a_max, d_max, v_max, a_factor, d_factor, velFactorY,
                               traj_accel_x, time_x, time_x_acc, time_x_dec, time_x_flat, MOVE_X, mode);
         }
     }
@@ -365,10 +383,12 @@ void goto_point_omni( const PlayerPoseT& start,
                       const PlayerPoseT& final,
                       const PlayerCapabilityT& capability,
                       const double& accel_factor,
+                      const double& dec_factor,
                       const double& angle_accel_factor,
                       PlayerPoseT& nextStep,
                       nonZeroMode mode,
-                      bool use_dir) {
+                      bool use_dir,
+                      bool forceDebug) {
     CGeoPoint target_pos = final.Pos();
     CVector x = start.Pos() - target_pos;
     CVector v = start.Vel();
@@ -387,7 +407,18 @@ void goto_point_omni( const PlayerPoseT& start,
     double ang_a, factor_a;
     double time_a, time_a_acc, time_a_dec, time_a_flat, time;
     double time_acc, time_dec, time_flat;
-    compute_motion_2d(x, v, target_vel, max_accel, max_decel, max_speed, accel_factor, a, time, time_acc, time_dec, time_flat, mode);
+    time = 0.0;
+    time_a = 0.0;
+    time_a_acc = 0.0;
+    time_a_dec = 0.0;
+    time_a_flat = 0.0;
+    time_acc = 0.0;
+    time_dec = 0.0;
+    time_flat = 0.0;
+    CVector finalDir = Utils::Polar2Vector(1.0, final.Dir());
+    if(x*finalDir < 0) finalDir = -finalDir;
+    bool yMove = (fabs(x.theta(finalDir)) > PARAM::Math::PI / 180.0 * 30);  // 是否沿着机器人y轴移动
+    compute_motion_2d(x, v, target_vel, max_accel, max_decel, max_speed, accel_factor, yMove ? dec_factor*(IS_SIMULATION ? 1.5 : 1.4) : dec_factor, a, time, time_acc, time_dec, time_flat, mode);
     factor_a = 1;
 
     double rotateFactor;
@@ -415,7 +446,7 @@ void goto_point_omni( const PlayerPoseT& start,
     }
     v = v + a * FRAME_PERIOD;
     if(!use_dir){
-        compute_motion_1d(ang, ang_v, 0.0, max_angle_accel, max_angle_decel, max_angle_speed, angle_accel_factor, 1.0, ang_a, time_a, time_a_acc, time_a_dec, time_a_flat, ROTATE, mode);
+        compute_motion_1d(ang, ang_v, 0.0, max_angle_accel, max_angle_decel, max_angle_speed, angle_accel_factor, angle_accel_factor, 1.0, ang_a, time_a, time_a_acc, time_a_dec, time_a_flat, ROTATE, mode);
         ang_v += ang_a * FRAME_PERIOD;
         double delta_ang = ang_v * FRAME_PERIOD;
         v.rotate(-delta_ang);
@@ -451,7 +482,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
 
-    if(DEBUG_TIME) {
+    if(forceDebug) {
         CVector acc;
         // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
 
@@ -459,9 +490,10 @@ void goto_point_omni( const PlayerPoseT& start,
         static double lastTimeAcc = time_acc;
         static double lastTimeDec = time_dec;
         static double lastTimeFlat = time_flat;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0*10, 140*10), QString("acc: %1,%2 accelfactor: %3").arg(a.x()).arg(a.y()).arg(accel_factor).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-100*10, -400*10), QString("initialVel: %1").arg(start.Vel().mod()).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100*10, -400*10), QString("finalVel: %1").arg((start.Vel() + a / PARAM::Vision::FRAME_RATE).mod()).toLatin1(), timeDebugColor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 0.0), QString("time: %1,%2").arg(time*1000).arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 800.0), QString("time: %1,%2").arg(time*1000).arg((lastTime - time) * 1000.0).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 20*10), QString("timeAcc: %1,%2").arg(time_acc * 1000.0).arg((lastTimeAcc - time_acc)*1000).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 40*10), QString("timeDec: %1,%2").arg(time_dec * 1000.0).arg((lastTimeDec - time_dec)*1000).toLatin1(), timeDebugColor);
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0.0, 60*10), QString("timeFla: %1,%2").arg(time_flat * 1000.0).arg((lastTimeFlat - time_flat) * 1000.0).toLatin1(), timeDebugColor);
@@ -504,6 +536,7 @@ double expectedCMPathTime(const PlayerPoseT& start, const CGeoPoint& final, doub
                       maxAccel,
                       maxVelocity,
                       accel_factor,
+                      accel_factor,
                       a, time, time_acc, time_dec, time_flat);
     return time;
 }
@@ -515,20 +548,30 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     CVector a;
     double time_acc, time_dec, time_flat;
     double accel_factor = pre_acc_factor;
+    double dec_factor = pre_dec_factor;
+    time_acc = 0.0;
+    time_dec = 0.0;
+    time_flat = 0.0;
     if(IS_SIMULATION) {
-        accel_factor = 1.0;
-        inter_predict_factor = 1.0;
+        accel_factor = sim_acc_factor;
+        dec_factor = sim_dec_factor;
     }
+    // CVector finalDir = Utils::Polar2Vector(1.0, Target.Dir());
+    // if(x*finalDir < 0) finalDir = -finalDir;
+    // bool yMove = (fabs(x.theta(finalDir)) > PARAM::Math::PI / 180.0 * 30);  // 是否沿着机器人y轴移动
     compute_motion_2d(x, v, targetVel,
-                      OUR_MAX_ACC,
-                      OUR_MAX_DEC,
-                      OUR_MAX_SPEED,
+                      pre_max_acc,
+                      pre_max_dec,
+                      pre_max_speed,
                       accel_factor,
+                    //   yMove ? dec_factor*1.5 : 
+                      dec_factor,
                       a, time, time_acc, time_dec, time_flat);
 
-    if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
+    // if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
 
-    return time*inter_predict_factor;    // 1.25
+    // return time*inter_predict_factor;    // 1.25
+    return time;
 }
 
 double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint & Target, const CVector& targetVel) {
@@ -565,6 +608,7 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
                       OUR_MAX_DEC,
                       OUR_MAX_SPEED,
                       accel_factor,
+                      accel_factor,
                       a, time, time_acc, time_dec, time_flat);
 
     if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
@@ -578,15 +622,20 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
     double time;
     CVector a;
     double time_acc, time_dec, time_flat;
+    time_acc = 0.0;
+    time_dec = 0.0;
+    time_flat = 0.0;
+    double dec_factor = pre_acc_factor;
     if(IS_SIMULATION) {
-        acc_factor = 1.0;
-        inter_predict_factor = 1.0;
+        acc_factor = sim_acc_factor;
+        dec_factor = sim_dec_factor;
     }
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
                       OUR_MAX_DEC,
                       OUR_MAX_SPEED,
                       acc_factor,
+                      dec_factor,
                       a, time, time_acc, time_dec, time_flat);
 
     if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
@@ -610,6 +659,7 @@ double predictedTimeWithRawVel(const PlayerVisionT& start, const CGeoPoint & Tar
                       OUR_MAX_DEC,
                       OUR_MAX_SPEED,
                       accel_factor,
+                      accel_factor,
                       a, time, time_acc, time_dec, time_flat);
 
     return time;
@@ -629,6 +679,7 @@ double predictedTheirTime(const PlayerVisionT& start, const CGeoPoint & Target, 
                       max_acc,
                       max_speed,
                       1.5,
+                      1.5,
                       a, time, time_acc, time_dec, time_flat);
 
     return time;
@@ -644,6 +695,7 @@ double predictedTime2d(const PlayerVisionT& start, const CGeoPoint& final, doubl
                       maxAccel,
                       maxVelocity,
                       accel_factor,
+                      accel_factor,
                       trajAcc, trajTime, time_acc, time_dec, time_flat);
     return trajTime;
 }
@@ -654,7 +706,7 @@ double predictedTime1d(const double &start, const double &end, const double &sta
                       maxAccel,
                       maxAccel,
                       maxVelocity,
-                      1.5,
+                      1.5, 1.5,
                       1.0, trajAcc, trajTime, accTime, flatTime, decTime, MOVE_X);
     return trajTime;
 }
@@ -665,7 +717,7 @@ bool predictRushSpeed(const PlayerVisionT& start, const CGeoPoint& final, const 
     double zeroTime;
     CVector a;
     double time_acc, time_dec, time_flat;
-    compute_motion_2d(x, v, CVector(0, 0), capability.maxAccel, capability.maxDec, capability.maxSpeed, 1.5, a, zeroTime, time_acc, time_dec, time_flat);
+    compute_motion_2d(x, v, CVector(0, 0), capability.maxAccel, capability.maxDec, capability.maxSpeed, 1.5, 1.5, a, zeroTime, time_acc, time_dec, time_flat);
     if (zeroTime < time) {
         targetVel = CVector(0, 0);
         return true;
@@ -721,9 +773,9 @@ void openSpeedCircle(const PlayerPoseT& start, const double dist2Center, const i
     double rotAcc, rotTime, rotAccTime, rotDecTime, rotFlatTime;
 
     if (rotateMethod == 1 || rotateMethod == 4) {
-        compute_motion_1d(posDirDiff, start.RotVel(), 0, 15, 5, 5, 1.5, 1.0, rotAcc, rotTime, rotAccTime, rotDecTime, rotFlatTime, ROTATE);
+        compute_motion_1d(posDirDiff, start.RotVel(), 0, 15, 5, 5, 1.5, 1.5, 1.0, rotAcc, rotTime, rotAccTime, rotDecTime, rotFlatTime, ROTATE);
     } else {
-        compute_motion_1d(-posDirDiff, start.RotVel(), 0, 15, 5, 5, 1.5, 1.0, rotAcc, rotTime, rotAccTime, rotDecTime, rotFlatTime, ROTATE);
+        compute_motion_1d(-posDirDiff, start.RotVel(), 0, 15, 5, 5, 1.5, 1.5, 1.0, rotAcc, rotTime, rotAccTime, rotDecTime, rotFlatTime, ROTATE);
     }
 
     double rotVel = startRotVel + rotAcc / PARAM::Vision::FRAME_RATE;

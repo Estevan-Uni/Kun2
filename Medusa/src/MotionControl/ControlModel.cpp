@@ -32,7 +32,11 @@ using namespace std;
 namespace {
       bool IS_SIMULATION = ZSS::ZParamManager::instance()->value("Alert/IsSimulation", QVariant(false)).toBool();
       double real_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_acc_factor",QVariant(1.9)).toDouble();
+      double real_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_dec_factor",QVariant(2.0)).toDouble();
       double real_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/real_rot_acc_factor",QVariant(6.5)).toDouble();
+      double sim_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_acc_factor",QVariant(1.16)).toDouble();
+      double sim_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_dec_factor",QVariant(2.0)).toDouble();
+      double sim_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_rot_acc_factor",QVariant(2.0)).toDouble();
 }
 /// BangBang control from Cornell : zero final velocity trajectory
 void CControlModel::makeZeroFinalVelocityPath(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability)
@@ -66,15 +70,17 @@ void CControlModel::makeZeroFinalVelocityTheta(const PlayerPoseT& start, const P
 //}
 
 /// Trapezoidal control from CMU : none-zero final velocity trajectory
-void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode, bool use_dir)
+void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode, bool use_dir, bool forceDebug)
 {
     _pathList.clear();
     // we assume that these are reasonable values for the robot
     double accel_factor = real_acc_factor;
+    double dec_factor = real_dec_factor;
     double angle_accel_factor = real_rot_acc_factor;
     if(IS_SIMULATION) {
-        accel_factor = 1.3;
-        angle_accel_factor = 2.0;
+        accel_factor = sim_acc_factor;
+        dec_factor = sim_dec_factor;
+        angle_accel_factor = sim_rot_acc_factor;
     }
     
     double kJm = 1500;//Moment of inertia / mass , need to be 2000+
@@ -93,7 +99,7 @@ void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT
         new_angle_accel_factor = angle_accel_factor;
         new_acc_factor = accel_factor;
     }
-    goto_point_omni(start,final,capability,new_acc_factor,new_angle_accel_factor,_nextStep, mode, use_dir);
+    goto_point_omni(start,final,capability,new_acc_factor,dec_factor,new_angle_accel_factor,_nextStep, mode, use_dir, forceDebug);
 }
 
 /// Trapezoidal control from ZJU : zero final velocity trajectory

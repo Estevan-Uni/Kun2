@@ -296,7 +296,7 @@ bool CShootModule::canShootNow(const CVisionModule *pVision, const int &playerNu
 {
     double ballDir = 0.0;
     // power = KickRegulation::instance()->predict(playerNum, power, false, ballDir);
-    ballDir = KickRegulation::instance()->getBallVel(playerNum, power, ballDir, true);  // new regulation
+    ballDir = KickRegulation::instance()->getBallVel(playerNum, power, ballDir, false);  // new regulation
     CGeoSegment ballLine(pVision->ball().Pos(), pVision->ball().Pos() + Utils::Polar2Vector(5000, ballDir));
     CGeoSegment goalLine(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2), CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2));
     CGeoLineLineIntersection goalIntersect(ballLine, goalLine);

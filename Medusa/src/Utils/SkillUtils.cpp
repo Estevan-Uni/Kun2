@@ -182,9 +182,9 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         res_time = (V-sqrt(V*V-2*A*D))/A;
         // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
         auto arrTime = predictedTime(me, lastInterceptPoint);
-        if(arrTime < 0.2) arrTime = 0;
+        // if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 5.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
+        if(diffTime < 15.0*DELTA_T && diffTime > -35.0*DELTA_T){  // the first used to be 0.8
             useLastPoint = true;
             interceptPoint = last_point_ballLineProjection;
             interTime = std::max(arrTime,res_time);
@@ -258,27 +258,28 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             else {
                 double nearDist = 300;
                 double me2projection = (me.Pos() - ballLineProjection).mod();
-                CGeoPoint myPos = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? ballLineProjection : me.Pos();
+                // CGeoPoint myPos = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? ballLineProjection : me.Pos();
+                CGeoPoint myPos = me.Pos();
                 CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? (me.RawVel() - Utils::Polar2Vector(me.RawVel()*Utils::Polar2Vector(1,Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI)), Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI))) : me.RawVel();
                 // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
                 // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
 
 
-                // meArriveTime = predictedTime(myPos, myVel, testPoint);
+                meArriveTime = predictedTime(myPos, myVel, testPoint);
 
-                if(me2projection > 350) {
-                    meArriveTime = predictedTime(myPos, myVel, testPoint, pre_acc_factor);
-                }
-                else {
-                    meArriveTime = predictedTime(myPos, myVel, testPoint, near_pre_acc_factor);
-                }
+                // if(me2projection > 350) {
+                //     meArriveTime = predictedTime(myPos, myVel, testPoint, pre_acc_factor);
+                // }
+                // else {
+                //     meArriveTime = predictedTime(myPos, myVel, testPoint, near_pre_acc_factor);
+                // }
             }
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
             meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER,(testPoint + Utils::Polar2Vector(width, projection2me.dir())-me.Pos()).dir()), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
-            if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
-            if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
+            // if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
+            // if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
             // if(DEBUG_DETAIL){
             //     GDebugEngine::Instance()->gui_debug_x(testPoint,4);
             //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
@@ -324,14 +325,26 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
     // 避免快接到球的时候截球点突然往后跳
+    if(projection2me.mod() < 500 && (last_point_ballLineProjection-ball.Pos())*ball.Vel() > 0 && me.Pos().dist(ball.Pos()) < 1000 && (/*((last_point_ballLineProjection-ballLineProjection)*ball.Vel() > 0 ) ? true : */me.Pos().dist(last_point_ballLineProjection) < 1000)){
     // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-    //     interceptPoint = ballLineProjection;
-    //     interTime = predictedTime(me, interceptPoint);//截球时间
-    //     if(DEBUG_DETAIL){
-    //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-    //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-    //     }
-    // }
+        interceptPoint = last_point_ballLineProjection; //ballLineProjection;
+        interTime = predictedTime(me, interceptPoint);//截球时间
+        if(DEBUG_DETAIL){
+            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+        }
+    }
+    else if (projection2me.mod() < 500){
+        CGeoPoint furthestPoint = ballLineProjection + Utils::Polar2Vector(1000, ball.Vel().dir());
+        if((last_point_ballLineProjection-furthestPoint)*ball.Vel() > 0){
+            interceptPoint = furthestPoint; //ballLineProjection;
+            interTime = predictedTime(me, interceptPoint);//截球时间
+            if(DEBUG_DETAIL){
+                GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+                GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"FP",8,0,400);
+            }
+        }
+    }
 
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;
@@ -1892,6 +1905,7 @@ bool SkillUtils::predictedChaseTime(const CVisionModule* pVision, int robotNum, 
                         RUSH_MAX_ACC,
                         RUSH_MAX_DEC,
                         RUSH_MAX_SPEED,
+                        accel_factor,
                         accel_factor,
                         a, time, time_acc, time_dec, time_flat, ACCURATE);
 

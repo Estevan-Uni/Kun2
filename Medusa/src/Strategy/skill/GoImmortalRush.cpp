@@ -223,7 +223,7 @@ void CGoImmortalRush::getStartRotate(const CVisionModule *pVision, CVector &next
     final.SetPos(self.Pos());
     final.SetDir(targetDir);
     PlayerPoseT nextStep;
-    goto_point_omni(self, final, _capability, 1.5, 1.5, nextStep);
+    goto_point_omni(self, final, _capability, 1.5, 1.5, 1.5, nextStep);
 //    nextVel = nextStep.Vel();
     nextRotVel = nextStep.RotVel();
 }
@@ -240,7 +240,7 @@ void CGoImmortalRush::getMiddleRush(const CVisionModule *pVision, CVector &nextV
     final.SetVel(targetVel);
     PlayerPoseT nextStep;
     _capability.maxAngularSpeed = MAX_RUSH_MIDROTATE_SPEED;
-    goto_point_omni(self, final, _capability, 1.5, 1.5, nextStep);
+    goto_point_omni(self, final, _capability, 1.5, 1.5, 1.5, nextStep);
     nextVel = nextStep.Vel();
     nextRotVel = nextStep.RotVel();
 //    nextVel = CVector(0, 0);
@@ -257,7 +257,7 @@ void CGoImmortalRush::getArrivedRotate(const CVisionModule *pVision, CVector &ne
     final.SetPos(target);
     final.SetDir(targetDir);
     PlayerPoseT nextStep;
-    goto_point_omni(self, final, _capability, 1.5, 1.5, nextStep);
+    goto_point_omni(self, final, _capability, 1.5, 1.5, 1.5, nextStep);
     nextVel = nextStep.Vel();
     nextRotVel = nextStep.RotVel();
 }

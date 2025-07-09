@@ -783,7 +783,7 @@ void CCircleMotionV2::trackCircle(
         CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
         double cur_vel_y = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI/2);
         if(fabs(cur_vel_y) < 1.0) cur_vel_y = 0.0;
-        compute_motion_1d(vertical_dist, cur_vel_y, 0, 4000, 4000, vertical_vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y); // vel factor 1.0 4000 4000
+        compute_motion_1d(vertical_dist, cur_vel_y, 0, 4000, 4000, vertical_vmax, acc_factor, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y); // vel factor 1.0 4000 4000
         double vy = cur_vel_y + acc*delt;
         // if(fabs(dir_dist) < PARAM::Math::PI/9) vy /= 2.0;
         vy *= fmax(0.2,fmin(1.0,fabs(dir_dist)/(PARAM::Math::PI/10)));
@@ -917,7 +917,7 @@ void CCircleMotionV2::trackCircle(
         // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
         if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
-        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
         rotVel = rotVelNow + aw_real*delt;
         double ct, st;
         st = sin(0.23515097);
@@ -947,7 +947,7 @@ void CCircleMotionV2::trackCircle(
         double acc, time_all, time_acc, time_dec, time_flat;
         double acc_factor = isSim ? 1.5 : 1.0-0.1*log2(fabs(angle_dist));
         double cur_vel_x = me.Vel() * Utils::Polar2Vector(1, me.Dir());
-        compute_motion_1d(-x_dist, cur_vel_x, 0, MAX_ACC, MAX_ACC, vmax, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_X);
+        compute_motion_1d(-x_dist, cur_vel_x, 0, MAX_ACC, MAX_ACC, vmax, acc_factor, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_X);
         double vx = cur_vel_x + acc*delt;
         if(fabs(angle_dist) < PARAM::Math::PI/9) vx /= 1.5;
         vx = vx > vmax ? vmax : vx;
@@ -1134,7 +1134,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
 
     // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.RawVel()*target_dir.rotate(reverse).unit(), Utils::Polar2Vector(v_closetarget,me.RawDir())*target_dir.rotate(reverse).unit(), 4000/*TRACKLINE_ACC*/, 4000/*tracklineDec*/, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
-    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200),QString("dist: %1 v0: %2 v1: %3").arg(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target))).arg(me.Vel()*target_dir.rotate(reverse).unit()).arg( v_closetarget).toLatin1());
             
@@ -1625,6 +1625,7 @@ bool CCircleMotionV2::backshift(
         8000, 
         tangential_vmax, 
         acc_factor, 
+        acc_factor,
         1.0, 
         acc, 
         time_all, 

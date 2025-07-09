@@ -77,22 +77,22 @@ local selfpass_flag = false
 
 gPlayTable.CreatePlay{
 
--- firstState = "init",
-firstState = "selfpass1",
+firstState = "init",
+-- firstState = "selfpass1",
 
 ["init"] = {
 	switch = function()
 	  -- if player.kickBall('a') then
 	  --   return "chase"
 	  -- end
-		if (ball.pos() - CGeoPoint:new_local(-2000,-3000)):mod() < 100 then
+		if (ball.pos() - CGeoPoint:new_local(-500,3000)):mod() < 100 then
 		  return "selfpass1"
 		end
 		-- debugEngine:gui_debug_msg(CGeoPoint:new_local(ball.posX()-300,ball.posY()),"runpos",3)
 	end,
 	-- a = task.zget(CGeoPoint:new_local(-1000,-2000),nil,3800,kickflag.kick),
 	-- Kicker = task.goCmuRush(CGeoPoint:new_local(-2000,-3000),player.toBallDir("a"),_,_),
-	Kicker = task.fetchBall(CGeoPoint:new_local(-2000,-3000),_,true),
+	Kicker = task.fetchBall(CGeoPoint:new_local(-500,3000),_,true),
 	-- a = task.goCmuRush(ball.pos()+Utils.Polar2Vector(100,math.pi/2)),
 	match = ""
   },
@@ -105,7 +105,7 @@ firstState = "selfpass1",
 		end
 	end,
     Kicker = task.goSelfPass(testPos[1]),-- task.goSelfPass(IS_YELLOW and testPos[3] or testPos[4]),
-	match = "[K]",
+	match = "",
 },
 
 ["selfpass2"] = {
@@ -115,7 +115,7 @@ firstState = "selfpass1",
 		end
 	end,
     Kicker = task.goSelfPass(testPos[2]),
-	match = "[K]",
+	match = "",
 },
 
 name = "TestSelfPass",
