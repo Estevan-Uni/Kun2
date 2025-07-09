@@ -14,7 +14,6 @@ namespace {
     CGeoPoint PENALTY_LEFT_UP(-PARAM::Field::PITCH_LENGTH/2, PARAM::Field::PENALTY_AREA_WIDTH/2+BUFFER);
     CGeoPoint PENALTY_LEFT_DOWN(-PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::PENALTY_AREA_WIDTH/2-BUFFER);
 
-    bool useBackShift;
     const int too_left_shift = 1000;
     const int too_mid_shift = 400;
     const int too_right_shift = 1300;
@@ -24,7 +23,6 @@ namespace {
 
 SiuuuBack::SiuuuBack()
 {
-    ZSS::ZParamManager::instance()->loadParam(useBackShift, "SiuuuBack/useBackShift", true);
 }
 
 void SiuuuBack::plan(const CVisionModule* pVision) {
@@ -77,113 +75,10 @@ void SiuuuBack::plan(const CVisionModule* pVision) {
             }
         }
     }
-
-    if(useBackShift) {
-        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1000), QString("me_y: %1, target_y: %2").arg(me.Pos().y()).arg(targetPos.y()).toLatin1());
-        /**
-         * map: 
-         *   1
-         * ---------\
-         *          |
-         *          |2
-         *          |
-         *          |-------
-         *          |
-         *          |3
-         *          |
-         * -------- /
-         *   4
-         */
-        GDebugEngine::Instance()->gui_debug_line(
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, PARAM::Field::PITCH_WIDTH / 2), 
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, PARAM::Field::PENALTY_AREA_WIDTH / 2),
-            COLOR_YELLOW
-        );  // too left line
-        GDebugEngine::Instance()->gui_debug_line(
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, -PARAM::Field::PITCH_WIDTH / 2), 
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH - too_left_shift, -PARAM::Field::PENALTY_AREA_WIDTH / 2),
-            COLOR_YELLOW
-        );  // too left line 2
-    
-        GDebugEngine::Instance()->gui_debug_line(
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, too_mid_shift), 
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift, too_mid_shift),
-            COLOR_YELLOW
-        );  // too mid line(+)
-        GDebugEngine::Instance()->gui_debug_line(
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH, -too_mid_shift), 
-            CGeoPoint(-PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift, -too_mid_shift),
-            COLOR_YELLOW
-        );  // too mid line(-)
-        if(
-            me.Pos().x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH + too_right_shift   // 太靠右了
-        ) { 
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too right: SmartGoto");
-            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-            lastTask[player] = "SmartGotoPosition";
-        }
-        else if (
-            Utils::InOurPenaltyArea(me.Pos(), 0)    // 在禁区内
-        ) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "in penalty: SmartGoto");
-            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-            lastTask[player] = "SmartGotoPosition";
-        }
-        else if (
-            fabs(me.Pos().y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2
-            and 
-            fabs(targetPos.y()) > PARAM::Field::PENALTY_AREA_WIDTH / 2
-            and 
-            me.Pos().y() * targetPos.y() < 0
-        ) {// 要同时跨两个禁区角点, 1 -> 4的情况
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "cross two penalty corner: SmartGoto");
-            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-            lastTask[player] = "SmartGotoPosition";
-        }
-        // else if (
-        //     fabs(me.Pos().y()) > too_mid_shift 
-        //     and 
-        //     me.Pos().y() * targetPos.y() < 0    // 太远了, 目标在另一侧, 2 -> 4, 1 -> 3的情况 
-        // ) {
-        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too far: SmartGoto");
-        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-        //     lastTask[player] = "SmartGotoPosition";
-        // }
-        // else if (
-        //     targetPos.x() > -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
-        //     and
-        //     me.Pos().x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH  - too_left_shift   // 1->2, 太靠左了, 要加速
-        // ) {
-        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too left: SmartGoto");
-        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-        // }
-        // else if (
-        //     targetPos.x() < -PARAM::Field::PITCH_LENGTH/2 + PARAM::Field::PENALTY_AREA_DEPTH
-        //     and
-        //     fabs(me.Pos().y()) < too_mid_shift // 2->1, 太靠中线了, 要加速
-        // ) {
-        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too mid: SmartGoto");
-        //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-        // }
-        else if (
-            lastTask[player] == "SmartGotoPosition"
-            and
-            me.RawVel().mod() > 800  // 太快了, 直线突然转圆弧运动容易失控
-        ) {
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos(), "too fast: SmartGoto");
-            setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
-            lastTask[player] = "SmartGotoPosition";
-        }
-        else {
-            GuardTask.player.style = BackShift;
-            // GuardTask.player.max_speed = 4000; 
-            setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(GuardTask));
-            lastTask[player] = "CircleMoveV2";
-        }
-    }
-    else if(force_stop){
-        // setSubTask(PlayerRole::makeItSimpleGoto(player, ballLineProjection, GuardTask.player.angle, Utils::Polar2Vector(0,0), 0, GuardTask.player.flag));
-        setSubTask(TaskFactoryV2::Instance()->StopRobot(GuardTask));
+    if(force_stop){
+        GuardTask.player.pos = ballLineProjection;
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+        // setSubTask(TaskFactoryV2::Instance()->StopRobot(GuardTask));
     }
     else{
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
