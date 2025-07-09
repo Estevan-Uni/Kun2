@@ -300,29 +300,29 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double usedtime = target.dist(self.Pos()) / capability.maxSpeed / 1.414;	// 单位：秒
 
     /// 进行轨迹生成并记录理想执行时间
-    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
-    if (useReverseVel && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
-        PlayerVisionT newme = self;
-        newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
-        control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag, false);					// CMU 非零速到点
+    // if (useReverseVel && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
+    //     PlayerVisionT newme = self;
+    //     newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
+    //     control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     
-    }
-    static bool checkVel[16];
-    if(dist > 300)checkVel[vecNumber] = false;
-    if (!checkVel[vecNumber] && dist <= 300 && !(playerFlag&PlayerStatus::RUSH)) {
-        PlayerVisionT newme = self;
-        newme.SetVel(self.RawVel());
-        control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
-        checkVel[vecNumber] = true;
-    }
+    // }
+    // static bool checkVel[16];
+    // if(dist > 500)checkVel[vecNumber] = false;
+    // if (!checkVel[vecNumber] && dist <= 500 && !(playerFlag&PlayerStatus::RUSH)) {
+    //     PlayerVisionT newme = self;
+    //     newme.SetVel(self.RawVel());
+    //     control.makeCmTrajectory(newme, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+    //     checkVel[vecNumber] = true;
+    // }
 
-    bool decSlower = target.dist(self.Pos()) < 500 ? true : false; //快到点时减小加速度，以确保朝向闭环
-    if (useSlowerDec && decSlower){
-        PlayerCapabilityT slowCapability = capability;
-        slowCapability.maxAccel = capability.maxAccel * 0.5;
-        slowCapability.maxDec = capability.maxDec * 0.5;
-        control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
-    }
+    // bool decSlower = target.dist(self.Pos()) < 500 ? true : false; //快到点时减小加速度，以确保朝向闭环
+    // if (useSlowerDec && decSlower){
+    //     PlayerCapabilityT slowCapability = capability;
+    //     slowCapability.maxAccel = capability.maxAccel * 0.5;
+    //     slowCapability.maxDec = capability.maxDec * 0.5;
+    //     control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
+    // }
 
     usedtime = predictedTime(self, final.Pos(), final.Vel());
 

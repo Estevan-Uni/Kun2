@@ -190,7 +190,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 double aw_real, time_acc, time_dec, time_flat, time_all;
                 double acc_factor = isSim ? 3.5 : 3.0;  //if not overshoot, acc_factor for sim should be 3.5
                 double dot_vw = 20;
-                compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+                compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
     //            double moveDist = BallModel::instance()->flatMoveDist(ball.Vel(), time_all);
     //            double rotate_radius = fmax(moveDist/2, radius);
     //            if (isSim) rotate_radius = radius;
@@ -273,7 +273,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             traj_time_dec = 0;
             traj_time_flat = 0;
             compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
-                            CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            CHASE_ACC+FRICTION/2.0, CHASE_ACC-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0, 1.0,
                             traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                             MOVE_X, ACCURATE);
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(traj_time_acc).arg(traj_time_dec).arg(traj_time_flat).arg(traj_time).toLatin1());
@@ -395,13 +395,13 @@ void CChaseBall::plan(const CVisionModule* pVision)
             // if(me.Pos().dist(ball.Pos())>500) mild_rush = true;
             if(mild_rush){
                 compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, 0,
-                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0, 1.0,
                             traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                             MOVE_X, ACCURATE);                
             }
             else
                 compute_motion_1d(-meProPoint.dist(ballPos), relative_vel0, final_relative_vel,
-                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0,
+                            4000+FRICTION/2.0, 4000-FRICTION/2.0, CHASE_SPEED, 1.0, 1.0, 1.0,
                             traj_accel, traj_time, traj_time_acc, traj_time_dec, traj_time_flat,
                             MOVE_X, ACCURATE);
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2500),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(traj_time_acc).arg(traj_time_dec).arg(traj_time_flat).arg(traj_time).toLatin1());

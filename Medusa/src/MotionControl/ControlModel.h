@@ -51,7 +51,7 @@ public:
 	//void makeProportionalGainTheta(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability);
 	
 	/// Trapezoidal control from CMU : none-zero final velocity trajectory
-    void makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode = FAST, bool use_dir=false);
+    void makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode = FAST, bool use_dir=false, bool forceDebug = false);
 
 	/// Trapezoidal control from ZJU : zero final velocity trajectory
 	void makeTrapezoidalVelocityPath(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability);

@@ -724,7 +724,7 @@ float CUDAModule::calRotateTime(CGeoPoint candi)
     if (fabs(angle_dist) > 0.2)
     {
         double acc_factor = 2.5, wmax = 10, dot_vw = 30;
-        compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, 1.0, aw_real, rotateTime, time_acc, time_dec, time_flat, ROTATE);
+        compute_motion_1d(-angle_dist, me.RotVel(), 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, rotateTime, time_acc, time_dec, time_flat, ROTATE);
     }
     return rotateTime;
 }
