@@ -500,6 +500,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
                         bool ableToShoot = true;
                         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
                             auto test_enemy = pVision->theirPlayer(i);
+                            // int goalienum = ZSkillUtils::instance()->getTheirGoalie();
+                            // if(Utils::InTheirPenaltyArea(test_enemy.Pos(), -20) && (i != goalienum) ) continue;  
                             if(test_enemy.Valid() && test_enemy.Pos().x() > me.Pos().x()){  // 检查是否会被拦截
                                 const CGeoPoint predictEnemyPos = test_enemy.Pos() + PREDICT_ENEMY_FRAME*test_enemy.Vel()*1.0/PARAM::Vision::FRAME_RATE;
                                 enemy_points.push_back(predictEnemyPos);
@@ -545,7 +547,12 @@ CPlayerCommand* CZBreak::execute(const CVisionModule* pVision) {
 namespace  {
     //calc_point(pVision, vecNumber, final_target, dribblePoint, isChip, canShoot, needBreakThrough);
     bool checkCanKick(const CGeoPoint& ballPos,const CGeoPoint& target,const double meDir, const CGeoPoint& enemy,const bool isChip, const bool isShootGoal,const bool VERBOSE){  
-        // do not check their goalie
+        
+        // if(!isShootGoal){
+        //     if(Utils::InTheirPenaltyArea(enemy, -20)) return true;
+        // }
+
+         // do not check their goalie
         if(Utils::InTheirPenaltyArea(enemy, -20)) return true;
 
         const CGeoSegment test_seg(ballPos,target);
@@ -556,14 +563,14 @@ namespace  {
         bool canKick = true;
         double dir = (target - ballPos).dir();
 
-        if(ballPos.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
-            if (std::fabs(Utils::Normalize(meDir - dir)) > 10 * PARAM::Math::PI / 180){
-                canKick = false;
-            }
-        }
-        else if(std::fabs(Utils::Normalize(meDir - dir)) > 30 * PARAM::Math::PI / 180){
-            canKick = false;
-        }
+        // if(ballPos.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
+        //     if (std::fabs(Utils::Normalize(meDir - dir)) > 10 * PARAM::Math::PI / 180){
+        //         canKick = false;
+        //     }
+        // }
+        // else if(std::fabs(Utils::Normalize(meDir - dir)) > 30 * PARAM::Math::PI / 180){
+        //     canKick = false;
+        // }
 
         if(isChip){
             // if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
