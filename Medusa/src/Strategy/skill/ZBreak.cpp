@@ -230,6 +230,13 @@ void CZBreak::plan(const CVisionModule* pVision) {
         grabTask.player.max_speed = MAX_VEL;
         grabTask.player.max_rot_acceleration = MAX_ROT_ACC;
         grabTask.player.max_rot_speed = MAX_ROT_SPEED;
+        // if(isChip){
+        //     grabTask.player.max_acceleration = MAX_ACC + 500;
+        //     grabTask.player.max_deceleration = MAX_ACC + 500;
+        //     grabTask.player.max_speed = MAX_VEL + 500;
+        //     grabTask.player.max_rot_acceleration = MAX_ROT_ACC + 10;
+        //     grabTask.player.max_rot_speed = MAX_ROT_SPEED + 10;
+        // }
         grabTask.player.path_plan_in_circle = true;
         grabTask.player.path_plan_circle_center = dribblePoint;
         grabTask.player.path_plan_circle_radius = 100*10; // 防止挤出去
@@ -510,6 +517,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                 else if(power > 0.1){
                     if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
                     else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
+                    // else if(fraredOn >= 1  /*&&  (me.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())) > 240 */ ) KickStatus::Instance()->setChipKick(vecNumber, power);
                 }
             }
         }
