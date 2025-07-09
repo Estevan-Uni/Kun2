@@ -992,7 +992,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector interPoint2Me = me.RawPos() - interPoint;
         // getballTask.player.angle = (me.Pos() - ball.RawPos()).dir();//面向球截球
         getballTask.player.angle = me2Ball.dir();//面向球截球
-        getballTask.player.angle = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI);
+        // getballTask.player.angle = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI);
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLine.projection(me.RawPos())).mod();
         double inVel;
