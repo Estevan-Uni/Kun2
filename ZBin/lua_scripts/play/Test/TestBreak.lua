@@ -19,8 +19,12 @@ TargetPos = CGeoPoint:new_local(0,0)
 --     TargetPos = CGeoPoint:new_local(player.posX("Leader")+dis*math.cos(x),player.posY("Leader")+dis*math.sin(x))
 -- end
 
+local vel = 0
+local isChip = true -- 测试平射or挑射
+local target = CGeoPoint:new_local(4000,3000)
+
 local function targetPos()
-    return CGeoPoint:new_local(6000,0)
+    return CGeoPoint:new_local(2000,0)
 end
     
 gPlayTable.CreatePlay{
@@ -42,6 +46,8 @@ gPlayTable.CreatePlay{
 
     ["break"] = {
         switch = function()
+            vel = isChip and ballmodel:chipPassVel(ball.pos(), target) or ballmodel:flatPassVel(ball.pos(), target)
+            debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000, 1000), "power: "..vel, 3)
             if bufcnt(true, 80) then
                 targetPos()
                 debugEngine:gui_debug_msg(CGeoPoint:new_local(-3000,-1000), "x:"..TargetPos:x().."y:"..TargetPos:y())
@@ -51,8 +57,11 @@ gPlayTable.CreatePlay{
         -- Leader = task.zbreak(function ()
         --     return TargetPos
         -- end, shootvel, _, flag.kick),
-        Leader = task.zbreak(targetPos(), shootvel, 0),
-        match = "{L}"
+        Kicker = task.zbreak(target, function ()
+            return vel
+        end, true, _),
+        -- Leader = task.zbreak(targetPos(), shootvel, 0),
+        match = ""
     },
 
     ["defense"] = {
