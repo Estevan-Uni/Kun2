@@ -325,7 +325,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
     // 避免快接到球的时候截球点突然往后跳
-    if(projection2me.mod() < 500 && (last_point_ballLineProjection-ball.Pos())*ball.Vel() > 0 && me.Pos().dist(ball.Pos()) < 1000 && (/*((last_point_ballLineProjection-ballLineProjection)*ball.Vel() > 0 ) ? true : */me.Pos().dist(last_point_ballLineProjection) < 1000)){
+    if(projection2me.mod() < 500 && (last_point_ballLineProjection-ball.Pos())*ball.Vel() > 0 && me.Pos().dist(ball.Pos()) < 2000 && (/*((last_point_ballLineProjection-ballLineProjection)*ball.Vel() > 0 ) ? true : */me.Pos().dist(last_point_ballLineProjection) < 1000)){
     // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
         interceptPoint = last_point_ballLineProjection; //ballLineProjection;
         interTime = predictedTime(me, interceptPoint);//截球时间
