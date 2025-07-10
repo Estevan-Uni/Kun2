@@ -111,6 +111,7 @@ public:
     CPlayerTask* ZPenaltyDef(const TaskT& task);
     CPlayerTask* NonzeroInter(const TaskT& task); 
     CPlayerTask* FacingPass(const TaskT& task);    
+    CPlayerTask* ZPenaltyGet(const TaskT& task);
 protected:
 	template < class CTaskType >
 	CPlayerTask* MakeTask( const TaskT& task );
@@ -204,6 +205,7 @@ namespace PlayerRole{
     extern CPlayerTask* makeItZPenaltyDef(const int num,const CGeoPoint& pos,const int power,const int flag = 0);
     extern CPlayerTask* makeItNonzeroInter(const int runner,const CGeoPoint& pos,const int power,const int kick_flag);
     extern CPlayerTask* makeItFacingPass(const int runner,const int player_a,const int player_b);
+    extern CPlayerTask* makeItZPenaltyGet(const int num, const int flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision=-1);   
 
 }
 

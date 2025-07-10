@@ -1255,6 +1255,24 @@ extern "C" int Skill_FacingPass(lua_State *L){
     return 0;
 }
 
+extern "C" int Skill_ZPenaltyGet(lua_State *L)
+{
+    int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
+    //double angle = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double px = LuaModule::Instance()->GetNumberArgument(2, NULL);
+    double py = LuaModule::Instance()->GetNumberArgument(3, NULL);
+    double wpx = LuaModule::Instance()->GetNumberArgument(4, NULL);
+    double wpy = LuaModule::Instance()->GetNumberArgument(5, NULL);
+    double power = LuaModule::Instance()->GetNumberArgument(6, NULL);
+    int kick_flag = LuaModule::Instance()->GetNumberArgument(7, NULL);
+    double precision = LuaModule::Instance()->GetNumberArgument(8, NULL);
+    CGeoPoint pos = CGeoPoint(px, py);
+    CGeoPoint waitPos = CGeoPoint(wpx, wpy);
+
+    CPlayerTask* pTask = PlayerRole::makeItZPenaltyGet(runner, kick_flag, pos, waitPos, power, precision);
+    TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
+    return 0;
+}
 luaDef GUIGlue[] = 
 {
     {"SmartGotoPos",		Skill_SmartGotoPoint},
@@ -1329,5 +1347,7 @@ luaDef GUIGlue[] =
     {"CZPenaltyDef",        Skill_ZPenaltyDef},
     {"CNonzeroInter",       Skill_NonzeroInter},
     {"CFacingPass",         Skill_FacingPass},
+    {"CZPenaltyGet",		Skill_ZPenaltyGet},
+
 	{NULL, NULL}
 };

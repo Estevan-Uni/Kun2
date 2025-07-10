@@ -57,6 +57,8 @@ gSkill = {
     "ZPenaltyKick",
     "ZPenaltyDef",
     "NonzeroInter",
+    "ZPenaltyGet",
+
 }
 
 gRefPlayTable = {

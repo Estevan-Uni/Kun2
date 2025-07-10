@@ -73,6 +73,8 @@
 #include "ZPenaltyDef.h"
 #include "NonzeroInter.h"
 #include "FacingPass.h"
+#include "ZPenaltyGet.h"
+
 
 /************************************************************************/
 /*                      TaskFactoryV2									*/
@@ -336,6 +338,10 @@ CPlayerTask* CTaskFactoryV2::NonzeroInter(const TaskT& task) {
 
 CPlayerTask* CTaskFactoryV2::FacingPass(const TaskT& task) {
     return MakeTask< CFacingPass >(task);
+}
+
+CPlayerTask* CTaskFactoryV2::ZPenaltyGet(const TaskT& task) {
+	return MakeTask< CZPenaltyGet >(task);
 }
 //////////////////////////////////////////////////////////////////////////
 // define the namespace used to provide interface for task calling
@@ -995,4 +1001,18 @@ namespace PlayerRole {
         playerTask.player.player_b = player_b;
         return TaskFactoryV2::Instance()->FacingPass(playerTask);
     }
+
+    CPlayerTask* makeItZPenaltyGet(const int num, const int kick_flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision)
+	{
+		static TaskT playerTask;
+		playerTask.executor = num;
+        playerTask.player.kick_flag = kick_flag;
+        //playerTask.player.angle = targetdir;
+		playerTask.player.pos = pos;
+		playerTask.player.kickpower = waitPos.x();
+		playerTask.player.chipkickpower = waitPos.y();
+        playerTask.player.rotdir =power;
+        playerTask.player.kickprecision = precision;
+		return TaskFactoryV2::Instance()->ZPenaltyGet(playerTask);
+	}
 }

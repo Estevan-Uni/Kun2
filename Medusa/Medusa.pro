@@ -433,6 +433,7 @@ SOURCES += \
     src/Strategy/skill/SmoothGoto.cpp \
     src/Strategy/skill/NonzeroInter.cpp \
     src/Strategy/skill/FacingPass.cpp \
+    src/Strategy/skill/ZPenaltyGet.cpp \
     src/Utils/BufferCounter.cpp \
     src/Utils/FreeKickUtils.cpp \
     src/Utils/GDebugEngine.cpp \
@@ -662,6 +663,7 @@ HEADERS += \
     src/Strategy/skill/SmoothGoto.h \
     src/Strategy/skill/NonzeroInter.h \
     src/Strategy/skill/FacingPass.h \
+    src/Strategy/skill/ZPenaltyGet.h \
     src/Utils/BufferCounter.h \
     src/Utils/ClassFactory.h \
     src/Utils/DataQueue.hpp \
