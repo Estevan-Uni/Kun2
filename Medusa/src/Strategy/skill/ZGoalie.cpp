@@ -540,7 +540,7 @@ CVector getNoneZeroSpeed(double time_ball_point, CGeoPoint final, const PlayerVi
         if(DEBUG) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500*10,-170*10),QString("OKK: %1").arg(needacc).toLatin1(),0);
         }
-        needacc = needacc * 1.1;
+        needacc = needacc * 1.72;//1.1;
         mode = 1;
     }
     else if(needacc <= GOALIE_CAPABILITY.maxAccel){

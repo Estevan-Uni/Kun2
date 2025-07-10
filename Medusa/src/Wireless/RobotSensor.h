@@ -85,10 +85,11 @@ private:
         mayhaveball = true;
         if(ball.Valid() && !Utils::IsInField(ball.RawPos(),-PARAM::Field::PITCH_MARGIN)) return false;  //球坐标不合法，无法判断
         if(!ball.Valid()){
-            if(pVision->getCycle() - lastCycle < PARAM::Vision::FRAME_RATE/2 && lastCycle != 0){
-                ball = lastBall;
-            }
-            else return false; //球invalid，且lastball无效，故无法判断
+            // if(pVision->getCycle() - lastCycle < PARAM::Vision::FRAME_RATE/2 && lastCycle != 0){
+            //     ball = lastBall;
+            // }
+            // else return false; //球invalid，且lastball无效，故无法判断
+            return false;
         }
         else{
             lastBall = ball;

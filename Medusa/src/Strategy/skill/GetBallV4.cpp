@@ -605,9 +605,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(mildRush || ballplacement /*|| IS_SIMULATION*/)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if((me.Pos().dist(ball.Pos()) < 200) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) {
-                            run_dist = 20.0;
+                            run_dist = 50.0;
                         }
-                        if(fraredOn>5)run_dist = 20;
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
                         // do not avoid their vehicle when close to ball
@@ -631,8 +630,15 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         }
                         last_target_angle = target_angle;
 
-                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : 2000.0);
-                        if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000)) )vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
+                        double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : fmin(ball.Vel().mod(), 3000));
+                        if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000)) ){
+                            vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
+                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
+                        }
+                        if(fraredOn>2){
+                            run_dist = 20;
+                            vclose = fmax(ball.Vel().mod()-500, 0);
+                        }
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3500),QString("run_dist: %1").arg(run_dist).toLatin1(),COLOR_GREEN);
                         newTask.player.pos = ball.RawPos() + Utils::Polar2Vector(run_dist, target_angle);
@@ -1032,7 +1038,13 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 getballTask.player.pos = interPoint;
         }
 
-        getballTask.player.pos = interPoint + projection2Me.unit() * 15;
+        if(USE_RUSH)getballTask.player.pos = interPoint + projection2Me.unit() * 15;
+        else if ((fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
+                (fabs(Utils::Normalize(me2Ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2Ball.mod() <= 40*10))//追在球屁股后面，且可能撞上球
+            getballTask.player.pos = interPoint + (projection2Me / projection2Me.mod() * 40*10);//跑到球的侧面
+        else
+            getballTask.player.pos = interPoint + projection2Me.unit() * 15;
+
         CVector preDir = ball.Vel().mod() > 200? ball.Vel().unit():CVector(-1, 0);
         if (Utils::InTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos,AVOID_PENALTY,preDir.dir());

@@ -1,8 +1,8 @@
 -- 测试接球
 local TIME_UPVALUE = 120
 local error = 200
-local x = -1000
-local y = 1500
+local x = -3000
+local y = 2500
 
 local last_time = math.random(TIME_UPVALUE)
 local last_target = CGeoPoint:new_local(math.random(-1000,4000),math.random(-4000,500))
@@ -14,8 +14,8 @@ local last_vel = CVector:new_local(math.random(-1000,4000),math.random(-4000,100
 
 local isChase = false
 local kickPos = CGeoPoint:new_local(x,y)
-local receivePos = CGeoPoint:new_local(x+300,y-4500) --(-1000,3000)--(0,3700)--(500,1900)--(-650,-1500)--(0,3000)p2000 --(-300,1500)--(-350,1000)    --(-700,0)
-local kickPower = 3000 --2000,3000,4000,5000
+local receivePos = CGeoPoint:new_local(x+500,y) --(-1000,3000)--(0,3700)--(500,1900)--(-650,-1500)--(0,3000)p2000 --(-300,1500)--(-350,1000)    --(-700,0)
+local kickPower = 2500 --2000,3000,4000,5000
 if isChase then
     kickPower = messinew:getPassVel() * 0.95
 end
@@ -54,8 +54,8 @@ local function showTime()
 end
 
 gPlayTable.CreatePlay{
-    -- firstState = "inter",
-    firstState = "init",
+    firstState = "single",
+    -- firstState = "init",
     ["init"] = {
         switch = function ()
             -- debugEngine:gui_debug_arc(target(),error,0,360,3)
@@ -124,6 +124,76 @@ gPlayTable.CreatePlay{
         match = "{LA}"
     },
 
+    ["single"] = {
+        switch = function ()
+            -- debugEngine:gui_debug_arc(target(),error,0,360,3)
+            -- debugEngine:gui_debug_line(player.pos("Goalie"),target(),3)
+            if bufcnt((ball.pos()-kickPos):mod() < 300, 10)then
+                -- change()
+
+                return "kick"
+            end
+        end,
+        Leader = function ()
+            return task.fetchBall(kickPos, _, true)
+            -- return task.goCmuRush(kickPos, 1.57)
+        end,
+        match = "(L)"
+    },
+    ["kick"] = {
+        switch = function ()
+            -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-1000),"last_velx:"..velx(),3)
+            -- debugEngine:gui_debug_arc(CGeoPoint:new_local(-500,2000),error,0,360,3)
+            -- debugEngine:gui_debug_line(player.pos("Goalie"),CGeoPoint:new_local(-500,2000),3)
+            if player.kickBall("Leader") then
+                return "gocmu"
+            end
+        end,
+        -- Leader = task.zget(function ()
+        --     return player.pos("Assister")
+        -- end
+        -- ,_,kickPower,flag.kick),   -- CGeoPoint:new_local(0,0),_,kickPower,flag.kick),
+        Leader = task.zget(CGeoPoint:new_local(x,-4500),_,kickPower,flag.kick),
+        match = "{L}"--"[K]"
+    },
+    ["gocmu"] = {
+        switch = function ()
+            -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-1000),"last_velx:"..velx(),3)
+            -- debugEngine:gui_debug_arc(CGeoPoint:new_local(-500,2000),error,0,360,3)
+            -- debugEngine:gui_debug_line(player.pos("Goalie"),CGeoPoint:new_local(-500,2000),3)
+            if showtime then
+                local socket = require("socket")
+                startTime = socket.gettime()
+            end
+
+            if bufcnt(true,10) then
+                return "rush"
+            end
+        end,
+        -- Leader = task.zget(function ()
+        --     return player.pos("Assister")
+        -- end
+        -- ,_,kickPower,flag.kick),   -- CGeoPoint:new_local(0,0),_,kickPower,flag.kick),
+        Leader = task.goCmuRush(receivePos, 1.57),
+        match = "{L}"--"[K]"
+    },
+    ["rush"] = {
+        switch = function ()
+            -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-1000),"time:"..time(),3)
+            -- debugEngine:gui_debug_arc(target(),error,0,360,3)
+            -- debugEngine:gui_debug_line(player.pos("Goalie"),target(),3)
+            if showtime then
+                showTime()
+            end
+            if player.kickBall("Leader") then                --time()) then
+                change()
+                return "single"
+            end
+        end,
+        Leader = task.zget(_,_,2300,flag.dribble + flag.safe + flag.rush + flag.kick),
+        -- match = "[G]"
+        match = "{L}"
+    },
 
 
     name = "TestTime",
