@@ -119,7 +119,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(pre_acc_factor, "CGotoPositionV2/pre_acc_factor", 1.3);
     ZSS::ZParamManager::instance()->loadParam(near_pre_acc_factor, "CGotoPositionV2/near_pre_acc_factor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(USE_RUSH, "GetBall/USE_RUSH", true);
-
+    ourLastBestRobot = 0;
 }
 SkillUtils::~SkillUtils() {
 }
@@ -1459,11 +1459,11 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
         theirBestTime = 9999;
         for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
             bool skipDefender = false;
-            // bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
-            bool needholdbest = true;
+            bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
+            // bool needholdbest = true;
             if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
                 skipDefender = true; //排除我方后卫
-            if(ourInterTime[i] < (needholdbest ? ourBestTime - BEST_PALYER_THRESHOLD : ourBestTime) && !skipDefender) {
+            if(ourInterTime[i] < (needholdbest ? ourInterTime[ourLastBestRobot] - BEST_PALYER_THRESHOLD : ourBestTime) && !skipDefender) {
                 // if(ourBestTime==9999) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
                 // else  GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1700), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
                 ourBestTime = ourInterTime[i];
@@ -1701,6 +1701,8 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     double possessionRate = (double)possessionTime / (possessionTime + notpossessionTime);
 
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2-150), QString("possession Rate %1").arg(possessionRate,3,'f',2).toLatin1());
+
+    ourLastBestRobot = ourBestRobot;
 
     // ballstate filter, currently useless
     // static int theirCount = 0;

@@ -287,6 +287,8 @@ class SkillUtils {
     int ourBestMode, theirBestMode;
     int weakSide;
 
+    int ourLastBestRobot;
+
     BallStateVar ballState, lastBallState, filteredBallState;
 };
 typedef Singleton<SkillUtils> ZSkillUtils;
