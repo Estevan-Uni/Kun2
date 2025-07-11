@@ -59,14 +59,14 @@ void CZMarking::plan(const CVisionModule* pVision){
         markingPos = isTouching ? getMarkingTouchPos(pVision, enemyNum) : ZSkillUtils::instance()->getZMarkingPos(pVision, vecNumber, enemyNum, pri, flag);
     }
 
-    if(IF_DEBUG){
-        if(isTouching){
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking touchenemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
-        }
-        else{
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking enemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
-        }
-    }
+    // if(IF_DEBUG){
+    //     if(isTouching){
+    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking touchenemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
+    //     }
+    //     else{
+    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-100, 0), QString("marking enemy %1").arg(enemyNum).toLatin1(),COLOR_GREEN);
+    //     }
+    // }
 
 	double me2ballDir = CVector(ball.Pos() - mePos).dir();
 	double me2targetDir = CVector(markingPos - mePos).dir();
