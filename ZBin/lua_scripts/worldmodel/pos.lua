@@ -350,6 +350,13 @@ function getOtherPos(i)
 	return oPos
 end
 
+function getFreekickDefPos(i)
+	local fPos = function ()
+		return messinew:getFreekickDefPos(i)
+	end
+	return fPos
+end
+
 function getPassPos()
 	local rPos = function ()
 		return messinew:getTarget()
