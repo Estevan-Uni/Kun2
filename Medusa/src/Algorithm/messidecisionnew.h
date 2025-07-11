@@ -52,6 +52,7 @@ public:
     bool getCanKick(){return canKick;} //wang lijie add 3.29, flag
     bool getCanKickNow(){return canKickNow;} //wang lijie add 3.29, flag
     bool getCanWeakSidePass(){return canWeakSidePass;} //liu hanchuan add 2025.3.7, flag
+    bool getCanFlatFree(){return canFlatFree;} //wang lijie add 2025.3.7, flag
     bool canDirectKick();
     bool canSelfPass(){return canDribble;}
     bool freeKickFlatPass();
@@ -67,6 +68,7 @@ public:
     int getAttackState(){return attackState;}
     CGeoPoint getTarget() {return target;}
     CGeoPoint getOtherPos(int i) {return otherPos[i - 1];}
+    CGeoPoint getFreekickDefPos(int i) {return freekickDefPos[i - 1].first;}
     CGeoPoint getDribbleTarget() {return dribbleTarget;}
     CGeoPoint getLeaderPos() {return leaderPos;}
     CGeoPoint getReceiverPos() {return receiverPos;}
@@ -104,6 +106,7 @@ private:
     void chooseSide();
     void judgeSideCounter(); //wang lijie add, 边路反击
     void judgeShootFace();
+    void generateFreekickDefPos();
     bool needRunPosUpdate();   
     bool needRunPos();
     bool LautaroNeedRun();
@@ -163,6 +166,7 @@ private:
     bool canDribble;
     bool canKick;
     bool canKickNow;
+    bool canFlatFree;
     bool keepLeaderState;
     bool isFlat; 
     bool meShoot;
@@ -194,6 +198,7 @@ private:
     CGeoPoint weakSideTarget;
     CGeoPoint target;
     CGeoPoint otherPos[11];
+    std::vector<std::pair<CGeoPoint, double>> freekickDefPos;
     CGeoPoint sideChipPos[5];  //wang lijie add
     CGeoPoint leaderPos;
     CGeoPoint leaderWaitPos;

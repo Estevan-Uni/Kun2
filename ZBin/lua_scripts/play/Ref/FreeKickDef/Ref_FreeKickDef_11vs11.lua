@@ -9,6 +9,9 @@ local blockPoint = {
 }
 local far_point = CGeoPoint:new_local(0, 0)
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
+local STICK_SWITCH = CGetSettings("FreeKick/stickSwitch","Bool")
+local ONLY_STICK = CGetSettings("FreeKick/onlyStick","Bool")
+local curindex = 1
 
 local function backTask(total, num)
     if USE_SIUUU_BACK then
@@ -27,14 +30,21 @@ end
 local BP_FINISH = false
 local defendTaskTable = {}
 local matchStr = ""
+local matchStrDebug = ""
 local lastMatchStr = ""
 
 local generateDefendTask = function()
+    local ballRefPos = ball.placementPos()
+    local KICK_IN_FRONT = ballRefPos:x() < -param.pitchLength / 12.0 and true or false
+    local KICK_IN_BACK = ballRefPos:x() > param.pitchLength / 12.0 and true or false
+    local KICK_IN_MIDDLE_Y = math.abs(ballRefPos:y()) < param.pitchWidth / 3.0 and true or false
     defendTaskTable = {}
     matchStr = "(L)"
+    matchStrDebug = "(L)"
     subStr = {"T","M","D","A","S","B","F","C","R"}
     -- validNum  - leader
-    local curindex = 1
+
+    curindex = 1
     local dangerAmount = math.max(math.min(2+SIUUU_CENTER+defenceSquence:dangerAmount(), vision:getValidNum()-1),0)
     local attackerAmount = math.min(2+SIUUU_CENTER+defenceSquence:attackerAmount(), 9)
     local blockAmount = 0
@@ -57,39 +67,92 @@ local generateDefendTask = function()
     else
         table.insert(defendTaskTable, task.goCmuRush(blockPoint[3], player.toBallDir, _, DSS_FLAG))
 	end
-    -- back
-    matchStr = matchStr.."("
-    for i=1, dangerAmount do
-        table.insert(defendTaskTable, backTask(dangerAmount, i))
-        if curindex > 9 then
-        	break
-        end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex +1
-    end
-    matchStr = matchStr..")("
-    local attackerAmount_new = attackerAmount
+    blockAmount = KICK_IN_MIDDLE_Y and 1 or 0
+
     -- Far Pos
+    matchStr = matchStr.."("
+    matchStrDebug = matchStrDebug.."F("
     far_point = defenceSquence:getFarPoint()
     table.insert(defendTaskTable, task.goCmuRush(far_point, player.toBallDir, _, DSS_FLAG))
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-1000, 2000), curindex)
     matchStr = matchStr..subStr[curindex]
+    matchStrDebug = matchStrDebug..subStr[curindex]
     curindex = curindex +1
-    matchStr = matchStr..")("
-    -- Marking
-    for i=dangerAmount+1, attackerAmount do
-        local markingNum = defenceSquence:getAttackNum(i-dangerAmount-1)
-        if ball.toEnemyDist(markingNum) > param.freeKickAvoidBallDist + param.playerRadius * 4 then
-            table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+    matchStr = matchStr..")"
+    matchStrDebug = matchStrDebug..")"
+
+    -- back
+    matchStr = matchStr.."("
+    matchStrDebug = matchStrDebug.."B("
+    if ONLY_STICK or (STICK_SWITCH and KICK_IN_FRONT) then
+        local backNum = 2 -- KICK_IN_MIDDLE_Y and 4 or 2
+        for i=1, backNum do
+            table.insert(defendTaskTable, backTask(backNum, i))
             if curindex > 9 then
                 break
             end
             matchStr = matchStr..subStr[curindex]
+            matchStrDebug = matchStrDebug..subStr[curindex]
             curindex = curindex +1
-        else
-            attackerAmount_new = attackerAmount_new - 1
         end
+        matchStr = matchStr..")("
+        matchStrDebug = matchStrDebug..")S("
+        for i=1, dangerAmount do
+            table.insert(defendTaskTable, task.goCmuRush(pos.getFreekickDefPos(i), player.toBallDir, _, DSS_FLAG))
+            if curindex > 9 then
+                break
+            end
+            matchStr = matchStr..subStr[curindex]
+            matchStrDebug = matchStrDebug..subStr[curindex]
+            curindex = curindex +1
+        end
+        matchStr = matchStr..")("
+        matchStrDebug = matchStrDebug..")"
+    else 
+        for i=1, dangerAmount do
+            table.insert(defendTaskTable, backTask(dangerAmount, i))
+            if curindex > 9 then
+                break
+            end
+            matchStr = matchStr..subStr[curindex]
+            matchStrDebug = matchStrDebug..subStr[curindex]
+            curindex = curindex +1
+        end
+        matchStr = matchStr..")("
+        matchStrDebug = matchStrDebug..")"
     end
-    matchStr = matchStr..")"
+    
+    -- -- Far Pos
+    -- far_point = defenceSquence:getFarPoint()
+    -- table.insert(defendTaskTable, task.goCmuRush(far_point, player.toBallDir, _, DSS_FLAG))
+    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(-1000, 2000), curindex)
+    -- matchStr = matchStr..subStr[curindex]
+    -- matchStrDebug = matchStrDebug..subStr[curindex]
+    -- curindex = curindex +1
+    -- matchStr = matchStr..")("
+    -- matchStrDebug = matchStrDebug..")"
+
+    if not(ONLY_STICK or (STICK_SWITCH and KICK_IN_FRONT)) then
+        matchStrDebug = matchStrDebug.."M("
+        -- Marking
+        local attackerAmount_new = attackerAmount
+        for i=dangerAmount+1, attackerAmount do
+            local markingNum = defenceSquence:getAttackNum(i-dangerAmount-1)
+            if ball.toEnemyDist(markingNum) > param.freeKickAvoidBallDist + param.playerRadius * 4 then
+                table.insert(defendTaskTable, task.zmarking(i-dangerAmount-1))
+                if curindex > 9 then
+                    break
+                end
+                matchStr = matchStr..subStr[curindex]
+                matchStrDebug = matchStrDebug..subStr[curindex]
+                curindex = curindex +1
+            else
+                attackerAmount_new = attackerAmount_new - 1
+            end
+        end
+        matchStr = matchStr..")"
+        matchStrDebug = matchStrDebug..")"
+    end
     -- Blocker
     for i=1, blockAmount do
     	table.insert(defendTaskTable, task.goCmuRush(blockPoint[3-i], player.toBallDir, _, DSS_FLAG))
@@ -97,9 +160,11 @@ local generateDefendTask = function()
         	break
         end
         matchStr = matchStr:sub(1,2)..subStr[curindex]..matchStr:sub(3)
+        matchStrDebug = matchStrDebug:sub(1,2).."<"..subStr[curindex]..">"..matchStrDebug:sub(3)
         curindex = curindex +1
     end
     matchStr = matchStr.."("
+    matchStrDebug = matchStrDebug.."A("
     -- Area
     for i=1, supportNum do
         table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS_FLAG))
@@ -107,10 +172,12 @@ local generateDefendTask = function()
         	break
         end
         matchStr = matchStr..subStr[curindex]
+        matchStrDebug = matchStrDebug..subStr[curindex]
         curindex = curindex +1
     end
     matchStr = matchStr..")"
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStr)
+    matchStrDebug = matchStrDebug..")"
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4000), matchStrDebug)
     -- debugEngine:gui_debug_msg(blockPoint[1](), "Block1")
     -- debugEngine:gui_debug_msg(blockPoint[2](), "Block2")
     -- debugEngine:gui_debug_msg(blockPoint[3](), "Block3")
@@ -132,7 +199,9 @@ gPlayTable.CreatePlay{
 
 firstState = "beginning",
 
-switch = function()
+
+["beginning"] = {
+    switch = function()
 	-- if cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop" then
 	-- 	exit_flag = true
 	-- end
@@ -143,22 +212,21 @@ switch = function()
     --     exit_flag = false
     --     return "exit"
     -- end
-    if (cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop") or cond.isGameOn() then
-        return "exit"
-    end
-	generateDefendTask()
-	if lastMatchStr ~= matchStr then
-    	lastMatchStr = matchStr
-    	return "beginning"
-    end
-    if defenceSquence:enemyOrderChanged() then
-    	debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
-    	return "beginning"
-    end
-    debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -1000), "exit_flag:" .. (exit_flag and 1 or 0))
-end,
+        if (cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop") or cond.isGameOn() then
+            return "exit"
+        end
+        generateDefendTask()
+        if lastMatchStr ~= matchStr then
+            lastMatchStr = matchStr
+            return "beginning"
+        end
+        if defenceSquence:enemyOrderChanged() then
+            debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -4200), "enemyOrderChanged")
+            return "beginning"
+        end
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(0, -1000), "exit_flag:" .. (exit_flag and 1 or 0))
+    end,
 
-["beginning"] = {
 	Leader   = defendTask(1),
 	Tier     = defendTask(2),
     Middle   = defendTask(3),
@@ -171,6 +239,26 @@ end,
     Receiver = defendTask(10),
 	Goalie   = task.zgoalie(),
 	match    = defendMatch
+},
+
+["holding"] = {
+    switch = function()
+        if bufcnt(true, 30) then
+            return "exit"
+        end
+    end,
+    Tier     = task.continue(),
+    Leader   = task.continue(),
+    Middle   = task.continue(),
+    Defender = task.continue(),
+    Assister = task.continue(),
+    Special  = task.continue(),
+    Breaker  = task.continue(),
+    Fronter  = task.continue(),
+    Center   = task.continue(),
+    Receiver = task.continue(),
+    Goalie   = task.zgoalie(),
+    match    = defendMatch,   
 },
 
 name = "Ref_FreeKickDef_11vs11",
