@@ -228,7 +228,7 @@ void ActionModule::n_mcRecvData(){
         if(team >= 0){
             const auto ip = source.toString();//QString::fromStdString(mc_status.ip());
             if (ip != QString::fromStdString(MCip)){
-                qDebug() << "return ip in protobuf not equal to real ip : " << ip << QString::fromStdString(MCip) << team << id;
+                // qDebug() << "return ip in protobuf not equal to real ip : " << ip << QString::fromStdString(MCip) << team << id;
             }
             if(id <0 || id >= PARAM::ROBOTNUM){
                 qDebug() << "wifi multicast msg [id]("<< id <<") not correct" << team << ip;
@@ -245,7 +245,10 @@ void ActionModule::n_mcRecvData(){
         GlobalData::instance()->robotInfoMutex.lock();
         GlobalData::instance()->robotInformation[team][id].wifiMulticast = true;
         if(haveImu) GlobalData::instance()->robotInformation[team][id].haveIMU = true;
-        else GlobalData::instance()->robotInformation[team][id].haveIMU = false;
+        else{
+            GlobalData::instance()->robotInformation[team][id].haveIMU = false;
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,800),QString("multicast not have imu:%1").arg(id).toLatin1(),COLOR_GREEN);
+        }
         if(inf >= 5){// 5ms
             GlobalData::instance()->robotInformation[team][id].infrared = true;
         } else if(inf <= 0){
@@ -296,7 +299,7 @@ void ActionModule::n_recvData(){
             continue;
         }
         if(source.toString() != _n_address[team][id]){
-            qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
+            // qDebug() << "!!!!!!!!!! got robot_status but ip not correct with multicast result";
             continue;
         }
         QDateTime UTC(QDateTime::currentDateTimeUtc());

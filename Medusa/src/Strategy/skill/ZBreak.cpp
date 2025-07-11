@@ -562,6 +562,7 @@ namespace  {
         const auto straight_dist = (enemy-ballPos).mod();
         bool canKick = true;
         double dir = (target - ballPos).dir();
+        CVector ball2enemy = enemy - ballPos;
 
         // if(ballPos.x() > PARAM::Field::PITCH_LENGTH/2 - PARAM::Field::PENALTY_AREA_DEPTH){
         //     if (std::fabs(Utils::Normalize(meDir - dir)) > 10 * PARAM::Math::PI / 180){
@@ -573,10 +574,7 @@ namespace  {
         // }
 
         if(isChip){
-            // if((test_seg.IsPointOnLineOnSegment(projection)&&projection_dist<PARAM::Vehicle::V2::PLAYER_SIZE)&&to_projection_dist<2.5*PARAM::Vehicle::V2::PLAYER_SIZE){
-            //     if (VERBOSE) GDebugEngine::Instance()->gui_debug_line(enemy, ballPos, COLOR_PURPLE);
-            //     canKick = false;
-            // }
+            if(ball2enemy.mod() < 240 && fabs(ball2enemy.theta(Utils::Polar2Vector(1,dir))) < 25 * PARAM::Math::PI /180) canKick = false;
         }else{
             double proj_factor, to_proj_factor;
             if(isShootGoal) {
@@ -651,7 +649,8 @@ namespace  {
             for(auto& test_enemy : enemy_points){
                 auto projection = test_seg.projection(test_enemy);
                 auto projection_dist = (projection-test_enemy).mod();
-                auto straight_dist = (test_enemy - test_point).mod();
+                // auto straight_dist = (test_enemy - test_point).mod();
+                auto straight_dist = (me.Pos()- test_point).mod();
                 test_g_point.straightDist = std::min(test_g_point.straightDist,straight_dist);
                 if(test_seg.IsPointOnLineOnSegment(projection)){
                     test_g_point.enemyInterDist = std::min(test_g_point.enemyInterDist,projection_dist);

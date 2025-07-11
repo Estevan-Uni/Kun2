@@ -576,9 +576,13 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             }
             globalVel = tempVel;
         }
-
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() +nextSpeed.rotate(me.Dir()),COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+nextSpeed.rotate(me.Dir()),"GlbVel",COLOR_RED);
+        // GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() +tempVel,COLOR_GREEN);
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+tempVel,"DSSVel",COLOR_GREEN);
         // To avoid reducing the velocity suddenly to zero, or the player will accelerate from zero.
-        if(globalVel.mod() > 1e-4) nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
+        if(globalVel.mod() > 1e-4)
+            nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 
     imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
