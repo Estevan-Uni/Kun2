@@ -281,9 +281,10 @@ void CZGoalie::plan(const CVisionModule* pVision) {
     const auto& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
     bool need_stand_closer = ((shouldDefend(enemy, ball_line, ball_vel,danger_to_our_goal) || shouldAttack(enemy, ball, ball_vel)) && !checkDanger(pVision)) && (ball.x() < 0);
 
-    double stop_dist = ball_vel * ball_vel / (2 * FRICTION);
+    double stop_dist = ball_vel * ball_vel / FRICTION;
     CGeoPoint stop_pos = ball + Utils::Polar2Vector(stop_dist, ball_vel_dir);
-    bool advance_clear = (in_our_penalty(ball,25*10) && in_our_penalty(stop_pos,30*10));
+    bool advance_clear = (in_our_penalty(ball,20*10) && in_our_penalty(stop_pos,20*10));
+
     if(USE_ADVANCE_CLEAR && advance_clear && !can_inter && !danger_to_our_goal){
         if(DEBUG) GDebugEngine::Instance()->gui_debug_line(ball,stop_pos, COLOR_GREEN);
         need_clear = true;
