@@ -13,6 +13,7 @@ class CMessiDecisionNew {
     CGeoPoint freeKickPos();
     CGeoPoint getFreeKickFlatPassPos();
     CGeoPoint getOtherPos(int i);
+    CGeoPoint getFreekickDefPos(int i);
     CGeoPoint getFinalSelfPassPos();
     CGeoPoint getLeaderPos();
     CGeoPoint getReceiverPos();
@@ -20,7 +21,6 @@ class CMessiDecisionNew {
     CGeoPoint getMessCenter();
     CGeoPoint getPickupPos();
     CGeoPoint getSideChipPos(int i);
-    CGeoPoint getFreeKickFlatPassPos();
     CGeoPoint getKickOffPos();
     CGeoPoint getShootTarget();
     CGeoPoint getLautaroWaitPos();
@@ -33,6 +33,7 @@ class CMessiDecisionNew {
     bool getCanKickNow();
     bool getCanKick();
     bool getCanWeakSidePass();
+    bool getCanFlatFree();
     bool canSelfPass();
     bool freeKickFlatPass();
     bool kickOffDirect();
