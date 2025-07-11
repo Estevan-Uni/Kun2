@@ -307,6 +307,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     // 传球精度控制
     double precision = task().player.kickprecision > 0 ? task().player.kickprecision
                                                        : shootGoal ? (SHOOT_ACCURACY) : PASS_ACCURACY;
+    if(TaskMediator::Instance()->isGoalie(robotNum)) {
+        precision = 5.0;
+    }
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 100), QString("task precision: %1").arg(task().player.kickprecision).toLatin1(), COLOR_YELLOW);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 200), QString("shootgoal: %1").arg(shootGoal).toLatin1(), COLOR_YELLOW);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 300), QString("set shoot accuracy: %1").arg(SHOOT_ACCURACY).toLatin1(), COLOR_YELLOW);
