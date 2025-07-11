@@ -346,6 +346,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         }
     }
 
+    if((interceptPoint-ball.Pos())*ball.Vel() < 0 ){
+        interceptPoint = ball.Pos();
+        interTime = predictedTime(me, interceptPoint);//截球时间
+    }
+
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;
     for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
@@ -389,6 +394,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
     if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
 
+    // if(me.Pos().dist(interceptPoint) < 700) interTime /= 2.0;
+    // GDebugEngine::Instance()->gui_debug_msg(interceptPoint+CVector(100,0).rotate(3.14/16*robotNum), QString("%1").arg(robotNum).toLatin1(), COLOR_CYAN);
+    // GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_RED);
+    // GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 300, 0.0f, 360.0f, COLOR_GREEN);
     return true;
 }
 

@@ -376,7 +376,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,2200),QString("stateline3: %1").arg(stateline3).toLatin1());
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1900),QString("stateline4: %1").arg(stateline4).toLatin1());
 //            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1700),QString("shift: %1").arg(shiftstate).toLatin1());
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-3000),QString("onlytrackline: %1").arg(onlytrackline).toLatin1());
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-3000),QString("onlytrackline: %1").arg(onlytrackline).toLatin1());
         }
         if (show_CircleMotionV2_plot)
         {
@@ -518,22 +518,22 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             if (show_CircleMotionV2_state) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),"State4!!!");
         }
     }
-    else if (style == BackShift) // 后卫快速过禁区角点任务
-    {
-        // 任务参数解析
-        const CGeoPoint target = task().player.pos;
-        const double target_angle = task().player.angle;
-        const bool use_dir_pid = task().player.flag & PlayerStatus::USE_DIR;
-        bool isSuccess = backshift(
-            target,
-            target_angle,
-            use_dir_pid,
-            pVision
-        );
-        if(!isSuccess) {
-            return subTask()->execute(pVision);
-        }
-    }
+    // else if (style == BackShift) // 后卫快速过禁区角点任务
+    // {
+    //     // 任务参数解析
+    //     const CGeoPoint target = task().player.pos;
+    //     const double target_angle = task().player.angle;
+    //     const bool use_dir_pid = task().player.flag & PlayerStatus::USE_DIR;
+    //     bool isSuccess = backshift(
+    //         target,
+    //         target_angle,
+    //         use_dir_pid,
+    //         pVision
+    //     );
+    //     if(!isSuccess) {
+    //         return subTask()->execute(pVision);
+    //     }
+    // }
 
     if (show_CircleMotionV2_msg)
     {
@@ -1003,8 +1003,8 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     double deltheta_l = target_dir.theta(me_dir);   //我的朝向误差
     // double D_theta = deltheta_l - deltheta_l_0;
     double D_theta = -me.RawRotVel();    //微分先行，使用角速度作为微分项，而非朝向差的微分，以避免目标角度突变带来的朝向突变
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("dTheta: %1").arg(D_theta).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("Theta: %1").arg(deltheta_l).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1700),QString("dTheta: %1").arg(D_theta).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1500),QString("Theta: %1").arg(deltheta_l).toLatin1());
     if(fabs(deltheta_l) < PARAM::Math::PI* 45.0 / 180.0 ) linewmax = 3;
     if(fabs(deltheta_l) < PARAM::Math::PI* 20.0 / 180.0 ) linewmax = 1;
     if(globalImu && use_imu[vecNum]){
@@ -1135,8 +1135,10 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
 
     // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.RawVel()*target_dir.rotate(reverse).unit(), Utils::Polar2Vector(v_closetarget,me.RawDir())*target_dir.rotate(reverse).unit(), 4000/*TRACKLINE_ACC*/, 4000/*tracklineDec*/, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200),QString("dist: %1 v0: %2 v1: %3").arg(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target))).arg(me.Vel()*target_dir.rotate(reverse).unit()).arg( v_closetarget).toLatin1());
+    
+    // used to be debug information
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-200),QString("dist: %1 v0: %2 v1: %3").arg(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target))).arg(me.Vel()*target_dir.rotate(reverse).unit()).arg( v_closetarget).toLatin1());
             
     double v_alongline;
 
@@ -1164,11 +1166,15 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     }
     // v_alongline = 3000;
     // if(me.Pos().dist(contact_l) < 40 && realVel*Utils::Polar2Vector(1,angle_l)>1000) v_alongline = 0;
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("realVelY: %1").arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))/*me.Vel()*target_dir.unit()*/).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2300),QString("reverse: %1").arg(reverse).toLatin1());
+
+    // used to be debug information
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2100),QString("realVelY: %1").arg(fabs(realVel*Utils::Polar2Vector(1,angle_l+PARAM::Math::PI/2))/*me.Vel()*target_dir.unit()*/).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,2300),QString("reverse: %1").arg(reverse).toLatin1());
     double vel_comp = globalImu && use_imu[vecNum] ? 0 : rotVel * delt;
     CVector v_alongline_vec = Utils::Polar2Vector(v_alongline, target_angle_l + reverse);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1900),QString("alongVel: %1, %2").arg(v_alongline_vec.x()).arg(v_alongline_vec.y()).toLatin1());
+
+    // used to be debug information
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,1900),QString("alongVel: %1, %2").arg(v_alongline_vec.x()).arg(v_alongline_vec.y()).toLatin1());
     CVector v_along_local_vec = v_alongline_vec.rotate(-(me.Dir()+vel_comp));
     v_along_local_vec = v_alongline_vec;    // 全局坐标系下
     
@@ -1276,21 +1282,21 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     }
     if (show_CircleMotionV2_state)
     {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2800),"Track Line!!!");
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2800),"Track Line!!!");
     }
     if (show_CircleMotionV2_msg)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1800),QString("nextSpeed:%1 %2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2 %3 %4 %5 %6").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).arg(me.Vel()*target_dir.unit()).arg(aw_real*delt).arg(me.Vel().mod()).arg(me.RawVel().mod()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1600),QString("v_along_local_vec:%1 %2 %3 %4 %5 %6").arg(v_along_local_vec.x()).arg(v_along_local_vec.y()).arg(me.Vel()*target_dir.unit()).arg(aw_real*delt).arg(me.Vel().mod()).arg(me.RawVel().mod()).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-1400),QString("aw_real:%1").arg(aw_real).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("decay_factor:%1 %2").arg(rot_decay_factor).arg(y_decay_factor).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200),QString("cs:%1 %2 %3").arg(decay_rot).arg(decay_y).arg(dist_factor).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2000),QString("decay_factor:%1 %2").arg(rot_decay_factor).arg(y_decay_factor).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2200),QString("cs:%1 %2 %3").arg(decay_rot).arg(decay_y).arg(dist_factor).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,-2400),QString("vn:%1 vn1:%2 dvn:%3").arg(vn_vec.mod()).arg(vn1_vec.y()).arg(D_vn.y()).toLatin1());
 
 
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2800),QString("contact.x: %1").arg(contact_l.x()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2600),QString("contact.y: %1").arg(contact_l.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("target_angle_l: %1").arg(target_angle_l).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2800),QString("contact.x: %1").arg(contact_l.x()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2600),QString("contact.y: %1").arg(contact_l.y()).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2400),QString("target_angle_l: %1").arg(target_angle_l).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2200),QString("deltheta_l: %1").arg(deltheta_l).toLatin1());
     }
 
@@ -1519,229 +1525,229 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
  * @brief 执行后卫快速过禁区角点任务. 如果不用走弧线, 则直接调用GotoPosition任务. 否则走弧线. 
  * @return true: 算出nextSpeed, 走弧线; false: 指示外层代码直接调用GotoPosition任务
  */
-bool CCircleMotionV2::backshift(
-    const CGeoPoint& target_pos, 
-    const double target_dir,
-    const bool use_dir_pid, 
-    const CVisionModule* pVision
-){
-    // 获取机器人信息
-    const int robotid = task().executor;
-    const PlayerVisionT& me = pVision->ourPlayer(robotid);
-    const CGeoPoint me_pos = me.Pos();
-    const double me_dir = me.Dir();
+// bool CCircleMotionV2::backshift(
+//     const CGeoPoint& target_pos, 
+//     const double target_dir,
+//     const bool use_dir_pid, 
+//     const CVisionModule* pVision
+// ){
+//     // 获取机器人信息
+//     const int robotid = task().executor;
+//     const PlayerVisionT& me = pVision->ourPlayer(robotid);
+//     const CGeoPoint me_pos = me.Pos();
+//     const double me_dir = me.Dir();
     
-    // 1. 规划弧形轨迹
-    // 1.1 禁区角点
-    const CGeoPoint penaltyAreaCorner = CGeoPoint(
-        -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2,
-        (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * std::copysign(1, fabs(target_pos.y()) > fabs(me_pos.y()) ? target_pos.y() : me_pos.y())
-    );
-    // 1.2. 求解圆心
-    CGeoPoint center = Utils::calcCircleCenter(
-        me_pos, 
-        penaltyAreaCorner,
-        target_pos
-    );
-    if (
-        center.dist(Utils::INVALID_POINT) < 1   // 三点共线, 无法规划弧形轨迹
-        // or
-        // not Utils::InBetween(
-        //     penaltyAreaCorner - center, 
-        //     me_pos - center, 
-        //     target_pos - center
-        // )   // 已经跨越禁区角点
-        or
-        (me_pos.x() > PENALTY_X and target_pos.x() > PENALTY_X)   // 机器人和目标点都在禁区右侧
-        or
-        (me_pos.x() < PENALTY_X and target_pos.x() < PENALTY_X and fabs(me_pos.y()) > PENALTY_Y and fabs(target_pos.y()) > PENALTY_Y)   // 机器人和目标点都在禁区左侧
-        or
-        (not Utils::InOurPenaltyAreaStrict(center, 0))   // 圆心不在我方禁区
-        or
-        (target_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2)   // 目标点距离禁区角点太近, 是另一种奇异情况 
-    ) {
-        // 改成直冲
-        GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: Goto");
+//     // 1. 规划弧形轨迹
+//     // 1.1 禁区角点
+//     const CGeoPoint penaltyAreaCorner = CGeoPoint(
+//         -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2,
+//         (PARAM::Field::PENALTY_AREA_WIDTH / 2 + PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2) * std::copysign(1, fabs(target_pos.y()) > fabs(me_pos.y()) ? target_pos.y() : me_pos.y())
+//     );
+//     // 1.2. 求解圆心
+//     CGeoPoint center = Utils::calcCircleCenter(
+//         me_pos, 
+//         penaltyAreaCorner,
+//         target_pos
+//     );
+//     if (
+//         center.dist(Utils::INVALID_POINT) < 1   // 三点共线, 无法规划弧形轨迹
+//         // or
+//         // not Utils::InBetween(
+//         //     penaltyAreaCorner - center, 
+//         //     me_pos - center, 
+//         //     target_pos - center
+//         // )   // 已经跨越禁区角点
+//         or
+//         (me_pos.x() > PENALTY_X and target_pos.x() > PENALTY_X)   // 机器人和目标点都在禁区右侧
+//         or
+//         (me_pos.x() < PENALTY_X and target_pos.x() < PENALTY_X and fabs(me_pos.y()) > PENALTY_Y and fabs(target_pos.y()) > PENALTY_Y)   // 机器人和目标点都在禁区左侧
+//         or
+//         (not Utils::InOurPenaltyAreaStrict(center, 0))   // 圆心不在我方禁区
+//         or
+//         (target_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * halfsqrt2)   // 目标点距离禁区角点太近, 是另一种奇异情况 
+//     ) {
+//         // 改成直冲
+//         GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: Goto");
         
-        TaskT newTask(task());
-        newTask.player.pos = target_pos;
-        newTask.player.angle = target_dir;
-        newTask.player.flag = task().player.flag;
-        newTask.player.vel = task().player.vel;
-        if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
-        setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask)); 
+//         TaskT newTask(task());
+//         newTask.player.pos = target_pos;
+//         newTask.player.angle = target_dir;
+//         newTask.player.flag = task().player.flag;
+//         newTask.player.vel = task().player.vel;
+//         if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
+//         setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask)); 
         
-        return false;
-    }
-    // 1.3. 确定机器人是否处于接近角点的"奇异"位置
-    if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * 3) {
-        center = center_history + Utils::Polar2Vector(10, (center - center_history).dir()); // 如果是, 则使用上一次的圆心的加权混合, 防止轨迹突变
-    }
-    else {
-        center_history = center;
-    }
-    const double radius = me_pos.dist(center);
-    // 1.4. 特判
-    // if (
-    //     center.x() + radius > -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 1400 // 如果圆轨迹的最右点太右了, 就放弃
-    // ) {
-    //     GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: SmartGoto");
+//         return false;
+//     }
+//     // 1.3. 确定机器人是否处于接近角点的"奇异"位置
+//     if (me_pos.dist(penaltyAreaCorner) < PARAM::Vehicle::V2::PLAYER_SIZE * 3) {
+//         center = center_history + Utils::Polar2Vector(10, (center - center_history).dir()); // 如果是, 则使用上一次的圆心的加权混合, 防止轨迹突变
+//     }
+//     else {
+//         center_history = center;
+//     }
+//     const double radius = me_pos.dist(center);
+//     // 1.4. 特判
+//     // if (
+//     //     center.x() + radius > -PARAM::Field::PITCH_LENGTH / 2 + PARAM::Field::PENALTY_AREA_DEPTH + 1400 // 如果圆轨迹的最右点太右了, 就放弃
+//     // ) {
+//     //     GDebugEngine::Instance()->gui_debug_msg(me_pos, "Back: SmartGoto");
         
-    //     TaskT newTask(task());
-    //     newTask.player.pos = target_pos;
-    //     newTask.player.angle = target_dir;
-    //     newTask.player.flag = task().player.flag;
-    //     newTask.player.vel = task().player.vel;
-    //     if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
-    //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask)); 
+//     //     TaskT newTask(task());
+//     //     newTask.player.pos = target_pos;
+//     //     newTask.player.angle = target_dir;
+//     //     newTask.player.flag = task().player.flag;
+//     //     newTask.player.vel = task().player.vel;
+//     //     if(use_dir_pid) newTask.player.flag |= PlayerStatus::USE_DIR;
+//     //     setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask)); 
         
-    //     return false;
-    // }
+//     //     return false;
+//     // }
     
-    // 2. 规划切向速度
-    CVector me2center = center - me_pos;
-    CGeoPoint expected_me_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI);
-    bool isSlow = WorldModel::Instance()->CurrentRefereeMsg() == "GameStop";
-    const double tangential_vmax = isSlow ? 1400 : vmax;
-    CVector expected_me_pos_vec = expected_me_pos - center;
-    CVector target_vec = target_pos - center;
-    double angle_dist = Utils::Normalize(target_vec.dir()) - Utils::Normalize(expected_me_pos_vec.dir());
-    double tangential_dist = radius * angle_dist;
+//     // 2. 规划切向速度
+//     CVector me2center = center - me_pos;
+//     CGeoPoint expected_me_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI);
+//     bool isSlow = WorldModel::Instance()->CurrentRefereeMsg() == "GameStop";
+//     const double tangential_vmax = isSlow ? 1400 : vmax;
+//     CVector expected_me_pos_vec = expected_me_pos - center;
+//     CVector target_vec = target_pos - center;
+//     double angle_dist = Utils::Normalize(target_vec.dir()) - Utils::Normalize(expected_me_pos_vec.dir());
+//     double tangential_dist = radius * angle_dist;
 
-    double acc, time_all, time_acc, time_dec, time_flat;
-    double acc_factor = isSim ? 1.0 : 0.6;  // 上面AroundTurnV2抄的, tunnable
-    double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
-    CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
-    double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
-    if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
-    if(AkiyamaDebug) {
-        GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 380), QString("angle_dist: %1").arg(angle_dist).toLatin1());
-    }
-    compute_motion_1d(
-        tangential_dist, 
-        curr_vel_tangential, 
-        0, 
-        12000, 
-        8000, 
-        tangential_vmax, 
-        acc_factor, 
-        acc_factor,
-        1.0, 
-        acc, 
-        time_all, 
-        time_acc, 
-        time_dec, 
-        time_flat, 
-        MOVE_X
-    ); // vel factor 1.0 4000 4000
-    double next_vel_tangential = curr_vel_tangential + acc * delt;
-    next_vel_tangential *= std::clamp(fabs(angle_dist) / (PARAM::Math::PI / 10), 0.2, 1.0); // TODO: explain why this
-    next_vel_tangential = std::clamp(next_vel_tangential, -tangential_vmax, tangential_vmax);
+//     double acc, time_all, time_acc, time_dec, time_flat;
+//     double acc_factor = isSim ? 1.0 : 0.6;  // 上面AroundTurnV2抄的, tunnable
+//     double raw_vel_factor = 0.4;    // 上面AroundTurnV2抄的, tunnable
+//     CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
+//     double curr_vel_tangential = meVelNow * Utils::Polar2Vector(1, me2center.dir() + PARAM::Math::PI / 2);
+//     if (fabs(curr_vel_tangential) < 1.0) curr_vel_tangential = 0.0;
+//     if(AkiyamaDebug) {
+//         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 380), QString("angle_dist: %1").arg(angle_dist).toLatin1());
+//     }
+//     compute_motion_1d(
+//         tangential_dist, 
+//         curr_vel_tangential, 
+//         0, 
+//         12000, 
+//         8000, 
+//         tangential_vmax, 
+//         acc_factor, 
+//         acc_factor,
+//         1.0, 
+//         acc, 
+//         time_all, 
+//         time_acc, 
+//         time_dec, 
+//         time_flat, 
+//         MOVE_X
+//     ); // vel factor 1.0 4000 4000
+//     double next_vel_tangential = curr_vel_tangential + acc * delt;
+//     next_vel_tangential *= std::clamp(fabs(angle_dist) / (PARAM::Math::PI / 10), 0.2, 1.0); // TODO: explain why this
+//     next_vel_tangential = std::clamp(next_vel_tangential, -tangential_vmax, tangential_vmax);
 
-    // 3. 规划角速度
-    // double angle_comp = fabs(angle_dist) > M_PI / 2 ? M_PI - fabs(angle_dist) : fabs(angle_dist);
-    // double predict_t_step = delt * 10 * std::clamp(fabs(angle_comp) / (PARAM::Math::PI / 10), 0.1, 1.0); // 10s
-    // double me_future_angle_comp = (curr_vel_tangential * predict_t_step + 0.5 * acc * predict_t_step * predict_t_step) / radius;
-    // CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI - me_future_angle_comp);   // TODO: why -me_future_angle_comp rather than +?
-    // double next_theta = (center - me_future_pos).dir();
-    double next_theta = target_dir;
-    CVector next_dir_vec = Utils::Polar2Vector(1, next_theta);  
+//     // 3. 规划角速度
+//     // double angle_comp = fabs(angle_dist) > M_PI / 2 ? M_PI - fabs(angle_dist) : fabs(angle_dist);
+//     // double predict_t_step = delt * 10 * std::clamp(fabs(angle_comp) / (PARAM::Math::PI / 10), 0.1, 1.0); // 10s
+//     // double me_future_angle_comp = (curr_vel_tangential * predict_t_step + 0.5 * acc * predict_t_step * predict_t_step) / radius;
+//     // CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, me2center.dir() + PARAM::Math::PI - me_future_angle_comp);   // TODO: why -me_future_angle_comp rather than +?
+//     // double next_theta = (center - me_future_pos).dir();
+//     double next_theta = target_dir;
+//     CVector next_dir_vec = Utils::Polar2Vector(1, next_theta);  
 
-    if(globalImu && use_imu[robotid] && !isSim) {
-        imu_flag = true;
-        rotVel = Utils::Normalize(next_theta + pVision->ourPlayer(robotid).ImuDirBias());
-    }
-    else {
-        imu_flag = false;
-        double deltheta = next_dir_vec.theta(Utils::Polar2Vector(1, me_dir));
-        double D_theta = deltheta - deltheta_l_0;
-        // if (fabs(deltheta) < 1e-4) D_theta = 0;
-        if (isSim) rotVel = deltheta * Kp_angle_c_sim + D_theta * kd_angle_c_sim;
-        else rotVel = deltheta * Kp_angle_c_real + D_theta * kd_angle_c_real;
-        rotVel = std::clamp(rotVel, -wmax, wmax);
-        deltheta_l_0 = deltheta;
-    }
+//     if(globalImu && use_imu[robotid] && !isSim) {
+//         imu_flag = true;
+//         rotVel = Utils::Normalize(next_theta + pVision->ourPlayer(robotid).ImuDirBias());
+//     }
+//     else {
+//         imu_flag = false;
+//         double deltheta = next_dir_vec.theta(Utils::Polar2Vector(1, me_dir));
+//         double D_theta = deltheta - deltheta_l_0;
+//         // if (fabs(deltheta) < 1e-4) D_theta = 0;
+//         if (isSim) rotVel = deltheta * Kp_angle_c_sim + D_theta * kd_angle_c_sim;
+//         else rotVel = deltheta * Kp_angle_c_real + D_theta * kd_angle_c_real;
+//         rotVel = std::clamp(rotVel, -wmax, wmax);
+//         deltheta_l_0 = deltheta;
+//     }
 
-    // 4. 规划径向速度
-    // CVector dist_target_vec = center - expected_me_pos;
-    // CVector dist_err_vec = me2center - dist_target_vec;
-    // CVector dist_err_vec_dot = dist_err_vec - dist_err_vec_0;
-    // dist_err_vec_0 = dist_err_vec;
-    // if(dist_err_vec_0.mod() < 1e-4) dist_err_vec_dot = CVector(0,0);
-    // CVector next_vel_radial = isSim ? dist_err_vec * Kp_dist_c_sim + dist_err_vec_dot * kd_dist_c_sim : dist_err_vec * Kp_dist_c_real + dist_err_vec_dot * kd_dist_c_real;
-    // if (next_vel_radial.mod() >= vnmax) next_vel_radial = next_vel_radial.unit() * vnmax;
-    // next_vel_radial = next_vel_radial.rotate(me_dir + rotVel * delt);
-    CVector next_vel_radial = Utils::Polar2Vector(0, me2center.dir());  // TODO: 径向真的不需要速度吗?
+//     // 4. 规划径向速度
+//     // CVector dist_target_vec = center - expected_me_pos;
+//     // CVector dist_err_vec = me2center - dist_target_vec;
+//     // CVector dist_err_vec_dot = dist_err_vec - dist_err_vec_0;
+//     // dist_err_vec_0 = dist_err_vec;
+//     // if(dist_err_vec_0.mod() < 1e-4) dist_err_vec_dot = CVector(0,0);
+//     // CVector next_vel_radial = isSim ? dist_err_vec * Kp_dist_c_sim + dist_err_vec_dot * kd_dist_c_sim : dist_err_vec * Kp_dist_c_real + dist_err_vec_dot * kd_dist_c_real;
+//     // if (next_vel_radial.mod() >= vnmax) next_vel_radial = next_vel_radial.unit() * vnmax;
+//     // next_vel_radial = next_vel_radial.rotate(me_dir + rotVel * delt);
+//     CVector next_vel_radial = Utils::Polar2Vector(0, me2center.dir());  // TODO: 径向真的不需要速度吗?
 
-    // 5. 转换坐标系到世界坐标系再到机器人坐标系, 生成下一步速度
-    GDebugEngine::Instance()->gui_debug_arc(
-        center, 
-        radius, 
-        Utils::Rad2Deg((me_pos - center).dir()), 
-        Utils::Rad2Deg(angle_dist), 
-        COLOR_WHITE
-    );  // 期待的轨迹圆弧
-    GDebugEngine::Instance()->gui_debug_x(center, COLOR_WHITE);  // 圆心
-    GDebugEngine::Instance()->gui_debug_line(center, me_pos, COLOR_WHITE);  // 机器人到圆心
-    GDebugEngine::Instance()->gui_debug_x(target_pos, COLOR_WHITE);  // 目标点
-    if(AkiyamaDebug) {
-        const double vec_exaggerate_factor = 1;
-        GDebugEngine::Instance()->gui_debug_line(
-            me_pos, 
-            me_pos + vec_exaggerate_factor * Utils::Polar2Vector(next_vel_tangential, (me2center.dir() + PARAM::Math::PI / 2)), 
-            COLOR_GREEN
-        );  // 切向速度
-        GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 280), QString("Acc: %1").arg(acc).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 180), QString("Tangential vel: %1").arg(next_vel_tangential).toLatin1());
-        GDebugEngine::Instance()->gui_debug_line(
-            me_pos, 
-            me_pos + vec_exaggerate_factor * next_vel_radial, 
-            COLOR_RED
-        );  // 径向速度
-        GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 80), QString("Radial vel: %1").arg(next_vel_radial.mod()).toLatin1());
-    }
+//     // 5. 转换坐标系到世界坐标系再到机器人坐标系, 生成下一步速度
+//     GDebugEngine::Instance()->gui_debug_arc(
+//         center, 
+//         radius, 
+//         Utils::Rad2Deg((me_pos - center).dir()), 
+//         Utils::Rad2Deg(angle_dist), 
+//         COLOR_WHITE
+//     );  // 期待的轨迹圆弧
+//     GDebugEngine::Instance()->gui_debug_x(center, COLOR_WHITE);  // 圆心
+//     GDebugEngine::Instance()->gui_debug_line(center, me_pos, COLOR_WHITE);  // 机器人到圆心
+//     GDebugEngine::Instance()->gui_debug_x(target_pos, COLOR_WHITE);  // 目标点
+//     if(AkiyamaDebug) {
+//         const double vec_exaggerate_factor = 1;
+//         GDebugEngine::Instance()->gui_debug_line(
+//             me_pos, 
+//             me_pos + vec_exaggerate_factor * Utils::Polar2Vector(next_vel_tangential, (me2center.dir() + PARAM::Math::PI / 2)), 
+//             COLOR_GREEN
+//         );  // 切向速度
+//         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 280), QString("Acc: %1").arg(acc).toLatin1());
+//         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 180), QString("Tangential vel: %1").arg(next_vel_tangential).toLatin1());
+//         GDebugEngine::Instance()->gui_debug_line(
+//             me_pos, 
+//             me_pos + vec_exaggerate_factor * next_vel_radial, 
+//             COLOR_RED
+//         );  // 径向速度
+//         GDebugEngine::Instance()->gui_debug_msg(me_pos + CVector(80, 80), QString("Radial vel: %1").arg(next_vel_radial.mod()).toLatin1());
+//     }
 
-    double tangent_direction = (me_pos - center).dir() - PARAM::Math::PI / 2;   // 切线方向(在世界坐标系下)
-    CVector temp_next_speed = Utils::Polar2Vector(next_vel_tangential, tangent_direction) + next_vel_radial;    // 世界坐标系下的速度
-    temp_next_speed = temp_next_speed.rotate(-me_dir);  // 世界坐标系转机器人坐标系
+//     double tangent_direction = (me_pos - center).dir() - PARAM::Math::PI / 2;   // 切线方向(在世界坐标系下)
+//     CVector temp_next_speed = Utils::Polar2Vector(next_vel_tangential, tangent_direction) + next_vel_radial;    // 世界坐标系下的速度
+//     temp_next_speed = temp_next_speed.rotate(-me_dir);  // 世界坐标系转机器人坐标系
 
-    // 6. 下发速度指令
-    CVector error = temp_next_speed.rotate(me_dir) - me.Vel();  // 世界坐标系
-    double amax = 4000;
-    if (error.mod() > amax * delt) // 防止加速度过大翻车
-    {
-        nextSpeed = (me.Vel() + error.unit() * amax * delt).rotate(-me_dir);    // 转回机器人坐标系
-        if (AkiyamaDebug) {
-            GDebugEngine::Instance()->gui_debug_msg(
-                me_pos + CVector(80, 480), 
-                QString("error: %1, speed modify: %2").arg(error.mod()).arg((error.unit() * amax * delt).mod()).toLatin1(), 
-                COLOR_YELLOW
-            );
-        }
-    }
-    else {
-        nextSpeed = temp_next_speed;
-    }
-    if (AkiyamaDebug) {
-        GDebugEngine::Instance()->gui_debug_line(
-            me_pos, 
-            me_pos + me.Vel(), 
-            COLOR_PURPLE
-        );   // 实际速度
-        GDebugEngine::Instance()->gui_debug_line(
-            me_pos, 
-            me_pos + nextSpeed.rotate(me_dir), 
-            COLOR_YELLOW
-        );   // 期望速度
-    }
-    return true;
-}
+//     // 6. 下发速度指令
+//     CVector error = temp_next_speed.rotate(me_dir) - me.Vel();  // 世界坐标系
+//     double amax = 4000;
+//     if (error.mod() > amax * delt) // 防止加速度过大翻车
+//     {
+//         nextSpeed = (me.Vel() + error.unit() * amax * delt).rotate(-me_dir);    // 转回机器人坐标系
+//         if (AkiyamaDebug) {
+//             GDebugEngine::Instance()->gui_debug_msg(
+//                 me_pos + CVector(80, 480), 
+//                 QString("error: %1, speed modify: %2").arg(error.mod()).arg((error.unit() * amax * delt).mod()).toLatin1(), 
+//                 COLOR_YELLOW
+//             );
+//         }
+//     }
+//     else {
+//         nextSpeed = temp_next_speed;
+//     }
+//     if (AkiyamaDebug) {
+//         GDebugEngine::Instance()->gui_debug_line(
+//             me_pos, 
+//             me_pos + me.Vel(), 
+//             COLOR_PURPLE
+//         );   // 实际速度
+//         GDebugEngine::Instance()->gui_debug_line(
+//             me_pos, 
+//             me_pos + nextSpeed.rotate(me_dir), 
+//             COLOR_YELLOW
+//         );   // 期望速度
+//     }
+//     return true;
+// }
 
-// 判断点是否在边线门线上
-bool isCloseSide(CGeoPoint pos)//added by lhc 2024.03.29
-{
-    if (abs(abs(pos.x()) - PARAM::Field::PITCH_LENGTH / 2) < 100 || abs(abs(pos.y()) - PARAM::Field::PITCH_WIDTH / 2) < 100) {
-        return true;
-    }
-    return false;
-}
+// // 判断点是否在边线门线上
+// bool isCloseSide(CGeoPoint pos)//added by lhc 2024.03.29
+// {
+//     if (abs(abs(pos.x()) - PARAM::Field::PITCH_LENGTH / 2) < 100 || abs(abs(pos.y()) - PARAM::Field::PITCH_WIDTH / 2) < 100) {
+//         return true;
+//     }
+//     return false;
+// }

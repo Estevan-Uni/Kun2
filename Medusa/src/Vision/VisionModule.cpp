@@ -658,11 +658,11 @@ void CVisionModule::showMsg(){
         Velocity_R_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).RotVel(),'f',2);
         Dir_stream << qSetFieldWidth(6) << QString::number(ourPlayer(i).Dir(),'f',2);
     }
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * -1), ID.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * -1), ID.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 2), Velocity_R.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 3), Dir.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 0), Velocity_X_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 1), Velocity_Y_L.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 2), Velocity_R.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(DEBUG_X , DEBUG_Y + DEBUG_Y_STEP * 3), Dir.toLatin1() , COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
 }

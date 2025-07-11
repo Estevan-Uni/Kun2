@@ -425,7 +425,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -2400), QString("comp: %1").arg(comp).toLatin1(),COLOR_YELLOW);
 
     bool isLeader = TaskMediator::Instance()->isLeader(vecNumber);
-    isLeader = true;
+    // isLeader = true;
     if(isLeader)GDebugEngine::Instance()->gui_debug_line(self.Pos(),self.Pos() +localVel.rotate(self.Dir()),COLOR_YELLOW);
     // // if(isLeader)GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(0, 200), QString("rawRotVel: %1").arg(self.RawRotVel()).toLatin1(),COLOR_YELLOW);
     // CVector realVel = (self.Pos() - lastPos[vecNumber])*PARAM::Vision::FRAME_RATE;

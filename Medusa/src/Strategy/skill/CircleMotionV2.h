@@ -34,12 +34,12 @@ protected:
         os << "round circle";
     }
 
-    bool backshift(
-        const CGeoPoint& target_pos, 
-        const double target_dir,
-        const bool use_dir_pid, 
-        const CVisionModule* pVision
-    );
+    // bool backshift(
+    //     const CGeoPoint& target_pos, 
+    //     const double target_dir,
+    //     const bool use_dir_pid, 
+    //     const CVisionModule* pVision
+    // );
 
 private:
     CVector nextSpeed;

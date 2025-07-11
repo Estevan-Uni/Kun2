@@ -495,9 +495,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
                         CGeoLine ballLine(ball.Pos(), last_target_angle);
                         CGeoPoint meproPoint = ballLine.projection(me.Pos());
-                        GDebugEngine::Instance()->gui_debug_msg(meproPoint,"mepro", COLOR_CYAN);
-                        GDebugEngine::Instance()->gui_debug_msg(me.Pos(),"me", COLOR_CYAN);
-                        GDebugEngine::Instance()->gui_debug_msg(ball.Pos(),"ball", COLOR_CYAN);
+                        // GDebugEngine::Instance()->gui_debug_msg(meproPoint,"mepro", COLOR_CYAN);
+                        // GDebugEngine::Instance()->gui_debug_msg(me.Pos(),"me", COLOR_CYAN);
+                        // GDebugEngine::Instance()->gui_debug_msg(ball.Pos(),"ball", COLOR_CYAN);
                         double errorAngle = std::atan2(meproPoint.dist(me.Pos()) , meproPoint.dist(ball.Pos()));
                         if(fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI)) angleInit = false;
                         if(me.Pos().dist(ball.Pos()) > 300){
@@ -514,7 +514,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                                 use_last_angle = true;
                             }
                         }
-                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2300),QString("uselastangle: %1 angleInit:%2 firstNear:%3 lastAng:%4 errorAngle:%5").arg(use_last_angle).arg(angleInit).arg(firstNear).arg(last_target_angle).arg(errorAngle/PARAM::Math::PI*180).toLatin1());
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2300),QString("errorAngle:%1").arg(errorAngle/PARAM::Math::PI*180).toLatin1());
 
                         CGeoLine last_target_line(ballPos, last_target_angle);
                         CGeoPoint melastProPoint = last_target_line.projection(me.Pos());
@@ -1618,7 +1618,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             true
         );
         
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
         // if(power > 0.1 || nowkick>0)
         // {
         //     if(nowkick == 0)nowpower = power;
