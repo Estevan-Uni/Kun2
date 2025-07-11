@@ -495,18 +495,18 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         }
     }
 
-    if(DRAW_DEBUG_MSG) {
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
-        // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
-        CVector org_v_local = self.Vel().rotate(-self.Dir());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3, rotv:%4").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).arg(self.RotVel()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2)  %3, rotv:%4").arg(globalVel.x()).arg(globalVel.y()).arg(globalVel.mod()).arg(rotVel).toLatin1());
-    }
+    // if(DRAW_DEBUG_MSG) {
+    //     // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 20*10), QString("finalVel: (%1, %2)").arg(globalVel.x()).arg(globalVel.y()).toLatin1());
+    //     // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 40*10), QString("deltaVel: %1").arg(globalVel.mod() - self.Vel().mod()).toLatin1());
+    //     // GDebugEngine::Instance()->gui_debug_msg(self.Pos() + CVector(-1000, 60*10), QString("acc: %1").arg(capability.maxAccel).toLatin1());
+    //     CVector org_v_local = self.Vel().rotate(-self.Dir());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1100), QString("org VelL: (%1, %2)  %3, rotv:%4").arg(org_v_local.x()).arg(org_v_local.y()).arg(org_v_local.mod()).arg(self.RotVel()).toLatin1());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 1000), QString("org VelG: (%1, %2)  %3, ang:%4").arg(self.Vel().x()).arg(self.Vel().y()).arg(self.Vel().mod()).arg(self.Dir()).toLatin1());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 900), QString("T Vel: (%1, %2) dir: %3 rolv: %4").arg(task().player.vel.x()).arg(task().player.vel.y()).arg(final.Dir()).arg(task().player.rotvel).toLatin1());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 800), QString("T Pos: (%1, %2)").arg(target.x()).arg(target.y()).toLatin1());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 700), QString("next velL: (%1, %2)  %3").arg(localVel.x()).arg(localVel.y()).arg(localVel.mod()).toLatin1());
+    //     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+ CVector(-1000, 600), QString("next velG: (%1, %2)  %3, rotv:%4").arg(globalVel.x()).arg(globalVel.y()).arg(globalVel.mod()).arg(rotVel).toLatin1());
+    // }
     // 控球
     unsigned char set_power = DribbleStatus::Instance()->getDribbleCommand(vecNumber);
 
@@ -618,7 +618,12 @@ PlayerCapabilityT CGotoPositionV2::setCapability(const CVisionModule *pVision) {
         capability.maxAccel = task().player.max_acceleration > TRANSLATION_ACC_LIMIT ? TRANSLATION_ACC_LIMIT : task().player.max_acceleration;
         if(isGoalie || isBack)
             capability.maxAccel = task().player.max_acceleration;
-        capability.maxDec = capability.maxAccel;
+        if(task().player.max_deceleration > 1e-8){
+            capability.maxDec = task().player.max_deceleration;
+        }
+        else{
+            capability.maxDec = capability.maxAccel;
+        }
     }
     if (task().player.max_speed > 1e-8) {
         capability.maxSpeed = task().player.max_speed > TRANSLATION_SPEED_LIMIT ? TRANSLATION_SPEED_LIMIT : task().player.max_speed;

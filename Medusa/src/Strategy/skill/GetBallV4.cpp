@@ -124,6 +124,8 @@ int last_robot = -1;
 int last_rush_cycle = 0;
 CVector last_ball_vel;
 
+double MAX_ACC_GET = 7000;
+double MAX_DEC_GET = 5000;
 }
 
 CGetBallV4::CGetBallV4() {
@@ -170,6 +172,8 @@ CGetBallV4::CGetBallV4() {
     // ZSS::ZParamManager::instance()->loadParam(shoot_limit,"Shoot/FlatKickMax",6300);
 
     ZSS::ZParamManager::instance()->loadParam(tackle, "GetBall/USE_NONZERO_INTER", false);
+    ZSS::ZParamManager::instance()->loadParam(MAX_ACC_GET,"CGotoPositionV2/MNormalAcc_GET",700*10);
+    ZSS::ZParamManager::instance()->loadParam(MAX_DEC_GET,"CGotoPositionV2/MNormalDec_GET",500*10);
     if (IS_SIMULATION) {
         ZSS::ZParamManager::instance()->loadParam(FRICTION,"AlertParam/Friction4Sim",800);
         aroundTurnBuffer = 30;
@@ -270,6 +274,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     // qDebug()<<"czkdebug::getballv4 flag: "<<kick_flag;
     /*****************拿球Task初始化***************/
     TaskT getballTask(task());
+    getballTask.player.max_acceleration = MAX_ACC_GET;
+    getballTask.player.max_deceleration = MAX_DEC_GET;
     if(ballplacement){
         getballTask.player.flag |= PlayerStatus::NOT_AVOID_PENALTY;
     }
