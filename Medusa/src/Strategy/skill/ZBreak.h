@@ -27,8 +27,8 @@ public:
             if(!canKick && p.canKick) return true;
             if(canKick && !p.canKick) return false;
             if(isChip){
-                if(straightDist < p.straightDist) return true;
-                if(straightDist > p.straightDist) return false;
+                if(straightDist > p.straightDist) return true;
+                if(straightDist < p.straightDist) return false;
             }
             else{
                 if(enemyInterDist < p.enemyInterDist) return true;
