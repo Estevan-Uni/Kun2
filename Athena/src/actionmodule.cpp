@@ -337,7 +337,11 @@ void ActionModule::n_recvData(){
         // }
 
         bool haveImu = pb_status.have_imu();
-        GlobalData::instance()->robotInformation[team][id].haveIMU = haveImu;
+        if(haveImu) GlobalData::instance()->robotInformation[team][id].haveIMU = true;
+        else{
+            GlobalData::instance()->robotInformation[team][id].haveIMU = false;
+            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,600),QString("not have imu:%1").arg(id).toLatin1(),COLOR_GREEN);
+        }
         // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-1000,1000),QString("imu:%1").arg(haveImu).toLatin1(),COLOR_GREEN);
 
         if (haveImu){
