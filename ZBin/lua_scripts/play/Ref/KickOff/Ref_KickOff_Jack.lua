@@ -1,10 +1,10 @@
 local Init_Pos = {
-	CGeoPoint:new_local(-3000,2000),
-	CGeoPoint:new_local(-3000,-2000),
+	CGeoPoint:new_local(-2500,3200),
+	CGeoPoint:new_local(-2500,-3200),
 	CGeoPoint:new_local(-150,800),  --robot forward 
 	CGeoPoint:new_local(-150,-800),  --robot forward 
-	CGeoPoint:new_local(-1500,500),
-	CGeoPoint:new_local(-1500,-500),
+	CGeoPoint:new_local(-1800,1700),
+	CGeoPoint:new_local(-1800,-1700),
 	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, 350),
 	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, -350),
 	CGeoPoint:new_local(- param.pitchLength / 2 + param.penaltyDepth + 200, 0),
@@ -21,6 +21,8 @@ local Run_Pos = {
     CGeoPoint:new_local(3300,0),
 }
 
+local second_pass_factor = 0.85
+
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local randFlag = 0
@@ -35,11 +37,21 @@ local KICKOFF_POS = function()
 end
 
 local ASSISTER_TASK = function()
-	return randFlag == 1 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.85),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+	return randFlag == 1 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], second_pass_factor),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
 end
 
 local SPECIAL_TASK = function()
-	return randFlag == 2 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], 0.85),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+	return randFlag == 2 and task.zget(Run_Pos[3],_,cp.toTarget(Run_Pos[3], second_pass_factor),flag.kick+flag.chip) or task.zdrag(pos.getOtherPos(5))
+end
+
+local MARKING_TASK = function(i)
+	return function ()
+		if i == 1 then
+			return task.zmarking(0)
+		elseif i == 2 then
+			return task.zmarking(1)
+		end
+	end
 end
 
 local SHOOT_POS = function()
@@ -66,7 +78,7 @@ firstState = "initial",
 ["initial"] = {
 	switch = function ()
 		math.randomseed(os.time())
-        randFlag = math.random(2)
+        randFlag = 1
 		return "Start"
 	end,
 	Leader   = task.goSpeciPos(CGeoPoint:new_local(-200, -200), _, DSS_FLAG),
@@ -130,7 +142,7 @@ firstState = "initial",
 
 ["PreparePass"] = {
 	switch = function ()
-		if player.toTargetDist("Leader") < 200 and player.toPointDist("Leader", CGeoPoint:new_local(200, 0)) < 200 then
+		if player.toTargetDist("Leader") < 200 and player.toPointDist("Leader", CGeoPoint:new_local(200, 0)) < 200 or bufcnt(true, 3*param.frameRate) then
 			return "Pass"
 		end
 	end,
@@ -219,7 +231,7 @@ firstState = "initial",
 			return "SecondPass"
 		end
 	end,
-	Leader   = task.zfreekick(KICKOFF_POS,3000,_,flag.kick),
+	Leader   = task.zfreekick(KICKOFF_POS,kp.toTarget(KICKOFF_POS),_,flag.kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
@@ -248,8 +260,8 @@ firstState = "initial",
 	Special  = SPECIAL_TASK,
 	Center   = task.goCmuRush(Run_Pos[1],player.toBallDir,_,flag.allow_dss),
 	Fronter  = task.goCmuRush(Run_Pos[2],player.toBallDir,_,flag.allow_dss),
-	Middle   = task.zdrag(pos.getOtherPos(2)),
-	Defender = task.zdrag(pos.getOtherPos(1)),
+	Middle   = task.continue(),
+	Defender = task.continue(),
 	Receiver = task.zback(3,3),
 	Breaker  = task.zback(3,2),
 	Tier     = task.zback(3,1),
@@ -268,8 +280,8 @@ firstState = "initial",
 	Special  = SPECIAL_TASK,
 	Center   = task.goCmuRush(Run_Pos[1],player.toBallDir,_,flag.allow_dss),
 	Fronter  = task.goCmuRush(Run_Pos[2],player.toBallDir,_,flag.allow_dss),
-	Middle   = task.zdrag(pos.getOtherPos(2)),
-	Defender = task.zdrag(pos.getOtherPos(1)),
+	Middle   = task.zmarking("Zero",_,getAttackerNum(0)),
+	Defender = task.zmarking("First",_,getAttackerNum(1)),
 	Receiver = task.zback(3,3),
 	Breaker  = task.zback(3,2),
 	Tier     = task.zback(3,1),

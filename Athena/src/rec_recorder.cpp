@@ -41,11 +41,12 @@ void RecRecorder::store() {
         //    qDebug() << "I AM FUCKING RUNNING";
         //    recMsg = recMsgs.add_recmsgs();
         ZSS::Protocol::RecMessage recMsg;
-        ZSS::Protocol::TeamRobotMsg* processMsg;
-        ZSS::Protocol::TeamRobotMsg* maintain;
-        ZSS::Protocol::Robot4Rec* robot4Rec;
-        ZSS::Protocol::Point* ball;
-        ZSS::Protocol::Debug_Msgs* debugMsgs;
+        // maybe some malloc problems here added by lhc 25.07.06
+        ZSS::Protocol::TeamRobotMsg* processMsg = nullptr;
+        ZSS::Protocol::TeamRobotMsg* maintain = nullptr;
+        ZSS::Protocol::Robot4Rec* robot4Rec = nullptr;
+        ZSS::Protocol::Point* ball = nullptr;
+        ZSS::Protocol::Debug_Msgs* debugMsgs = nullptr;
         //ctrlc
         GlobalData::instance()->ctrlCMutex.lock();
         recMsg.set_ctrlc(GlobalData::instance()->ctrlC);

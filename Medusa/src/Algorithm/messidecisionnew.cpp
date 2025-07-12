@@ -485,7 +485,7 @@ void CMessiDecisionNew::updateLeaderWaitPos(){
     if(changeLeader){
         lastChangeLeaderCycle = cycle;
     }
-    if(ballStopCnt >= 3){
+    if(pVision->ball().Valid() && ballStopCnt >= 3){
         leaderWaitPos = pVision->ball().Pos();
     }
     if(cycle == lastChangeLeaderCycle && lastMessiState == MessiStates::Fix){
@@ -549,11 +549,16 @@ void CMessiDecisionNew::chooseLeader()
         if(pVision->theirPlayer(i).Valid()){
             CGeoPoint iPos = pVision->theirPlayer(i).Pos();
             if(Utils::InOurPenaltyArea(iPos, 2000) && pVision->ball().Pos().dist(iPos) <= 2000){
-                if(defendzzx)
-                needBackZget = true;
-                else
+                // if(defendzzx)
+                // needBackZget = true;
+                // else
+                // needBackZget = false;
+                // break;
+                if (Utils::InOurPenaltyArea(iPos, 1000) && pVision->ball().Pos().dist(iPos) <= 500) {
+                    needBackZget = true;
+                    break;
+                }
                 needBackZget = false;
-                break;
             }
         }
     }
@@ -1094,7 +1099,7 @@ void CMessiDecisionNew::generateReceiverAndTarget() {
     }
     // receiver 接不到球
     CVector passLine = passTarget - pVision->ball().Pos();
-    if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 1000) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > 1.5 * BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), pVision->ball().Pos().dist(passTarget))){
+    if (isFlat && !Utils::InTheirPenaltyArea(passTarget, 1000) && predictedTime(pVision->ourPlayer(receiverNum), passTarget) > 2 * BallSpeedModel::Instance()->timeForVelocityDist(normalPassVel * passLine.unit(), pVision->ball().Pos().dist(passTarget))){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(400, 1200), QString("ball model check %1").arg(receiverNum).toLatin1(), COLOR_GREEN);
         normalCanKick = false;
     }
@@ -1156,7 +1161,7 @@ void CMessiDecisionNew::generateShootInfo(){
     // 普通射门情况
     // 维护射门目标点
     // if(!isTouching){
-        shootTarget = ShootModule::Instance()->canShoot() ? ShootModule::Instance()->getBestTarget() : ShootModule::Instance()->leaderBestTarget();
+        shootTarget = ShootModule::Instance()->leaderCanShoot() ? ShootModule::Instance()->leaderBestTarget() : ShootModule::Instance()->getBestTarget();
     // }
     if(canShoot&&!NO_SHOOT){
         shootVel = shootVelLimit;
@@ -1514,7 +1519,7 @@ void CMessiDecisionNew::generatePassInfo(){
     canWeakSidePass = false;   
     if (useWeakSidePass && (fabs(leaderPos.x()) < PASS::WEAK_PASS_LINE && fabs(leaderPos.y()) > PASS::WEAK_PASS_SIDE)){
         canWeakSidePass = false;   
-        if((cycle - lastWeakSideCycle > RECALCULATE::MAX_WEAKSIDE_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::directPassQ < 0){
+        if((cycle - lastWeakSideCycle > RECALCULATE::MAX_WEAKSIDE_CNT && (!(canKick && leaderState == Pass)) || leaderState == Dribble) || PASS::weakSidePassQ < 0){
             ZCUDAModule::instance()->calculateWeakSidePass();
             lastWeakSideCycle = cycle;
         }
@@ -1551,7 +1556,7 @@ void CMessiDecisionNew::generatePassInfo(){
                 weakSidePassVel = BallModel::instance()->flatPassVel(pVision, weakSideTarget, receiverNum, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR);
             } else {
                 isFlat = false;
-                weakSidePassVel = BallModel::instance()->chipPassVel(pVision, weakSideTarget);
+                weakSidePassVel = BallModel::instance()->chipPassVel(pVision, weakSideTarget) * 0.9;
             }
             passTarget = weakSideTarget;
             // receiverNum = ZCUDAModule::instance()->getBestWeakSideNum();

@@ -14,7 +14,8 @@ local function chipPos()
 		-- end
     end
 end
-local enemyvel = 1000
+local dribblePower = 1200
+local enemyvel = 2000
 local shootTarget = function()
 	return function()
 		-- return CGeoPoint:new_local(ball.posX() + dx, ball.posY())
@@ -60,7 +61,7 @@ local movedir = function()
 end
 
 local linePos = function(num)
-    return CGeoPoint:new_local(-param.pitchLength/2 - 100, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
+    return CGeoPoint:new_local(-param.pitchLength/2 + 200, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 3 + (num - 1) * 250))
 end
 
 local function keeperComeOut()
@@ -140,7 +141,7 @@ firstState = "Prepare",
         end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(CGeoPoint:new_local(3000, -1000), _,1100, flag.kick), --task.goSelfPass(zgetPos),
+	Leader = task.zget(CGeoPoint:new_local(4000, -1000), _,1100, flag.kick), --task.goSelfPass(zgetPos),   
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

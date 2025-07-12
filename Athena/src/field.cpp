@@ -207,8 +207,8 @@ Field::Field(QQuickItem *parent)
 
     // draw Score
     score_thread = new std::thread([ = ] {receiveScore();});
-    _t = std::thread([&]{run();});
-    _t.detach();
+    // _t = std::thread([&]{run();});
+    // _t.detach();
 
 //    sema.Signal();
     //record
@@ -601,14 +601,15 @@ void Field::repaint() {//change here!!!!!!!
         pixmapMutex.unlock();
         this->update(area);
     }
-    sema.Signal();
+    runOnce();
+    // sema.Signal();
 }
 void Field::run(){
     while (true) {
         sema.Wait();
         if(!_draw)
             continue;
-        runOnce();
+        // runOnce();
     }
 }
 

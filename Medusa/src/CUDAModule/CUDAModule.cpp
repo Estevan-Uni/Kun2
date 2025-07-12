@@ -149,8 +149,8 @@ CUDAModule::CUDAModule()
 //    passPosThread->detach();
     scoreThread = new std::thread([ = ] { drawScore();});
     scoreThread->detach();
-    freeKickThread = new std::thread([ = ] { calculateFreeKickPos();});
-    freeKickThread->detach();
+    // freeKickThread = new std::thread([ = ] { calculateFreeKickPos();});
+    // freeKickThread->detach();
     if(USE_DOUBLE_STRIKER){
         LautaroThread = new std::thread([ = ] { calculateLautaroWaitPos();});
         LautaroThread->detach();

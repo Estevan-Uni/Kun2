@@ -123,23 +123,32 @@ bool CShootModule::canShootFrom(const CVisionModule *pVision, const CGeoPoint &s
 
 double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLeader, const CGeoPoint &shootPos)
 {
+    // 标记是否从指定点计算
     bool fromPos = false;
+    // 计算起点：如果是主控车用主控车位置，否则用球的位置，如果球无效则用主控车位置+一个向量
     CGeoPoint startPos = isLeader ? MessiDecisionNew::Instance()->getLeaderPos() : pVision->ball().Valid() ? 
             pVision->ball().Pos() : MessiDecisionNew::Instance()->getLeaderPos() + Utils::Polar2Vector(100, pVision->ourPlayer(MessiDecisionNew::Instance()->getLeaderNum()).Dir());
+    // 如果传入的shootPos在场地内，则用shootPos作为起点
     if(Utils::IsInField(shootPos))  //to reuse the function for calculation from a given shootPos
     {
         startPos = shootPos;
         fromPos = true;
     }
+    // 默认目标点为球门中点
     CGeoPoint bestTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0);
+    // 左右门柱
     const CGeoPoint leftPost(PARAM::Field::PITCH_LENGTH / 2, -PARAM::Field::GOAL_WIDTH / 2); // 左门柱
     const CGeoPoint rightPost(PARAM::Field::PITCH_LENGTH / 2, PARAM::Field::GOAL_WIDTH / 2); // 右门柱
+    // 球门底线
     const CGeoLine bottomLine = CGeoLine(leftPost, rightPost);
+    // 计算起点到左右门柱的角度（弧度制）
     const double leftPostAngle = (leftPost - startPos).dir();   //vector.dir()都是弧度制
     const double rightPostAngle = (rightPost - startPos).dir();
+    // 判断是否在禁区内，决定响应时间
     const double responsetime = Utils::InTheirPenaltyArea(startPos, 800) ? agressiveresponseTime : responseTime;
     double bestInterTime = -99999;
     double leftAngle, rightAngle;
+    // 如果角度范围太小，直接返回不可射门
     if(abs(leftPostAngle - rightPostAngle) < 2 * tolerance)
     {
         if(fromPos)
@@ -149,6 +158,7 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
         (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
         return -9999;
     }
+    // 计算射门角度范围
     if(leftPostAngle > rightPostAngle){
         leftAngle = leftPostAngle - tolerance;
         rightAngle = rightPostAngle + tolerance;
@@ -158,6 +168,7 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
         rightAngle = rightPostAngle - tolerance;
     }
     const double AngleRange = abs(leftAngle - rightAngle);
+    // 如果角度范围小于最小射门角度，尝试用默认目标点判断是否可射门
     if(AngleRange < minAngle)
     {
         if(!ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, bestTarget, bestInterTime, responsetime))
@@ -179,6 +190,7 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
             return bestInterTime;
         }
     }
+    // 在可射门角度范围内遍历，寻找最佳射门点
     for(int i = 0;  i * stepSize <= AngleRange; i++) {
         double tempDir = leftAngle + (leftAngle > rightAngle ? - i * stepSize : i * stepSize);
         CGeoLine tempLine = CGeoLine(startPos, startPos + Utils::Polar2Vector(10000, tempDir));
@@ -197,8 +209,10 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
             }
         }
     }
+    // 如果是从指定点计算，直接返回最佳时间
     if(fromPos)
         return bestInterTime;
+    // 没有可射门点
     if(bestInterTime < 0)
     {
         (isLeader ? _leaderCanShoot : keepedCanShoot) = false;
@@ -208,10 +222,12 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
     else
     {
         double interTime = -9999;
+        // 检查之前的最佳目标点是否还可用
         bool oldCanShoot = ZSkillUtils::instance()->validShootPos(pVision, startPos, 6500, isLeader ? _leaderBestTarget : keepedBestTarget, interTime, responsetime, AGGRESSIVE_SHOOT?200:-9999);
         if(!oldCanShoot)
             (isLeader ? _leaderTimeDiff : keepedTimeDiff) = -9999;
         (isLeader ? _leaderCanShoot : keepedCanShoot) = true;
+        // 如果之前不可射门或新点更优，更新目标点和时间
         if(isLeader ? _leaderTimeDiff : keepedTimeDiff < 0) //newly available spot, update
         {
             (isLeader ? _leaderBestTarget : keepedBestTarget) = bestTarget;
@@ -232,6 +248,7 @@ double CShootModule::calculateTime(const CVisionModule *pVision, const bool isLe
             }
         }
     }
+    // 调试信息
     if(isDebug)
     {
         GDebugEngine::Instance()->gui_debug_line(startPos, isLeader ? _leaderBestTarget : keepedBestTarget, isLeader ? COLOR_CYAN : COLOR_RED);
