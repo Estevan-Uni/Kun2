@@ -1556,6 +1556,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         if(CHIP_GETBALL_DEBUG){
             GDebugEngine::Instance()->gui_debug_arc( tempInterPoint,150,0,360,COLOR_CYAN);
             GDebugEngine::Instance()->gui_debug_arc( tempInterPoint,100,0,360,COLOR_CYAN);
+            GDebugEngine::Instance()->gui_debug_msg( tempInterPoint, "inter pos!");
             GDebugEngine::Instance()->gui_debug_arc( getballTask.player.pos,150,0,360,COLOR_ORANGE);
             GDebugEngine::Instance()->gui_debug_arc( getballTask.player.pos,100,0,360,COLOR_ORANGE);
         }

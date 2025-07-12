@@ -1636,7 +1636,7 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
                 }
 
                 // bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
-                bool needholdbest = true;
+                bool needholdbest = false;
                 if(ourTime < (needholdbest ? ourBestTime - BEST_PALYER_THRESHOLD : ourBestTime)) {
                     ourBestTime = ourTime;
                     ourBestRobot = i;
@@ -1669,23 +1669,44 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
     else {
         ourBestTime = 9999;
         theirBestTime = 9999;
-        for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
-            bool skipDefender = false;
-            // bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
-            bool needholdbest = true;
-            if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
-                skipDefender = true; //排除我方后卫
-            if(ourInterTime[i] < (needholdbest ? ourInterTime[ourLastBestRobot] - BEST_PALYER_THRESHOLD : ourBestTime) && !skipDefender) {
-                // if(ourBestTime==9999) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1500), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
-                // else  GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 1700), QString("newbest:%1 oldbestTime:%2 newtime:%3").arg(i).arg(ourBestTime).arg(ourInterTime[i]).toLatin1());
-                ourBestTime = ourInterTime[i];
-                ourBestRobot = i;
-            }
-            if(theirInterTime[i] < theirBestTime) {
-                theirBestTime = theirInterTime[i];
-                theirBestRobot = i;
+        bool needholdbest = true;
+        if(!needholdbest){
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                bool skipDefender = false;
+                // bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
+                if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
+                    skipDefender = true; //排除我方后卫
+                if(ourInterTime[i] < ourBestTime && !skipDefender) {
+                    ourBestTime = ourInterTime[i];
+                    ourBestRobot = i;
+                }
+                if(theirInterTime[i] < theirBestTime) {
+                    theirBestTime = theirInterTime[i];
+                    theirBestRobot = i;
+                }
             }
         }
+        else{
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                if(theirInterTime[i] < theirBestTime) {
+                    theirBestTime = theirInterTime[i];
+                    theirBestRobot = i;
+                }
+            }
+            ourBestTime = ourInterTime[ourLastBestRobot];
+            ourBestRobot = ourLastBestRobot;
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                bool skipDefender = false;
+                // bool needholdbest = TaskMediator::Instance()->isGetBallV4(ourBestRobot);
+                if((pVision->ourPlayer(i).Valid() && Utils::InOurPenaltyArea(pVision->ourPlayer(i).Pos(), 200)) || !pVision->ourPlayer(i).Valid())
+                    skipDefender = true; //排除我方后卫
+                if(ourInterTime[i] < ourBestTime - BEST_PALYER_THRESHOLD && !skipDefender) {
+                    ourBestTime = ourInterTime[i];
+                    ourBestRobot = i;
+                }
+            }
+        }
+        
     }
 
     // temp add: change threshold when ball is near our goal

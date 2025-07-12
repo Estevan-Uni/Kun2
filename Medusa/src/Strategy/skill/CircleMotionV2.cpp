@@ -581,7 +581,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(),me.Pos() +tempVel,COLOR_GREEN);
         // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+tempVel,"DSSVel",COLOR_GREEN);
         // To avoid reducing the velocity suddenly to zero, or the player will accelerate from zero.
-        if(globalVel.mod() > 1e-4)
+        // if(globalVel.mod() > 1e-4)
             nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 

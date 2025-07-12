@@ -207,6 +207,8 @@ void CCommandInterface::receiveInformation() {
             receiveSocket->readDatagram(datagram.data(), datagram.size(), &address, &udp_port);
             robot_status.ParseFromArray(datagram, datagram.size());
             auto&& id = robot_status.robot_id();
+            if(!robot_status.have_imu())GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,4000),QString("%1 not have imu!!!").arg(id).toLatin1());
+            // else GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,4200),QString("have imu").toLatin1());
             // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, 2000),QString("robot %1 has packet").arg(id).toLatin1(), COLOR_YELLOW, DEBUG_WEIGHT, DEBUG_SIZE);
             if(!(id >= 0 && id < PARAM::Field::MAX_PLAYER)) {
                 qDebug() << "ERROR received error robot id in command interface." << id;
