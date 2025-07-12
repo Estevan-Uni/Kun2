@@ -640,13 +640,18 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         last_target_angle = target_angle;
 
                         double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : fmin(ball.Vel().mod(), 3000));
-                        if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000)) ){
-                            vclose = fmin(ball.Vel().mod()+500, RUSH_SPEED);
-                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
+                        if((me.Pos().dist(ball.Pos()) < 200 && fabs(errorAngle) < (10.0/180.0*PARAM::Math::PI) && ball.Vel().mod()<1500)) vclose = fmin(ball.Vel().mod()+500, 1500);
+                        bool ready2acc = me.Pos().dist(meProPoint) < 200 && fabs(Utils::Normalize(me.Dir()-ballFiltered.dir())) < PARAM::Math::PI/180.0*30;
+                        if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000) )){
+                            vclose = fmin(ball.Vel().mod()+ (ready2acc ? 500 : 0), RUSH_SPEED);
+                            if(ready2acc)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
                         }
                         if(fraredOn>2){
                             run_dist = 20;
                             vclose = fmax(ball.Vel().mod()-500, 0);
+                        }
+                        if(errorAngle < PARAM::Math::PI/180.0*10 && me.Pos().dist(ballPos) < 110 && fabs(Utils::Normalize(me.Dir()-ballFiltered.dir())) < PARAM::Math::PI/180.0*20){
+                            target_angle = ballFiltered.dir();
                         }
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3300),QString("vclose: %1").arg(vclose).toLatin1(),COLOR_GREEN);
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3500),QString("run_dist: %1").arg(run_dist).toLatin1(),COLOR_GREEN);
