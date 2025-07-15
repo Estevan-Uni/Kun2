@@ -85,10 +85,10 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
             cmd = _commandLogger.getCommand(cycle - 1);
         else {
             auto tempcmd = _commandLogger.getCommand(cycle - 1);
-            if (player.pos.valid) LoggerWithBuffer::instance()->log(
-                QString("!!!!!in cycle %1, get vel %2, %3")
-                .arg(cycle - 1).arg(tempcmd.vel.x()).arg(tempcmd.vel.y())
-            );
+            // if (player.pos.valid) LoggerWithBuffer::instance()->log(
+            //     QString("!!!!!in cycle %1, get vel %2, %3")
+            //     .arg(cycle - 1).arg(tempcmd.vel.x()).arg(tempcmd.vel.y())
+            // );
             cmd.rot_speed = 0;
             cmd.vel = CVector(0, 0);
             if(player.pos.valid){
@@ -98,11 +98,11 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
                 }
                 else{
                     auto tempcmd = _commandLogger.getCommand(cycle - 2);
-                    LoggerWithBuffer::instance()->log(
-                        QString("!!!!!in cycle %1, get vel %2, %3")
-                        .arg(cycle - 2).arg(tempcmd.vel.x()).arg(tempcmd.vel.y()
-                        )
-                    );
+                    // LoggerWithBuffer::instance()->log(
+                    //     QString("!!!!!in cycle %1, get vel %2, %3")
+                    //     .arg(cycle - 2).arg(tempcmd.vel.x()).arg(tempcmd.vel.y()
+                    //     )
+                    // );
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2000),"player vel is set to ZERO!!!", COLOR_GREEN);
                 }
             }
