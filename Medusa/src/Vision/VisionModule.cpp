@@ -21,6 +21,7 @@
 #include "staticparams.h"
 #include "staticparams.h"
 #include "RefereeBoxIf.h"
+#include "logger.h"
 
 Semaphore vision_to_decision(0);
 Semaphore visionEvent;
@@ -40,6 +41,8 @@ namespace {
     const int TEAM_BINARY[2] = {(1 << 8),(1 << 9)};
     std::thread* visionThread = nullptr;
     //	XBoxController xboxCtrl(1);
+    unsigned int cycle = 0; // 用于记录Medusa当前周期数，要求线程安全
+
 }
 
 CVisionModule::CVisionModule()
@@ -109,7 +112,6 @@ void CVisionModule::initVisionMsg(CServerInterface::VisualInfo& temp) {
 void CVisionModule::receiveVisionMsg() {
     QByteArray buffer;
     int robots_blue_n, robots_yellow_n;
-    static unsigned int cycle = 0;
     while (true) {
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
         while (visionSocket->state() == QUdpSocket::BoundState && visionSocket->hasPendingDatagrams()) {
@@ -229,8 +231,6 @@ void CVisionModule::receiveVisionMsg() {
             refMsgTemp.blueGoalie = refBox->getBlueGoalie();
             refMsgTemp.yellowGoalie = refBox->getYellowGoalie();
 
-            visionTemp.cycle = ++cycle;  // 没有用到图像里面的cycle,而是策略自己记录cycle,收到一个图像便加1;
-
             visionMutex.unlock();		// 图像解锁
             visionEvent.Signal();
 //            decisionMutex.unlock();	// 决策解锁
@@ -248,7 +248,9 @@ void CVisionModule::setNewVision() {
     // 默认我方在球场的左边，切记
     visionEvent.Wait();
     visionMutex.lock();
-    _info = visionTemp;
+    visionTemp.cycle = ++cycle;  // 使用匿名空间变量 cycle （问为什么不写在.h里面就是懒得编译半天）
+    // the variable cycle should ++ here rather than in receive thread, otherwise multi-threading will cause problems
+    _info = visionTemp; // copy constructor is used
     _refMsg = refMsgTemp;
     visionMutex.unlock();
     const bool invert = !(_pOption->MySide() == PARAM::Field::POS_SIDE_LEFT);
@@ -289,12 +291,26 @@ void CVisionModule::setNewVision() {
     //【#TODO】机器人碰撞检测器清空，
     const MobileVisionT& thisBall = _ballPredictor.getData(_timeCycle);
     // 确定球员的信息是否需要反向，确保正确更新比赛双方球员的信息
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1000, 1000), QString("current cycle: %1, lastcycle: %2").arg(_timeCycle).arg(_lastTimeCycle).toLatin1(), COLOR_YELLOW);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; ++ i) {
         const VehicleInfoT& ourPlayer = _info.player[0][i];
         const VehicleInfoT& theirPlayer = _info.player[1][i];
+        // if (ourPlayer.pos.valid) {
+        //     LoggerWithBuffer::instance()->log(
+        //         QString("in cycle %1, get player %2 vel: %3, %4")
+        //         .arg(_info.cycle).arg(i).arg(ourPlayer.vel.x()).arg(ourPlayer.vel.y())
+        //     );
+        // }
         _ourPlayerPredictor[i].updateVision(_info.cycle, ourPlayer, thisBall, invert);
         _theirPlayerPredictor[i].updateVision(_info.cycle, theirPlayer, thisBall, invert);
     }
+    // int ourtotalPlayerNum = 0;
+    // for (int id = 0; id < PARAM::Field::MAX_PLAYER; ++id) {
+    //     if (_info.player[0][id].pos.valid) {
+    //         ourtotalPlayerNum++;
+    //     }
+    // }
+    // LoggerWithBuffer::instance()->log(QString("vis logger count: %1").arg(ourtotalPlayerNum));
 
     //更新双方当前在场上的球员数量，我方排除门将，对方全部
     checkBothSidePlayerNum();
@@ -409,6 +425,10 @@ void CVisionModule::checkBothSidePlayerNum() {
 
 void CVisionModule::setPlayerCommand(int num, const CPlayerCommand* pCmd) {
     _ourPlayerPredictor[num].updateCommand(_timeCycle, pCmd);
+    // LoggerWithBuffer::instance()->log(
+    //     QString("in cycle %1, set player %2 vel: %3, %4")
+    //     .arg(_timeCycle).arg(num).arg(pCmd->getAffectedVel().x()).arg(pCmd->getAffectedVel().y())
+    // );
     CDribbleStatus* dribbleStatus = DribbleStatus::Instance();
     if( pCmd->dribble() ) {
         dribbleStatus->setDribbleOn(pCmd->number(), _timeCycle, ball().Pos());

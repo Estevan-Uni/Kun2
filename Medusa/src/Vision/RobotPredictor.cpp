@@ -3,6 +3,7 @@
 #include "RobotsCollision.h"
 #include <string.h>
 #include "parammanager.h"
+#include "logger.h"
 
 using namespace std;
 namespace {
@@ -83,6 +84,11 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
         if(_commandLogger.commandValid(cycle - 1))
             cmd = _commandLogger.getCommand(cycle - 1);
         else {
+            auto tempcmd = _commandLogger.getCommand(cycle - 1);
+            if (player.pos.valid) LoggerWithBuffer::instance()->log(
+                QString("!!!!!in cycle %1, get vel %2, %3")
+                .arg(cycle - 1).arg(tempcmd.vel.x()).arg(tempcmd.vel.y())
+            );
             cmd.rot_speed = 0;
             cmd.vel = CVector(0, 0);
             if(player.pos.valid){
@@ -91,6 +97,12 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2200),QString("use PAST CYCLE, now cycle: %1").arg(cycle).toLatin1(), COLOR_GREEN);
                 }
                 else{
+                    auto tempcmd = _commandLogger.getCommand(cycle - 2);
+                    LoggerWithBuffer::instance()->log(
+                        QString("!!!!!in cycle %1, get vel %2, %3")
+                        .arg(cycle - 2).arg(tempcmd.vel.x()).arg(tempcmd.vel.y()
+                        )
+                    );
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2000),"player vel is set to ZERO!!!", COLOR_GREEN);
                 }
             }
@@ -112,327 +124,6 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
     }
 }
 
-//void CRobotPredictor::updateOurVision(int cycle, const VehicleInfoT& player, const MobileVisionT& ball, bool invert, int realNum) {
-//    const double x = invert ? -player.pos.x : player.pos.x;
-//    const double y = invert ? -player.pos.y : player.pos.y;
-//    double dir = 0;
-//    if(fabs(player.dir) > 6) {
-//        dir = 0;
-//    } else {
-//        dir = invert ? Utils::Normalize(player.dir + PARAM::Math::PI) : player.dir;
-//    }
-
-//    const bool seen = player.pos.valid;
-//    const CGeoPoint pos(x, y);
-
-//    updateRawVision(cycle, x, y, dir, seen); // 处理原始视觉数据
-//    _collisionSimulator.reset(ball.RawPos(), ball.Vel()); // 初始化球的信息
-//    RobotVisionData& predictedVision = _visionLogger.getVision(cycle);	// 注意: 这里是引用,在predictedVision上的操作相当于在_visionLogger相应帧的图像数据上操作
-//    predictedVision.cycle = cycle; // 初始化
-//    predictedVision.realNum = realNum;
-
-
-//    if( seen ) {
-//        predictedVision.SetRawPos(x, y);
-//    } else { // 没看到车，猜测一个原始位置
-//        for( int i = 1; i < PARAM::Field::MAX_PLAYER; ++i ) {
-//            if( _visionLogger.visionValid(cycle - i) ) {
-//                for( int j = cycle - i; j < cycle; ++j ) {
-//                    const RobotVisionData& previousVision = _visionLogger.getVision(j);
-//                    RobotVisionData& nextVision = _visionLogger.getVision(j + 1);
-//                    if( _visionLogger.getVision(j - NUM_MOV_LATENCY_FRAMES).Valid() ) { //j-5
-//                        nextVision.SetRawPos(previousVision.RawPos() + _visionLogger.getVision(j - NUM_MOV_LATENCY_FRAMES).Vel() / PARAM::Vision::FRAME_RATE);
-//                    } else {
-//                        nextVision.SetRawPos(previousVision.RawPos());
-//                    }
-//                    nextVision.cycle = j + 1;
-//                }
-//                break;
-//            }
-//        }
-//    }
-//    if( seen && checkValid(cycle, pos) ) {
-//        _robotLostTime = 0;
-
-//        // 用简单线性模型预测
-//        // 先设置初始状态
-//        const RobotRawVisionData& fliteredVision = _filterData.getVision(cycle);
-//        const bool ballClose = (pos - ball.RawPos()).mod2() < 2500; // 距离近的时候才考虑和球的碰撞
-//        RobotCommandEffect cmd;
-//        predictedVision.SetPos(CGeoPoint(fliteredVision.x, fliteredVision.y));
-//        predictedVision.SetDir(fliteredVision.dir);
-
-//        if(_commandLogger.commandValid(cycle - 1))
-//            cmd = _commandLogger.getCommand(cycle - 1);
-//        else {
-//            //std::cout<<"1.prediction vel equal zero"<<endl;
-//            cmd.rot_speed = 0;
-//            cmd.vel = CVector(0, 0);
-//        }
-
-//        // 用前一帧的命令当做当前的速度(是否考虑图像实际测得的速度??? 实验结果表明: 考虑图像速度后整体会慢下来,效果不好)
-//        double rate = 0;
-//        CVector updateVel = CVector(fliteredVision.xVel, fliteredVision.yVel) * rate + cmd.vel.rotate(_visionLogger.getVision(cycle - 1).Dir()) * (1 - rate);
-//        predictedVision.SetVel(updateVel);
-
-//        // modified by zhyaic 2014.3.26, 此处不能用下发的旋转速度做为此时机器人的旋转速度，尤其是当机器人在y方向有较大分量时
-//        // 这个地方应引起注意
-//        double updateRotVel = cmd.rot_speed;
-//        predictedVision.SetRotVel(updateRotVel);
-
-//        // 位置预测
-//        // 延迟帧数的小数部分
-//        bool collision_with_opp = false;
-//        if (MOV_LATENCY_FRACTION > 0) {
-//            RobotCommandEffect cmd;
-//            if(_commandLogger.commandValid(cycle - 1 - NUM_MOV_LATENCY_FRAMES))
-//                cmd = _commandLogger.getCommand(cycle - 1 - NUM_MOV_LATENCY_FRAMES) ;
-//            else {
-//                //std::cout<<"2.prediction vel equal zero"<<endl;
-//                cmd.rot_speed = 0;
-//                cmd.vel = CVector(0, 0);
-//            }
-//            if( ballClose) {
-//                _collisionSimulator.simulate(predictedVision, 1.0 / PARAM::Vision::FRAME_RATE);
-//            }
-//            /*if(print)
-//                std::cout << "cmd " << cmd.vel.rotate(_visionLogger.getVision(cycle-1-NUM_LATENCY_FRAMES).Dir()) << "\t" << predictedVision.Pos() << std::endl;*/
-//            double dir = _visionLogger.getVision(cycle - 1 - NUM_MOV_LATENCY_FRAMES).Dir();
-//            double timeLength = MOV_LATENCY_FRACTION / PARAM::Vision::FRAME_RATE;
-//            //cout << timeLength<< endl;
-//            predictedVision.SetPos(predictedVision.Pos() + cmd.vel.rotate(dir)*timeLength);
-//            if ( RobotsCollisionDetector::Instance()->checkCollision(predictedVision, timeLength) )
-//                collision_with_opp = true;
-//        }
-
-//        RobotCommandEffect last_cmd;
-//        if ( _commandLogger.commandValid(cycle - NUM_MOV_LATENCY_FRAMES - 1) )
-//            last_cmd = _commandLogger.getCommand(cycle - NUM_MOV_LATENCY_FRAMES - 1);
-//        else {
-//            last_cmd.rot_speed = 0.0;
-//            last_cmd.vel = CVector(0, 0);
-//        }
-
-//        for(int i = cycle - NUM_MOV_LATENCY_FRAMES; i < cycle ; ++i ) {
-//            if ( collision_with_opp )
-//                break;
-
-//            // 延迟帧数的整数部分: 对延迟的每一帧做线性预测
-//            RobotCommandEffect cmd;
-//            if(_commandLogger.commandValid(i))
-//                cmd = _commandLogger.getCommand(i);
-//            else {
-//                //std::cout<<"3.prediction vel equal zero"<<endl;
-//                cmd.rot_speed = 0;
-//                cmd.vel = CVector(0, 0);
-//            }
-//            //const RobotCommandEffect&cmd = _commandLogger.getCommand(i);
-//            if( ballClose) {
-//                _collisionSimulator.simulate(predictedVision, 1.0 / PARAM::Vision::FRAME_RATE);
-//            }
-//            /*if(print)
-//                std::cout << "cmd " << cmd.vel.rotate(_visionLogger.getVision(i).Dir()) << "\t" << predictedVision.Pos() << std::endl;*/
-//            CVector ave_vel = cmd.vel.rotate(_visionLogger.getVision(i).Dir()) * beta + last_cmd.vel.rotate(_visionLogger.getVision(i - 1).Dir()) * (1 - beta);
-//            predictedVision.SetPos(predictedVision.Pos() + ave_vel / PARAM::Vision::FRAME_RATE);
-
-//            last_cmd = cmd;
-//            if ( RobotsCollisionDetector::Instance()->checkCollision(predictedVision, 1.0 / PARAM::Vision::FRAME_RATE) )
-//                collision_with_opp = true;
-//        }
-
-//        // 朝向预测
-//        if (ROT_LATENCY_FRACTION > 0) {
-//            // 延迟帧数的小数部分
-//            RobotCommandEffect cmd;
-//            if(_commandLogger.commandValid(cycle - 1 - NUM_ROT_LATENCY_FRAMES))
-//                cmd = _commandLogger.getCommand(cycle - 1 - NUM_ROT_LATENCY_FRAMES) ;
-//            else {
-//                //std::cout<<"4.prediction vel equal zero"<<endl;
-//                cmd.rot_speed = 0;
-//                cmd.vel = CVector(0, 0);
-//            }
-//            predictedVision.SetDir(Utils::Normalize(predictedVision.Dir() + cmd.rot_speed  / PARAM::Vision::FRAME_RATE * ROT_LATENCY_FRACTION) );
-//        }
-
-//        if ( _commandLogger.commandValid(cycle - NUM_MOV_LATENCY_FRAMES - 1) )
-//            last_cmd = _commandLogger.getCommand(cycle - NUM_MOV_LATENCY_FRAMES - 1);
-//        else {
-//            last_cmd.rot_speed = 0.0;
-//            last_cmd.vel = CVector(0, 0);
-//        }
-
-//        for(int i = cycle - NUM_ROT_LATENCY_FRAMES; i < cycle ; ++i ) {
-//            // 延迟帧数的整数部分
-//            RobotCommandEffect cmd;
-//            if(_commandLogger.commandValid(i))
-//                cmd = _commandLogger.getCommand(i);
-//            else {
-//                //std::cout<<"5.prediction vel equal zero"<<endl;
-//                cmd.rot_speed = 0;
-//                cmd.vel = CVector(0, 0);
-//            }
-//            double ave_rot = last_cmd.rot_speed * (1 - beta) + cmd.rot_speed * beta;
-//            predictedVision.SetDir(Utils::Normalize(predictedVision.Dir() + ave_rot  / PARAM::Vision::FRAME_RATE) );
-//            last_cmd = cmd;
-//        }
-
-//        predictedVision.SetValid(true);
-//    } else {
-//        if( ++_robotLostTime > 150) { //>31
-//            predictedVision.SetValid(false);
-////            _robotFilter.reset();
-////            _robotRotationFilter.reset();
-//            // need  reset!!!!!!!!!!!!!!!!!!!!!!!!
-//            // player.pos.valid = false;
-//            // player.pos.setValid(false);
-//            // player.pos.setValid(0);
-//            // VehicleInfoT* changePlayer = (VehicleInfoT*)(&player);
-//            // changePlayer->pos.setValid(false);
-//        } else {
-//            predictLost(cycle, ball);
-//        }
-//    }
-
-//    predictedVision.SetType(player.type);
-//}
-
-//void CRobotPredictor::updateTheirVision(int cycle, const VehicleInfoT & player, const MobileVisionT & ball, bool invert, int realNum) {
-//    const double x = invert ? -player.pos.x : player.pos.x;
-//    const double y = invert ? -player.pos.y : player.pos.y;
-//    double dir = 0;
-//    if(fabs(player.dir) > 6) {
-//        dir = 0;
-//    } else {
-//        dir = invert ? Utils::Normalize(player.dir + PARAM::Math::PI) : player.dir;
-//    }
-
-//    const bool seen = player.pos.valid;
-//    const CGeoPoint pos(x, y);
-
-//    updateRawVision(cycle, x, y, dir, seen); // 处理原始视觉数据
-//    _collisionSimulator.reset(ball.RawPos(), ball.Vel()); // 初始化球的信息
-//    RobotVisionData& predictedVision = _visionLogger.getVision(cycle);	// 注意: 这里是引用,在predictedVision上的操作相当于在_visionLogger相应帧的图像数据上操作
-//    predictedVision.cycle = cycle; // 初始化
-//    predictedVision.realNum = realNum;
-
-
-//    if( seen ) {
-//        //predictedVision.cycle = cycle; // 初始化
-//        predictedVision.SetRawPos(x, y);
-//    } else { // 没看到车，猜测一个原始位置
-//        for( int i = 1; i < 8; ++i ) {
-//            if( _visionLogger.visionValid(cycle - i) ) {
-//                for( int j = cycle - i; j < cycle; ++j ) {
-//                    const RobotVisionData& previousVision = _visionLogger.getVision(j);
-//                    RobotVisionData& nextVision = _visionLogger.getVision(j + 1);
-//                    if( _visionLogger.getVision(j - PARAM::Latency::TOTAL_LATED_FRAME).Valid() ) {
-//                        nextVision.SetRawPos(previousVision.RawPos() + _visionLogger.getVision(j - PARAM::Latency::TOTAL_LATED_FRAME).Vel() / PARAM::Vision::FRAME_RATE);
-//                    } else {
-//                        nextVision.SetRawPos(previousVision.RawPos());
-//                    }
-//                    nextVision.cycle = j + 1;
-//                }
-//                break;
-//            }
-//        }
-//    }
-
-
-//    updateRawVision(cycle, predictedVision.RawPos().x(), predictedVision.RawPos().y(), dir, seen); // 处理原始视觉数据，进行滤波
-//    if( seen && checkValid(cycle, pos) ) {
-//        _robotLostTime = 0;
-//        // 用简单线性模型预测
-//        // 先设置初始状态
-//        const RobotRawVisionData& rawVision = _rawVisionLogger.getVision(cycle);	// 取出kalman滤波后得到的位置和速度信息
-//        const bool ballClose = (pos - ball.RawPos()).mod2() < 2500; // 距离近的时候才考虑和球的碰撞
-//        RobotCommandEffect cmd;
-//        predictedVision.SetPos(CGeoPoint(rawVision.x, rawVision.y));
-//        predictedVision.SetDir(rawVision.dir);
-
-//        // 用图像当做当前的速度
-//        predictedVision.SetVel(CVector(rawVision.xVel, rawVision.yVel));
-//        predictedVision.SetRotVel(rawVision.rotVel);
-//        //std::cout<<"opp speed: "<<predictedVision.Vel().mod()<<endl;
-//        // 根据动作进行推算
-//        bool collision_with_us = false;
-//        if (MOV_LATENCY_FRACTION > 0) {
-//            predictedVision.SetPos(predictedVision.Pos() + predictedVision.Vel() / PARAM::Vision::FRAME_RATE * MOV_LATENCY_FRACTION);
-//            // 我们只在朝向有效时才对朝向进行(-PI,PI)的转换处理,否则返回无效朝向值(图像传过来是1000度,即弧度17).
-//            // 这样上层可以利用无效值做是否选用对手朝向的选择 by WLJiang.
-//            if(_isHasRotation)
-//                predictedVision.SetDir(Utils::Normalize(predictedVision.Dir() + predictedVision.RotVel()  / PARAM::Vision::FRAME_RATE * MOV_LATENCY_FRACTION) );
-
-//            if ( RobotsCollisionDetector::Instance()->checkCollision(predictedVision, MOV_LATENCY_FRACTION / PARAM::Vision::FRAME_RATE))
-//                collision_with_us = true;
-//        }
-//        for(int i = cycle - NUM_MOV_LATENCY_FRAMES; i < cycle ; ++i ) {
-//            if ( collision_with_us )
-//                break;
-
-//            //const RobotCommandEffect&cmd = _commandLogger.getCommand(i);
-//            if( ballClose) {
-//                _collisionSimulator.simulate(predictedVision, 1.0 / PARAM::Vision::FRAME_RATE);
-//            }
-//            predictedVision.SetPos(predictedVision.Pos() + predictedVision.Vel() / PARAM::Vision::FRAME_RATE);
-//            // 我们只在朝向有效时才对朝向进行(-PI,PI)的转换处理,否则返回无效朝向值(图像传过来是1000度,即弧度17).
-//            // 这样上层可以利用无效值做是否选用对手朝向的选择 by WLJiang.
-//            if(_isHasRotation)
-//                predictedVision.SetDir(Utils::Normalize(predictedVision.Dir() + predictedVision.RotVel() / PARAM::Vision::FRAME_RATE) );
-
-//            if ( RobotsCollisionDetector::Instance()->checkCollision(predictedVision, MOV_LATENCY_FRACTION / PARAM::Vision::FRAME_RATE))
-//                collision_with_us = true;
-//        }
-//        predictedVision.SetValid(true);
-
-//    } else {
-//        if( ++_robotLostTime > 31) { //MAX_ROBOT_LOST_TIME
-//            predictedVision.SetValid(false);
-//        } else {
-//            predictLost(cycle, ball);
-//        }
-//    }
-
-//}
-
-//void CRobotPredictor::updateRawVision(int cycle, double x, double y, double dir, bool seen) {
-//    if( seen ) {
-//        double playerPos[2] = { x, y };
-//        double playerPosVel[2][2];
-//        double playerRotation[2] = { std::cos(dir), std::sin(dir)};
-//        double playerRotVel[2][2];
-//        double rotVel;
-//        double filterDir;
-
-//        _robotFilter.updatePosition(playerPos, playerPosVel);	// kalman滤波得到预测的位置,速度
-//        const CVector PlayVel(playerPosVel[0][1], playerPosVel[1][1]); // 速度
-//        if (PlayVel.mod() > MAX_SPEED) {
-//            playerPosVel[0][1] = 0;
-//            playerPosVel[1][1] = 0;
-//            _robotFilter.reset();
-//        }
-
-
-//        if (_isHasRotation) {
-//            //如果有朝向，则计算转速
-//            _robotRotationFilter.updatePosition(playerRotation, playerRotVel);
-//            filterDir = std::atan2(playerRotVel[1][0], playerRotVel[0][0]);
-//            rotVel = playerRotVel[0][1] * std::cos(90 * PARAM::Math::PI / 180 + filterDir) + playerRotVel[1][1] * std::sin(90 * PARAM::Math::PI / 180 + filterDir);
-//        } else {
-//            //std::cout<<"opp filter vel: "<<PlayVel<<endl;
-//            filterDir = dir;
-//            rotVel = 0;
-//        }
-//        //// 计算旋转速度，用两个周期的身体朝向
-//        _rawVisionLogger.setVision(cycle, x, y, dir, playerPosVel[0][1], playerPosVel[1][1], rotVel);	// 存入当前帧的位置速度信息
-//        _filterData.setVision(cycle, x, y, filterDir, playerPosVel[0][1], playerPosVel[1][1], rotVel);
-//        if (_isHasRotation) {
-//            _predictError.update(cycle, _rawVisionLogger, _visionLogger);
-//        }
-//    } else {
-//        _robotFilter.reset();
-//        _robotRotationFilter.reset();
-//    }
-//}
 bool CRobotPredictor::checkValid(int cycle, const CGeoPoint & pos) {
     // 通过和上一帧的位置来比较,来确定当前以为的小车位置pos是否有效
     const double PLAYER_OUT_BUFFER = PARAM::Rule::Version == 2003 ? -20 : -50;

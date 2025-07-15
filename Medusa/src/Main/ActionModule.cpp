@@ -22,6 +22,7 @@
 #include <BallStatus.h>
 #include "Semaphore.h"
 #include "CommandInterface.h"
+#include "logger.h"
 extern Semaphore decision_to_action;
 
 CActionModule::CActionModule(CVisionModule* pVision, const CDecisionModule* pDecision)
@@ -39,11 +40,13 @@ bool CActionModule::sendAction() {
     /************************************************************************/
     /* 第一步：遍历小车，执行赋予的任务，生成动作指令                       */
     /************************************************************************/
+    // int cmdcount = 0;
     for (int vecNum = 0; vecNum < PARAM::Field::MAX_PLAYER; ++ vecNum) {
         // 获取当前小车任务
         CPlayerTask* pTask = TaskMediator::Instance()->getPlayerTask(vecNum);
         // 没有任务，跳过
         if (nullptr == pTask) {
+            // LoggerWithBuffer::instance()->log(QString("No task for player %1").arg(vecNum));
             continue;
         }
 
@@ -61,7 +64,11 @@ bool CActionModule::sendAction() {
             // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,2600),QString("cycle %1").arg(_pVision->getCycle()).toLatin1(), COLOR_GREEN);
             // 记录指令
             _pVision->setPlayerCommand(pCmd->number(), pCmd);
+            // cmdcount++;
         }
+        // else {
+        //     LoggerWithBuffer::instance()->log(QString("No motion command for player %1").arg(vecNum));
+        // }
 
         // 踢：有效的踢控指令
         double kickPower = 0.0;
@@ -84,6 +91,7 @@ bool CActionModule::sendAction() {
         // 记录命令
         BallStatus::Instance()->setCommand(vecNum, kickPower, chipkickDist, dribble, _pVision->getCycle());
     }
+    // LoggerWithBuffer::instance()->log(QString("-------------------------------------"));
 
     /************************************************************************/
     /* 第二步：指令清空处理                                                 */
