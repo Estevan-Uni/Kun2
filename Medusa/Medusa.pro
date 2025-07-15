@@ -29,6 +29,8 @@ CONFIG(release, debug|release) {
     MOC_DIR = ./temp
     OBJECTS_DIR = ./temp
     QMAKE_CFLAGS_RELEASE += -O3
+    QMAKE_CFLAGS_RELEASE += -g
+    QMAKE_CXXFLAGS += -g
     CONFIG += optimize_full
 }
 
@@ -593,6 +595,7 @@ HEADERS += \
     share/singleton.hpp \
     share/geometry.h \
     share/Semaphore.h \
+    share/logger.h \
     src/Simulator/server.h \
     src/Simulator/ServerInterface.h \
     src/Strategy/bayes/BayesFilter.h \

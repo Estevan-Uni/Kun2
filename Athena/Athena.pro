@@ -14,6 +14,8 @@ DESTDIR = $$PWD/../ZBin
 MOC_DIR = ./temp
 OBJECTS_DIR = ./temp
 QMAKE_CFLAGS_RELEASE += -O3
+QMAKE_CFLAGS_RELEASE += -g
+QMAKE_CXXFLAGS += -g
 # Third party library dir
 win32 {
     THIRD_PARTY_DIR = $$PWD/../ZBin/3rdParty
@@ -113,7 +115,8 @@ HEADERS += \
     src/display.h \
     src/vision/log/logeventlabel.h \
     src/networkinterfaces.h \
-    src/vision/zautoshootfit.h
+    src/vision/zautoshootfit.h \
+    ../Medusa/share/logger.h
 
 SOURCES += \
     src/gamecontrollerif.cpp \
