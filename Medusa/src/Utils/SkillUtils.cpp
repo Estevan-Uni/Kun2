@@ -184,7 +184,7 @@ bool SkillUtils::predictedInterForGetBall(const CVisionModule* pVision, int robo
         auto arrTime = predictedTime(me, lastInterceptPoint);
         // if(arrTime < 0.2) arrTime = 0;
         diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 15.0*DELTA_T && diffTime > -35.0*DELTA_T){  // the first used to be 0.8
+        if(diffTime < 5.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
             useLastPoint = true;
             interceptPoint = last_point_ballLineProjection;
             interTime = std::max(arrTime,res_time);

@@ -122,6 +122,8 @@ bool touch_debug = false;
 
 int last_robot = -1;
 int last_rush_cycle = 0;
+bool weakDribble = false;
+            
 CVector last_ball_vel;
 
 double MAX_ACC_GET = 7000;
@@ -431,10 +433,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             useOldRush = false;
             if(useOldRush&&IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "USE OLD Rush", COLOR_GREEN);
                         
-            if(fraredOn < 15){  // 10
-            // if(true){
+            if(fraredOn < 30){  // 10
+                weakDribble = true;
                 if (!useOldRush && NEW_RUSH)
                 {
+                    
                     double rushAngDiff = fabs(Utils::Normalize(me2Ball.dir() - me.Dir()));
                     double fixDir = ball.Vel().dir();
                     double fixDirDiff = fabs(Utils::Normalize(fixDir - me.Dir()));
@@ -646,9 +649,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             vclose = fmin(ball.Vel().mod()+ (ready2acc ? 500 : 0), RUSH_SPEED);
                             if(ready2acc)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
                         }
-                        if(fraredOn>2){
+                        if(fraredOn>1){
                             run_dist = 20;
-                            vclose = fmax(ball.Vel().mod()-500, 0);
+                            // vclose = fmax(ball.Vel().mod(), 0);
+                            vclose = 500;
                         }
                         if(errorAngle < PARAM::Math::PI/180.0*10 && me.Pos().dist(ballPos) < 110 && fabs(Utils::Normalize(me.Dir()-ballFiltered.dir())) < PARAM::Math::PI/180.0*20){
                             target_angle = ballFiltered.dir();
@@ -660,7 +664,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         newTask.player.style = OnlyTrackLine;
                         newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
                         newTask.player.max_speed = RUSH_MAX_SPEED;
-                        newTask.player.dribble_power = DRIBBLE_POWER;
+                        newTask.player.dribble_power = 1;
                         newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
     //                    newTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
                         if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
@@ -742,6 +746,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
 
             }else{
+                weakDribble = false;
                 //frared > 3
                 if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Rotate", COLOR_RED);
                 //change temp
@@ -1592,7 +1597,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     //是否吸球
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 500), QString("%1 %2 %3").arg(needdribble).arg(me2Ball.mod()).arg(frared).toLatin1(), COLOR_YELLOW);
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
-        DribbleStatus::Instance()->setDribbleCommand(robotNum, DRIBBLE_POWER);  //3 before japan
+        if((getBallMode == GetBallModes::RUSH && weakDribble) || getBallMode == GetBallModes::INTER) 
+            DribbleStatus::Instance()->setDribbleCommand(robotNum, 1);
+        else DribbleStatus::Instance()->setDribbleCommand(robotNum, 1);  //3 before japan
     }
     //    GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_BLACK);
     //是否射门
