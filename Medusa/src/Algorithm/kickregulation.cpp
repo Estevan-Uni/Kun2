@@ -28,7 +28,7 @@ bool useBallNotatMidCompensate = true;
 double judgeRotateDirectionThreshold = 0.4;
 double compensateAngleValue = atan2(210, 4000);
 double rollingvel = 100;
-int delayFrame = 4;
+int delayFrame = 2;
 }
 
 CKickRegulation::CKickRegulation(): needDirHistory(2), needBallVelHistory(2), rotateVelHistory(4)

@@ -653,6 +653,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             run_dist = 20;
                             // vclose = fmax(ball.Vel().mod(), 0);
                             vclose = 500;
+                            if(fraredOn > 10)
+                                weakDribble = false;
                         }
                         if(errorAngle < PARAM::Math::PI/180.0*10 && me.Pos().dist(ballPos) < 110 && fabs(Utils::Normalize(me.Dir()-ballFiltered.dir())) < PARAM::Math::PI/180.0*20){
                             target_angle = ballFiltered.dir();
@@ -664,7 +666,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         newTask.player.style = OnlyTrackLine;
                         newTask.player.vel = CVector(vclose, 0).rotate(me.Dir());
                         newTask.player.max_speed = RUSH_MAX_SPEED;
-                        newTask.player.dribble_power = 1;
+                        newTask.player.dribble_power = weakDribble ? 1 : 3;
                         newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
     //                    newTask.player.motion_mode = PlayerStatus::MotionMode::DEFAULT;
                         if(!Utils::IsInField(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
@@ -676,7 +678,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         // if ( Utils::InTheirPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)) {
                         //     Utils::MakeOutOfTheirPenaltyArea(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE);
                         // }
-                        if(!Utils::IsInFieldV2(ball.Pos(),PARAM::Vehicle::V2::PLAYER_SIZE)){
+                        if(!Utils::IsInFieldV2(newTask.player.pos,PARAM::Vehicle::V2::PLAYER_SIZE)){
                             newTask.player.vel = CVector(0,0);
                         }
                         // if (!ballplacement && Utils::InTheirPenaltyArea(newTask.player.pos,AVOID_PENALTY)){
