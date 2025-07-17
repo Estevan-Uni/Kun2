@@ -7,6 +7,7 @@
 #include <DribbleStatus.h>
 #include "TaskMediator.h"
 #include "SkillUtils.h"
+#include "CircleMotionV2.h"
 #include "parammanager.h"
 
 namespace {
@@ -85,6 +86,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         fraredOff = fraredOff >= 1024 ? 1024 : fraredOff + 1;
     }
     if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;
+    // if(fraredOn > 1)goBackBall = true;
     /*********************** set subTask ********************/
     double in_field_factor = -1.0;
     if(WEAK_DRIBBLE_FETCH) in_field_factor = 4.0;
@@ -101,7 +103,18 @@ void CFetchBall::plan(const CVisionModule* pVision) {
             else{
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GotoBall", COLOR_WHITE);
 //                CVector temp =  CVector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*cos(me2ball.dir()), PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER*sin(me2ball.dir()));
-                setSubTask(PlayerRole::makeItGoto(vecNumber, ballPos, me2ball.dir(), PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                // setSubTask(PlayerRole::makeItGoto(vecNumber, ballPos, me2ball.dir(), PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
+                
+                TaskT newTask(task());
+                newTask.player.pos = ballPos;
+                newTask.player.angle = me2ball.dir();
+                newTask.player.style = OnlyTrackLine;
+                newTask.player.dribble_power = 1;
+                newTask.player.flag = PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY;
+                newTask.player.motion_mode = PlayerStatus::MotionMode::CIRCLE_MOTION;
+                // newTask.player.FORCE_ACC = true;
+                // newTask.player.force_acc = 1000;
+                setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(newTask));
             }
         }
         else{//have ball
@@ -230,7 +243,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     myTask.player.pos = ballPos;
                     myTask.player.rotate_radius = 200;
                     myTask.player.style = 2; //style
-                    myTask.player.dribble_power = isSim ? 2 : 0 ; //dribble_power
+                    myTask.player.dribble_power = isSim ? 2 : 1 ; //dribble_power
                     myTask.player.vel = CVector(cur_pushSpeed, 0).rotate(me.Dir());
                     myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
                     myTask.player.max_rot_speed = 5; //wmax

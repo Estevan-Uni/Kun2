@@ -1601,7 +1601,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     if (needdribble && (me2Ball.mod() < 100*10 || frared)) { //球在我前方则吸球
         if((getBallMode == GetBallModes::RUSH && weakDribble) || getBallMode == GetBallModes::INTER) 
             DribbleStatus::Instance()->setDribbleCommand(robotNum, 1);
-        else DribbleStatus::Instance()->setDribbleCommand(robotNum, 1);  //3 before japan
+        else DribbleStatus::Instance()->setDribbleCommand(robotNum, 3);  //3 before japan
     }
     //    GDebugEngine::Instance()->gui_debug_line(me.RawPos(), me.RawPos()+Utils::Polar2Vector(99999, getballTask.player.angle), COLOR_BLACK);
     //是否射门

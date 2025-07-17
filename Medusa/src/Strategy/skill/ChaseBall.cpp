@@ -495,17 +495,17 @@ void CChaseBall::plan(const CVisionModule* pVision)
                 vclose = fmin(ball.Vel().mod()+selfpassRelativeVel, RUSH_SPEED);
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
             }
-            else {
-                vclose = ball.Vel().mod();
-                if(me.RawVel().mod() > 2500 || me.Pos().dist(ball.Pos()) < 120)vclose = fmin(fmin(vclose-1000,0), 1000);
-                run_dist = fmax(run_dist, 50.0);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("low vclose...").toLatin1(),COLOR_GREEN);
-            }
-            if(fraredOn>1) {
-                vclose = fmin(vclose, 1000);
-                run_dist = fmax(run_dist, 50.0);
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2900),QString("slow down").toLatin1(),COLOR_GREEN);
-            }
+            // else {
+            //     vclose = ball.Vel().mod();
+            //     if(me.RawVel().mod() > 2500 || me.Pos().dist(ball.Pos()) < 120)vclose = fmin(fmin(vclose-1000,0), 1000);
+            //     run_dist = fmax(run_dist, 50.0);
+            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("low vclose...").toLatin1(),COLOR_GREEN);
+            // }
+            // if(fraredOn>1) {
+            //     vclose = fmin(vclose, 1000);
+            //     run_dist = fmax(run_dist, 50.0);
+            //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-2900),QString("slow down").toLatin1(),COLOR_GREEN);
+            // }
             if(justKick) {
                 vclose = fmin(vclose, 100);
                 run_dist = fmax(run_dist, 50.0);
