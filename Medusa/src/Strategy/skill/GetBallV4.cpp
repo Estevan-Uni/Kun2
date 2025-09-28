@@ -201,8 +201,8 @@ void CGetBallV4::reset(const TaskT& task){
 
     lastInterState = false;
     //        hysteresisPredict(pVision, robotNum, interPoint, interTime, 0.1);
-    interPoint = ZSkillUtils::instance()->getOurInterPointForGetBall(task.executor);
-    interTime = ZSkillUtils::instance()->getOurInterTimeForGetBall(task.executor);
+    interPoint = ZSkillUtils::instance()->getOurInterPoint(task.executor);
+    interTime = ZSkillUtils::instance()->getOurInterTime(task.executor);
     chipInterPoint = CGeoPoint(99999,99999);
 }
 void CGetBallV4::plan(const CVisionModule* pVision) {
@@ -216,8 +216,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
         lastInterState = false;
         //        hysteresisPredict(pVision, robotNum, interPoint, interTime, 0.1);
-        interPoint = ZSkillUtils::instance()->getOurInterPointForGetBall(robotNum);
-        interTime = ZSkillUtils::instance()->getOurInterTimeForGetBall(robotNum);
+        interPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
+        interTime = ZSkillUtils::instance()->getOurInterTime(robotNum);
         chipInterPoint = CGeoPoint(99999,99999);
 
         //        for(int i=0; i<FILTER_NUM; i++){
@@ -710,7 +710,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     // else getballTask.player.pos = ball.Pos();//used to be interPoint + Utils::Polar2Vector(2*10, (interPoint-me.RawPos()).dir());
 
                     ///// add some prediction to make it rush faster
-                    CGeoPoint inter = ZSkillUtils::instance()->getOurInterPointForGetBall(robotNum);
+                    CGeoPoint inter = ZSkillUtils::instance()->getOurInterPoint(robotNum);
                     // double k_pre = fmin(fmin((ball.Vel() - me.Vel()).mod(), ball.Vel().mod())/ 15000, 0.2);
                     // //本意是添加预测信息，近球后取消预测，实际上由于不连续，会导致球规划突变，所以取消
                     // if (ball.RawPos().dist(me.RawPos())<400 && me.Vel().mod()>RUSH_SPEED) {
@@ -1558,7 +1558,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.angle = me2ball.dir();
             getballTask.player.pos = ZSkillUtils::instance()->getChipInterPoint(robotNum);
         }
-        CGeoPoint tempInterPoint = ZSkillUtils::instance()->getOurInterPointForGetBall(robotNum);
+        CGeoPoint tempInterPoint = ZSkillUtils::instance()->getOurInterPoint(robotNum);
 
         if(CHIP_GETBALL_DEBUG){
             GDebugEngine::Instance()->gui_debug_arc( tempInterPoint,150,0,360,COLOR_CYAN);

@@ -71,11 +71,11 @@ CAutoShootFit::~CAutoShootFit() {
 
 void CAutoShootFit::run() {
     if (flatparamtest && !chipparamtest) {
-        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,1000),QString("FlatPARAMTEST is running").toLatin1(),COLOR_RED,300,200);
         flatParamTest();
     }
     else if (chipparamtest && !flatparamtest) {
-        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,3000),QString("ChipPARAMTEST is running").toLatin1(),COLOR_GREEN);
+        GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,1000),QString("ChipPARAMTEST is running").toLatin1(),COLOR_RED,300,200);
         chipParamTest();
     }
     else if (flatparamtest && chipparamtest) {

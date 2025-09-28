@@ -124,284 +124,6 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
 SkillUtils::~SkillUtils() {
 }
 
-
-bool SkillUtils::predictedInterForGetBall(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime) {
-    const MobileVisionT ball = pVision->ball();//获得球
-    const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
-    static const double ballAcc = FRICTION;//球减速度
-    const CGeoPoint lastInterceptPoint = interceptPoint;
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-2000),QString("ball vel: %1").arg(ball.Vel().mod()).toLatin1(),COLOR_WHITE);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1800),QString("ball vel pre: %1").arg(ball.PassVel()).toLatin1(),COLOR_WHITE);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000,-1600),QString("fric: %1").arg(ball.Fric()).toLatin1(),COLOR_WHITE);
-
-    CVector me2ball = ball.RawPos() - me.Pos();
-    double angleDiff = fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir()));
-
-    // responseTime = (1 + cos(angleDiff)) / 2 * responseTime;
-    // if(!ORIGIN_PREDICT)
-    //     responseTime = 0;   // currently useless
-
-    if (!me.Valid()) {//车不存在
-        interTime = 99999;
-        interceptPoint = CGeoPoint(99999, 99999);
-        return false;
-    }
-    if(ball.Vel().mod() < 300) {
-        interceptPoint = ball.RawPos();//截球点
-        interTime = predictedTime(me, interceptPoint);//截球时间
-        if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
-        return true;
-    }
-    double ballArriveTime = 0;
-    double meArriveTime = 9999;
-    double testBallLength = 0;//球移动距离
-    CGeoPoint testPoint = ball.Pos();
-    double testVel = ball.Vel().mod();
-    double max_time = (ball.Vel().mod()) / ballAcc;
-    CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
-
-    CGeoPoint ballLineProjection = ballLine.projection(me.Pos());
-    CVector projection2me = me.Pos() - ballLineProjection;
-    double width = projection2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE ? projection2me.mod() : PARAM::Vehicle::V2::PLAYER_SIZE;
-
-    // test availability of last point
-    bool useLastPoint = false;
-    CGeoPoint last_point_ballLineProjection = ballLine.projection(lastInterceptPoint);
-    auto dist = (ball.Pos() - last_point_ballLineProjection).mod();
-    auto maxRollingDist = ball.Vel().mod2()/(2*ballAcc);
-    // if(useBallModelV2){
-    //     maxRollingDist = BallModelV2::instance()->getFinalPos(pVision).dist(ball.Pos());
-    // }
-    auto res_time = 0.0;
-    auto diffTime = 0.0;
-    if(dist < maxRollingDist){
-        // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
-        auto& V = testVel;
-        auto& A = ballAcc;
-        auto& D = dist;
-        res_time = (V-sqrt(V*V-2*A*D))/A;
-        // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
-        auto arrTime = predictedTime(me, lastInterceptPoint);
-        // if(arrTime < 0.2) arrTime = 0;
-        diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 5.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
-            useLastPoint = true;
-            interceptPoint = last_point_ballLineProjection;
-            interTime = std::max(arrTime,res_time);
-        }
-    }
-    if(DEBUG_DETAIL){
-        GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,0);
-        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("dd: %1 %2 %3 %4 %5").arg(res_time,0,'f',2).arg(diffTime,0,'f',2).arg(useLastPoint ? "T" : "F").arg(dist,0,'f',2).arg(maxRollingDist,0,'f',2).toLatin1(),0,0,200);
-        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,"LP",8,0,500);
-    }
-    if(DEBUG_PLOT){
-        int color = useLastPoint ? COLOR_YELLOW : COLOR_RED;
-        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection, QString("%1").arg(robotNum).toLatin1(), COLOR_WHITE);
-        GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,color);
-        GDebugEngine::Instance()->gui_debug_arc(last_point_ballLineProjection, 150, 0.0f, 360.0f, color);
-    }
-
-
-    // old point not available, calculate new point using violence search
-    CGeoPoint testPointLast = ball.Pos();
-    CGeoPoint bestPoint(-9999,-9999);
-    double meArriveTimeLast = 9999;
-    double acc;
-    double midVel;
-    double ballLength1, ballLength2;
-    double t1,t2;
-    double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
-    int cnt = 0;
-    if(!useLastPoint){
-        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
-            cnt++;
-            // if(useBallModelV2){
-            //     testBallLength = BallModelV2::instance()->flatMoveDist(ball.Vel(), ballArriveTime); //新的球模型，两段减速
-            // }else 
-            if (!twoSegFric || maxBallVel<1500) //纯滚动摩擦，不严谨但能收敛
-            {
-                
-                acc = ballAcc;
-                testBallLength = BallModel::instance()->flatMoveDist(ball.Vel(), ballArriveTime);
-                // testVel = ball.Vel().mod() - acc * ballArriveTime; //v_0-at 末速度
-                // testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-
-                // testBallLength = BallSpeedModel::Instance()->posForTime(ballArriveTime * PARAM::Vision::FRAME_RATE,pVision).dist(ball.Pos());
-            }else{//使用两段减速
-                if (ball.Vel().mod() < 5.0/7.0 * maxBallVel){//如果初速度在第二段折线
-                    acc = ballAcc;//纯滚动摩擦
-                    testVel = ball.Vel().mod() - acc * ballArriveTime; 
-                    testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法
-                }else{//如果初速度在第一段折线
-                    if (ball.Vel().mod() - ballAcc * 7.5 * ballArriveTime > 5.0/7.0 * maxBallVel){
-                        acc = 7.5 * ballAcc;//第一段的加速度
-                        testVel = ball.Vel().mod() - acc * ballArriveTime; 
-                        testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法
-                    }else{
-                        midVel = 5.0/7.0 * maxBallVel;
-                        t1 = (ball.Vel().mod() - midVel) / (7.5 * ballAcc);
-                        t2 = ballArriveTime - t1;
-                        testVel = midVel - ballAcc * t2;
-                        ballLength1 = (ball.Vel().mod() + midVel) * t1 / 2;
-                        ballLength2 = (midVel + testVel) * t2 / 2;
-                        testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + ballLength1 + ballLength2;
-                    }
-                }
-            }
-            
-            testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
-            CVector me2testPoint = testPoint - me.RawPos();
-            if(true) {
-                meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
-            }
-            else {
-                double nearDist = 300;
-                double me2projection = (me.Pos() - ballLineProjection).mod();
-                // CGeoPoint myPos = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? ballLineProjection : me.Pos();
-                CGeoPoint myPos = me.Pos();
-                CVector myVel = me2projection < nearDist /*PARAM::Vehicle::V2::PLAYER_SIZE*/ ? (me.RawVel() - Utils::Polar2Vector(me.RawVel()*Utils::Polar2Vector(1,Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI)), Utils::Normalize(ball.Vel().dir()+PARAM::Math::PI))) : me.RawVel();
-                // meArriveTime = predictedTime(myPos, myVel, testPoint + Utils::Polar2Vector(width, projection2me.dir()));
-                // meArriveTime = predictedTime(myPos, CVector(0,0), testPoint);
-
-
-                meArriveTime = predictedTime(myPos, myVel, testPoint);
-
-                // if(me2projection > 350) {
-                //     meArriveTime = predictedTime(myPos, myVel, testPoint, pre_acc_factor);
-                // }
-                // else {
-                //     meArriveTime = predictedTime(myPos, myVel, testPoint, near_pre_acc_factor);
-                // }
-            }
-            // if(!isSimulation)
-            //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
-            //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
-            meArriveTime += ObsTimeOffset(pVision, robotNum, me.Pos()+Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER,(testPoint + Utils::Polar2Vector(width, projection2me.dir())-me.Pos()).dir()), testPoint + Utils::Polar2Vector(width, projection2me.dir()), 200, true);
-            // if(meArriveTime < 0.15) {meArriveTime = 0; responseTime = 0.1;}
-            // if(me.Vel().mod() > 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
-            // if(DEBUG_DETAIL){
-            //     GDebugEngine::Instance()->gui_debug_x(testPoint,4);
-            //     GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
-            // }
-            //如果球出界，停止扫球线 
-            if (!Utils::IsInField(testPoint)) { 
-                testPoint = testPointLast;
-                // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-                meArriveTime = meArriveTimeLast;
-                break;
-            }
-            //如果球进入禁区，不立即停止扫球线，因为可能滚出禁区
-            if ((!Utils::InOurPenaltyArea(me.Pos(), 0)&&(Utils::InOurPenaltyArea(testPoint, 0)))||Utils::InTheirPenaltyArea(testPoint, 0)){ 
-                testPoint = testPointLast;
-                meArriveTime = meArriveTimeLast;
-                continue;
-            }
-            if ((meArriveTime + responseTime) < ballArriveTime) {
-                break;
-                // if(bestPoint == CGeoPoint(-9999, -9999)) bestPoint = testPoint;
-                
-            }
-            testPointLast = testPoint;
-            meArriveTimeLast = meArriveTime;
-
-            if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum) {
-                if(cnt % 15 == 0) {
-                    GDebugEngine::Instance()->gui_debug_x(testPoint,0);
-                    GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime).arg(ballArriveTime).toLatin1(),COLOR_YELLOW);
-                }
-            }
-        }
-        interceptPoint = testPoint;
-        // interceptPoint = bestPoint;
-        interTime = meArriveTime + responseTime;//截球时间
-        if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_CYAN);
-            GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_CYAN);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),COLOR_ORANGE);
-            auto arrTime = predictedTime(me, lastInterceptPoint);
-
-            GDebugEngine::Instance()->gui_debug_msg(lastInterceptPoint,QString("t: %1").arg(arrTime,0,'f',2).toLatin1(),COLOR_GREEN);
-        }
-    }
-    // 避免快接到球的时候截球点突然往后跳
-    if(projection2me.mod() < 500 && (last_point_ballLineProjection-ball.Pos())*ball.Vel() > 0 && me.Pos().dist(ball.Pos()) < 2000 && (/*((last_point_ballLineProjection-ballLineProjection)*ball.Vel() > 0 ) ? true : */me.Pos().dist(last_point_ballLineProjection) < 1000)){
-    // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-        interceptPoint = last_point_ballLineProjection; //ballLineProjection;
-        interTime = predictedTime(me, interceptPoint);//截球时间
-        if(DEBUG_DETAIL){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-        }
-    }
-    else if (projection2me.mod() < 500){
-        CGeoPoint furthestPoint = ballLineProjection + Utils::Polar2Vector(1000, ball.Vel().dir());
-        if((last_point_ballLineProjection-furthestPoint)*ball.Vel() > 0){
-            interceptPoint = furthestPoint; //ballLineProjection;
-            interTime = predictedTime(me, interceptPoint);//截球时间
-            if(DEBUG_DETAIL){
-                GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-                GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"FP",8,0,400);
-            }
-        }
-    }
-
-    if((interceptPoint-ball.Pos())*ball.Vel() < 0 ){
-        interceptPoint = ball.Pos();
-        interTime = predictedTime(me, interceptPoint);//截球时间
-    }
-
-    // if enemy can intercept ball faster, go to enemy instead of ball
-    double minDist = 999999;
-    for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
-        auto enemy = pVision->theirPlayer(i);
-        if(!enemy.Valid() || Utils::InTheirPenaltyArea(enemy.Pos(), 1000)) continue;
-        //if enemy in their penalty area, ignore it
-        if(Utils::InTheirPenaltyArea(enemy.Pos(), 0)) continue;
-        CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();
-        CVector ball2enemy = enemy.Pos() - ball.RawPos();
-        if(enemy2ballLine.mod() < 1200 && (fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir()))<PARAM::Math::PI/6) && enemy.Vel().mod() < 2000 && (ball2enemy.mod() < ball.Vel().mod2()/FRICTION)){
-            const auto enemyInterPoint = theirInterPoint[i];
-            const auto enemyDist = (ball.RawPos()-enemyInterPoint).mod();
-//            minDist = std::min(minDist, ball2enemy.mod()-200);
-            minDist = std::min(minDist, enemyDist-200);
-            GDebugEngine::Instance()->gui_debug_arc(enemy.Pos(), 20, 0.0f, 360.0f,10,255255);
-//            GDebugEngine::Instance()->gui_debug_msg(enemy.Pos(), QString("dist: %1  dir: %2").arg(enemy2ballLine.mod()).arg(fabs(Utils::Normalize(ball.Vel().dir() - (enemy.Pos()-ball.RawPos()).dir())/PARAM::Math::PI*180)).toLatin1(), COLOR_WHITE);
-        }
-    }
-    if(minDist<888888){
-        CGeoPoint new_interceptPoint = ball.RawPos() + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,20.0), ball.Vel().dir());
-//        GDebugEngine::Instance()->gui_debug_x(new_interceptPoint, COLOR_PURPLE);
-//        GDebugEngine::Instance()->gui_debug_arc(new_interceptPoint, 30, 0.0f, 360.0f, COLOR_PURPLE);
-        double new_interTime = predictedTime(me, new_interceptPoint);
-        if((ball.RawPos()-new_interceptPoint).mod() < (ball.RawPos()-interceptPoint).mod()){
-            interTime = new_interTime;
-            interceptPoint = new_interceptPoint;
-            if (DEBUG_PLOT){
-                GDebugEngine::Instance()->gui_debug_msg(interceptPoint, "Mark Enemy", COLOR_WHITE);
-                GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
-                GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
-            }
-        }
-    }
-
-    // if(DEBUG_CHASE && robotNum==MessiDecisionNew::Instance()->getLeaderNum()) {
-    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 200), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_YELLOW);
-    //         GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 400), QString("chaseTime: %1").arg(ourChaseTime[robotNum]).toLatin1(), COLOR_YELLOW);
-
-    //         // iteratePredictTime(pVision, pVision->ourPlayer(robotNum).Pos(), pVision->ourPlayer(robotNum).Vel(), 500);
-    // }
-
-    if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
-
-    // if(me.Pos().dist(ball.Pos()) < 500) interTime /= 4.0;
-    // GDebugEngine::Instance()->gui_debug_msg(interceptPoint+CVector(100,0).rotate(3.14/16*robotNum), QString("%1").arg(robotNum).toLatin1(), COLOR_CYAN);
-    // GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_RED);
-    // GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 300, 0.0f, 360.0f, COLOR_GREEN);
-    return true;
-}
-
-
 bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime) {
     const MobileVisionT ball = pVision->ball();//获得球
     const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
@@ -1011,208 +733,6 @@ bool SkillUtils::predictedChipInterTime(const CVisionModule* pVision, int robotN
     return true;
 }
 
-bool SkillUtils::predictedChipInterTimeForGetBall(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, CGeoPoint secondPoint, CVector3 chipKickVel,double firstChipTime,double RestChiptime, double responseTime) {
-    // if in second chip, chipsolver's result is invalid, remain the chip result in first chip(not change)
-    // when is out of chip, all the result(inter point and time) will be clear
-    if(secondChipState)
-        return true;
-    const MobileVisionT ball = pVision->ball();//获得球
-    const PlayerVisionT me = pVision->ourPlayer(robotNum);//获得车
-    static const double ballAcc = FRICTION*3 / 4;//球减速度
-    const CGeoPoint lastInterceptPoint = interceptPoint;
-    CVector rollvel(ball.chipKickVel().x()*secpos_coef,ball.chipKickVel().y()*secpos_coef);
-    if (!me.Valid()) {//车不存在
-        interTime = 99999;
-        interceptPoint = CGeoPoint(99999, 99999);
-        return false;
-    }
-    if(rollvel.mod() < 300) {
-        interceptPoint = secondPoint;//截球点
-        interTime = predictedTime(me, secondPoint);//截球时间
-        return true;
-    }
-    double ballArriveTime = 0;
-    double meArriveTime = 9999;
-    double testBallLength = 0;//球移动距离
-    CGeoPoint testPoint = secondPoint;
-    double testVel = rollvel.mod();
-    double max_time = rollvel.mod() / ballAcc;
-    CGeoLine ballLine(secondPoint, rollvel.dir());
-
-    CGeoPoint ballLineProjection = ballLine.projection(me.Pos());
-    CVector projection2me = me.Pos() - ballLineProjection;
-    double width = projection2me.mod() < PARAM::Vehicle::V2::PLAYER_SIZE ? projection2me.mod() : PARAM::Vehicle::V2::PLAYER_SIZE;
-
-    // test availability of last point
-    bool useLastPoint = false;
-    CGeoPoint last_point_ballLineProjection = ballLine.projection(lastInterceptPoint);
-    auto dist = (secondPoint - last_point_ballLineProjection).mod();
-    auto maxRollingDist = rollvel.mod2()/(2*ballAcc);
-    auto res_time = 0.0;
-    auto diffTime = 0.0;
-    auto chipWaitTime = RestChiptime + firstChipTime* waittime_coef;
-    if(dist < maxRollingDist){
-        // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
-        auto& V = testVel;
-        auto& A = ballAcc;
-        auto& D = dist;
-        res_time = (V-sqrt(V*V-2*A*D))/A + chipWaitTime;
-        // if(useBallModelV2){
-        //     BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
-        //     res_time += chipWaitTime;
-        // }
-        auto arrTime = predictedTime(me, lastInterceptPoint);
-        if(arrTime < 0.2) arrTime = 0;
-        diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 0.8*DELTA_T && diffTime > -1.5*DELTA_T){
-            useLastPoint = true;
-            interceptPoint = last_point_ballLineProjection;
-            interTime = std::max(arrTime,res_time);
-        }
-    }
-    if(CHIP_GETBALL_DEBUG){
-//        GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,0);
-//        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("dd: %1 %2 %3 %4 %5").arg(res_time,0,'f',2).arg(diffTime,0,'f',2).arg(useLastPoint ? "T" : "F").arg(dist,0,'f',2).arg(maxRollingDist,0,'f',2).toLatin1(),0,0,200);
-//        GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,"LP",8,0,500);
-         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("vel_x: %1 vel_y: %2").arg(rollvel.x()).arg(rollvel.y()).toLatin1(),COLOR_RED);
-         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection+CVector(0,-200),QString("resttime:%1 waittime:%2").arg(RestChiptime).arg(chipWaitTime).toLatin1(),COLOR_RED);
-
-    }
-
-
-    // old point not available, calculate new point using violence search
-    if(!useLastPoint){
-        responseTime = 0.3;
-        for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += DELTA_T) {
-            testVel = rollvel.mod() - ballAcc * ballArriveTime; //v_0-at
-            testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (rollvel.mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
-            // if(useBallModelV2)testBallLength = BallModelV2::instance()->flatMoveDist(rollvel, ballArriveTime);
-            testPoint = secondPoint + Utils::Polar2Vector(testBallLength, rollvel.dir());
-            CVector me2testPoint = testPoint - me.RawPos();
-            meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()));//我到截球点的时间
-            if(meArriveTime < 0.2) meArriveTime = 0;
-            if(me.Vel().mod() < 1500 /*&& projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE*/ && me2testPoint.mod() < 3*PARAM::Vehicle::V2::PLAYER_SIZE) meArriveTime = 0;
-//            if(CHIP_GETBALL_DEBUG){
-//                GDebugEngine::Instance()->gui_debug_x(testPoint,4);
-//                GDebugEngine::Instance()->gui_debug_msg(testPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),10,0,10);
-//            }
-            if (!Utils::IsInField(testPoint) || (meArriveTime + responseTime) < (ballArriveTime + chipWaitTime)) {
-                break;
-            }
-        }
-        interceptPoint = testPoint;
-        interTime = predictedTime(me, interceptPoint);//截球时间
-    }
-//    // 避免快接到球的时候截球点突然往后跳
-
-//    if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-//        interceptPoint = ballLineProjection;
-//        interTime = predictedTime(me, interceptPoint);//截球时间
-//        if(CHIP_GETBALL_DEBUG){
-//            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-//            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-//        }
-//    }
-
-    bool getTmpInterFlag = false;
-    int priority = 0;
-    CGeoPoint tmpInterPoint;
-    // if enemy can intercept ball faster, go to enemy instead of ball
-    double minDist = 999999;
-    for(int i=0; i<PARAM::Field::MAX_PLAYER; i++){
-        auto enemy = pVision->theirPlayer(i);
-        if(!enemy.Valid()) continue;
-        CVector enemy2ballLine = ballLine.projection(enemy.Pos()) - enemy.Pos();
-        CVector ball2enemy = enemy.Pos() - secondPoint;
-        CVector firstpos2enemy = enemy.Pos() - ball.BestChipPredictPos();
-        // whether need to inter ball for blocking enemy if enemy is more suitable to get ball
-        if(enemy2ballLine.mod() < 300){
-            // the enemy is behind the second pos, make player directly to second pos, priority = 2
-            if(fabs(Utils::Normalize(rollvel.dir() - ball2enemy.dir())) < PARAM::Math::PI/2){
-                if(priority <= 2){
-                    getTmpInterFlag = true;
-                    // first required enemy, set tmp = interceptPoint
-                    if(priority != 2)
-                        tmpInterPoint = interceptPoint;
-                    // once enemy's projection is more closer than interceptPoint, then make the player directly goto secondpos
-                    if((ballLine.projection(enemy.Pos()) - secondPoint).mod() < (interceptPoint - secondPoint).mod()){
-                        tmpInterPoint = secondPoint;
-                    }
-                    priority = 2;
-                }
-            }
-            // the enemy is before the first pos, then make the player goto intercept point, priority = 1
-            else if(fabs(Utils::Normalize(rollvel.dir() - firstpos2enemy.dir())) > PARAM::Math::PI/2){
-                if(priority <= 1){
-                    getTmpInterFlag = false;
-                    tmpInterPoint = interceptPoint;
-                    priority = 1;
-                }
-            }
-            // the enemy is between the first pos and second pos
-            else{
-                CVector firstpos2ballpro = ballLine.projection(enemy.Pos()) - ball.BestChipPredictPos();
-                double t = firstpos2ballpro.mod() / rollvel.mod();
-                double meet_z = chipKickVel.z() * secpos_coef * t - 1.0 / 2 * 9810 * t * t;
-                // if ball will hit the enemy, just make player move before enemy, priority = 3
-                if(meet_z < PARAM::Vehicle::V2::PLAYER_HEIGHT){
-                    if(priority <= 3){
-                        getTmpInterFlag = true;
-                        tmpInterPoint = enemy.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE * 2, (ball.BestChipPredictPos() - enemy.Pos()).dir());
-                        priority = 3;
-                    }
-                }
-                // if ball will not hit the enemy, then make the player goto intercept point
-                else{
-                    if(priority <= 1){
-                        getTmpInterFlag = false;
-                        tmpInterPoint = interceptPoint;
-                        priority = 1;
-                    }
-                }
-            }
-        }
-        else {
-            getTmpInterFlag = false;
-        }
-
-        if(enemy2ballLine.mod() < 1200 && (fabs(Utils::Normalize(rollvel.dir() - ball2enemy.dir()))<PARAM::Math::PI/6) && enemy.Vel().mod() < 2000 && (ball2enemy.mod() <rollvel.mod2()/FRICTION)){
-            minDist = std::min(minDist, ball2enemy.mod());
-        }
-    }
-
-    if(minDist<888888 && getTmpInterFlag == false){
-        CGeoPoint new_interceptPoint = secondPoint + Utils::Polar2Vector(std::max(minDist-PARAM::Vehicle::V2::PLAYER_SIZE,0.0), rollvel.dir());
-        double new_interTime = predictedTime(me, new_interceptPoint);
-        if((secondPoint-new_interceptPoint).mod() < (secondPoint-interceptPoint).mod()){
-            interTime = new_interTime;
-            interceptPoint = new_interceptPoint;
-        }
-    }
-    else if(getTmpInterFlag == true){
-        interTime = predictedTime(me, tmpInterPoint);
-        interceptPoint = tmpInterPoint;
-    }
-
-    if(Utils::InTheirPenaltyArea(interceptPoint, AVOID_PENALTY)){
-        interceptPoint = Utils::MakeOutOfTheirPenaltyArea(interceptPoint, AVOID_PENALTY, rollvel.dir());
-    }
-    if(Utils::InOurPenaltyArea(interceptPoint, AVOID_PENALTY)){
-        interceptPoint = Utils::MakeOutOfOurPenaltyArea(interceptPoint, AVOID_PENALTY,rollvel.dir());
-    }
-
-    interTime = predictedTime(me, interceptPoint);
-
-    int RGBvalue[8]= {25467101,252157154,249205173,200200169,131175155,22215683,222211140};
-    if(CHIP_INTER_DEBUG){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+400), QString("priority %1").arg(priority).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+300), QString("interT %1").arg(interTime).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(me.Pos().x(), me.Pos().y()+200), QString("interP x:%1 y:%2 t:%3").arg(interceptPoint.x()).arg(interceptPoint.y()).arg(interTime).toLatin1(),COLOR_USE_RGB,RGBvalue[robotNum]);
-    }
-
-    return true;
-}
-
 void SkillUtils::resetChipInterMessage(){
     for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++){
         chipInterPoint[i].fill(99999, 99999);
@@ -1228,15 +748,6 @@ CGeoPoint SkillUtils::getChipInterPoint(int num){
     return chipInterPoint[num];
 }
 
-double SkillUtils::getChipInterTimeForGetBall(int num){
-    return chipInterTimeForGetBall[num];
-}
-
-CGeoPoint SkillUtils::getChipInterPointForGetBall(int num){
-    return chipInterPointForGetBall[num];
-}
-
-
 bool SkillUtils::IsBallReachable(double ballVel, double length, double friction) {
     double max_dist = ballVel * ballVel / (2 * friction);
     if (length < max_dist) return true;
@@ -1248,16 +759,13 @@ void SkillUtils::generateInterInformation(const CVisionModule* pVision) {
         predictedTheirInterTime(pVision, robotNum, theirInterPoint[robotNum], theirInterTime[robotNum], 0);
     }
     for(int robotNum = 0; robotNum < PARAM::Field::MAX_PLAYER; robotNum++) {
-        predictedInterTime(pVision, robotNum, ourInterPoint[robotNum], ourInterTime[robotNum], 0.28);
-        predictedInterForGetBall(pVision, robotNum, ourInterPointForGetBall[robotNum], ourInterTimeForGetBall[robotNum], ourResponseTime);
-        // if(pVision->ourPlayer(robotNum).Valid()) GDebugEngine::Instance()->gui_debug_msg(ourInterPoint[robotNum], QString("%1,%2").arg(ourInterTime[robotNum],0,'f',2).arg(ourInterTime[robotNum],0,'f',2).toLatin1(),COLOR_YELLOW);
+        predictedInterTime(pVision, robotNum, ourInterPoint[robotNum], ourInterTime[robotNum], 0.28);// if(pVision->ourPlayer(robotNum).Valid()) GDebugEngine::Instance()->gui_debug_msg(ourInterPoint[robotNum], QString("%1,%2").arg(ourInterTime[robotNum],0,'f',2).arg(ourInterTime[robotNum],0,'f',2).toLatin1(),COLOR_YELLOW);
         if(USE_CHIPSOLVER){
             // if in first chip, chipsolver's result is valid, update the data
             // if in second chip, chipsolver's result is invalid, remain the chip result in first chip(not change)
             // when is out of chip, all the result(inter point and time) will be clear
             if(_isInFlyTime){
                 predictedChipInterTime(pVision, robotNum, chipInterPoint[robotNum], chipInterTime[robotNum], pVision->ball().SecondChipPos(), pVision->ball().chipKickVel(), pVision->ball().ChipFlyTime(), pVision->ball().ChipRestFlyTime(), ourResponseTime);
-                // predictedChipInterTimeForGetBall(pVision, robotNum, chipInterPointForGetBall[robotNum], chipInterTimeForGetBall[robotNum], pVision->ball().SecondChipPos(), pVision->ball().chipKickVel(), pVision->ball().ChipFlyTime(), pVision->ball().ChipRestFlyTime(), ourResponseTime);
             }
             else
                 resetChipInterMessage();
@@ -1270,20 +778,12 @@ double SkillUtils::getOurInterTime(int num) {
     return ourInterTime[num];
 }
 
-double SkillUtils::getOurInterTimeForGetBall(int num) {
-    return ourInterTimeForGetBall[num];
-}
-
 double SkillUtils::getTheirInterTime(int num) {
     return theirInterTime[num];
 }
 
 CGeoPoint SkillUtils::getOurInterPoint(int num) {
     return ourInterPoint[num];
-}
-
-CGeoPoint SkillUtils::getOurInterPointForGetBall(int num) {
-    return ourInterPointForGetBall[num];
 }
 
 CGeoPoint SkillUtils::getTheirInterPoint(int num) {
@@ -2672,12 +2172,8 @@ void SkillUtils::iteratePredictTime(const CVisionModule* pVision, CGeoPoint pos,
 int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecNum, const CGeoPoint targetPoint, const int lastGetBallMode, bool chip, bool needkick, bool wait_touch, bool rushMode, bool safeMode) {
     auto me = pVision->ourPlayer(vecNum);
     auto ball = pVision->ball();
-    CGeoPoint interPoint = getOurInterPointForGetBall(vecNum);
-    double interTime = getOurInterTimeForGetBall(vecNum);
-    // if(chip && USE_CHIPSOLVER){
-    //     interPoint = getChipInterPointForGetBall(vecNum);
-    //     interTime = getChipInterTimeForGetBall(vecNum);
-    // }
+    CGeoPoint interPoint = getOurInterPoint(vecNum);
+    double interTime = getOurInterTime(vecNum);
     bool frared = RobotSensor::Instance()->IsInfraredOn(vecNum);
     int fraredOn = RobotSensor::Instance()->fraredOn(vecNum);
     int fraredOff = RobotSensor::Instance()->fraredOff(vecNum);

@@ -57,17 +57,11 @@ class SkillUtils {
     //获得我方车的截球时间
     double getOurInterTime(int);
 
-    //获得我方车的截球时间
-    double getOurInterTimeForGetBall(int);
-
     //获得敌方车的截球时间
     double getTheirInterTime(int);
 
     //获得我方车的截球点
     CGeoPoint getOurInterPoint(int);
-
-    //获得我方车的截球点
-    CGeoPoint getOurInterPointForGetBall(int);
 
     //获得敌方车的截球点
     CGeoPoint getTheirInterPoint(int);
@@ -93,8 +87,6 @@ class SkillUtils {
     //compute chip inter time and inter point
     bool predictedChipInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, CGeoPoint secondPoint, CVector3 chipKickVel,double firstChipTime,double RestChiptime, double responseTime);
 
-    bool predictedChipInterTimeForGetBall(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, CGeoPoint secondPoint, CVector3 chipKickVel,double firstChipTime,double RestChiptime, double responseTime);
-
     // reset compute chip inter time and inter point into invalid value
     void resetChipInterMessage();
 
@@ -103,12 +95,6 @@ class SkillUtils {
 
     // get chip inter point
     CGeoPoint getChipInterPoint(int);
-
-    // get chip inter time
-    double getChipInterTimeForGetBall(int);
-
-    // get chip inter point
-    CGeoPoint getChipInterPointForGetBall(int);
 
     //假设自己以ballVel速度射出球到target点，计算是否有对方车能截到球
     bool isSafeShoot(const CVisionModule* pVision, double ballVel, CGeoPoint target);
@@ -130,7 +116,6 @@ class SkillUtils {
 
     //计算某辆车的截球时间和截球点,返回true代表能截球，返回false代表无法截球,responseTime为车截球缓冲时间，默认为0
     bool predictedInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
-    bool predictedInterForGetBall(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
 
     //计算敌方某辆车的截球时间和截球点
     bool predictedTheirInterTime(const CVisionModule* pVision, int robotNum, CGeoPoint& interceptPoint, double& interTime, double responseTime = 0);
@@ -234,12 +219,6 @@ class SkillUtils {
     //所有我方截球时间
     double ourInterTime[PARAM::Field::MAX_PLAYER];
 
-    //所有我方车的截球点
-    CGeoPoint ourInterPointForGetBall[PARAM::Field::MAX_PLAYER];
-
-    //所有我方截球时间
-    double ourInterTimeForGetBall[PARAM::Field::MAX_PLAYER];
-
     //所有敌方车的截球点
     CGeoPoint theirInterPoint[PARAM::Field::MAX_PLAYER];
 
@@ -271,12 +250,6 @@ class SkillUtils {
 
     // chip inter time
     double chipInterTime[PARAM::Field::MAX_PLAYER];
-
-    // chip inter point
-    CGeoPoint chipInterPointForGetBall[PARAM::Field::MAX_PLAYER];
-
-    // chip inter time
-    double chipInterTimeForGetBall[PARAM::Field::MAX_PLAYER];
 
     // preditcted position
     CGeoPoint theirPredictPos[PARAM::Field::MAX_PLAYER];
