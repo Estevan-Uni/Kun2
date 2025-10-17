@@ -98,6 +98,7 @@ function DoRolePosMatch(curPlay, isPlaySwitched, isStateSwitched)
 		end
 		if type(rolename) == "number" then
 			table.insert(gHaveTaskNum,rolename)
+			gRolePos[rolename] = itask[2] -- fixed that appointed number doesn't have gRolePos -- lhc 2025.10.17
 		end
 		if(type(itask) == "table" and type(rolename) == "string" and rolename ~= "match") then
 			table.insert(gActiveRole, rolename)
