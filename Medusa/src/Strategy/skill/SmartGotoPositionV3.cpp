@@ -155,7 +155,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     /* 任务参数解析                                                         */
     /************************************************************************/
     playerFlag = task().player.flag;
-    const bool rec = task().player.needdribble;
+    const bool rec = playerFlag & PlayerStatus::DRIBBLING;//task().player.needdribble;
     const int vecNumber = task().executor;
     const PlayerVisionT& self = pVision->ourPlayer(vecNumber);
     CGeoPoint myPos = self.Pos();
@@ -496,7 +496,7 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
 //        newTask.player.vel = CVector(0,0);
 //    }
 
-    // if (rec) DribbleStatus::Instance()->setDribbleCommand(vecNumber,2); //吸球指令
+    if (rec) DribbleStatus::Instance()->setDribbleCommand(vecNumber,3); //吸球指令
 
     newTask.player.pos = middlePoint;
 
