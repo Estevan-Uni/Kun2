@@ -50,11 +50,11 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(3000, 0) or CGeoPoint:new_local(-3000, 0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(0, 2500) or CGeoPoint:new_local(-3000, 0)
 
-local OFFSET = IS_CHIP and CVector:new_local(0,2500) or CVector:new_local(0,2500)
+local OFFSET = IS_CHIP and CVector:new_local(2500,0) or CVector:new_local(0,2500)
 
-local ROBOT_OFFSET = IS_CHIP and CVector:new_local(400,0) or CVector:new_local(400,0)
+local ROBOT_OFFSET = IS_CHIP and CVector:new_local(0, 400) or CVector:new_local(400,0)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
@@ -194,11 +194,13 @@ local KICKER_TASK = function()
 		debugEngine:gui_debug_msg(CGeoPoint(-4000,1000),string.format("dirdiff:%.5f",dir_diff),3)
 		debugEngine:gui_debug_msg(CGeoPoint(-4000,1200),string.format("rotvel:%.5f",player.rotVel(kicker_number)),3)
 		STATE = GOTO_POS
-		print("go to pos")
+		-- debugEngine:gui_debug_msg(CGeoPoint(-5500,2000),"go to pos",3)
+		-- print("go to pos")
 		if dist < 200 then
-			print("get pos")
+			-- print("get pos")
 			if bufcnt( math.abs(dir_diff) < math.pi/180*8, 20, 1000) and player.rotVel(kicker_number) < 0.2 then
-				print("wait kick")
+				-- print("wait kick")
+				-- debugEngine:gui_debug_msg(CGeoPoint(-5500,2200),"wait kick",3)
 				STATE = WAIT_KICK
 			end
 		end
@@ -209,10 +211,13 @@ local KICKER_TASK = function()
 	-- debugEngine:gui_debug_msg(CGeoPoint(-4000,700),string.format("cnt:%d",cnt),3)
 	debugEngine:gui_debug_x(last_pos,3)
 	if STATE == FETCH_BALL then
+		debugEngine:gui_debug_msg(CGeoPoint(-5500,1800),"fetch ball",3)
 		return task.fetchBall(wait_pos,_,true)
 	elseif STATE == GOTO_POS then
+		debugEngine:gui_debug_msg(CGeoPoint(-5500,2000),"go to pos",3)
 		return task.goCmuRush(wait_pos,goto_dir,_,flag.dribbling)
 	elseif STATE == WAIT_KICK then
+		debugEngine:gui_debug_msg(CGeoPoint(-5500,2200),"wait kick",3)
 		return task.zget(target_pos,_,power(),KICK_FLAG)
 	elseif STATE == ONLY_GETBALL then
 		-- local only_getball_flag = flag.dribble + flag.rush
@@ -221,8 +226,10 @@ local KICKER_TASK = function()
 		-- end
 		-- return task.zget(target_pos,_,power(),only_getball_flag)
 		if infraredOn < 10 then
+			debugEngine:gui_debug_msg(CGeoPoint(-5500,2400),"only get ball",3)
 			return task.zget(target_pos)
 		else
+			debugEngine:gui_debug_msg(CGeoPoint(-5500,2600),"only get ball goCmuRush",3)
 			return task.goCmuRush(wait_pos,goto_dir,_,flag.dribbling)
 		end
 	end
