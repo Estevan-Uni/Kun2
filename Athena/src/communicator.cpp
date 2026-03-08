@@ -162,8 +162,8 @@ void Communicator::sendCommand(int team, int id) {
     robot_status.set_flat_kick(flat);
     robot_status.set_chip_kick(chip);
     robot_status.set_have_imu(haveIMU);
-    if(!robot_status.have_imu())GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4000,4000),QString("%1 not have imu!!!").arg(id).toLatin1(), COLOR_YELLOW,40,40);
-    else GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4000,4200),QString("have imu %1").arg(id).toLatin1(), COLOR_YELLOW,40,40);
+    // if(!robot_status.have_imu())GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4000,4000),QString("%1 not have imu!!!").arg(id).toLatin1(), COLOR_YELLOW,40,40);
+    // else GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4000,4200),QString("have imu %1").arg(id).toLatin1(), COLOR_YELLOW,40,40);
     // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4000, 3000), robot_status.DebugString().c_str(), COLOR_YELLOW,40,40);
     robot_status.set_battery(battery);
 //    qDebug() << "SENDCMD FLAT:" << flat <<" team:" << team << " id:" << id;
