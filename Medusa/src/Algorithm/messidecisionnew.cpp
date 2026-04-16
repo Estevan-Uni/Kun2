@@ -246,6 +246,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(selfPassDecayStep, "MessiNew/selfPassDecayStep", 0.02);
+        ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
 
     }
@@ -1576,7 +1577,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     if(cycle - lastCalculateDribbleCycle > RECALCULATE::DRIBBLE_INTERVAL && !NO_SELFPASS){
         PASS::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
         dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
-        if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
+        if((divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea) && !selfpassTestMode){
             double length = leaderPos.dist(getFinalSelfPassPos());
             // lhc changed 2025.2.18, used a more simple and understandable way
                 // the formmer way 
@@ -1586,6 +1587,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
             dribbleTarget = leaderPos + 1200 * wVector.unit();
         }
         lastCalculateDribbleCycle = cycle;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, -2500), QString("DRIBBLETARGET: %1, %2").arg(dribbleTarget.x()).arg(dribbleTarget.y()).toLatin1(), COLOR_GREEN);
     }
     PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);

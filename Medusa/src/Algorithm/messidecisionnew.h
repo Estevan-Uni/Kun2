@@ -220,6 +220,8 @@ private:
     CGeoRound smallBallRound;
     CGeoRound LautaroRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
+
+    bool selfpassTestMode;
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;

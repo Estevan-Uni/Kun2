@@ -34,5 +34,6 @@ private:
     CGeoPoint sideMovePosRealTime;
     CGeoPoint rainbowEnd;
     std::vector<CGeoPoint> candi_pos;
+    bool testMode;
 };
 #endif // SELFPASS_H
