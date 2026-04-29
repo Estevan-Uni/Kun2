@@ -213,6 +213,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
     int cnt = 0;
     if(!useLastPoint){
+        double dirCompensateTime = 0.0;
         for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
             cnt++;
             // if(useBallModelV2){
@@ -227,7 +228,8 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 // testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (ball.Vel().mod() + testVel) * ballArriveTime / 2; //梯形法计算球移动距离
 
                 // testBallLength = BallSpeedModel::Instance()->posForTime(ballArriveTime * PARAM::Vision::FRAME_RATE,pVision).dist(ball.Pos());
-            }else{//使用两段减速
+            }
+            else{//使用两段减速
                 if (ball.Vel().mod() < 5.0/7.0 * maxBallVel){//如果初速度在第二段折线
                     acc = ballAcc;//纯滚动摩擦
                     testVel = ball.Vel().mod() - acc * ballArriveTime; 
@@ -248,11 +250,43 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     }
                 }
             }
+            // else{ // 4.16, mly, 使用更方便量化的球模型
+
+            //     double transSlope = 0.72; // 填入拟合出的转折函数斜率与偏置
+            //     double transBias = -236.2;
+            //     double vTransition = transSlope * maxBallVel + transBias;
+
+            //     double acc1 = 2744.7; // 填入加速度均值
+            //     double acc2 = 365.7;
+                
+            //     double currentVel = ball.Vel().mod();
+                
+            //     if (currentVel < vTransition) { // 滚动
+            //         acc = acc2;
+            //         testVel = currentVel - acc * ballArriveTime;
+            //         testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (currentVel + testVel) * ballArriveTime / 2;
+            //     } else {
+            //         // 连滚带滑
+            //         if (currentVel - acc1 * ballArriveTime > vTransition) { // 不穿过转折点
+            //             acc = acc1;
+            //             testVel = currentVel - acc * ballArriveTime;
+            //             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + (currentVel + testVel) * ballArriveTime / 2;
+            //         } else { // 穿过转折点
+            //             t1 = (currentVel - vTransition) / acc1;      // 第一段时间
+            //             t2 = ballArriveTime - t1;                    // 第二段时间
+            //             testVel = vTransition - acc2 * t2;           // 最终速度
+            //             ballLength1 = (currentVel + vTransition) * t1 / 2;  // 第一段距离
+            //             ballLength2 = (vTransition + testVel) * t2 / 2;     // 第二段距离
+            //             testBallLength = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + ballLength1 + ballLength2;
+            //         }
+            //     }
+            // }
             
             testPoint = ball.Pos() + Utils::Polar2Vector(testBallLength, ball.Vel().dir());
             CVector me2testPoint = testPoint - me.RawPos();
             if(ORIGIN_PREDICT) {
                 meArriveTime = predictedTime(me, testPoint + Utils::Polar2Vector(width, projection2me.dir()))/*  + detourCost(pVision, robotNum, true) */;//我到截球点的时间
+                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(5000, -4000), QString("meArriveTime pre case1").toLatin1(), COLOR_ORANGE);
             }
             else {
                 double nearDist = 300;
@@ -267,11 +301,28 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
                 if(me2projection > 350) {
                     meArriveTime = predictedTime(myPos, myVel, testPoint, pre_acc_factor);
+                    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(5000, -4000), QString("meArriveTime pre case2").toLatin1(), COLOR_ORANGE);
                 }
                 else {
                     meArriveTime = predictedTime(myPos, myVel, testPoint, near_pre_acc_factor);
+                    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(5000, -4000), QString("meArriveTime pre case3").toLatin1(), COLOR_ORANGE);
                 }
             }
+
+            bool useAngleCompensate = true;
+
+            if(!isSimulation && useAngleCompensate) {
+                double compensateAngle = 0.0;
+                double moveDir = me2testPoint.dir();
+                if (me.RawVel().mod() > 50) {
+                    compensateAngle = Utils::Normalize(moveDir - me.RawDir());
+                }
+                double dirCompensate = 0.15;
+                dirCompensateTime = meArriveTime * dirCompensate * std::fabs(std::sin(compensateAngle)); // 26.4.15, mly, 我也不知道这样合不合理……先拟合一下试试
+                meArriveTime += dirCompensateTime;
+            }
+
+
             // if(!isSimulation)
             //     meArriveTime *= 1.2;    // wzf 2024.4.17 national
             //添加提前的障碍物检测，防止与实际执行差距太大（去掉守门员）
@@ -316,7 +367,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
         if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum){
             GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_CYAN);
             GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 200, 0.0f, 360.0f, COLOR_CYAN);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,QString("t: %1 , %2").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).toLatin1(),COLOR_ORANGE);
+            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,QString("t: %1 , %2, %3").arg(meArriveTime,0,'f',2).arg(ballArriveTime,0,'f',2).arg(dirCompensateTime,0,'f',2).toLatin1(),COLOR_ORANGE);
             auto arrTime = predictedTime(me, lastInterceptPoint);
 
             GDebugEngine::Instance()->gui_debug_msg(lastInterceptPoint,QString("t: %1").arg(arrTime,0,'f',2).toLatin1(),COLOR_GREEN);
@@ -759,7 +810,7 @@ void SkillUtils::generateInterInformation(const CVisionModule* pVision) {
         predictedTheirInterTime(pVision, robotNum, theirInterPoint[robotNum], theirInterTime[robotNum], 0);
     }
     for(int robotNum = 0; robotNum < PARAM::Field::MAX_PLAYER; robotNum++) {
-        predictedInterTime(pVision, robotNum, ourInterPoint[robotNum], ourInterTime[robotNum], 0.28);// if(pVision->ourPlayer(robotNum).Valid()) GDebugEngine::Instance()->gui_debug_msg(ourInterPoint[robotNum], QString("%1,%2").arg(ourInterTime[robotNum],0,'f',2).arg(ourInterTime[robotNum],0,'f',2).toLatin1(),COLOR_YELLOW);
+        predictedInterTime(pVision, robotNum, ourInterPoint[robotNum], ourInterTime[robotNum], 0.28 /*0.28*/);// if(pVision->ourPlayer(robotNum).Valid()) GDebugEngine::Instance()->gui_debug_msg(ourInterPoint[robotNum], QString("%1,%2").arg(ourInterTime[robotNum],0,'f',2).arg(ourInterTime[robotNum],0,'f',2).toLatin1(),COLOR_YELLOW);
         if(USE_CHIPSOLVER){
             // if in first chip, chipsolver's result is valid, update the data
             // if in second chip, chipsolver's result is invalid, remain the chip result in first chip(not change)
@@ -2188,10 +2239,18 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     }
     if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5)) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1500), QString("rush case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = RUSH;
         }
         getBallMode = rushMode ? RUSH : STATIC;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1200), QString("rush case2:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
     //    getBallMode = STATIC;
+        CVector interPoint2target = targetPoint - interPoint;
+        double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+        if(lastGetBallMode == INTER_TOUCH && fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1200), QString("ITT case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+            getBallMode = INTER_TOUCH;
+        }
         return getBallMode;
     }
 
@@ -2205,6 +2264,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             return GetBallModes::CHIP;
         }
     }
+    // }GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1500), "rush case1", COLOR_BLUE);
     /************** normal judge *******************/
     CVector interPoint2target = targetPoint - interPoint;
     double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
@@ -2224,17 +2284,21 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
             me.Pos().dist(ball.Pos()) < 55*10)) {
                 // maintain the last state
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case2:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
                 getBallMode = lastGetBallMode;
         } 
         else if(USE_INTER_TOUCH && !chip) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = GetBallModes::INTER_TOUCH;
         }
         if(needkick){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 600), QString("ITT case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = GetBallModes::INTER_TOUCH;
         }
         else{
             getBallMode = GetBallModes::INTER;    
         }
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), QString("INTERTOUCH?%1,%2").arg((int)!chip).arg((int)needkick).toLatin1(), COLOR_YELLOW);
     }
     else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = GetBallModes::CHASE;
@@ -2243,12 +2307,15 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
         double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
         if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 900), QString("rush case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             return GetBallModes::RUSH;
         }
         if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 600), QString("rush case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             return GetBallModes::RUSH;
         }
         if(lastGetBallMode == RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 300), QString("rush case5:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = RUSH;
         }
     }
@@ -2265,7 +2332,10 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     if (USE_RUSH && getBallMode == GetBallModes::INTER &&
         ((fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
                     (fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2ball.mod() <= 40*10)))//追在球屁股后面，且可能撞上球
-        getBallMode = GetBallModes::RUSH;
+        {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 0), QString("%1:rush case6").arg(vecNum).toLatin1(), COLOR_BLUE);
+            getBallMode = GetBallModes::RUSH;
+        }
     return getBallMode;
 
 }
