@@ -1,6 +1,6 @@
-local PLACE_POS = CGeoPoint:new_local(3500,4275-2500)
-local SHOOT_TARGET = CGeoPoint:new_local(0, 4275)
-local TURN_DIR = -math.pi
+local PLACE_POS = CGeoPoint:new_local(-3500,2000)
+local SHOOT_TARGET = CGeoPoint:new_local(-6000, 1785)
+local TURN_DIR = math.pi / 4
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
@@ -25,28 +25,28 @@ firstState = "fetchBall",
             return "turn"
         end
     end,
-    Leader = task.fetchBall(PLACE_POS, _, true),
-    match = "[L]"
+    Kicker = task.fetchBall(PLACE_POS, _, true),
+    match = ""
 },
 ["turn"] = {
     switch = function()
         debugEngine:gui_debug_x(SHOOT_TARGET)
-        if bufcnt(player.toTargetDist("Leader") < 50, 20 ,300) then
+        if bufcnt(player.toTargetDist("Kicker") < 50, 500 ,300) then
             return "kick"
         end
     end,
-    Leader = task.goCmuRush(PLACE_POS, TURN_DIR, _, flag.dribbling),
-    match = "[L]"
+    Kicker = task.goCmuRush(PLACE_POS, TURN_DIR, _, flag.dribbling),
+    match = ""
 },
 ["kick"] = {
     switch = function()
         debugEngine:gui_debug_x(SHOOT_TARGET)
-        if bufcnt(player.kickBall("Leader"), 1 ,300) then
+        if bufcnt(player.kickBall("Kicker"), 1 ,300) then
             return "fetchBall"
         end
     end,
-    Leader = task.zget(SHOOT_TARGET, _, 6300, flag.kick),
-    match = "[L]"
+    Kicker = task.zget(SHOOT_TARGET, _, 6300, flag.kick),
+    match = ""
 },
 
 name = "TestRegulation",

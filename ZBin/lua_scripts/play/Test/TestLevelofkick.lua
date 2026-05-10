@@ -1,5 +1,5 @@
 -- 测试分档：下发力度和目标接球点的映射是否合适
-local isChip = true -- 测试平射or挑射
+local isChip = false -- 测试平射or挑射
 local fixPos = true -- Leader每次都回到起始点
 local kickPos = CGeoPoint:new_local(4000, 3000)
 local receivePos = kickPos + CVector:new_local(5000, 0)

@@ -35,7 +35,7 @@ local chipTimePredict = function()
 end
 
 local function chipPow()
-    return cp.toTarget(chipPos(), 0.9)
+    return cp.toTarget(chipPos(), 0.95)
 end
 
 local function passPos(dx)
@@ -115,7 +115,7 @@ firstState = "Prepare",
 			return "Judge"
 		end
 	end,
-	Leader   = task.zget(CGeoPoint:new_local(3000, -1500), _,1000, flag.force_kick+ flag.kick), --task.goSelfPass(zgetPos),
+	Leader   = task.zget(CGeoPoint:new_local(2500, -2500), _,10, flag.force_kick+ flag.kick), --task.goSelfPass(zgetPos),
 	Receiver = task.goCmuRush(linePos(1), 0, _, DSS_FLAG),
 	Assister = task.goCmuRush(linePos(2), 0, _, DSS_FLAG),
 	Fronter  = task.goCmuRush(linePos(3), 0, _, DSS_FLAG),
@@ -141,7 +141,7 @@ firstState = "Prepare",
         end
 	end,
 	--Leader   = task.fetchBall(passPos(500),_,true),
-	Leader = task.zget(CGeoPoint:new_local(4000, -1000), _,1100, flag.kick), --task.goSelfPass(zgetPos),   
+	Leader = task.zget(CGeoPoint:new_local(4000, -1000), _,1200, flag.kick), --task.goSelfPass(zgetPos),   
 	Receiver = task.stop(),
 	Assister = task.stop(),
 	Fronter  = task.stop(),

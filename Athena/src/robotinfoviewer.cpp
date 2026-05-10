@@ -190,11 +190,11 @@ void RobotInfoViewer::drawRobotInfo(int n){
     }
     p.drawText(center+QPointF(-fontSize,fontSize/2),QString::number(n, 16).toUpper());
 
-    if (info.haveIMU) color = QColor("#DD16E070"); // green
-    else color = COLOR_RED;
-    p.setPen(QPen(color,2,Qt::SolidLine));
-    p.setBrush(QBrush(color));
-    p.drawEllipse(QPointF(bottom_r.x() + 15, bottom_r.y() - 40),r(0.3),r(0.3));
+    // if (info.haveIMU) color = QColor("#DD16E070"); // green
+    // else color = COLOR_RED;
+    // p.setPen(QPen(color,2,Qt::SolidLine));
+    // p.setBrush(QBrush(color));
+    // p.drawEllipse(QPointF(bottom_r.x() + 15, bottom_r.y() - 40),r(0.3),r(0.3));
 
     // origin direction
     commandradian = 0;

@@ -1,6 +1,6 @@
 --暂停脚本，我方暂停与敌方暂停都会调用，左右需要side调整
 local TargetPosG  = CGeoPoint:new_local(-3800,0)
-local centerPoint = IS_YELLOW and CGeoPoint:new_local(-150,-4225) or CGeoPoint:new_local(-150,4225)
+local centerPoint = IS_YELLOW and CGeoPoint:new_local(-150,4225) or CGeoPoint:new_local(-150,-4225)
 local ZHeight = 1400*1.414
 local ZWidth = 1400
 local posList = { -- 11 robot ,with position to format a uppercase 'Z' character

@@ -151,6 +151,7 @@ public:
             _role[num]._role = SpecialRole::RoleName::GOALIE;
             _goalie._num = num;
             _goalie._cycle = VisionModule::Instance()->getCycle();
+            // cout << "Set Goalie: " << num << endl;
         } else if("leader" == role){
             _role[num]._role = SpecialRole::RoleName::LEADER;
             _advancer._num = num;
@@ -163,6 +164,7 @@ public:
             _role[num]._role = SpecialRole::RoleName::MARKING;
         }else if ("drag" == role){
             _role[num]._role = SpecialRole::RoleName::DRAG;
+            // cout << "Set Drag: " << num << endl;
         }else if("get" == role){
             _role[num]._role = SpecialRole::RoleName::GET;
         }else if("getBallV4" == role){

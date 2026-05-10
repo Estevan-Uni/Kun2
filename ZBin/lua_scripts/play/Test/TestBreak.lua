@@ -29,7 +29,8 @@ end
     
 gPlayTable.CreatePlay{
 
-    firstState = IS_YELLOW and "defense" or "break",
+    firstState = IS_YELLOW and "defense" or "break", --此处正常测试中取消注释并注释下面一行，黄方防守
+    -- firstState = "defense",
 
     ["init"] = {
         switch = function()

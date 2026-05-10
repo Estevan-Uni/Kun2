@@ -2244,13 +2244,13 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         }
         getBallMode = rushMode ? RUSH : STATIC;
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1200), QString("rush case2:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-    //    getBallMode = STATIC;
-        CVector interPoint2target = targetPoint - interPoint;
-        double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
-        if(lastGetBallMode == INTER_TOUCH && fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1200), QString("ITT case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            getBallMode = INTER_TOUCH;
-        }
+
+        // CVector interPoint2target = targetPoint - interPoint;
+        // double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+        // if(lastGetBallMode == INTER_TOUCH && fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
+        //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1200), QString("ITT case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+        //     getBallMode = CHASE;
+        // }
         return getBallMode;
     }
 

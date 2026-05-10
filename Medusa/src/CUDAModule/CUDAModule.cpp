@@ -832,8 +832,10 @@ void CUDAModule::calculateSelfPass() {
     if (bestSelfPassPos.dist(selfPassFinalPos) < 100) bestSelfPassPos = selfPassFinalPos;
     // DEBUG INFO
     if(show_selfpass_debug){
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2200), QString("bestSelfPassQ: %1").arg(bestSelfPassQ).toLatin1());
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2400), QString("finalSelfPassQ(%1, %2)").arg(selfPassFinalPos.x()).arg(selfPassFinalPos.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2400), QString("bestSelfPassQ: %1").arg(bestSelfPassQ).toLatin1());
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2400), QString("finalSelfPassQ(%1, %2)").arg(selfPassFinalPos.x()).arg(selfPassFinalPos.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2600), QString("selfPassFinalPos: (%1, %2)").arg(selfPassFinalPos.x()).arg(selfPassFinalPos.y()).toLatin1());
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-2800), QString("bestSelfPassPos: (%1, %2)").arg(bestSelfPassPos.x()).arg(bestSelfPassPos.y()).toLatin1());
     }
     if (show_selfpass_points) {
 

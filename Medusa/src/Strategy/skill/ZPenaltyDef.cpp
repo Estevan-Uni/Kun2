@@ -36,9 +36,18 @@ CZPenaltyDef::CZPenaltyDef()
     isCowering = false;
     threatenOver = false;
     cowerOver = false;
+    lastPenaltyConceded = false;
+    hasPenaltyResult = false;
+    defMode = DIRECT_COMEOUT;
+    resultMode = DIRECT_COMEOUT;
+    for(int i = 0; i < 5; i++){
+        modeSuccess[i] = 0;
+        modeConcede[i] = 0;
+    }
     distDiff = 0;
     ZSS::ZParamManager::instance()->loadParam(distDiff, "PenaltyDef/distDiff", 200);
     ZSS::ZParamManager::instance()->loadParam(theyCantChip, "PenaltyDef/theyCantChip", false);
+
     clearData();
 }
 
@@ -85,6 +94,7 @@ void CZPenaltyDef::plan(const CVisionModule* pVision){
     }
     //点球防守·结束,记录数据
     if(penaltyDefOver){
+        updateModeResult();
         recordData();
     }
     CStatedTask::plan(pVision);
@@ -132,9 +142,16 @@ void CZPenaltyDef::recordData(){
         std::cerr << "open file error" << std::endl;
         return;
     }
-    outFile << "theyCanChip: " << theyCanChip << "\n";
-    outFile << "threatenAndCowerSucceed: " << threatenAndCower << "\n";
-    outFile << "defSucceed: " << defSucceed << "\n";
+    outFile << "mode: " << static_cast<int>(resultMode) << "\n";
+    outFile << "conceded: " << lastPenaltyConceded << "\n";
+    outFile << "success: " << !lastPenaltyConceded << "\n";
+    outFile << "comeoutSuccess: " << modeSuccess[DIRECT_COMEOUT] << "\n";
+    outFile << "comeoutConcede: " << modeConcede[DIRECT_COMEOUT] << "\n";
+    outFile << "threatenSuccess: " << modeSuccess[THREATEN_COWER] << "\n";
+    outFile << "threatenConcede: " << modeConcede[THREATEN_COWER] << "\n";
+    outFile << "zgoalieSuccess: " << modeSuccess[ZGOALIE] << "\n";
+    outFile << "zgoalieConcede: " << modeConcede[ZGOALIE] << "\n";
+    outFile << "nextMode: " << static_cast<int>(defMode) << "\n";
 }
 
 void CZPenaltyDef::clearData(){
@@ -159,23 +176,36 @@ void CZPenaltyDef::showDebug(){
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3400), QString("isFirstTime %1").arg(isFirstTime).toLatin1(), 2);      
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 3600), QString("defMode %1").arg(defMode).toLatin1(), 2);      
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 2000), QString("penaltyDefCycle %1").arg(penaltyDefCycle).toLatin1(), 2);     
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4200), QString("comeout S/C %1/%2").arg(modeSuccess[DIRECT_COMEOUT]).arg(modeConcede[DIRECT_COMEOUT]).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4400), QString("threaten S/C %1/%2").arg(modeSuccess[THREATEN_COWER]).arg(modeConcede[THREATEN_COWER]).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4600), QString("zgoalie S/C %1/%2").arg(modeSuccess[ZGOALIE]).arg(modeConcede[ZGOALIE]).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 4800), QString("nextMode %1").arg(defMode).toLatin1(), 2);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 900), QString("penaltyOver %1").arg(penaltyDefOver).toLatin1(), COLOR_RED);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 700), QString("lastResult %1").arg(hasPenaltyResult ? (lastPenaltyConceded ? "conceded" : "success") : "none").toLatin1(), COLOR_RED);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 500), QString("penaltyRound %1").arg(penaltyDefCycle + 1).toLatin1(), COLOR_RED);
 
 }
 
 void CZPenaltyDef::judgePenaltyDefCycle(){
     penaltyDefOver = false;
     currentRefereeMsg = vision->getCurrentRefereeMsg();
+    bool cycleEnded = false;
+    bool conceded = isBallInOurGoal();
     if(((vision->ball().VelX() > 150 && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 300) ||
-        vision -> ball().Pos().x() < -PARAM::Field::PITCH_LENGTH ||
+        conceded ||
          (fabs(vision->ball().VelX()) < 100  && vision->ourPlayer(keeperNum).Pos().dist(vision->ball().Pos()) <= 230)) && newCycle){
+        lastPenaltyConceded = conceded;
+        hasPenaltyResult = true;
+        resultMode = defMode;
         penaltyDefOver = true;
         penaltyDefCycle++;
         newCycle = false;
+        cycleEnded = true;
     }
     if(currentRefereeMsg == "TheirPenaltyKick" && !vision->gameState().canEitherKickBall()){
         prepareDef = true;
     }
-    else if(currentRefereeMsg == "TheirPenaltyKick" && vision->gameState().canEitherKickBall() && !newCycle){
+    else if(currentRefereeMsg == "TheirPenaltyKick" && vision->gameState().canEitherKickBall() && !newCycle && !cycleEnded){
         startPenaltyDef = true;
         timerStarted = true;
         penaltyDefOver = false;
@@ -188,24 +218,7 @@ void CZPenaltyDef::judgePenaltyDefCycle(){
 }
 
 void CZPenaltyDef::judgePenaltyDefMode(){
-    if(theyCantChip){
-        defMode = DIRECT_COMEOUT;
-        return;
-    }
-    if(isFirstTime){
-        defMode = DIRECT_COMEOUT;
-    }
-    else{
-        if(!data[penaltyDefCycle - 1].theyCanChip){
-            defMode = THREATEN_COWER;
-        }
-        else if(data[penaltyDefCycle].threatenAndCowerSucceed){
-            defMode = DIRECT_COMEOUT;
-        }
-        else{
-            defMode = DIRECT_COMEOUT;
-        }
-    }
+    return;
 }
 
 void CZPenaltyDef::adjustParams(){
@@ -222,7 +235,12 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
     switch (mode)
     {
     case penaltyDefModes::DIRECT_COMEOUT : {
-        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP | PlayerStatus::FORCE_KICK;
+        // int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP | PlayerStatus::FORCE_KICK;
+        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP;
+        double keeperDir = Utils::Normalize(vision->ourPlayer(keeperNum).Dir());
+        if(fabs(keeperDir) <= PARAM::Math::PI / 2){
+            kickFlag |= PlayerStatus::FORCE_KICK;
+        }
         setSubTask(PlayerRole::makeItGetBallV4(keeperNum, kickFlag, CGeoPoint(6000, 0), CGeoPoint(9999, 9999), 3000, -1));  
         break;
     }
@@ -230,7 +248,11 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         if(!threatenOver){
             isThreatening = true;
         }
-        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP | PlayerStatus::FORCE_KICK;
+        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP;
+        double keeperDir = Utils::Normalize(vision->ourPlayer(keeperNum).Dir());
+        if(fabs(keeperDir) <= PARAM::Math::PI / 2){
+            kickFlag |= PlayerStatus::FORCE_KICK;
+        }
         theyChip = ZSkillUtils::instance()->isInFlyTime();
         bool forceZGoalie = false;
         bool needZget = false;
@@ -281,10 +303,59 @@ void CZPenaltyDef::setModeTask(penaltyDefModes mode, PenaltyDefParams param){
         
         break;
     }
+    case penaltyDefModes::ZGOALIE : {
+        int kickFlag = PlayerStatus::KICK | PlayerStatus::RUSH | PlayerStatus::DRIBBLE | PlayerStatus::CHIP;
+        double keeperDir = Utils::Normalize(vision->ourPlayer(keeperNum).Dir());
+        if(fabs(keeperDir) <= PARAM::Math::PI / 2){
+            kickFlag |= PlayerStatus::FORCE_KICK;
+        }
+        setSubTask(PlayerRole::makeItZGoalie(keeperNum, CGeoPoint(0, 0), 3000, kickFlag));
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400, 600), QString("zgoalie mode").toLatin1(), 2);
+        break;
+    }
     }
     return;
 }
 
 void CZPenaltyDef::judgeChip(){
     theyChip = ZSkillUtils::instance()->isInFlyTime();
+}
+
+bool CZPenaltyDef::isBallInOurGoal(){
+    const CGeoPoint ballPos = vision->ball().Pos();
+    return ballPos.x() < -PARAM::Field::PITCH_LENGTH / 2
+        && ballPos.x() > -PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::GOAL_DEPTH
+        && fabs(ballPos.y()) < PARAM::Field::GOAL_WIDTH / 2;
+}
+
+penaltyDefModes CZPenaltyDef::nextMode(penaltyDefModes mode){
+    switch(mode){
+    case DIRECT_COMEOUT:
+        return THREATEN_COWER;
+    case THREATEN_COWER:
+        return ZGOALIE;
+    case ZGOALIE:
+        return DIRECT_COMEOUT;
+    default:
+        return DIRECT_COMEOUT;
+    }
+}
+
+
+void CZPenaltyDef::updateModeResult(){
+    int modeIndex = static_cast<int>(resultMode);
+    if(modeIndex < 0 || modeIndex >= 5){
+        return;
+    }
+
+    if(lastPenaltyConceded){
+        modeConcede[modeIndex]++;
+    }
+    else{
+        modeSuccess[modeIndex]++;
+    }
+
+    if(modeConcede[modeIndex] > modeSuccess[modeIndex]){
+        defMode = nextMode(resultMode);
+    }
 }

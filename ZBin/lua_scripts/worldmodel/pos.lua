@@ -382,3 +382,8 @@ function getBackPos()
 	end
 	return bPos
 end
+
+
+function goaliePos()
+    return CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 100, 0)
+end

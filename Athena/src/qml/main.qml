@@ -227,9 +227,9 @@ Window {
 
     // Auto initialization : added by Teleporter-20001
     property bool quickStart : false;
-    property bool shouldBeYellow : true;
+    property bool shouldBeYellow : false;
     property bool shouldBeRight : false;
-    property bool shouldBeReal : false;
+    property bool shouldBeReal : true;
 
     function considerToStartgrsim() {
         // start grsim if in simulation

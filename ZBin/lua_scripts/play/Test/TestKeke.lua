@@ -50,11 +50,11 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(0, 2500) or CGeoPoint:new_local(-3000, 0)
+local CENTER = IS_CHIP and CGeoPoint:new_local(0, -1500) or CGeoPoint:new_local(3000, -2500)
 
-local OFFSET = IS_CHIP and CVector:new_local(2500,0) or CVector:new_local(0,2500)
+local OFFSET = IS_CHIP and CVector:new_local(1500, 0) or CVector:new_local(1500, 0)
 
-local ROBOT_OFFSET = IS_CHIP and CVector:new_local(0, 400) or CVector:new_local(400,0)
+local ROBOT_OFFSET = IS_CHIP and CVector:new_local(500, 0) or CVector:new_local(500, 0)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
@@ -92,7 +92,7 @@ end
 
 local get_wait_pos = function(side,num)
 	return function()
-		local k = power()() / 100
+		local k = power()() / 30
 		if k < 0.3 then 
 			k = 0.3
 		elseif k > 1 then

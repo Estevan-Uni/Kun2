@@ -23,6 +23,9 @@
 #include "passChanllenge.h"
 #include <CUDAModule/CUDAModule.h>
 #include <QDebug>
+
+#include "CheckParamCompliance.h"
+
 extern Semaphore vision_to_decision;
 Semaphore decision_to_action(0);
 Semaphore runSelfPass(0);
@@ -56,6 +59,10 @@ void CDecisionModule::DoDecision(const bool visualStop)
 	/* 清空上一周期的历史任务                                               */
 	/************************************************************************/
 	TaskMediator::Instance()->cleanOldTasks();
+
+	// 检查参数状态，并在Athena面板进行warning
+	// mly, 26.4.1
+	checkMatchParamCompliance();
 
 
     /************************************************************************/

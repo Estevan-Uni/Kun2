@@ -448,9 +448,11 @@ public:
     int IsIMUAvailable(int num) {
         if(isSim) return true;
         bool ret;
+        // std::cout << "Thread " << pthread_self() << " attempting lock" << std::endl;
         robotMsg[num]._mutex.lock();
         ret = robotMsg[num].haveIMU;
         robotMsg[num]._mutex.unlock();
+        // std::cout << "Thread " << pthread_self() << " releasing lock" << std::endl;
         return ret;
     }
 

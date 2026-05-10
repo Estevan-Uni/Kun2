@@ -49,6 +49,7 @@ namespace  {
 CSelfPass::CSelfPass()
 {
     replan_flag = true;
+    testMode = false; // 3.26, mly
     next_pos = ZCUDAModule::instance()->getBestSelfPass();
     next_q = ZCUDAModule::instance()->getBestSelfPassQ();
     next_angle = task().player.angle;
@@ -63,6 +64,7 @@ CSelfPass::CSelfPass()
     ZSS::ZParamManager::instance()->loadParam(is_yellow, "ZAlert/IsYellow", false);
     ZSS::ZParamManager::instance()->loadParam(selfpass_dt, "Messi/selfpass_dt", 1);
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
+    ZSS::ZParamManager::instance()->loadParam(testMode, "SelfPass/testMode", false);
 
     rainbowDist = IS_SIMULATION ? 1100 : 2000;
 }
@@ -176,11 +178,34 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
     last_cycle = pVision->getCycle();
     const int robotNum = task().executor;
     ZCUDAModule::instance()->setNeymar(robotNum);
+    // static int change_cnt = 0;
+    // CGeoPoint prev_finals[5]; // 用于debug
     if (final_pos.dist(task().player.pos) > 1e-4) {
         ZCUDAModule::instance()->setNeymarPos(task().player.pos);
+        // prev_finals[change_cnt % 5] = task().player.pos;
+        // change_cnt++;
     }
+
+    // int records_to_show = (change_cnt < 5) ? change_cnt : 5;
+    // for (int i = 0; i < records_to_show; i++) {
+    //     int idx = (change_cnt - records_to_show + i) % 5;  // 从最早到最新排列
+    //     GDebugEngine::Instance()->gui_debug_msg(
+    //         CGeoPoint(-6000 + i*2000, -4700 ),
+    //         QString("Neymar[%1]: (%2, %3)")
+    //             .arg(i)
+    //             .arg(prev_finals[idx].x())
+    //             .arg(prev_finals[idx].y())
+    //             .toLatin1()
+    //     );
+    // }
+
     final_pos = task().player.pos;
     final_angle = task().player.angle;
+
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-1600),QString("(SP): final_pos(%1, %2)").arg(final_pos.x()).arg(final_pos.y()).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000,-1800),QString("final_angle: %1").arg(final_angle).toLatin1());
+    if(testMode){rainbowDebugMsg(CGeoPoint(4000,-2000), "SELFPASS IN TESTMODE NOW!!!!!");}
+
     TaskT myTask(task());
 
     myTask.executor = robotNum;
@@ -200,7 +225,16 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         next_q = ZCUDAModule::instance()->getBestSelfPassQ();
         replan_flag = false;
     }
+
+    // if (testMode) {
+    //     next_pos = task().player.pos;
+    // }
+
     next_angle = (final_pos-next_pos).dir();
+
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -2000), QString("next_pos(%1, %2)").arg(next_pos.x()).arg(next_pos.y()).toLatin1());
+    GDebugEngine::Instance()->gui_debug_x(next_pos, 2, COLOR_CYAN);
+
 
     // process frared
     if(frared) {
@@ -336,6 +370,11 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         myTask.player.pos = next_pos;
         myTask.player.angle = next_angle;
         myTask.player.kickpower = task().player.kickpower;
+
+        if (testMode) {
+            myTask.player.flag |= PlayerStatus::NOT_AVOID_PENALTY;
+        }
+
         setSubTask(TaskFactoryV2::Instance()->ChaseBall(myTask));
         if(verbose) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "CHASEBALL");

@@ -122,6 +122,7 @@ namespace{
     bool CIRCLE_DEBUG = false;
     bool USE_MESS = true;
     bool ONLY_CHIP = false;
+    bool ONLY_FLAT = false; // 4.21, mly
     bool NO_SELFPASS = false;
     bool NO_DIRECT = false;
     bool ONLY_SELFPASS = false;
@@ -220,6 +221,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(CIRCLE_DEBUG, "MessiNew/circleDebug", false);
         ZSS::ZParamManager::instance()->loadParam(USE_MESS, "MessiNew/useMess", true);
         ZSS::ZParamManager::instance()->loadParam(ONLY_CHIP, "MessiNew/onlyChip", false);
+        ZSS::ZParamManager::instance()->loadParam(ONLY_FLAT, "MessiNew/onlyFlat", false);
         ZSS::ZParamManager::instance()->loadParam(NO_SELFPASS, "MessiNew/noSelfPass", false);
         ZSS::ZParamManager::instance()->loadParam(NO_DIRECT, "MessiNew/noDirect", false);
         ZSS::ZParamManager::instance()->loadParam(ONLY_SELFPASS, "MessiNew/onlySelfPass", false);
@@ -247,6 +249,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(selfPassDecayStep, "MessiNew/selfPassDecayStep", 0.02);
 
+        ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
     }
 
@@ -632,12 +635,12 @@ void CMessiDecisionNew::chooseLeader()
                 changeLeader = true;
 
             }
-        } else if (leaderNum != bestInterPlayer ){
+        } else if (leaderNum != bestInterPlayer && bestInterPlayer != goalieNum) {
             changeLeader = true;
             leaderNum = bestInterPlayer;
             STATE::leaderChooseState += " INTERCEPT";
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2000,0),"New Best Leader!!!", COLOR_CYAN);
-
+            // if(leaderNum == 13) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, -400), "BBB", COLOR_WHITE);
         } else {
             STATE::leaderChooseState += " NO CHANGE";
         }
@@ -693,6 +696,7 @@ void CMessiDecisionNew::chooseLeader()
         STATE::leaderChooseState = "NO LEADER";
         return;
     }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6500, -100), QString("LEADER: %1").arg(leaderNum).toLatin1(), COLOR_WHITE);
 }
 
 // wang lijie add 2023.1.5 计算进攻的状态，压制性进攻还是防守反击
@@ -919,6 +923,9 @@ void CMessiDecisionNew::judgeLeaderState()
         canKick = normalCanKick;
         if(ONLY_CHIP){
             isFlat = false;
+        }
+        if(ONLY_FLAT){
+            isFlat = true;
         }
         if(!isFlat){
             passVel = BallModel::instance()->chipPassVel(pVision, passTarget);
@@ -1567,6 +1574,19 @@ void CMessiDecisionNew::generatePassInfo(){
         weakSideTarget = CGeoPoint(-9999, -9999);
         PASS::weakSidePassQ = -9999;
     }
+
+    if (ONLY_FLAT && Utils::IsInField(flatPassPos)) { // 4.21, only flat
+    forceChip = false;
+    isFlat = true;
+    passTarget = flatPassPos;
+    receiverNum = ZCUDAModule::instance()->getBestFlatPassNum();
+    normalPassVel = BallModel::instance()->flatPassVel(
+        pVision, passTarget, receiverNum, PASS::bufferTime, RECALCULATE::PASS_ANGLE_ERROR
+    );
+    if (Utils::InTheirPenaltyArea(passTarget, 0)) {
+        normalPassVel = shootVelLimit;
+    }
+}
 }
 
 //生成盘带信息
@@ -1576,7 +1596,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
     if(cycle - lastCalculateDribbleCycle > RECALCULATE::DRIBBLE_INTERVAL && !NO_SELFPASS){
         PASS::selfPassScore = ZCUDAModule::instance()->getBestSelfPassQ();
         dribbleTarget = ZCUDAModule::instance()->getBestSelfPass();
-        if(divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea){
+        if((divideArea(leaderPos) == middleSideWayArea || divideArea(leaderPos) == frontSideWayArea || divideArea(leaderPos) == backSideWayArea) && !selfpassTestMode){
             double length = leaderPos.dist(getFinalSelfPassPos());
             // lhc changed 2025.2.18, used a more simple and understandable way
                 // the formmer way 
@@ -1585,6 +1605,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
             CVector wVector = getFinalSelfPassPos() - leaderPos;
             dribbleTarget = leaderPos + 1200 * wVector.unit();
         }
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3200), QString("dribbleTarget: (%1, %2)").arg(dribbleTarget.x()).arg(dribbleTarget.y()).toLatin1(), COLOR_GREEN);
         lastCalculateDribbleCycle = cycle;
     }
     PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;

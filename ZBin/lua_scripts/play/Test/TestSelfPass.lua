@@ -64,16 +64,16 @@
 
 
 
-testPos = {
-    CGeoPoint:new_local(1000,1400),
-    CGeoPoint:new_local(4000,3000),
-    CGeoPoint:new_local(2000,3000),
-	CGeoPoint:new_local(2800,2400),
-    -- CGeoPoint:new_local(-2000,3000),
-    CGeoPoint:new_local(3000,-400)
-}
+	testPos = {
+		CGeoPoint:new_local(1000,1400),
+		CGeoPoint:new_local(4000,3000),
+		CGeoPoint:new_local(2000,3000),
+		CGeoPoint:new_local(2800,2400),
+		-- CGeoPoint:new_local(-2000,3000),
+		CGeoPoint:new_local(3000,-400)
+	}
 
-local selfpass_flag = false
+	local selfpass_flag = false
 
 gPlayTable.CreatePlay{
 
@@ -94,7 +94,7 @@ firstState = "init",
 	-- Kicker = task.goCmuRush(CGeoPoint:new_local(-2000,-3000),player.toBallDir("a"),_,_),
 	Kicker = task.fetchBall(CGeoPoint:new_local(-500,3000),_,true),
 	-- a = task.goCmuRush(ball.pos()+Utils.Polar2Vector(100,math.pi/2)),
-	match = ""
+	match = "(K)"
   },
 
 
@@ -105,7 +105,7 @@ firstState = "init",
 		end
 	end,
     Kicker = task.goSelfPass(testPos[1]),-- task.goSelfPass(IS_YELLOW and testPos[3] or testPos[4]),
-	match = "",
+	match = "(K)",
 },
 
 ["selfpass2"] = {
@@ -115,7 +115,7 @@ firstState = "init",
 		end
 	end,
     Kicker = task.goSelfPass(testPos[2]),
-	match = "",
+	match = "(K)",
 },
 
 name = "TestSelfPass",
@@ -126,3 +126,4 @@ applicable ={
 attribute = "attack",
 timeout = 99999
 }
+

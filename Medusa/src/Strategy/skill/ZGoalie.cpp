@@ -295,6 +295,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
         _state = CZGoalie::CLEAR;
         if (DEBUG) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -160 * 10), "CLEAR_BALL", 0);
         if (need_dribble_back) {
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -120 * 10), "ndb YES!!!", 0); 
             if (DEBUG) {
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -140 * 10), QString("DRIBBLE_BACK : %1").arg(frared).toLatin1(), 0);
             }
@@ -312,6 +313,7 @@ void CZGoalie::plan(const CVisionModule* pVision) {
                 setSubTask(PlayerRole::makeItGoto(player, dribble_pos, Utils::Normalize(ball2self.dir() + PARAM::Math::PI), CVector(0, 0), 0, 300 * 10, 50, 200 * 10, 30, flag));
             }
         } else {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-500 * 10, -120 * 10), "ndb NO!!!", 0); 
             TaskT playerTask = task();
             playerTask.player.kickpower = -9999 * 10;
             playerTask.player.chipkickpower = -9999 * 10;

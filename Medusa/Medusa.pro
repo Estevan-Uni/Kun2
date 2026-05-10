@@ -219,8 +219,8 @@ unix:!macx{
         CUDA_DIR = "/usr/local/cuda" # Path to cuda toolkit install
         SYSTEM_NAME = ubuntu
         SYSTEM_TYPE = 64
-        CUDA_ARCH = compute_61
-        CUDA_CODE = sm_61
+        CUDA_ARCH = compute_86
+        CUDA_CODE = sm_86
         NVCC_OPTIONS = --use_fast_math -Xcompiler
         NVCCFLAGS = $$NVCC_OPTIONS
         # include paths
@@ -491,7 +491,8 @@ SOURCES += \
     src/Algorithm/ballmodelV2.cpp \
     src/Algorithm/newrunpos.cpp \
     src/OpenACCModule/OpenACCModule.cpp \
-    src/OpenACCModule/OpenACCCore.cpp
+    src/OpenACCModule/OpenACCCore.cpp \
+    src/Utils/CheckParamCompliance.cpp
 
 HEADERS += \
     src/Algorithm/areadividing.h \
@@ -742,7 +743,8 @@ HEADERS += \
     src/Algorithm/ballmodelV2.h \
     src/Algorithm/newrunpos.h \
     src/OpenACCModule/OpenACCModule.h \
-    src/OpenACCModule/OpenACCCore.h
+    src/OpenACCModule/OpenACCCore.h \
+    src/Utils/CheckParamCompliance.h
 
 
 

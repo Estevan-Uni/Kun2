@@ -109,6 +109,8 @@ gRefPlayTable = {
     "Ref/KickOff/Ref_KickOff_offensive",
     "Ref/KickOff/Ref_KickOff_Direct",
     "Ref/KickOff/Ref_KickOff_Jack",
+    "Ref/KickOff/Ref_KickOff_2026N",
+
 -- FreeKickDef
     "Ref/CornerDef/Ref_CornerDefV1",
     "Ref/CornerDef/Ref_CornerDefV2",
@@ -232,6 +234,7 @@ gTestPlayTable = {
     "Test/TestBallBoundingModel",
     "Test/TestBallModel",
     "Test/TestGoalie",
+    "Test/TestGoalShuttleRun",
     "Test/TestPass",
     "Test/TestMinPower",
     "Test/TestGamepad",
@@ -265,4 +268,10 @@ gTestPlayTable = {
     "Test/TestShoot",
     "Test/TestRobotArriveTime",
     "Test/settlementAnimation",
+    "Test/TestSelfPassNew",
+    "Test/TestDefend",
+    "Test/TestRotate",
+    "Test/TestSelfPassDebug",
+    "Test/TestBallSpeedDecay",
+    "Test/TestInterceptPredict",
 }

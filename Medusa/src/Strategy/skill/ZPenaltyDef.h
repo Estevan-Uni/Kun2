@@ -39,6 +39,9 @@ private:
     void adjustParams();
     void setModeTask(penaltyDefModes mode, PenaltyDefParams param);
     void judgeChip();
+    bool isBallInOurGoal();
+    void updateModeResult();
+    penaltyDefModes nextMode(penaltyDefModes mode);
     double distDiff;
     int kickerNum;
     int keeperNum;
@@ -61,13 +64,19 @@ private:
     bool cowerOver;
     bool newCycle;
     bool theyCantChip;
+    bool lastPenaltyConceded;
+    bool hasPenaltyResult;
     std::chrono::time_point<std::chrono::steady_clock> startTime; //计时器开始时间
     penaltyDefModes defMode;
     penaltyDefModes lastMode;
+    penaltyDefModes resultMode;
     PenaltyDefParams params;
     DataDef data[20];
+    int modeSuccess[5];
+    int modeConcede[5];
     std::string currentRefereeMsg;
     std::string lastRefereeMsg;
+
 };
 
 #endif 

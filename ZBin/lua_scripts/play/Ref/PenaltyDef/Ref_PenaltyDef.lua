@@ -1,7 +1,7 @@
 local DSS_FLAG = flag.allow_dss + flag.dodge_ball + flag.avoid_stop_ball_circle
 
 local linePos = function(num)
-    return CGeoPoint:new_local(param.pitchLength/4, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
+    return CGeoPoint:new_local(param.pitchLength * 2 / 5, (num - math.floor(num/2)*2-0.5)*2*(-param.pitchWidth / 2 + (num - 1) * 250))
 end
 
 local function goaliePassPos()

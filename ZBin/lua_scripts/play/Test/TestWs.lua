@@ -208,8 +208,8 @@ firstState = "LineMotionBack",
       return "LineMotionBack"
     end
   end,
-  -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  Kicker = task.goCmuRush(lineMotionPos[2], 0),
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
+  -- Kicker = task.goCmuRush(lineMotionPos[2], 0),
   match = ""
 },
 

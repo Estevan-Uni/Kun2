@@ -76,6 +76,12 @@ private:
     bool lastInterState = false;
 
     double RUSH_DIR = 0;
+
+    CGeoPoint lockedInterPoint; // 4.20, 用于锁定interpoint禁止变化（实验性）
+    bool isInterPointLocked = false;
+    int interLockCounter = 0;
+    const int INTER_LOCK_FRAME = 30;  
+    bool useInterLock = false;
 };
 
 #endif //_GET_BALL_V4_H__

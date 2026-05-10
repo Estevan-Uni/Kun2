@@ -10,24 +10,32 @@ DEBUG_MATCH = CGetSettings("Debug/RoleMatch","Bool")
 gStateFileNameString = string.format(os.date("%Y%m%d%H%M"))
 Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 -- gTestPlay = "TestRectangle"
---gTestPlay = "TestNewMessi"
+-- gTestPlay = "TestNewMessi"
 -- gTestPlay = "TestZGetNew"
 -- gTestPlay = "TestRegulation"
 -- gTestPlay = "TestReguZbreak"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
+gTestPlay = "TestChaseKick"
 -- gTestPlay = "TestWs" 
-gTestPlay = "TestKeke"
+-- gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
 -- gTestPlay = "TestBack"
 -- gTestPlay = "TestGamepad"
 -- gTestPlay = "TestBreak"
+-- gTestPlay = "TestSelfPassNew"
+-- gTestPlay = "TestRun"
+-- gTestPlay = "TestDefend"
+-- gTestPlay = "TestRotate"
+-- gTestPlay = "TestSelfPassDebug"
+-- gTestPlay = "TestBallSpeedDecay"
+-- gTestPlay = "TestInterceptPredict"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {},
+        ["Kicker"]   = {15},
         ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }

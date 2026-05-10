@@ -145,7 +145,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
     // bool needchip = kick_flag & PlayerStatus::CHIP;
     // bool forcekick = kick_flag & PlayerStatus::FORCE_KICK;
     bool needkick = MessiDecisionNew::Instance()->getCanKick();
-    bool needchip = MessiDecisionNew::Instance()->getIsFlat();
+    bool needchip = !MessiDecisionNew::Instance()->getIsFlat(); // 4.21, 原来没有取反
     bool forcekick = MessiDecisionNew::Instance()->getCanKickNow();
     bool meShoot = MessiDecisionNew::Instance()->getMeShoot();
     // get inter time
@@ -317,6 +317,7 @@ void CZAttackNew::plan(const CVisionModule* pVision) {
         else if (lastTaskMode == TaskMode::ZCLEAR) {
             // just get rid of clearance
             if(precision == -1 ? dirDiff < PARAM::Math::PI/30 : dirDiff < precision){
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(5500, -4500), "ZCLEAR HERE!!!", COLOR_ORANGE);
                 if(needchip) KickStatus::Instance()->setChipKick(robotNum, power);
                 else if(needkick) KickStatus::Instance()->setKick(robotNum, power);
             }

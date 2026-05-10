@@ -8,6 +8,7 @@
 #include "BallSpeedModel.h"
 #include "parammanager.h"
 #include "staticparams.h"
+#include "GDebugEngine.h"
 namespace{
 	bool isNearPlayer = false;
 	bool isEnemyTouch = false;
@@ -53,12 +54,20 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 		_ballToucher=_kickerNum;
 	}
 	const MobileVisionT& ball = pVision->ball();
-    if (ball.Vel().mod()<7000 && ball.Vel().mod() - _lastBallVel < 5000 &&(_lastBallToucher!=_ballToucher||ball.Vel().mod()>_maxBallVel ||pVision->getCycle() - _maxCycle > 250)){
+    if (ball.Vel().mod()<7000 && ball.Vel().mod() - _lastBallVel < 5000 &&(_lastBallToucher!=_ballToucher||ball.Vel().mod()>_maxBallVel ||pVision->getCycle() - _maxCycle > 500/*old:250*/)){
 		_maxCycle=pVision->getCycle();
 		_maxBallVel=ball.Vel().mod();
 	}
 	_lastBallVel = ball.Vel().mod();
 
+	bool useMaxBallVelDebug = true;
+	if(useMaxBallVelDebug){
+		GDebugEngine::Instance()->gui_debug_msg(
+		ball.Pos(), 
+		QString("MaxBallVel: %1").arg(_maxBallVel).toLatin1(), 
+		COLOR_YELLOW
+		);
+	}
 }
 
 

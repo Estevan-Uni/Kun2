@@ -21,10 +21,10 @@ local revposes = {
 -- }
 
 
-local goal_point = CGeoPoint:new_local(6000,0)
+local goal_point = CGeoPoint:new_local(6000,-600)
 
 local poses = {
-	CGeoPoint:new_local(4400,-2300),
+	CGeoPoint:new_local(5000,-4300),
 }
 
 -- local poses = {
@@ -109,7 +109,7 @@ local getRevPos = function()
 end
 
 local kickWork = function()
-    return task.zget(getTarget(),_,3600,flag.dribble + flag.safe + flag.rush + flag.kick+ flag.chip,_)
+    return task.zget(getTarget(),_,5000,flag.dribble + flag.safe + flag.rush + flag.kick+ flag.chip,_)
 end
 
 
@@ -166,7 +166,7 @@ firstState = "init",
 	switch = function()
 		local touch_angle = math.abs(Utils.Normalize((ball.pos()-player.pos("Receiver")):dir() - (goal_point-player.pos("Receiver")):dir())) / math.pi * 180
 		debugEngine:gui_debug_msg(CGeoPoint:new_local(-1000,1000), string.format("touch_angle: %.2f", touch_angle))
-		if bufcnt(true, 150) or player.kickBall("Receiver") then
+		if bufcnt(true, 300) or player.kickBall("Receiver") then
 			return "init"
 		end
 	end,

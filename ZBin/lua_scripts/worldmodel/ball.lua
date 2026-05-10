@@ -16,6 +16,10 @@ function rawPos()
     return vision:rawBall():Pos()
 end
 
+function rawVel()
+    return vision:rawBall():Vel()
+end
+
 function vel()
     return vision:ball():Vel()
 end
@@ -32,8 +36,16 @@ function velDir()
     return vision:ball():Vel():dir()
 end
 
+function rawVelDir()
+    return rawVel():dir()
+end
+
 function velMod()
     return vision:ball():Vel():mod()
+end
+
+function rawVelMod()
+    return rawVel():mod()
 end
 
 function valid()

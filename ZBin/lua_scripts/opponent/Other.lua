@@ -1,7 +1,7 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
 --comment: 6v6 is now available 2023/4/13
-playerNum = 11
+playerNum = 6
 
 if playerNum == 6 then
 	gOppoConfig = {
@@ -16,7 +16,8 @@ if playerNum == 6 then
 		-- Shootout    = "Ref_BIG_penalty2021",
 		-- ShootoutDef = "Ref_Big_PenaltyDef_8V8",
 		PenaltyKick = "Ref_PenaltyKick",
-		PenaltyDef  = "Ref_PenaltyDef_DiegoAlves",
+		-- PenaltyDef  = "Ref_PenaltyDef_DiegoAlves",
+		PenaltyDef = "Ref_PenaltyDef",
 
 		NorPlay     = "NormalPlayNew11vs11",
 
@@ -53,7 +54,8 @@ elseif playerNum == 11 then
 	gOppoConfig = {
 		--KickOff     = "Ref_KickOff_11vs11",
 		-- KickOff = "Ref_KickOff_offensive",     --wang lijie add
-		KickOff = "Ref_KickOff_Jack", 
+		-- KickOff = "Ref_KickOff_Jack", 
+		 KickOff = "Ref_KickOff_2026N", -- 2026 national test
 		-- KickOff = "Ref_KickOff_Direct",
 		KickOffDef  = "Ref_KickOffDef_11vs11",	
 

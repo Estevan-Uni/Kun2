@@ -71,7 +71,7 @@ end
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
-            return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.96) --1.1
+            return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.85) --1.1
         end
         if not messinew:getIsFlat() then -- chip
             return messinew:getPassVel() * (IS_SIMULATION and 0.95 or 0.80)
@@ -414,6 +414,13 @@ local function ourBallJumpCond()
             end
             state = "Pass"
         end
+    end
+
+    if ATTACK_TEST then -- 4.22, mly
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-5800,-4800),"WARNING: ATTACK_TEST ON!!!")
+    end
+    if DEFEND_TEST then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-4800),"WARNING: DEFEND_TEST ON!!!")
     end
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)

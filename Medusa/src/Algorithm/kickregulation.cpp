@@ -86,7 +86,17 @@ CVector CKickRegulation::getRobotSupportVel(int player, bool forceDebug){
     const auto rotateSupport = CVector(-temp_rotateSupport.y(),temp_rotateSupport.x()).rotate(ct) + (Utils::Polar2Vector(rollingvel,meDir)*merotvel).rotate(PARAM::Math::PI/2); // 将rotateSupport旋转90度, 得到正确的方向
     //calculate ball rotate velocity contribute to robot, coeficent: coef4RealRotVel
 
-    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport;
+    // GDebugEngine::Instance()->gui_debug_msg(
+    //     CGeoPoint(-2280, 20), 
+    //     fmt::format("RS x:{:.1f} y:{:.1f} angle:{:.1f}", 
+    //                 rotateSupport.x(), 
+    //                 rotateSupport.y(), 
+    //                 rotateSupport.dir() * 180.0 / PARAM::Math::PI).c_str(), 
+    //     COLOR_CYAN
+    // );
+
+    double rotateTime = 2.0; // 26.4.8, mly, 额外的旋转补偿系数
+    const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport * rotateTime;
     //calculate ball flat velocity plus rotate velocity contribute to robot, coeficent: coef4RealVel
     
     const auto temp_meSupportVel = meSupportVel.rotate(-meDir); // 将meSupportVel转换到机器人坐标系
@@ -280,7 +290,7 @@ CVector CKickRegulation::getRegulateFlatVel(const int player, double needBallVel
     CVector kickVel = originBallVelNeed + (-meSupportVel);//希望的射球速度
     if (DEBUG_PRINT) {
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + meSupportVel, COLOR_GREEN);
-        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + originBallVelNeed, COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + originBallVelNeed, COLOR_ORANGE);
         GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + kickVel, COLOR_BLUE);
     }
     return kickVel;
@@ -307,7 +317,11 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         // const auto meDir = me.RawDir();
         double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
         if(rotVel*compensateAngle < 0)compensateAngle = 0;
-        double meDir = me.RawDir() + (fabs(rotVel) > 2 ? compensateAngle : 0);
+        // double meDir = me.RawDir() + (fabs(rotVel) > 2 ? compensateAngle : 0);
+        double meDir = me.RawDir() + pow((fabs(rotVel) / 3), 1.5) * compensateAngle; // 26.4.10, mly, 防止上一行写法出现的补偿角跳；如果要调整，则建议调整分母
+        // bool isCompensated = fabs(rotVel) > 2; // old
+        // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, -20), fmt::format("RawDir:{:.2f}° Compensate:{} CompAngle:{:.2f}° meDir:{:.2f}°", me.RawDir()/M_PI*180, isCompensated ? "Yes" : "No", compensateAngle/M_PI*180, meDir/M_PI*180).c_str());
+        
         // //calculate ball velocity by vision data and robot data
         CVector meSupportVel = getRobotSupportVel(player, forceDebug);
         // // if (isTurnAroundBall) meSupportVel = CVector(0,0); // should not use -- 2023.7.9 France
@@ -326,8 +340,9 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*kickVel,COLOR_BLUE);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*meSupportVel,COLOR_GREEN);
             GDebugEngine::Instance()->gui_debug_line(drawStart,drawStart+0.2*originBallVelNeed,COLOR_PURPLE);
-            GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",(Utils::Normalize(meDir - kickVel.dir()))/M_PI*180).c_str(),COLOR_GREEN);
-        }
+            // GDebugEngine::Instance()->gui_debug_msg(drawStart,fmt::format("KrE:{:.1f}°",(Utils::Normalize(meDir - kickVel.dir()))/M_PI*180).c_str(),COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(drawStart, fmt::format("KrE:{:.1f}° meDir:{:.2f} kickDir:{:.2f}° RawTarget:{:.2f}° supportVelDir:{:.2f}°", (Utils::Normalize(meDir - kickVel.dir()))/M_PI*180, meDir/M_PI*180, kickVel.dir()/M_PI*180, needDir/M_PI*180, meSupportVel.dir()/M_PI*180).c_str(), COLOR_GREEN);        
+            }
         double merotvel = (IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel();
         // if(tolerance < 3/180.0 * M_PI){
         //     if(fabs(merotvel) < 3) tolerance = 1.3 / 180 * M_PI;
@@ -339,6 +354,8 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
             const auto drawStart = me.Pos() + CVector(300, 500);
             GDebugEngine::Instance()->gui_debug_msg(drawStart, QString("Kr tolerance:%1 %2").arg(tolerance/M_PI*180).arg(in_tolerance).toLatin1(), COLOR_GREEN);
         }
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(2000, meDir), COLOR_ORANGE);
+        GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(2000, kickVel.dir()), COLOR_BLUE);
         last_dirError = dirError;
         if(in_tolerance){ 
             //GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,1200),QString("tolerance:%1").arg(tolerance).toLatin1());

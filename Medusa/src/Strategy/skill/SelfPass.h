@@ -20,6 +20,7 @@ private:
     double final_angle, next_angle;
     double next_q;
     bool replan_flag;
+    bool testMode; // 3.26, mly
     int last_cycle;
     int lastFraredCycle;
     int fraredOn;
