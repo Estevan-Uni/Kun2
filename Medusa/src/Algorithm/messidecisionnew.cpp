@@ -248,6 +248,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(selfPassDecayStep, "MessiNew/selfPassDecayStep", 0.02);
+        ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
         ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
@@ -1607,6 +1608,7 @@ void CMessiDecisionNew::generateDribbleInfo(){
         }
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-4000, -3200), QString("dribbleTarget: (%1, %2)").arg(dribbleTarget.x()).arg(dribbleTarget.y()).toLatin1(), COLOR_GREEN);
         lastCalculateDribbleCycle = cycle;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500, -2500), QString("DRIBBLETARGET: %1, %2").arg(dribbleTarget.x()).arg(dribbleTarget.y()).toLatin1(), COLOR_GREEN);
     }
     PASS::selfPassScore = PASS::selfPassScore - dribbleKeepCnt * selfPassDecayStep;
     dribbleDistance = pVision->ourPlayer(leaderNum).Pos().dist(dribbleTarget);

@@ -1,11 +1,18 @@
 	-- 开启SelfPass/testMode
-	
-local testPos = { -- 全场
-		CGeoPoint:new_local(-3500, -3500),
-		CGeoPoint:new_local(3500, 3500),
-		CGeoPoint:new_local(-3500, -3500),
-		CGeoPoint:new_local(3500, 3500)
-	}
+
+-- local testPos = { -- 全场
+-- 	CGeoPoint:new_local(-3500, -3500),
+-- 	CGeoPoint:new_local(-3500, 3500),
+-- 	CGeoPoint:new_local(-3500, -3500),
+-- 	CGeoPoint:new_local(-3500, 3500)
+-- }
+local testPos = { -- 下半场
+	CGeoPoint:new_local(-4800, -3000),
+	CGeoPoint:new_local(4800, -3000),
+	CGeoPoint:new_local(-3500, -3500),
+	CGeoPoint:new_local(-3500, 3500)
+}
+
 
 -- testPos = { -- 半场
 -- 	CGeoPoint:new_local(-5000, -3500),
@@ -13,6 +20,7 @@ local testPos = { -- 全场
 -- 	CGeoPoint:new_local(-5000, -3500),
 -- 	CGeoPoint:new_local(-1000, -1000)
 -- }
+
 local selfpass_flag = false
 
 local function findNearestPosIndex()
@@ -52,6 +60,7 @@ firstState = "init",
 		end
 	end,
 	a = task.fetchBall(testPos[i],_,true),
+
 	match = "(a)"
   },
 
@@ -68,11 +77,11 @@ firstState = "init",
 
 ["selfpass2"] = {
 	switch = function()
-		if bufcnt(player.toPointDist("a",testPos[nextIndex(i,2)]) < 500,10) then
-            return "selfpass3"
+		if bufcnt(player.toPointDist("a",testPos[2]) < 1000,10) then
+            return "selfpass1"
 		end
 	end,
-    a = task.goSelfPass(testPos[nextIndex(i,2)], player.toTargetDir(testPos[nextIndex(i,2)], "a")),
+    a = task.goSelfPass(testPos[2], player.toTargetDir(testPos[2], "a")),
 	match = "(a)",
 },
 
@@ -83,6 +92,7 @@ firstState = "init",
 		end
 	end,
 	a = task.goSelfPass(testPos[nextIndex(i,3)], player.toTargetDir(testPos[nextIndex(i,3)], "a")),
+
 	match = "(a)",
 },
 

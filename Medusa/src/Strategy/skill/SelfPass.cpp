@@ -224,6 +224,7 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         next_pos = MessiDecisionNew::Instance()->getDribbleTarget();
         next_q = ZCUDAModule::instance()->getBestSelfPassQ();
         replan_flag = false;
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2600,-200),QString("NEXTPOS: %1, %2").arg(next_pos.x()).arg(next_pos.y()).toLatin1());
     }
 
     // if (testMode) {
@@ -437,4 +438,3 @@ CPlayerCommand* CSelfPass::execute(const CVisionModule *pVision){
     if (subTask()) return subTask()->execute(pVision);
     return nullptr;
 }
-

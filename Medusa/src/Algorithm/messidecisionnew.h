@@ -221,7 +221,8 @@ private:
     CGeoRound LautaroRound;
     vector<CGeoPoint> finalSelfPassPosCandidates; 
 
-    bool selfpassTestMode; // mly, 26.3.31, for TestSelfPassNew script
+    bool selfpassTestMode;
+
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;

@@ -1,3 +1,9 @@
+
+-- if not gRoleFixNum then
+--     gRoleFixNum = {}
+-- end
+-- gRoleFixNum["Goalie"] = {15} 
+
 gPlayTable.CreatePlay{
 
 firstState = "defense",
@@ -5,11 +11,10 @@ firstState = "defense",
 ["defense"] = {
     switch = function()
     end,
-    -- b = task.siuuuBack(2),
-    Goalie = task.zgoalie(),
-    -- d = task.siuuuBack(2),
-    match = "[G]"
-    -- match = "{gbd}"
+    b = task.siuuuBack(2),
+    g = task.zgoalie(),
+    d = task.siuuuBack(2),
+    match = "{gbd}"
 },
 
 name = "TestDefend",
