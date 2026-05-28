@@ -104,15 +104,10 @@ double CChaseBall::generateKickPower(const CVisionModule* pVision)
         }
     }
     if (fabs(task().player.kickpower) > 1e-4) kick_power = task().player.kickpower;
-    // kick_power*=kickPowerRatio;
-    // // if(!isSim)kick_power = 10;
-    kick_power = 10;
-
-    if (chaseball_verbose) {
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4500,3600), 
-        QString("selfpass:%1,%2,%3").arg(kick_power/kickPowerRatio).arg(kick_power).arg((fabs(task().player.kickpower) > 1e-4) ? 1 : 0).toLatin1(),
-        COLOR_WHITE);
-}    return kick_power;
+    kick_power*=kickPowerRatio;
+    if(!isSim)kick_power = 10;
+    if (chaseball_verbose) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4500,3600), QString("chaseballPower: %1").arg(kick_power).toLatin1(),COLOR_WHITE);
+    return kick_power;
 }
 
 void CChaseBall::plan(const CVisionModule* pVision)

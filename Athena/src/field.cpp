@@ -589,12 +589,7 @@ void Field::init() {
     repaint();
 }
 void Field::repaint() {//change here!!!!!!!
-
-
-
-    if(!_draw) return;   // 新增：不需要展示时直接跳过
-
-    
+    if(!_draw) return;
     if(pixmapMutex.try_lock()){
         pixmap->fill(COLOR_DARKGREEN);
         paintInit();
@@ -620,12 +615,7 @@ void Field::run(){
 }
 
 void Field::runOnce(){
-
-
-    if(!_draw) return;   // 新增：不需要展示时直接跳过
-
-
-
+    if(!_draw) return;
     if(imageMutex.try_lock()){
         image->fill(Qt::transparent);
         switch(_type) {
@@ -665,12 +655,7 @@ void Field::paintInit() {
     drawSelectedArea();
 }
 void Field::draw() {
-
-
-    if(!_draw) return;   // 新增：不需要展示时直接跳过
-
-
-
+    if(!_draw) return;
     repaint();
 }
 void Field::drawBallLine() {

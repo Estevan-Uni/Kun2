@@ -330,12 +330,68 @@ void CZBack::plan(const CVisionModule *pVision)
     // turn on DSS if far from PenaltyArea
     if (!Utils::InOurPenaltyArea(me.Pos(), DSS_DIST_FROM_PENALTY)) GuardTask.player.flag = PlayerStatus::ALLOW_DSS;
 
+
+
+    bool safe4back2getball = true; // back get ball, 2026
+    double check_dist_thres = 500;
+
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) { // 如果本车周边一定距离内有非己方后卫，那么后卫不负责拿球
+        if (i == player) continue;
+        const PlayerVisionT& other = pVision->ourPlayer(i);
+        if (other.Valid()) {
+            if (!TaskMediator::Instance()->isBack(i) && me.Pos().dist(other.Pos()) < check_dist_thres) {
+                safe4back2getball = false;
+                break;
+            }
+        }
+    }
+
     // L
     // set sub task IMPORTANT
-    if(cur_state == NOR_DEF || cur_state == ABNOR_DEF) {
-        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    if(safe4back2getball){
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            const PlayerVisionT& enemy = pVision->theirPlayer(i);
+            if (enemy.Valid()) {
+                if (me.Pos().dist(enemy.Pos()) < check_dist_thres) {
+                    safe4back2getball = false;
+                    break;
+                }
+            }
+        }
     }
-    else {
+
+    double getball_thres = 300; // 后卫主动拿球
+    int bestenemy = ZSkillUtils::instance()->getTheirBestPlayer();
+    int holdenemy = ZSkillUtils::instance()->getTheirHoldingPlayer();
+    CGeoPoint shootPos = ball.Valid() ? ball.Pos() : holdenemy == -1 ? pVision->theirPlayer(bestenemy).Pos() : pVision->theirPlayer(holdenemy).Pos(); // same in SiuuuBack.cpp
+    bool setBackGetBall = false;
+    if(safe4back2getball && ball.Vel().mod() < 100 && me.Pos().dist(shootPos) < PARAM::Vehicle::V2::PLAYER_SIZE + getball_thres && !Utils::InOurPenaltyArea(shootPos, PARAM::Vehicle::V2::PLAYER_SIZE)) { // mly, 26.5.17
+            int closestBack = -1;
+            double minDist = 1e9;
+
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                if(pVision->ourPlayer(i).Valid() && TaskMediator::Instance()->isBack(i)) {
+                    double dist = pVision->ourPlayer(i).Pos().dist(ball.Pos());
+                    if(dist < minDist) {
+                        minDist = dist;
+                        closestBack = i;
+                    }
+                }
+            }
+
+            if(closestBack == player) {
+                // if(messinew->getLeaderNum()) {
+                //     CGeoPoint leaderPos = messinew->getLeaderPos();
+                //     GuardTask.player.angle = (leaderPos - me.Pos()).dir();
+                // }
+                GuardTask.player.pos = ball.Pos();
+                setBackGetBall = true;
+                setSubTask(TaskFactoryV2::Instance()->GetBallV4(GuardTask));
+            }
+    }
+    if(!setBackGetBall && (cur_state == NOR_DEF || cur_state == ABNOR_DEF)) {
+        setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
+    }else if(!setBackGetBall) {
         // FETCH_DRIBBLE_TURN_PASS
         // makeItGetBallV4
         // 2021/05/12 change target

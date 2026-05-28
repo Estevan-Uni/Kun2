@@ -35,7 +35,7 @@ local chipTimePredict = function()
 end
 
 local function chipPow()
-    return cp.toTarget(chipPos(), 0.95)
+    return cp.toTarget(chipPos(), 0.9)
 end
 
 local function passPos(dx)

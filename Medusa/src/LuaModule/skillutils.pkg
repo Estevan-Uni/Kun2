@@ -16,4 +16,5 @@ class SkillUtils{
     double getTheirBestInterTime();
     int getTheirGoalie();
     bool isInFlyTime();
+    const string getBallStatus();
 };

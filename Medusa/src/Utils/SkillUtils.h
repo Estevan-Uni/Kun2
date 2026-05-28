@@ -197,6 +197,8 @@ class SkillUtils {
     //预测球反弹点和反弹速度
     bool predictBounceBall(const CVisionModule* pVision, const CGeoPoint targetPoint, CGeoPoint& bouncePoint, CVector& bounceVel);
 
+    double predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeoPoint testpoint, double maxBallVel, const double rollFriction);
+
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 
@@ -277,6 +279,14 @@ class SkillUtils {
     int ourLastBestRobot;
 
     BallStateVar ballState, lastBallState, filteredBallState;
+
+    bool useInterceptTest;
+
+    bool INTER_DEBUG;
+    int INTER_DEBUG_ROBOT_NUM;
+    bool USE_NEW_INTERPREDICT;
+    double MIN_ARRIVE_TIME_THRESHOLD;
+    double MAX_ARRIVE_TIME_THRESHOLD;
 };
 typedef Singleton<SkillUtils> ZSkillUtils;
 #endif

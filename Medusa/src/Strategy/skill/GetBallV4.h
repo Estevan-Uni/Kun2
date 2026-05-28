@@ -80,8 +80,11 @@ private:
     CGeoPoint lockedInterPoint; // 4.20, 用于锁定interpoint禁止变化（实验性）
     bool isInterPointLocked = false;
     int interLockCounter = 0;
-    const int INTER_LOCK_FRAME = 30;  
+    const int INTER_LOCK_FRAME = 25;  
     bool useInterLock = false;
+
+    CGeoPoint lastInterTouchPoint; // 4.28
+    bool hasLastInterTouchPoint = false;
 };
 
 #endif //_GET_BALL_V4_H__

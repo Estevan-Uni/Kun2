@@ -212,6 +212,9 @@ firstState = "beginning",
     --     exit_flag = false
     --     return "exit"
     -- end
+        if bufcnt(vision:getLuaRefereeMsg() == "TheirIndirectKick", 5.5 * param.frameRate) then
+            return "exit"
+        end
         if (cond.ballMoved() and not vision:getLuaRefereeMsg() == "GameStop") or cond.isGameOn() then
             return "exit"
         end

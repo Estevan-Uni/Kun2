@@ -45,7 +45,7 @@ firstState = "Defend",
 		if cond.ballMoved() then
 			return "exit"
 		end
-		if bufcnt(true, 5.5*param.frameRate) then
+		if bufcnt(true, 10.5*param.frameRate) then
 			return "Attack"
 		end
 	end,

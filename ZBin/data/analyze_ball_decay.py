@@ -779,24 +779,33 @@ class BallSpeedAnalyzer:
 
 
 def main():
-    print("\n🔵 Ball Speed Decay Analyzer - Two-Stage Model")
-    print("=" * 100)
-
-    use_sim = False
-    if Path(REAL_LOG_FILE).exists():
-        log_file = REAL_LOG_FILE
-        mode = "Real Robot"
-    elif Path(SIM_LOG_FILE).exists():
+    print("选择数据源: (1) 实机  (2) 仿真")
+    choice = input("请输入 (1 或 2): ").strip()
+    if choice == "2":
         log_file = SIM_LOG_FILE
         mode = "Simulation"
         use_sim = True
     else:
-        print("✗ 数据文件不存在！")
-        print(f"  预期位置: {REAL_LOG_FILE} 或 {SIM_LOG_FILE}")
-        return
+        log_file = REAL_LOG_FILE
+        mode = "Real Robot"
+    print("\n🔵 Ball Speed Decay Analyzer - Two-Stage Model")
+    print("=" * 100)
 
-    print(f"📂 模式: {mode}")
-    print(f"📄 数据文件: {log_file}\n")
+    # use_sim = False
+    # if Path(REAL_LOG_FILE).exists():
+    #     log_file = REAL_LOG_FILE
+    #     mode = "Real Robot"
+    # elif Path(SIM_LOG_FILE).exists():
+    #     log_file = SIM_LOG_FILE
+    #     mode = "Simulation"
+    #     use_sim = True
+    # else:
+    #     print("✗ 数据文件不存在！")
+    #     print(f"  预期位置: {REAL_LOG_FILE} 或 {SIM_LOG_FILE}")
+    #     return
+
+    # print(f"📂 模式: {mode}")
+    # print(f"📄 数据文件: {log_file}\n")
 
     analyzer = BallSpeedAnalyzer(log_file)
 

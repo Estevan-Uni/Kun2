@@ -113,6 +113,8 @@ CParamCompliance::CParamCompliance()
     addCheck("GetBall/twoSegFric", false);
     addCheck("GetBall/useBallModelV2", false);
     addCheck("GetBall/useRushForceAcc", false);
+    addCheck("GetBall/InterceptOnly", false);
+    addCheck("GetBall/USE_NEW_INTERPREDICT", true);
     addCheck("HeatMap/Show", false);
     addCheck("HeatMap/ShowFreeKickPos", false);
     addCheck("HeatMap/ShowOtherPos", false);
@@ -265,7 +267,10 @@ CParamCompliance::CParamCompliance()
     addCheck("chipsolver/USE_CHIPSOLVER_IN_MEDUSA", true);
     addCheck("chipsolver/debug_flag", false);
     addCheck("chipsolver/time_flag", false);
-
+    addCheck("Intercept/Debug", false);
+    addCheck("Intercept/DebugRobotNum", -1);
+    addCheck("Intercept/MinDeltaTime", 0.05);
+    addCheck("Intercept/MaxDeltaTime", 0.1);
 }
 
 CParamCompliance::~CParamCompliance()

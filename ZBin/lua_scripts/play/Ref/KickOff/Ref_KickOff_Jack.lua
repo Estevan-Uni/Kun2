@@ -231,7 +231,7 @@ firstState = "initial",
 			return "SecondPass"
 		end
 	end,
-	Leader   = task.zfreekick(KICKOFF_POS,kp.toTarget(KICKOFF_POS),_,flag.kick),
+	Leader   = task.zfreekick(KICKOFF_POS,kp.toTarget(KICKOFF_POS, 0.8),_,flag.kick),
 	Assister = task.continue(),
 	Special  = task.continue(),
 	Center   = task.continue(),
