@@ -142,6 +142,9 @@ private:
 	double _lastBallVel;
 	int _maxCycle;
 
+	int _kickOutCnt;
+	bool _lastKickOut;
+
 };
 
 typedef NormalSingleton< CBallStatus > BallStatus;

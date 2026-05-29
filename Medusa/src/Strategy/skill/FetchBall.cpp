@@ -180,10 +180,6 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                     if (fabs(Utils::Normalize(me.RawDir() - target2me.dir())) < SHOOT_ACCURACY){
                         KickStatus::Instance()->setKick(vecNumber, power);
                     }
-//                    setSubTask(PlayerRole::makeItStop(vecNumber, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-                    // setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 600, 8, 500, 5, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-                    setSubTask(PlayerRole::makeItGoto(vecNumber, carPos, medirstatic, CVector(0, 0), 0, 300, 3, 100, 3, PlayerStatus::ALLOW_DSS|PlayerStatus::NOT_AVOID_PENALTY));
-//                    setSubTask(PlayerRole::makeItOpenRun(vecNumber, ))
                 }
                 else{  // 如果是安全模式
                     double me_to_target_anglediff = abs(Utils::Normalize(me.Dir() - (target - me.Pos()).dir()));
@@ -263,7 +259,6 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                                 }
                             }
                         }
-                    }
 
                         if(verbose){
                         GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "PushBall", COLOR_WHITE);
@@ -287,20 +282,6 @@ void CFetchBall::plan(const CVisionModule* pVision) {
                         myTask.player.max_rot_speed = 5; //wmax
                         setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
                     }
-                    inDubins = true;
-                    notDribble = true;
-                    myFinalTarget = target + 1.2 * Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, target2me.dir());
-                    carPos = myFinalTarget;
-                    medirstatic = me.Dir();
-                    TaskT myTask(task());
-                    myTask.player.pos = ballPos;
-                    myTask.player.rotate_radius = 200;
-                    myTask.player.style = 2; //style
-                    myTask.player.dribble_power = isSim ? 2 : 1 ; //dribble_power
-                    myTask.player.vel = CVector(cur_pushSpeed, 0).rotate(me.Dir());
-                    myTask.player.angle = (target-me.RawPos()).dir(); //circle_out_angle
-                    myTask.player.max_rot_speed = 5; //wmax
-                    setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
                 }
             }
         }

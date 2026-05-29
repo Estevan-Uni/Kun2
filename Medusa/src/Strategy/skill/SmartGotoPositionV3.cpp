@@ -705,7 +705,7 @@ PlayerCapabilityT CSmartGotoPositionV3::setCapability(const CVisionModule* pVisi
         capability.maxAngularSpeed = MAX_ROTATION_SPEED_NEW;
         capability.maxAngularAccel = MAX_ROTATION_ACC_NEW;
         capability.maxAngularDec = MAX_ROTATION_ACC_NEW;
-    }
+    }   
     else if (vecNumber == TaskMediator::Instance()->goalie()) {
         capability.maxSpeed = MAX_TRANSLATION_SPEED_GOALIE;
         capability.maxAccel = MAX_TRANSLATION_ACC_GOALIE;

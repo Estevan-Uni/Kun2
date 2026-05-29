@@ -1,8 +1,8 @@
 -- wang lijie write
 -- go rectangle and avoid restricted zone to test ground
 local testPos = {
-    CGeoPoint:new_local(3500, -3500),
-    CGeoPoint:new_local(3500, 3500),
+    CGeoPoint:new_local(-2500, -3500),
+    CGeoPoint:new_local(-2500, 3500),
     CGeoPoint:new_local(-3500, 3500),
     CGeoPoint:new_local(-3500, -3500),
     CGeoPoint:new_local(3500, -3500),
@@ -61,23 +61,23 @@ gPlayTable.CreatePlay{
     -- },
         ["pos1"] = {
         switch = function()
-            if bufcnt(player.toTargetDist('Goalie')<100, 10) then
+            if bufcnt(player.toTargetDist('Kicker')<100, 10) then
                 return "pos2"
             end
         end,
 
-        Goalie = task.goCmuRush(testPos[1], math.pi),
-        match = "[G]"
+        Kicker = task.goCmuRush(testPos[1], math.pi),
+        match = "[K]"
     },
     
     ["pos2"] = {
         switch = function()
-            if bufcnt(player.toTargetDist('Goalie')<100, 10) then
-                return "pos3"
+            if bufcnt(player.toTargetDist('Kicker')<100, 10) then
+                return "pos1"
             end
         end,
-        Goalie = task.goCmuRush(testPos[2], math.pi*0.75),
-        match = "[G]"
+        Kicker = task.goCmuRush(testPos[2], math.pi*0.75),
+        match = "[K]"
     },
     
     ["pos3"] = {

@@ -230,7 +230,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     double t1,t2;
     double maxBallVel = BallStatus::Instance()->getBallMaxVel(); //球线上最大速度
     int cnt = 0;
-    double split_speed = maxBallVel * 0.6115 - 45;
+    double split_speed = maxBallVel * 0.90 - 750.0;
     bool dontHaveValidLastTestPoint = false;
 
     if(!useLastPoint){
@@ -920,7 +920,7 @@ double SkillUtils::predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeo
             }
         }
     } else {
-        double splitSpeed = maxBallVel * 0.6115 - 45;
+        double splitSpeed = maxBallVel * 0.90 - 750.0;
 
         if (V < splitSpeed) {
             // 只处于第二阶段：纯滚动摩擦
@@ -933,7 +933,7 @@ double SkillUtils::predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeo
 
         } else {
             // 第一阶段：较大减速度
-            double A1 = 8 * rollFriction;
+            double A1 = 7.5 * rollFriction;
             double t1 = (V - splitSpeed) / A1;
             double d1 = (V + splitSpeed) * t1 / 2.0;
 

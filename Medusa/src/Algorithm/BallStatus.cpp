@@ -54,11 +54,27 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 		_ballToucher=_kickerNum;
 	}
 	const MobileVisionT& ball = pVision->ball();
-    if (ball.Vel().mod()<7000 && ball.Vel().mod() - _lastBallVel < 5000 &&(_lastBallToucher!=_ballToucher||ball.Vel().mod()>_maxBallVel ||pVision->getCycle() - _maxCycle > 500/*old:250*/)){
+	const double ballVel = ball.Vel().mod();
+	const bool kickOut = _isKickedOut || _isChipKickOut;
+	GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -1800), QString("KickOut: %1, flat: %2, chip: %3").arg(kickOut?1:0).arg(_isKickedOut?1:0).arg(_isChipKickOut?1:0).toLatin1(), COLOR_GREEN);
+
+	if (kickOut && !_lastKickOut) {
+		_kickOutCnt = 1;
+	} else if (_kickOutCnt > 0 && _kickOutCnt < 10) {
+		_kickOutCnt++;
+	} 
+	_lastKickOut = kickOut;
+
+    if (ballVel<7000 && ballVel - _lastBallVel < 5000 &&(_kickOutCnt == 10 || _lastBallToucher!=_ballToucher || ballVel>_maxBallVel ||pVision->getCycle() - _maxCycle > 500/*old:250*/)){
 		_maxCycle=pVision->getCycle();
-		_maxBallVel=ball.Vel().mod();
+		_maxBallVel=ballVel;
+		if(_kickOutCnt == 10){
+			_kickOutCnt = 0;
+			GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("KickOut Detected! MaxBallVel: %1").arg(_maxBallVel).toLatin1(), COLOR_RED);
+		}
 	}
-	_lastBallVel = ball.Vel().mod();
+
+	_lastBallVel = ballVel;
 
 	bool useMaxBallVelDebug = true;
 	if(useMaxBallVelDebug){

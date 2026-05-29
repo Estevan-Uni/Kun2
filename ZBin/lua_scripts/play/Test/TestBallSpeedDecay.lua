@@ -6,7 +6,7 @@
 local STORE_DATA = true           -- 是否存储数据
 
 -- ========== 球速测试参数 ==========
-local start_power = 3000          -- 起始球速(mm/s) [可修改]
+local start_power = 1000          -- 起始球速(mm/s) [可修改]
 local max_power = 5000            -- 最大球速(mm/s) [可修改]
 local power_step = 500            -- 球速增量步长(mm/s) [可修改]
 local num_kicks = 3               -- 每个力度重复测试的次数
