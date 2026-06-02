@@ -2615,7 +2615,6 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         }
     }
 
-    return GetBallModes::INTER_TOUCH;
     if(useInterceptTest) return GetBallModes::INTER;
 
     if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()<2000) // 原逻辑：只要对方拿球则进入robbery，但是会导致robbery和rush乱跳, mly
