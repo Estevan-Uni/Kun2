@@ -14,7 +14,7 @@ namespace {
 const double FRAME_PERIOD = 1.0 / PARAM::Vision::FRAME_RATE;
 
 bool DEBUG_NO_ZERO_VEL = false;
-const double DEC_FACTOR = 2.0;
+const double DEC_FACTOR = 1.2;
 const double lowerBoundSpeedLimitRotate = 0;
 const double upperBoundSpeedLimitRotate = 300*10;
 const double min_max_angle_acc = 10.0;
@@ -51,6 +51,8 @@ double real_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositio
 double sim_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_acc_factor",QVariant(1.16)).toDouble();
 double sim_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_dec_factor",QVariant(2.0)).toDouble();
 double sim_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_rot_acc_factor",QVariant(2.0)).toDouble();
+
+double PRE_MAX_VEL = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_max_vel",QVariant(3000)).toDouble();
 
 // double pre_max_acc, pre_max_dec, pre_max_speed;
 // pre_max_acc = OUR_MAX_ACC_NEW;
@@ -559,6 +561,7 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
     // CVector finalDir = Utils::Polar2Vector(1.0, Target.Dir());
     // if(x*finalDir < 0) finalDir = -finalDir;
     // bool yMove = (fabs(x.theta(finalDir)) > PARAM::Math::PI / 180.0 * 30);  // 是否沿着机器人y轴移动
+    if(!IS_SIMULATION) pre_max_speed = PRE_MAX_VEL; // 我认为这里应该使用实车最大速度，而非激进的*下发最大速度* mly
     compute_motion_2d(x, v, targetVel,
                       pre_max_acc,
                       pre_max_dec,

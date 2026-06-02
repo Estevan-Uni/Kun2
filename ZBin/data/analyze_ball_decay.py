@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-4.16, mly vibe coding
+4.16, mly
 球速衰减曲线分析工具
 用于读取多条球速衰减曲线数据，绘制对比分析图表
 便于直观观察和拟合球运动模型参数

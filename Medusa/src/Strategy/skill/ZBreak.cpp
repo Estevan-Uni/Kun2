@@ -483,6 +483,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             KickStatus::Instance()->setKick(vecNumber, power);
         }
         else{
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,20*10),"ZBreak 1",COLOR_GREEN);
             bool isTurnAroundBall = (grabMode == AroundBallTurn || last_mode == AroundBallTurn);
             double origin_power = power;
             power = KickRegulation::instance()->regulateCheck(vecNumber, power, (final_target-me.Pos()).dir(), isChip, precision*PARAM::Math::PI/180.0, isTurnAroundBall,true);
@@ -490,6 +491,8 @@ void CZBreak::plan(const CVisionModule* pVision) {
             
             if ((setKick && canShoot) && ((shootGoal && canShootGoal) || !shootGoal)) {
                 if((shootGoal && canShootGoal) && !(power > 0.1)){  // 射门时只要能踢就踢
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,40*10),"ZBreak 2",COLOR_GREEN);
+
                     double shootDir = KickRegulation::instance()->getBallVel(vecNumber, origin_power, (final_target - me.Pos()).dir(), true);
                     CGeoLine shootLine(ball.Pos(), shootDir);
                     CGeoLine goalLine(CGeoPoint(PARAM::Field::PITCH_LENGTH/2, -PARAM::Field::GOAL_WIDTH/2), CGeoPoint(PARAM::Field::PITCH_LENGTH/2, PARAM::Field::GOAL_WIDTH/2));
@@ -517,6 +520,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
                     }
                 }
                 else if(power > 0.1){
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0,40*10),"ZBreak 3",COLOR_GREEN);
                     if(!isChip) KickStatus::Instance()->setKick(vecNumber, power);
                     else if(fraredOn >= 20) KickStatus::Instance()->setChipKick(vecNumber, power);
                     // else if(fraredOn >= 1  /*&&  (me.Pos().dist(pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer()).Pos())) > 240 */ ) KickStatus::Instance()->setChipKick(vecNumber, power);

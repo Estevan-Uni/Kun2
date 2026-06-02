@@ -416,12 +416,13 @@ local function ourBallJumpCond()
         end
     end
 
-    if ATTACK_TEST then -- 4.22, mly
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(-5800,-4800),"WARNING: ATTACK_TEST ON!!!")
+    if ATTACK_TEST then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-4000, -1000), "AT_ON!!", 19, 1, 2000, 1)
     end
     if DEFEND_TEST then
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-4800),"WARNING: DEFEND_TEST ON!!!")
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-4000, 1000), "DF_ON!!", 19, 1, 2000, 1)
     end
+
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4700),laststate)
@@ -467,7 +468,8 @@ local function receiverTask (p,F)
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
-            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS) --return task.zdrag(messinew:getReceiverPos())
+            return task.zdrag(messinew:getReceiverPos())
+            -- return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS) 
         end
     end
 end

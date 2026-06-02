@@ -311,6 +311,11 @@ void CParamCompliance::display()
 
 void checkMatchParamCompliance()
 {
-    CParamCompliance checker;
-    checker.display();
+    bool enableParamCheck;
+    ZSS::ZParamManager::instance()->loadParam(enableParamCheck, "Debug/EnableParamCheck", false);
+    
+    if (enableParamCheck) {
+        CParamCompliance checker;
+        checker.display();
+    }
 }
