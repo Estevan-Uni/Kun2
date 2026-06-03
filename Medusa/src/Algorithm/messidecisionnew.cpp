@@ -1164,6 +1164,12 @@ void CMessiDecisionNew::generateReceiverTime()
 void CMessiDecisionNew::generateShootInfo(){
     ShootModule::Instance()->generateShootInfo(pVision);
     canKickNow = false;
+
+    screenShootValid = false;
+    screenShootLeaderTarget = CGeoPoint(9999, 9999);
+    screenShootTarget = CGeoPoint(9999, 9999);
+    screenBlockEnemy = -1;
+
     //计算能否直接射门
     PASS::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
     // 维护最佳平射点和挑射点
@@ -1194,6 +1200,29 @@ void CMessiDecisionNew::generateShootInfo(){
     bool badPass = PASS::flatPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD && PASS::chipPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD;
     bool receiverCantShoot = !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
     bool nearPenalty = Utils::InTheirPenaltyArea(leaderPos, 1500) && leaderPos.x() <= 4800 && fabs(leaderPos.y()) <= PARAM::Field::PENALTY_AREA_DEPTH / 2 + 1200;
+
+
+
+
+    const CGeoPoint theirGoal(PARAM::Field::PITCH_LENGTH / 2.0, 0); // mly, 6.2
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+    bool leaderNearGoal = leaderPos.dist(theirGoal) < 5000 || Utils::InTheirPenaltyArea(leaderPos, 1500);
+    bool shouldCheckScreenShoot = !NO_SHOOT && _ourBall && leaderNearGoal;
+
+    if (shouldCheckScreenShoot) {
+        auto screenWindow = ShootModule::Instance()->findScreenShootWindowsOnTheirPenalty(pVision, leaderPos, 5.0 * PARAM::Vehicle::V2::PLAYER_SIZE, 3.0 * PARAM::Vehicle::V2::PLAYER_SIZE, 200.0, true);
+
+        if (screenWindow.valid) {
+            screenShootValid = true;
+            screenShootLeaderTarget = screenWindow.bestWindow.center;
+            screenShootTarget = CGeoPoint(PARAM::Field::PITCH_LENGTH / 2.0, screenWindow.bestWindow.center.y());
+            screenBlockEnemy = screenWindow.bestWindow.leftBlocker >= 0 ? screenWindow.bestWindow.leftBlocker : screenWindow.bestWindow.rightBlocker;
+        }
+    }
+
+
+
     meShoot = (badPass || receiverCantShoot) && nearPenalty && !canShoot && !NO_SHOOT && !isTouching && !canKickNow; //Jack notes, 避免在底线上强制调用zbreak，错失传球机会
     if(meShoot){
         canShoot = true;  //wang lijie add
@@ -1273,6 +1302,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if(leaderPos.x() <= -1500){
         PASS::chipPassQ *= 1.1;
     }
+    if(divideArea(chipPassPos) == frontSideWayArea) PASS::chipPassQ *= 1.1; // mly, 6.2
     if(pVision->ball().X() < chipLine){
         isFlat = false;
         forceChip = true;

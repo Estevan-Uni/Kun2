@@ -2,7 +2,23 @@
 #define _SHOOT_MODULE_
 
 #include <VisionModule.h>
+#include <vector>
 
+struct ShootWindowOnPenalty {
+    bool valid = false;
+    double yMin = 0.0;
+    double yMax = 0.0;
+    double width = 0.0;
+    CGeoPoint center;
+    int leftBlocker = -1;
+    int rightBlocker = -1;
+};
+
+struct ScreenShootWindowResult {
+    bool valid = false;
+    ShootWindowOnPenalty bestWindow;
+    std::vector<ShootWindowOnPenalty> windows;
+};
 // #define NEW_COMPENSATE	false
 
 class CShootModule{
@@ -17,6 +33,7 @@ public:
     CGeoPoint getCurrentShootPos(const CVisionModule *pVision, const CGeoPoint &pos, const int playerNum = -1);
     //判断以当前球员状态直接射门是否可行, 传入power为期望球速，传出power为应该踢出的球速
     bool canShootNow(const CVisionModule *pVision, const int &playerNum, double &power, CGeoPoint &target);
+
     //从球的位置能否射门
     bool canShoot(){
         return keepedCanShoot;
@@ -33,6 +50,8 @@ public:
     CGeoPoint leaderBestTarget(){
         return _leaderBestTarget;
     }
+
+    ScreenShootWindowResult findScreenShootWindowsOnTheirPenalty(const CVisionModule* pVision, const CGeoPoint& leaderPos, double inflateRadius, double minWindowWidth, double boundaryBuffer = 150.0, bool debug = false);
 
 private:
     void reset();

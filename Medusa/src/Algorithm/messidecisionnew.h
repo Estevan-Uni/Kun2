@@ -223,6 +223,11 @@ private:
 
     bool selfpassTestMode;
 
+    bool screenShootValid; // mly, 6.2
+    CGeoPoint screenShootLeaderTarget;
+    CGeoPoint screenShootTarget;
+    int screenBlockEnemy;
+
 };
 
 typedef NormalSingleton<CMessiDecisionNew> MessiDecisionNew;

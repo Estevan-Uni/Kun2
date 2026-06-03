@@ -74,7 +74,7 @@ local function getPassVel()
             return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.85) --1.1
         end
         if not messinew:getIsFlat() then -- chip
-            return messinew:getPassVel() * (IS_SIMULATION and 0.95 or 0.80)
+            return messinew:getPassVel() * (IS_SIMULATION and 0.9 or 0.80)
         end
         return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.95) --
     end

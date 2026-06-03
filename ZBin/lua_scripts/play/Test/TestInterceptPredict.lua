@@ -3,11 +3,11 @@ local kicker_number = 0
 local inter_number = 1
 local inter_start_cycle = 0
 
-local KICK_POS = CGeoPoint:new_local(-3500, -1800)
-local INTER_WAIT_POS = CGeoPoint:new_local(3000, 1800)
-local KICK_TARGET = CGeoPoint:new_local(1000, 2000)
+local KICK_POS = CGeoPoint:new_local(3500, -1000)
+local INTER_WAIT_POS = CGeoPoint:new_local(-3500, -1000)
+local KICK_TARGET = CGeoPoint:new_local(-3500, -3500)
 
-local KICK_POWER = 4500
+local KICK_POWER = 5000
 local KICK_FLAG = flag.dribble + flag.safe + flag.rush + flag.kick
 local MOVE_FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 local DRIBBLE_FLAG = flag.dribbling + flag.allow_dss
@@ -96,7 +96,7 @@ firstState = "init",
 		local can_kick = inter_pos_ready and kicker_pos_ready
 		-- debugEngine:gui_debug_msg(CGeoPoint:new_local(-4200, 1200), string.format("inter_ready:%s", tostring(inter_pos_ready)), 3)
 		-- debugEngine:gui_debug_msg(CGeoPoint:new_local(-4200, 1000), string.format("kicker_ready:%s", tostring(kicker_pos_ready)), 3)
-		if bufcnt(can_kick, 20, 1000) then
+		if bufcnt(can_kick, 20, 5000) then
 			return "kick"
 		end
 	end,

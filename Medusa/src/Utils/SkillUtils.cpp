@@ -239,7 +239,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     if(!useLastPoint){
         if(USE_NEW_INTERPREDICT){
                 static int lasttestpointUpdateCnt[PARAM::Field::MAX_PLAYER] = {0};
-                const int LASTTESTPOINT_UPDATE_INTERVAL = isSimulation ? std::max(1, int(PARAM::Vision::FRAME_RATE * 0.25)) : 5;
+                const int LASTTESTPOINT_UPDATE_INTERVAL = isSimulation ? std::max(1, int(PARAM::Vision::FRAME_RATE * 0.25)) : 10;
                 const double LAST_TESTPOINT_LINE_DIST_THRESHOLD = isSimulation ? 80.0 : 100.0;
                 const double LAST_TESTPOINT_LINE_ANGLE_THRESHOLD = 0.2;
                 const double minArriveTimeThreshold = isSimulation ? 0.02 : MIN_ARRIVE_TIME_THRESHOLD;
@@ -267,7 +267,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
                 CGeoPoint lastTestPointProjection = ballLine.projection(lasttestpoint[robotNum]);
                 CVector ball2LastTestPoint = lasttestpoint[robotNum] - ball.Pos();
-                if(lasttestpoint[robotNum].dist(lastTestPointProjection) < LAST_TESTPOINT_LINE_DIST_THRESHOLD && fabs(Utils::Normalize(ball2LastTestPoint.dir() - ball.Vel().dir())) < LAST_TESTPOINT_LINE_ANGLE_THRESHOLD){
+
+                bool posValidA = lasttestpoint[robotNum].dist(lastTestPointProjection) < LAST_TESTPOINT_LINE_DIST_THRESHOLD;
+                bool posValidB = fabs(Utils::Normalize(ball2LastTestPoint.dir() - ball.Vel().dir())) < LAST_TESTPOINT_LINE_ANGLE_THRESHOLD;
+                if(ball.Vel().mod() < 1800 && (ball.RawPos() - me.RawPos()).mod() <= 800) posValidB = true; // 实验中发现球速慢+近距离时有时触发posB检查为false，在此进行补偿
+                if(posValidA && posValidB) {
                     lastPositionValid = true;
                 }
 
@@ -323,7 +327,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2600), QString("lasttestpoint: %1, %2, meVel: %3").arg(lasttestpoint[robotNum].x()).arg(lasttestpoint[robotNum].y()).arg(me.RawVel().mod()).toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2800), QString("lastBallTime: %1, lastMeTime: %2, deltaTime: %3, cnt: %4").arg(lastBallArriveTime,0,'f',2).arg(lastMeArriveTime,0,'f',2).arg(deltaTime,0,'f',2).arg(lasttestpointUpdateCnt[robotNum]).toLatin1(), COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1, TimeValid: %2, allowUpdate: %3, dontHaveValid: %4").arg(lastPositionValid ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1 %2, TimeValid: %3, allowUpdate: %4, dontHaveValid: %5").arg(posValidA ? "T" : "F").arg(posValidB ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_x(lasttestpoint[robotNum], COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_arc(lasttestpoint[robotNum], 100, 0.0f, 360.0f, COLOR_CYAN);
                 }
@@ -333,7 +337,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     testPoint = lasttestpoint[robotNum];
                     
                 }
-                if(!allowUpdateTestPoint || (lastPositionValid && (ball.RawPos() - me.Pos()).mod() < 800)) { // 防止突然后跳的解决措施搬到这里
+                if((!allowUpdateTestPoint || (lastPositionValid && (ball.RawPos() - me.Pos()).mod() < 800)) && !dontHaveValidLastTestPoint) { // 防止突然后跳的解决措施搬到这里
                     testPoint = lasttestpoint[robotNum];
                 }
                 else if((allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint){
@@ -2615,7 +2619,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         }
     }
 
-    if(useInterceptTest) return GetBallModes::INTER;
+    if(useInterceptTest && vecNum == 14) return GetBallModes::INTER;
 
     if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()<2000) // 原逻辑：只要对方拿球则进入robbery，但是会导致robbery和rush乱跳, mly
     {
