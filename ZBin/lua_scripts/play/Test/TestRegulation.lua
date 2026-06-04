@@ -1,5 +1,5 @@
 local PLACE_POS = CGeoPoint:new_local(-3500,2000)
-local SHOOT_TARGET = CGeoPoint:new_local(-6000, 1785)
+local SHOOT_TARGET = CGeoPoint:new_local(-6000, 0)
 local TURN_DIR = math.pi / 4
 local function getPassVel()
     local vel = function ()

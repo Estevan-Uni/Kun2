@@ -1,4 +1,7 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
+local SCREEN_BLOCK_FLAG = bit:_or(flag.not_avoid_our_vehicle,flag.not_avoid_their_vehicle)
+local SCREEN_BLOCK_ARRIVE_DIST = 120
+local USE_SCREEN_BLOCK = CGetSettings("MessiNew/USE_SCREEN_BLOCK", "Bool")
 USE_ZGET = CGetSettings("MessiNew/USE_ZGET", "Bool")
 local useDoubleStriker = CGetSettings("MessiNew/DOUBLE_STRIKER", "Bool")
 local useSideCounter = CGetSettings("MessiNew/SIDE_COUNTER", "Bool")
@@ -17,11 +20,11 @@ local BUSDEFENSE = false
 --使用helper的开关
 local USE_HELPER = true
 
-local USE_SIUUU_BACK = true
+local USE_SIUUU_BACK = false
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = false
+local ATTACK_TEST = true
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -74,7 +77,7 @@ local function getPassVel()
             return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.85) --1.1
         end
         if not messinew:getIsFlat() then -- chip
-            return messinew:getPassVel() * (IS_SIMULATION and 0.9 or 0.80)
+            return messinew:getPassVel() * (IS_SIMULATION and 0.95 or 0.80)
         end
         return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.95) --
     end
@@ -457,6 +460,16 @@ local function receiverTask (p,F)
     return function ()
         if MessiStateToString() == "fix" then
             return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
+        end
+        if USE_SCREEN_BLOCK and messinew:getScreenShootValid() then
+            local screenTarget = messinew:getReceiverPos()
+            debugEngine:gui_debug_x(screenTarget, 7)
+            debugEngine:gui_debug_msg(screenTarget, "screen block")
+            if player.toPointDist("Receiver", screenTarget) < SCREEN_BLOCK_ARRIVE_DIST then
+                debugEngine:gui_debug_msg(player.pos("Receiver"), "screen hold")
+                return task.stop()
+            end
+            return task.goCmuRush(screenTarget,player.toBallDir,_,SCREEN_BLOCK_FLAG)
         end
         if MessiStateToString() == "Counter" then
             return task.goCmuRush(sideCounterPos(),player.toBallDir,_,DSS)

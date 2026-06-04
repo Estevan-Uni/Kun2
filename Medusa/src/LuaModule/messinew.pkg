@@ -34,6 +34,7 @@ class CMessiDecisionNew {
     bool getCanKick();
     bool getCanWeakSidePass();
     bool getCanFlatFree();
+    bool getScreenShootValid();
     bool canSelfPass();
     bool freeKickFlatPass();
     bool kickOffDirect();

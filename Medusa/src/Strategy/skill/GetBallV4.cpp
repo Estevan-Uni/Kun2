@@ -671,7 +671,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         last_target_angle = target_angle;
 
                         // double vclose = fmin(ball.Vel().mod()+me.Pos().dist(ball.Pos())*2.0, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : fmin(ball.Vel().mod(), 3000));
-                        double vclose = fmin(ball.Vel().mod() * 1.1, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : fmin(ball.Vel().mod(), 3000));
+                        double vclose = fmin(ball.Vel().mod() * 1.1, ((fraredOn>5) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) ? 1000 : fmin(ball.Vel().mod() * 1.05, 3000)); // mly, *1.05
                         if((me.Pos().dist(ball.Pos()) < 200 && fabs(errorAngle) < (10.0/180.0*PARAM::Math::PI) && ball.Vel().mod()<1500)) vclose = fmin(ball.Vel().mod()+500, 1500);
                         bool ready2acc = me.Pos().dist(meProPoint) < 200 && fabs(Utils::Normalize(me.Dir()-ballFiltered.dir())) < PARAM::Math::PI/180.0*30;
                         if( (fabs(errorAngle)<10.0/180.0*PARAM::Math::PI && (me.Pos().dist(ball.Pos())>300 || me.Pos().dist(ball.Pos())>100&&ball.Vel().mod()>1000) )){
@@ -1225,19 +1225,20 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 );
             }
         }
-        if(!IS_SIMULATION
-            &&fabs(Utils::Normalize(me.Dir() - (ball.Vel().dir() + PARAM::Math::PI))) < 45 * PARAM::Math::PI / 180 // facing the ball
-            && me.Pos().dist(ballLine.projection(me.Pos())) < ball.Pos().dist(ballLine.projection(me.Pos())) / 2 // near ballLine 
-            && me.Pos().dist(ballLine.projection(me.Pos())) < 500
-            && ball.Vel().mod() < 1500 // ball moving slowly
-            && fabs(Utils::Normalize(me.Vel().mod() < 1000 || me.Vel().dir() - ball.Vel().dir() < 60 * PARAM::Math::PI / 180))) // robot moving slowly or backing
-        {
-            getballTask.player.pos = ball.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, ball.Vel().dir());// + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, ball.Vel().dir());
-            setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "Direct Chase for Inter!", COLOR_RED);
-        }
-        // getballTask.player.dribble_power = 3; // 2026 national
-        else setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
+        // if(!IS_SIMULATION
+        //     &&fabs(Utils::Normalize(me.Dir() - (ball.Vel().dir() + PARAM::Math::PI))) < 45 * PARAM::Math::PI / 180 // facing the ball
+        //     && me.Pos().dist(ballLine.projection(me.Pos())) < ball.Pos().dist(ballLine.projection(me.Pos())) / 2 // near ballLine 
+        //     && me.Pos().dist(ballLine.projection(me.Pos())) < 500
+        //     && ball.Vel().mod() < 1500 // ball moving slowly
+        //     && fabs(Utils::Normalize(me.Vel().mod() < 1000 || me.Vel().dir() - ball.Vel().dir() < 60 * PARAM::Math::PI / 180))) // robot moving slowly or backing
+        // {
+        //     getballTask.player.pos = ball.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, ball.Vel().dir());// + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, ball.Vel().dir());
+        //     setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
+        //     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 2, -PARAM::Math::PI/1.5), "Direct Chase for Inter!", COLOR_RED);
+        // }
+        // // getballTask.player.dribble_power = 3; // 2026 national
+        // else setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
+        setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, getballTask.player.flag));
     }
     /*******************get ball out of their mouth!!!******************/
     if (getBallMode == GetBallModes::ROBBERY) {

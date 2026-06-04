@@ -2,23 +2,7 @@
 #define _SHOOT_MODULE_
 
 #include <VisionModule.h>
-#include <vector>
 
-struct ShootWindowOnPenalty {
-    bool valid = false;
-    double yMin = 0.0;
-    double yMax = 0.0;
-    double width = 0.0;
-    CGeoPoint center;
-    int leftBlocker = -1;
-    int rightBlocker = -1;
-};
-
-struct ScreenShootWindowResult {
-    bool valid = false;
-    ShootWindowOnPenalty bestWindow;
-    std::vector<ShootWindowOnPenalty> windows;
-};
 // #define NEW_COMPENSATE	false
 
 class CShootModule{
@@ -50,8 +34,6 @@ public:
     CGeoPoint leaderBestTarget(){
         return _leaderBestTarget;
     }
-
-    ScreenShootWindowResult findScreenShootWindowsOnTheirPenalty(const CVisionModule* pVision, const CGeoPoint& leaderPos, double inflateRadius, double minWindowWidth, double boundaryBuffer = 150.0, bool debug = false);
 
 private:
     void reset();
