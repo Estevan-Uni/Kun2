@@ -1,20 +1,23 @@
 local testPos  = {
-  CGeoPoint:new_local(-1732,-1000),
+  CGeoPoint:new_local(-4000,-3000),
   CGeoPoint:new_local(0,2000),
   CGeoPoint:new_local(1732,-1000),
   CGeoPoint:new_local(-3000,-2500),
-  CGeoPoint:new_local(3000,-2500)
+  CGeoPoint:new_local(3000,-2500),
+  CGeoPoint:new_local(-5000,-3000),
+  CGeoPoint:new_local(-2000,-1000)
 }
 
 local lineMotionPos = {
   CGeoPoint:new_local(-5000, -3500),
-  CGeoPoint:new_local(-2000, -3500)
+  CGeoPoint:new_local(5000, -3500),
+  CGeoPoint:new_local(0,-3500)
 }
 
 local ballPos = CGeoPoint:new_local(700, 2000)
 local startPos = CGeoPoint:new_local(500, 4000)
 local startAng = math.pi/2
-
+local circleMode =5  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
 local vel = CVector:new_local(0, 0)
 local maxvel=0
 local time = 120
@@ -174,27 +177,45 @@ firstState = "LineMotionBack",
 
 ["testCircleMotion"] = {
   switch = function()
-    if bufcnt(true, 100) then
-      return "circleMotionBack"
+    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(-6000,4000)) < 300, 50) then
+    --   return "circleMotionBack"
+    -- end
+    if bufcnt(true,300) then
+        return "circleMotionBack"
     end
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
-  -- Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
+  Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
+  -- Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
+    -- Kicker = function()
+    --     debugEngine:gui_debug_arc(testPos[7], 200, 0, 360)
+    --     return task.goCircleV2(testPos[7], 200, 0, 0, circleMode)
+    -- end,
+
   match = ""
 },
 
 ["circleMotionBack"] = {
   switch = function()
-    if bufcnt(true, 100) then
-      return "testCircleMotion"
+    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(6000,4000)) < 300, 50) then
+    --   return "testCircleMotion"
+    -- end
+    -- if bufcnt(player.toPointDist("Kicker", ball.pos())<300,100) then
+    --   return "testCircleMotion"
+    -- end
+    if bufcnt(true,300) then
+        return "testCircleMotion"
     end
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
-  -- Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(6000,4000),_,0),
+  Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
+  -- Kicker = task.zget(CGeoPoint:new_local(6000,-4000),_,0),
+  -- Kicker = function()
+  --   debugEngine:gui_debug_arc(testPos[6], 200, 0, 360)
+  --   return task.goCircleV2(testPos[6], 200, math.pi, 0, circleMode)
+  -- end,
   match = ""
 },
 
@@ -204,18 +225,21 @@ firstState = "LineMotionBack",
     if showtime then
       showTime()
     end
-    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 50) then
+    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 100) then
       return "LineMotionBack"
     end
+    -- if bufcnt(player.toPointDist("Kicker", lineMotionPos[3]) < 500, 5) then
+    --     return "LineMotionBack"
+    -- end
   end,
-  Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  -- Kicker = task.goCmuRush(lineMotionPos[2], 0),
-  match = ""
+  -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
+  Kicker = task.goCmuRush(lineMotionPos[2], 0),
+  match = "{K}"
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,50) then--50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,200) then--50) then
       if showtime then
         local socket = require("socket")
         startTime = socket.gettime()
@@ -223,8 +247,8 @@ firstState = "LineMotionBack",
       return "testLineMotion"
     end
   end,
-  Kicker = task.goCmuRush(lineMotionPos[1], -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
-  match = ""
+  Kicker = task.goCmuRush(lineMotionPos[1], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
 },
 
 ["trackLineGetBall"] = {
@@ -260,7 +284,8 @@ firstState = "LineMotionBack",
       return "trackLineGetBall"
     end
   end,
-  Kicker = task.zget(_,_,500,flag.dribble + flag.safe + flag.rush + flag.kick),
+  -- Kicker = task.zget(_,_,500,flag.dribble + flag.safe + flag.rush + flag.kick),
+  Kicker = task.zget(_,_,500,flag.dribble + flag.rush + flag.kick),
   match = ""
 },
 

@@ -665,14 +665,17 @@ void CSmartGotoPositionV3::plan(const CVisionModule* pVision)
     if(straightToGoal && (middlePoint-initTargetPos).mod() < 1){
         switch(task().player.motion_mode){
             case PlayerStatus::MotionMode::CHASE_BALL:{
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 500), QString("Use  SmoothGoto").toLatin1(), COLOR_GREEN);
                 setSubTask(TaskFactoryV2::Instance()->SmoothGoto(task()));
                 break;
             }
             case PlayerStatus::MotionMode::CIRCLE_MOTION:{
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 500), QString("Use  CircleMove").toLatin1(), COLOR_GREEN);
                 setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(task()));
                 break;
             }
             default:{
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 500), QString("Use  GotoPosition").toLatin1(), COLOR_GREEN);
                 setSubTask(TaskFactoryV2::Instance()->GotoPosition(newTask));
                 break;
             }

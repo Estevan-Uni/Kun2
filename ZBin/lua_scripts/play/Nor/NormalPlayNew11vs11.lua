@@ -22,7 +22,7 @@ local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 local ATTACK_TEST = false
-local DEFEND_TEST = false
+local DEFEND_TEST = true
 
 -- pick-up runpos button  wang lijie add
 local pickUpRun = false
