@@ -40,6 +40,9 @@ CBallStatus::CBallStatus(void):_chipkickstate(false)
 	ourBallCouter=0;
     ZSS::ZParamManager::instance()->loadParam(IS_SIMULATION,"Alert/IsSimulation",false);
 
+	_lastChipBallState = false;
+	_chipRollStableCnt = 0;
+
 	initializeCmdStored();
 }
 
@@ -65,18 +68,35 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 	} 
 	_lastKickOut = kickOut;
 
-    if (ballVel<7000 && ballVel - _lastBallVel < 5000 &&(_kickOutCnt == 10 || ballVel - _lastBallVel > 1000 || _lastBallToucher!=_ballToucher || ballVel>_maxBallVel ||pVision->getCycle() - _maxCycle > 300/*old:250*/)){
+	const bool chipBallState = ball.ChipBallState(); // 6.5，将挑球落地也纳入考虑
+	const bool chipJustLanded = _lastChipBallState && !chipBallState;
+
+	if (chipJustLanded) {
+		_chipRollStableCnt = 1;
+	} else if (_chipRollStableCnt > 0 && _chipRollStableCnt < 3) {
+		++_chipRollStableCnt;
+	}
+
+	const bool chipToStableRoll = (_chipRollStableCnt >= 3);
+	_lastChipBallState = chipBallState;
+
+    if (ballVel<7000 && ballVel - _lastBallVel < 5000 &&(chipToStableRoll || _kickOutCnt == 10 || ballVel - _lastBallVel > 1000 || _lastBallToucher!=_ballToucher || ballVel>_maxBallVel ||pVision->getCycle() - _maxCycle > 300/*old:250*/)){
 		// 分析：大多数情况下用于记录踢出球的最大速度，那么应该在以下情况进行最大球速更新：
 		// 1. 前提：球速准确，即数值正确（小于7000）且不是抖动（变化不超过5000）
 		// 2. 踢出后 / 非正常减速（也就是球速变化超过了正常滚或滑动的每帧减速度，暂定1000（用来包含反弹、脱嘴等情况）
 		// 3. 其他，包括触球者变化、球速增大等特例
 		// 4. 设置安全周期，但个人认为此处周期尽可能不超过球的踢出后自然减速所需时长（或者可以给踢出导致的最大速度更新单独设置一个更长的周期，不过目前不是这么做的）
 		// 6.1, mly
+
+		// 5. 挑球落地并稳定滚动也应当更新，否则会保留一个很大的初速度 6.5 mly
 		_maxCycle=pVision->getCycle();
 		_maxBallVel=ballVel;
 		if(_kickOutCnt == 10){
 			_kickOutCnt = 0;
 			GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("KickOut Detected! MaxBallVel: %1").arg(_maxBallVel).toLatin1(), COLOR_RED);
+		}
+		if (chipToStableRoll) {
+			_chipRollStableCnt = 0;
 		}
 	}
 

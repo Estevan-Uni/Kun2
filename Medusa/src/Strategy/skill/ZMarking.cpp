@@ -145,12 +145,12 @@ void CZMarking::plan(const CVisionModule* pVision){
         const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
         const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);
         const CGeoPoint enemyPos = enemy.Pos();
-        const CGeoPoint ballPos = ball.Pos();
         const double bodyDist = 20 * 10;
         const double safeRadius = 250;
 
-        CVector enemy2Ball = ballPos - enemyPos;
-        double blockBaseDir = enemy2Ball.mod() > 1.0 ? enemy2Ball.dir() : enemy.Dir();
+        const CGeoPoint goalCenter(-PARAM::Field::PITCH_LENGTH / 2, 0);
+        CVector enemy2Goal = goalCenter - enemyPos;
+        double blockBaseDir = enemy2Goal.mod() > 1.0 ? enemy2Goal.dir() : enemy.Dir();
         CGeoPoint centerPos = enemyPos + Utils::Polar2Vector(bodyDist, blockBaseDir);
         CGeoPoint markingPos = centerPos;
 

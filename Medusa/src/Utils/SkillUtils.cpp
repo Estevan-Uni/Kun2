@@ -126,6 +126,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_INTERPREDICT, "GetBall/USE_NEW_INTERPREDICT", true);
     ZSS::ZParamManager::instance()->loadParam(MIN_ARRIVE_TIME_THRESHOLD, "Intercept/MinDeltaTime", 0.05);
     ZSS::ZParamManager::instance()->loadParam(MAX_ARRIVE_TIME_THRESHOLD, "Intercept/MaxDeltaTime", 0.1);
+    ZSS::ZParamManager::instance()->loadParam(meArrive_validDebug, "Intercept/lastMeArriveTime_validDebug", false);
     ourLastBestRobot = 0;
 }
 SkillUtils::~SkillUtils() {
@@ -244,7 +245,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 const double LAST_TESTPOINT_LINE_ANGLE_THRESHOLD = 0.2;
                 const double minArriveTimeThreshold = isSimulation ? 0.02 : MIN_ARRIVE_TIME_THRESHOLD;
                 const double maxArriveTimeThreshold = isSimulation ? 0.1 : MAX_ARRIVE_TIME_THRESHOLD;
-                const double searchStartOffset = isSimulation ? 0.0 : 1000.0;
+                const double searchStartOffset = 1000.0;
                 const double acceptExtraDelta = isSimulation ? 0.0 : 0.02;
 
                 bool allowUpdateTestPoint = false;
@@ -323,7 +324,12 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     dontHaveValidLastTestPoint = true;
                 }
 
-
+                if(meArrive_validDebug) {
+                    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0 + i * 350, -1000), QString("%1").arg(lastValidMeArriveTime[i],6,'f',2).toLatin1(), COLOR_CYAN);
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0 + i * 350, -1300), QString("%1").arg(lastValidMeArriveTimeInited[i] ? "T" : "F").toLatin1(), COLOR_CYAN);
+                    }
+                }
                 if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2600), QString("lasttestpoint: %1, %2, meVel: %3").arg(lasttestpoint[robotNum].x()).arg(lasttestpoint[robotNum].y()).arg(me.RawVel().mod()).toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2800), QString("lastBallTime: %1, lastMeTime: %2, deltaTime: %3, cnt: %4").arg(lastBallArriveTime,0,'f',2).arg(lastMeArriveTime,0,'f',2).arg(deltaTime,0,'f',2).arg(lasttestpointUpdateCnt[robotNum]).toLatin1(), COLOR_CYAN);
@@ -337,10 +343,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     testPoint = lasttestpoint[robotNum];
                     
                 }
-                if((!allowUpdateTestPoint || (lastPositionValid && (ball.RawPos() - me.Pos()).mod() < 800)) && !dontHaveValidLastTestPoint) { // 防止突然后跳的解决措施搬到这里
+                // 新增条件：如果等待时间过长，也需要立刻更新(0.5秒)
+                if(deltaTime < 0.5 && (!allowUpdateTestPoint || (lastPositionValid && ball.RawPos().dist(lasttestpoint[robotNum]) < 800)) && !dontHaveValidLastTestPoint) { // 防止突然后跳的解决措施搬到这里
                     testPoint = lasttestpoint[robotNum];
                 }
-                else if((allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint){
+                else if(deltaTime > 0.5 || (allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint){
                     // 以 lasttestpoint 到当前球线的垂足作为搜索起点，避免横向误差累积
                     if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3800), "UPDATING NOW!", COLOR_CYAN);
@@ -448,7 +455,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
             // meArriveTime = predictedTime(me, testPoint); // 再次确保值的正确
         }
         if(!USE_NEW_INTERPREDICT || dontHaveValidLastTestPoint){
-            if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
+            if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3200), QString("I'm back in here now...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
             }
             for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
@@ -662,9 +669,6 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 GDebugEngine::Instance()->gui_debug_msg(interceptPoint, "Mark Enemy", COLOR_WHITE);
                 GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
                 GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
-            }
-            if(robotNum == 15){
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 2600), "interPoint case3", COLOR_CYAN);
             }
         }
     }

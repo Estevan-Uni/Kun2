@@ -22,6 +22,13 @@ local fixDefPos = {
     CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 500, - param.penaltyWidth / 2 - 500),
 }
 
+local fixDefPosSpare = {
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth / 2, param.penaltyWidth / 2  + 800),
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth / 2, - param.penaltyWidth / 2 - 800),
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 550, param.penaltyWidth / 4),
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 550, param.penaltyWidth / 4),
+}
+
 
 
 
@@ -181,15 +188,18 @@ local function isInCornerArea(pos, p)
         return pos:x() < cornerX and pos:y() < -param.penaltyWidth / 2
     else
         -- p在中间
-        return true
+        return pos:dist(p) < 1500
     end
 end
 local function newAreaTask(p)
-    local searchRadius = 1000
+    local searchRadius = 1500
     for i = 0, 10 do
         local enemy = vision:theirPlayer(i)
-        if enemy and enemy:Valid() and enemy:Pos():dist(p) < searchRadius or isInCornerArea(enemy:Pos(), p) then
-            return task.zmarking(i)
+        if enemy and enemy:Valid() then
+            local epos = enemy:Pos()
+            if epos:dist(p) < searchRadius or isInCornerArea(epos, p) then
+                return task.zmarking(0, nil, i)
+            end
         end
     end
     return task.goCmuRush(p, player.toBallDir, _, DSS)
@@ -229,18 +239,19 @@ local generateDefendTask = function()
     else
         skipIdx = 2  -- 球在中间，跳过第二个点
     end
-
-
     -- area NEW!!!
     for i = 1, #fixDefPos do
         if i ~= skipIdx then
-            table.insert(defendTaskTable, newAreaTask(fixDefPos[i]))
+            local newAreaTarget = fixDefPos[i]
+                if skipIdx ~= 2 then
+                    newAreaTarget = CGeoPoint:new_local(newAreaTarget:x() - 1300, newAreaTarget:y())
+                end
+            table.insert(defendTaskTable, newAreaTask(newAreaTarget))
             matchStr = matchStr..subStr[curindex]
             curindex = curindex + 1
         end
     end
     matchStr = matchStr..")(R"
-
 
     -- Receiver
     if USE_HELPER then
@@ -269,17 +280,20 @@ local generateDefendTask = function()
 
 
     -- Marking
+    local realAttackNum = defenceSquence:attackerAmount()
     for i=backNum+1, supportNum do
         local markingNum = i-dangerAmount-1
         if receiverMarking then
             markingNum = i-dangerAmount
         end
-        table.insert(defendTaskTable, task.zmarking(markingNum))
-        if curindex > 8 then
-            break
+        if realAttackNum > 0 and markingNum >= 0 and markingNum < realAttackNum then
+            table.insert(defendTaskTable, task.zmarking(markingNum))
+            if curindex > 8 then
+                break
+            end
+            matchStr = matchStr..subStr[curindex]
+            curindex = curindex + 1
         end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex + 1
     end
     matchStr = matchStr..")("
 

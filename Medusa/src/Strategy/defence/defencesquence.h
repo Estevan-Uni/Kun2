@@ -54,6 +54,7 @@ public:
         return supportPos.size();
     }
     bool enemyOrderChanged(){
+        if (lastEnemyOrder.size() != enemyOrder.size()) return true; // 6.5, mly
         int totalsize = std::min(lastEnemyOrder.size(), enemyOrder.size());
         for(int i=0; i<totalsize; i++){
             if(lastEnemyOrder.at(i).num != enemyOrder.at(i).num) return true;
