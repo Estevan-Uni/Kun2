@@ -588,6 +588,8 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
         accel_factor = 1.0;
         inter_predict_factor = 1.0;
     }
+    if(!IS_SIMULATION) OUR_MAX_SPEED = PRE_MAX_VEL; // 同理， mly
+
     // bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",robotNum)), false).toBool();
     // double max_acc, max_dec, max_spd;
     // if(!isNew) {
@@ -633,6 +635,7 @@ double predictedTime(const CGeoPoint& start, const CVector vel, const CGeoPoint 
         acc_factor = sim_acc_factor;
         dec_factor = sim_dec_factor;
     }
+    if(!IS_SIMULATION) OUR_MAX_SPEED = PRE_MAX_VEL; // 同理， mly
     compute_motion_2d(x, v, targetVel,
                       OUR_MAX_ACC,
                       OUR_MAX_DEC,

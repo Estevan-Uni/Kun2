@@ -171,7 +171,8 @@ gBayesPlayTable = {
     "Nor/NormalPlayMessi_8vs8",   
     "Nor/NormalPlayNew11vs11",  
     "Nor/GamepadPlay3vs3",
-    -- "Nor/NormalPlay4"
+    -- "Nor/NormalPlay4",
+    "Nor/NormalPlay11v11_2026I",
 }
 
 gTestPlayTable = {

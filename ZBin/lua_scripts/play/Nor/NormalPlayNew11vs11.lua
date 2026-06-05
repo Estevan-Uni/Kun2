@@ -15,7 +15,7 @@ local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1
 local FixPos = {threat1, threat2} 
 
 --大巴防守开关
-local BUSDEFENSE = false       
+local BUSDEFENSE = false
 
 --使用helper的开关
 local USE_HELPER = true
@@ -24,7 +24,7 @@ local USE_SIUUU_BACK = false
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = true
+local ATTACK_TEST = false
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add

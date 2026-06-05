@@ -31,7 +31,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestRotate"
 -- gTestPlay = "TestSelfPassDebug"
 -- gTestPlay = "TestBallSpeedDecay"
--- gTestPlay = "TestInterceptPredict"
+gTestPlay = "TestInterceptPredict"
 
 gRoleFixNum = {
         

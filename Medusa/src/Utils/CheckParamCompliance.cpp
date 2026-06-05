@@ -262,6 +262,7 @@ CParamCompliance::CParamCompliance()
     addCheck("ZGoalie/NewGoalie", true);
     addCheck("ZGoalie/USE_ADVANCE_CLEAR", true);
     addCheck("ZMarking/markingTouchMode", false);
+    addCheck("ZMarking/USE_BLOCK_MARKING", false);
     addCheck("chipsolver/CHIP_GETBALL_DEBUG", false);
     addCheck("chipsolver/CHIP_INTER_DEBUG", false);
     addCheck("chipsolver/USE_CHIPSOLVER_IN_MEDUSA", true);
