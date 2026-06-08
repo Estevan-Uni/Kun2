@@ -23,12 +23,12 @@ local maxvel=0
 local time = 120
 local kick_power = 4000
 local DSS_FLAG = bit:_or(flag.allow_dss, flag.dodge_ball)
-local showtime = true -- 是否显示trackline用时? (需要sudo apt install lua-socket)
+local showtime = false -- 是否显示trackline用时? (需要sudo apt install lua-socket)
 
 local startTime = 0
 local function showTime()
-  local socket = require("socket")
-  local currentTime = socket.gettime()
+  -- local socket = require("socket")
+  -- local currentTime = socket.gettime()
   local timeDiff = currentTime - startTime
   debugEngine:gui_debug_msg(lineMotionPos[2] + CVector:new_local(0, 200), string.format("UsedTime: %.2f", timeDiff))
 end
@@ -265,10 +265,10 @@ firstState = "LineMotionBack",
 ["gotoPos"] = {
   switch = function()
     if bufcnt(player.toTargetDist("Kicker") < 100, 50) then
-      if showtime then
-        local socket = require("socket")
-        startTime = socket.gettime()
-      end
+      -- if showtime then
+      --   local socket = require("socket")
+      --   startTime = socket.gettime()
+      -- end
       return "trackBallLine"
     end
   end,

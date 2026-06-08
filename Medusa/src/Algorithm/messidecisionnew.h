@@ -85,6 +85,10 @@ public:
     CGeoPoint getLautaroWaitPos(){return LautaroWaitPos;}
     CGeoPoint getSideCounterRunPos(){return sideCounterRunPos;}
     CGeoPoint getMiddlePickupPos(){return middlePickupPos;}
+
+
+
+    bool getScreenShootValid() {return screenShootValid;}
 private:
     void judgeState();
     void processGCCommand();
@@ -222,6 +226,15 @@ private:
     vector<CGeoPoint> finalSelfPassPosCandidates; 
 
     bool selfpassTestMode;
+
+    bool screenShootValid; // mly, 6.2
+    int screenBlockEnemy;
+    CGeoPoint screenReceiverTarget;
+    bool screenBlockLocked;
+    int screenBlockLockCycle;
+    int screenBlockReceiver;
+    int screenBlockLockedEnemy;
+    CGeoPoint screenBlockLockedTarget;
 
 };
 

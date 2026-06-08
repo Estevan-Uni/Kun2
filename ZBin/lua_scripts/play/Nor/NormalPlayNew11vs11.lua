@@ -1,4 +1,7 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
+local SCREEN_BLOCK_FLAG = bit:_or(flag.not_avoid_our_vehicle,flag.not_avoid_their_vehicle)
+local SCREEN_BLOCK_ARRIVE_DIST = 120
+local USE_SCREEN_BLOCK = CGetSettings("MessiNew/USE_SCREEN_BLOCK", "Bool")
 USE_ZGET = CGetSettings("MessiNew/USE_ZGET", "Bool")
 local useDoubleStriker = CGetSettings("MessiNew/DOUBLE_STRIKER", "Bool")
 local useSideCounter = CGetSettings("MessiNew/SIDE_COUNTER", "Bool")
@@ -12,12 +15,12 @@ local threat2 = CGeoPoint:new_local(param.pitchLength/2 - param.penaltyDepth - 1
 local FixPos = {threat1, threat2} 
 
 --大巴防守开关
-local BUSDEFENSE = false       
+local BUSDEFENSE = false
 
 --使用helper的开关
 local USE_HELPER = true
 
-local USE_SIUUU_BACK = true
+local USE_SIUUU_BACK = false
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -416,12 +419,13 @@ local function ourBallJumpCond()
         end
     end
 
-    if ATTACK_TEST then -- 4.22, mly
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(-5800,-4800),"WARNING: ATTACK_TEST ON!!!")
+    if ATTACK_TEST then
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-4000, -1000), "AT_ON!!", 19, 1, 2000, 1)
     end
     if DEFEND_TEST then
-        debugEngine:gui_debug_msg(CGeoPoint:new_local(0,-4800),"WARNING: DEFEND_TEST ON!!!")
+        debugEngine:gui_debug_msg(CGeoPoint:new_local(-4000, 1000), "DF_ON!!", 19, 1, 2000, 1)
     end
+
 
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4500), state)
     debugEngine:gui_debug_msg(CGeoPoint:new_local(-2000,4700),laststate)
@@ -457,6 +461,16 @@ local function receiverTask (p,F)
         if MessiStateToString() == "fix" then
             return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS)
         end
+        if USE_SCREEN_BLOCK and messinew:getScreenShootValid() then
+            local screenTarget = messinew:getReceiverPos()
+            debugEngine:gui_debug_x(screenTarget, 7)
+            debugEngine:gui_debug_msg(screenTarget, "screen block")
+            if player.toPointDist("Receiver", screenTarget) < SCREEN_BLOCK_ARRIVE_DIST then
+                debugEngine:gui_debug_msg(player.pos("Receiver"), "screen hold")
+                return task.stop()
+            end
+            return task.goCmuRush(screenTarget,player.toBallDir,_,SCREEN_BLOCK_FLAG)
+        end
         if MessiStateToString() == "Counter" then
             return task.goCmuRush(sideCounterPos(),player.toBallDir,_,DSS)
         end
@@ -467,7 +481,8 @@ local function receiverTask (p,F)
         elseif (getOurNum() <= 10 or BUSDEFENSE == 1) and MessiStateToString() == "GetBall" and not ATTACK_TEST then 
            return task.zmarking("Zero",_,getAttackerNum(0))
         else
-            return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS) --return task.zdrag(messinew:getReceiverPos())
+            return task.zdrag(messinew:getReceiverPos())
+            -- return task.goCmuRush(messinew:getReceiverPos(),player.toBallDir,_,DSS) 
         end
     end
 end

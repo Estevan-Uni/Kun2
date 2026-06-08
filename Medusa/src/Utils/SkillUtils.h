@@ -287,6 +287,7 @@ class SkillUtils {
     bool USE_NEW_INTERPREDICT;
     double MIN_ARRIVE_TIME_THRESHOLD;
     double MAX_ARRIVE_TIME_THRESHOLD;
+    bool meArrive_validDebug;
 };
 typedef Singleton<SkillUtils> ZSkillUtils;
 #endif

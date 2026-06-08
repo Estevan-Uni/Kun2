@@ -126,6 +126,7 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(USE_NEW_INTERPREDICT, "GetBall/USE_NEW_INTERPREDICT", true);
     ZSS::ZParamManager::instance()->loadParam(MIN_ARRIVE_TIME_THRESHOLD, "Intercept/MinDeltaTime", 0.05);
     ZSS::ZParamManager::instance()->loadParam(MAX_ARRIVE_TIME_THRESHOLD, "Intercept/MaxDeltaTime", 0.1);
+    ZSS::ZParamManager::instance()->loadParam(meArrive_validDebug, "Intercept/lastMeArriveTime_validDebug", false);
     ourLastBestRobot = 0;
 }
 SkillUtils::~SkillUtils() {
@@ -191,22 +192,22 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     auto res_time = 0.0;
     auto diffTime = 0.0;
     // 2026.5.14，暂时不用
-    // if(dist < maxRollingDist){
-    //     // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
-    //     auto& V = testVel;
-    //     auto& A = ballAcc;
-    //     auto& D = dist;
-    //     res_time = (V-sqrt(V*V-2*A*D))/A;
-    //     // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
-    //     auto arrTime = predictedTime(me, lastInterceptPoint);
-    //     if(arrTime < 0.2) arrTime = 0;
-    //     diffTime = arrTime+responseTime-res_time;
-    //     if(diffTime < 3.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
-    //         useLastPoint = true;
-    //         interceptPoint = last_point_ballLineProjection;
-    //         interTime = std::max(arrTime,res_time);
-    //     }
-    // }
+    if(dist < maxRollingDist){
+        // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
+        auto& V = testVel;
+        auto& A = ballAcc;
+        auto& D = dist;
+        res_time = (V-sqrt(V*V-2*A*D))/A;
+        // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
+        auto arrTime = predictedTime(me, lastInterceptPoint);
+        if(arrTime < 0.2) arrTime = 0;
+        diffTime = arrTime+responseTime-res_time;
+        if(diffTime < 3.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
+            useLastPoint = true;
+            interceptPoint = last_point_ballLineProjection;
+            interTime = std::max(arrTime,res_time);
+        }
+    }
     if(DEBUG_DETAIL){
         GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,0);
         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("dd: %1 %2 %3 %4 %5(%6)").arg(res_time,0,'f',2).arg(diffTime,0,'f',2).arg(useLastPoint ? "T" : "F").arg(dist,0,'f',2).arg(maxRollingDist,0,'f',2).arg(robotNum).toLatin1(),0,0,200);
@@ -232,13 +233,20 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     int cnt = 0;
     double split_speed = maxBallVel * 0.90 - 750.0;
     bool dontHaveValidLastTestPoint = false;
+    int leaderNum = MessiDecisionNew::Instance()->getLeaderNum();
+
+    // if(!USE_RUSH) USE_NEW_INTERPREDICT = false;
 
     if(!useLastPoint){
         if(USE_NEW_INTERPREDICT){
-            if(!isSimulation){
                 static int lasttestpointUpdateCnt[PARAM::Field::MAX_PLAYER] = {0};
-                // const int LASTTESTPOINT_UPDATE_INTERVAL = std::max(1, int(PARAM::Vision::FRAME_RATE * 0.2)); // 并非每帧都更新
-                const int LASTTESTPOINT_UPDATE_INTERVAL = 3;
+                const int LASTTESTPOINT_UPDATE_INTERVAL = isSimulation ? std::max(1, int(PARAM::Vision::FRAME_RATE * 0.25)) : 10;
+                const double LAST_TESTPOINT_LINE_DIST_THRESHOLD = isSimulation ? 80.0 : 100.0;
+                const double LAST_TESTPOINT_LINE_ANGLE_THRESHOLD = 0.2;
+                const double minArriveTimeThreshold = isSimulation ? 0.02 : MIN_ARRIVE_TIME_THRESHOLD;
+                const double maxArriveTimeThreshold = isSimulation ? 0.1 : MAX_ARRIVE_TIME_THRESHOLD;
+                const double searchStartOffset = 1000.0;
+                const double acceptExtraDelta = isSimulation ? 0.0 : 0.02;
 
                 bool allowUpdateTestPoint = false;
                 dontHaveValidLastTestPoint = false;
@@ -258,11 +266,13 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 bool lastPositionValid = false;
                 bool lastTimeValid = false;
 
-                const double LAST_TESTPOINT_LINE_DIST_THRESHOLD = 150.0;
-                const double LAST_TESTPOINT_LINE_ANGLE_THRESHOLD = 0.2;
                 CGeoPoint lastTestPointProjection = ballLine.projection(lasttestpoint[robotNum]);
                 CVector ball2LastTestPoint = lasttestpoint[robotNum] - ball.Pos();
-                if(lasttestpoint[robotNum].dist(lastTestPointProjection) < LAST_TESTPOINT_LINE_DIST_THRESHOLD && fabs(Utils::Normalize(ball2LastTestPoint.dir() - ball.Vel().dir())) < LAST_TESTPOINT_LINE_ANGLE_THRESHOLD){
+
+                bool posValidA = lasttestpoint[robotNum].dist(lastTestPointProjection) < LAST_TESTPOINT_LINE_DIST_THRESHOLD;
+                bool posValidB = fabs(Utils::Normalize(ball2LastTestPoint.dir() - ball.Vel().dir())) < LAST_TESTPOINT_LINE_ANGLE_THRESHOLD;
+                if(ball.Vel().mod() < 1800 && (ball.RawPos() - me.RawPos()).mod() <= 800) posValidB = true; // 实验中发现球速慢+近距离时有时触发posB检查为false，在此进行补偿
+                if(posValidA && posValidB) {
                     lastPositionValid = true;
                 }
 
@@ -273,12 +283,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 static bool lastValidBallArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
                 static bool lastValidMeArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
                 double deltaTime = 9999.0;
-                if(isSimulation) MAX_ARRIVE_TIME_THRESHOLD = 0.1;
                 lastBallArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), lasttestpoint[robotNum], maxBallVel, ballAcc); // 函数内调参, ball model
                 lastMeArriveTime = predictedTime(me, lasttestpoint[robotNum]);
                 bool invalidArriveTime = false;
                 bool validArriveTimeUpdated = false;
-                if(lastBallArriveTime == 9999.0) {
+                if(lastBallArriveTime >= 1000.0) {
                     invalidArriveTime = true;
                     if(lastValidBallArriveTimeInited[robotNum]) {
                         lastBallArriveTime = lastValidBallArriveTime[robotNum];
@@ -288,7 +297,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     lastValidBallArriveTimeInited[robotNum] = true;
                     validArriveTimeUpdated = true;
                 }
-                if(lastMeArriveTime == 9999.0) {
+                if(lastMeArriveTime >= 1000.0) {
                     invalidArriveTime = true;
                     if(lastValidMeArriveTimeInited[robotNum]) {
                         lastMeArriveTime = lastValidMeArriveTime[robotNum];
@@ -308,19 +317,23 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 if(lastPositionValid){
                     deltaTime = lastBallArriveTime - lastMeArriveTime;
 
-                    if(lastMeArriveTime != 9999.0 && lastBallArriveTime != 9999.0 && deltaTime >= MIN_ARRIVE_TIME_THRESHOLD && deltaTime <= MAX_ARRIVE_TIME_THRESHOLD){
+                    if(lastMeArriveTime != 9999.0 && lastBallArriveTime != 9999.0 && deltaTime >= minArriveTimeThreshold && deltaTime <= maxArriveTimeThreshold){
                         lastTimeValid = true;
                     }
                 }else{
                     dontHaveValidLastTestPoint = true;
                 }
 
-                // meArriveTime = predictedTime(myPos, myVel, testPoint);
-
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
+                if(meArrive_validDebug) {
+                    for(int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0 + i * 350, -1000), QString("%1").arg(lastValidMeArriveTime[i],6,'f',2).toLatin1(), COLOR_CYAN);
+                        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0 + i * 350, -1300), QString("%1").arg(lastValidMeArriveTimeInited[i] ? "T" : "F").toLatin1(), COLOR_CYAN);
+                    }
+                }
+                if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2600), QString("lasttestpoint: %1, %2, meVel: %3").arg(lasttestpoint[robotNum].x()).arg(lasttestpoint[robotNum].y()).arg(me.RawVel().mod()).toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2800), QString("lastBallTime: %1, lastMeTime: %2, deltaTime: %3, cnt: %4").arg(lastBallArriveTime,0,'f',2).arg(lastMeArriveTime,0,'f',2).arg(deltaTime,0,'f',2).arg(lasttestpointUpdateCnt[robotNum]).toLatin1(), COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1, TimeValid: %2, allowUpdate: %3, dontHaveValid: %4").arg(lastPositionValid ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1 %2, TimeValid: %3, allowUpdate: %4, dontHaveValid: %5").arg(posValidA ? "T" : "F").arg(posValidB ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_x(lasttestpoint[robotNum], COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_arc(lasttestpoint[robotNum], 100, 0.0f, 360.0f, COLOR_CYAN);
                 }
@@ -330,7 +343,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     testPoint = lasttestpoint[robotNum];
                     
                 }
-                if((allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint){
+                // 新增条件：如果等待时间过长，也需要立刻更新(0.5秒)
+                if(deltaTime < 0.5 && (!allowUpdateTestPoint || (lastPositionValid && ball.RawPos().dist(lasttestpoint[robotNum]) < 800)) && !dontHaveValidLastTestPoint) { // 防止突然后跳的解决措施搬到这里
+                    testPoint = lasttestpoint[robotNum];
+                }
+                else if(deltaTime > 0.5 || (allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint){
                     // 以 lasttestpoint 到当前球线的垂足作为搜索起点，避免横向误差累积
                     if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3800), "UPDATING NOW!", COLOR_CYAN);
@@ -339,7 +356,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     // deltaTime = ballArriveTime - meArriveTime
                     // deltaTime > 0 -- me arrive first, found point near ball
                     // deltaTime < 0 -- ball arrive first, found point far from ball
-                    double searchSign = (deltaTime < MIN_ARRIVE_TIME_THRESHOLD) ? 1.0 : -1.0;
+                    double searchSign = (deltaTime < minArriveTimeThreshold) ? 1.0 : -1.0;
                     if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                         if(searchSign > 0){
                             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1250, -2600), "searching farther", COLOR_CYAN);
@@ -347,7 +364,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1250, -2600), "searching closer", COLOR_CYAN);
                         }
                     }
-                    CGeoPoint searchStartPoint = lastTestPointProjection + Utils::Polar2Vector(1000, ball.Vel().dir() + (searchSign > 0 ? PARAM::Math::PI : 0));
+                    CGeoPoint searchStartPoint = lastTestPointProjection + Utils::Polar2Vector(searchStartOffset, ball.Vel().dir() + (searchSign > 0 ? PARAM::Math::PI : 0));
 
                     if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                         GDebugEngine::Instance()->gui_debug_x(searchStartPoint, COLOR_CYAN);
@@ -404,9 +421,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                             }
                         }
                         
-                        double tempDelta = 0.0;
-                        if(!isSimulation) tempDelta = 0.1;
-                        if(candidateDeltaTime >= MIN_ARRIVE_TIME_THRESHOLD + tempDelta && candidateDeltaTime <= MAX_ARRIVE_TIME_THRESHOLD) { // 此处最小差值留出一定裕度; 可调
+                        if(candidateDeltaTime >= minArriveTimeThreshold + acceptExtraDelta && candidateDeltaTime <= maxArriveTimeThreshold) { // 此处最小差值留出一定裕度; 可调
                             testPoint = candidatePoint;
                             ballArriveTime = candidateBallArriveTime;
                             meArriveTime = candidateMeArriveTime;
@@ -435,209 +450,12 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3600), QString("?...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
                 }
-            }else{
-
-                static int lasttestpointUpdateCnt[PARAM::Field::MAX_PLAYER] = {0};
-                const int LASTTESTPOINT_UPDATE_INTERVAL = std::max(1, int(PARAM::Vision::FRAME_RATE * 0.25));
-
-                bool allowUpdateTestPoint = false;
-                dontHaveValidLastTestPoint = false;
-
-                if(lasttestpoint[robotNum] == CGeoPoint(-9999, -9999)) {
-                    // 第一次没有历史点，必须允许更新
-                    allowUpdateTestPoint = true;
-                    lasttestpointUpdateCnt[robotNum] = 0;
-                } else {
-                    lasttestpointUpdateCnt[robotNum]++;
-                    if(lasttestpointUpdateCnt[robotNum] >= LASTTESTPOINT_UPDATE_INTERVAL) {
-                        allowUpdateTestPoint = true;
-                        lasttestpointUpdateCnt[robotNum] = 0;
-                    }
-                }
-                bool lastTestPointValid = false;
-                bool lastPositionValid = false;
-                bool lastTimeValid = false;
-
-                const double LAST_TESTPOINT_LINE_DIST_THRESHOLD = 100.0;
-                const double LAST_TESTPOINT_LINE_ANGLE_THRESHOLD = 0.2;
-                CGeoPoint lastTestPointProjection = ballLine.projection(lasttestpoint[robotNum]);
-                CVector ball2LastTestPoint = lasttestpoint[robotNum] - ball.Pos();
-                if(lasttestpoint[robotNum].dist(lastTestPointProjection) < LAST_TESTPOINT_LINE_DIST_THRESHOLD && fabs(Utils::Normalize(ball2LastTestPoint.dir() - ball.Vel().dir())) < LAST_TESTPOINT_LINE_ANGLE_THRESHOLD){
-                    lastPositionValid = true;
-                }
-
-
-                double MIN_ARRIVE_TIME_THRESHOLD = 0.02;
-                double MAX_ARRIVE_TIME_THRESHOLD = 0.1;
-                static double lastValidBallArriveTime[PARAM::Field::MAX_PLAYER] = {9999.0};
-                static double lastValidMeArriveTime[PARAM::Field::MAX_PLAYER] = {9999.0};
-                static bool lastValidBallArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
-                static bool lastValidMeArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
-                double lastBallArriveTime = 9999.0;
-                double lastMeArriveTime = 9999.0;
-                double deltaTime = 9999.0;
-                lastBallArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), lasttestpoint[robotNum], maxBallVel, ballAcc); // 函数内调参, ball model
-                lastMeArriveTime = predictedTime(me, lasttestpoint[robotNum]);
-                bool invalidArriveTime = false;
-                bool validArriveTimeUpdated = false;
-                if(lastBallArriveTime == 9999.0) {
-                    invalidArriveTime = true;
-                    if(lastValidBallArriveTimeInited[robotNum]) {
-                        lastBallArriveTime = lastValidBallArriveTime[robotNum];
-                    }
-                } else {
-                    lastValidBallArriveTime[robotNum] = lastBallArriveTime;
-                    lastValidBallArriveTimeInited[robotNum] = true;
-                    validArriveTimeUpdated = true;
-                }
-                if(lastMeArriveTime == 9999.0) {
-                    invalidArriveTime = true;
-                    if(lastValidMeArriveTimeInited[robotNum]) {
-                        lastMeArriveTime = lastValidMeArriveTime[robotNum];
-                    }
-                } else {
-                    lastValidMeArriveTime[robotNum] = lastMeArriveTime;
-                    lastValidMeArriveTimeInited[robotNum] = true;
-                    validArriveTimeUpdated = true;
-                }
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG && invalidArriveTime){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2400), "INVALID!",COLOR_CYAN);
-                }
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG && validArriveTimeUpdated){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2400), "Valid Updated", COLOR_CYAN);
-                }
-
-                if(lastPositionValid){
-                    deltaTime = lastBallArriveTime - lastMeArriveTime;
-
-                    if(lastMeArriveTime != 9999.0 && lastBallArriveTime != 9999.0 && deltaTime >= MIN_ARRIVE_TIME_THRESHOLD && deltaTime <= MAX_ARRIVE_TIME_THRESHOLD){
-                        lastTimeValid = true;
-                    }
-                }else{
-                    dontHaveValidLastTestPoint = true;
-                }
-
-
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2600), QString("lasttestpoint: %1, %2").arg(lasttestpoint[robotNum].x()).arg(lasttestpoint[robotNum].y()).toLatin1(), COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -2800), QString("lastBallTime: %1, lastMeTime: %2, deltaTime: %3, cnt: %4").arg(lastBallArriveTime,0,'f',2).arg(lastMeArriveTime,0,'f',2).arg(deltaTime,0,'f',2).arg(lasttestpointUpdateCnt[robotNum]).toLatin1(), COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1, TimeValid: %2, allowUpdate: %3, dontHaveValid: %4").arg(lastPositionValid ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_x(lasttestpoint[robotNum], COLOR_CYAN);
-                    GDebugEngine::Instance()->gui_debug_arc(lasttestpoint[robotNum], 100, 0.0f, 360.0f, COLOR_CYAN);
-                }
-
-                meArriveTime = lastMeArriveTime;
-                if(!allowUpdateTestPoint){
-                    testPoint = lasttestpoint[robotNum];
-                    
-                }
-                else if(lastPositionValid && allowUpdateTestPoint){
-                    // 以 lasttestpoint 到当前球线的垂足作为搜索起点，避免横向误差累积
-
-                    // deltaTime = ballArriveTime - meArriveTime
-                    // deltaTime > 0 -- me arrive first, found point near ball
-                    // deltaTime < 0 -- ball arrive first, found point far from ball
-                    double searchSign = (deltaTime < MIN_ARRIVE_TIME_THRESHOLD) ? 1.0 : -1.0;
-                    if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                        if(searchSign > 0){
-                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1250, -2600), "searching farther", COLOR_CYAN);
-                        }else{
-                            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-1250, -2600), "searching closer", COLOR_CYAN);
-                        }
-                    }
-                    CGeoPoint searchStartPoint = lastTestPointProjection;// + Utils::Polar2Vector(1000, ball.Vel().dir() + (searchSign > 0 ? PARAM::Math::PI : 0));
-
-                    if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                        GDebugEngine::Instance()->gui_debug_x(searchStartPoint, COLOR_CYAN);
-                        GDebugEngine::Instance()->gui_debug_msg(searchStartPoint, "START", COLOR_CYAN);
-                    }
-
-                    const double SEARCH_STEP = 15.0;
-                    const double SEARCH_MAX_DIST = 10000.0;
-
-                    for(double searchDist = SEARCH_STEP; searchDist <= SEARCH_MAX_DIST; searchDist += SEARCH_STEP) {
-                        CGeoPoint candidatePoint = searchStartPoint + Utils::Polar2Vector(searchDist, ball.Vel().dir() + (searchSign > 0 ? 0 : PARAM::Math::PI)); // 沿球速线搜索
-
-                        // 出界则停止搜索
-                        if(!Utils::IsInField(candidatePoint)) {
-                            break;
-                        }
-
-                        // 禁区点跳过，逻辑保持和原 for 循环一致
-                        if((!Utils::InOurPenaltyArea(me.Pos(), 0) && Utils::InOurPenaltyArea(candidatePoint, 0))
-                            || Utils::InTheirPenaltyArea(candidatePoint, 0)) {
-                            continue;
-                        }
-
-                        // 不能搜到球身后
-                        CVector ball2Candidate = candidatePoint - ball.Pos();
-                        if(fabs(Utils::Normalize(ball2Candidate.dir() - ball.Vel().dir())) > PARAM::Math::PI / 2) {
-                            break;
-                        }
-
-                        double candidateBallArriveTime = 9999.0;
-                        double candidateMeArriveTime = 9999.0;
-
-                        candidateBallArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), candidatePoint, maxBallVel, ballAcc);
-                        candidateMeArriveTime = predictedTime(me, candidatePoint);
-
-                        if(candidateBallArriveTime == 9999.0 || candidateMeArriveTime == 9999.0) {
-                            continue;
-                        }
-
-                        double candidateDeltaTime = candidateBallArriveTime - candidateMeArriveTime;
-
-                        if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG) {
-                            if(((int)(searchDist / SEARCH_STEP)) % 15 == 0) {
-                                GDebugEngine::Instance()->gui_debug_x(candidatePoint, COLOR_YELLOW);
-                                GDebugEngine::Instance()->gui_debug_msg(
-                                    candidatePoint,
-                                    QString("dt:%1, b:%2, m:%3")
-                                        .arg(candidateDeltaTime,0,'f',2)
-                                        .arg(candidateBallArriveTime,0,'f',2)
-                                        .arg(candidateMeArriveTime,0,'f',2)
-                                        .toLatin1(),
-                                    COLOR_YELLOW
-                                );
-                            }
-                        }
-
-                        if(candidateDeltaTime >= MIN_ARRIVE_TIME_THRESHOLD && candidateDeltaTime <= MAX_ARRIVE_TIME_THRESHOLD) {
-                            testPoint = candidatePoint;
-                            ballArriveTime = candidateBallArriveTime;
-                            meArriveTime = candidateMeArriveTime;
-                            deltaTime = candidateDeltaTime;
-                            lasttestpoint[robotNum] = testPoint;
-                            GDebugEngine::Instance()->gui_debug_msg(lasttestpoint[robotNum] + CVector(0, -200), QString("newIS case 1(%1)").arg(robotNum).toLatin1(), COLOR_CYAN);
-                            lastTimeValid = true;
-                            dontHaveValidLastTestPoint = false;
-                            if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                                GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_CYAN);
-                                GDebugEngine::Instance()->gui_debug_arc(testPoint, 180, 0.0f, 360.0f, COLOR_CYAN);
-                                GDebugEngine::Instance()->gui_debug_msg(
-                                    testPoint,
-                                    QString("FOUND dt:%1").arg(deltaTime,0,'f',2).toLatin1(),
-                                    COLOR_CYAN
-                                );
-                            }
-                            break;
-                        }
-                    }
-
-                    if(!lastTimeValid) {
-                        dontHaveValidLastTestPoint = true;
-                    }
-                }
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3600), QString("?...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
-                }
-            }
             // interTime = meArriveTime;
             // interceptPoint = testPoint;
-            meArriveTime = predictedTime(me, testPoint); // 再次确保值的正确
+            // meArriveTime = predictedTime(me, testPoint); // 再次确保值的正确
         }
         if(!USE_NEW_INTERPREDICT || dontHaveValidLastTestPoint){
-            if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
+            if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3200), QString("I'm back in here now...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
             }
             for (ballArriveTime = 0; ballArriveTime < max_time; ballArriveTime += 0.4 * min(DELTA_T,max_time/100)) {
@@ -797,6 +615,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
 
         interceptPoint = testPoint;
 
+
         // interceptPoint = bestPoint;
         interTime = meArriveTime + responseTime;//截球时间
         if(DEBUG_PLOT && MessiDecisionNew::Instance()->getLeaderNum() == robotNum){
@@ -811,17 +630,14 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     
     
     // 避免快接到球的时候截球点突然往后跳
-    if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
-        interceptPoint = ballLineProjection;
-        interTime = predictedTime(me, interceptPoint);//截球时间
-        if(DEBUG_DETAIL){
-            GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
-            GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
-        }
-        if(robotNum == 15){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 2800), "interPoint case2", COLOR_CYAN);
-        }
-    }
+    // if (me.Pos().dist(ball.Pos()) < PARAM::Vehicle::V2::PLAYER_SIZE*std::max(5.0,testVel/500) && projection2me.mod() < 2*PARAM::Vehicle::V2::PLAYER_SIZE && fabs(Utils::Normalize(ball.Vel().dir() - (ballLineProjection-ball.Pos()).dir())) < PARAM::Math::PI/12){
+    //     interceptPoint = ballLineProjection;
+    //     interTime = predictedTime(me, interceptPoint);//截球时间
+    //     if(DEBUG_DETAIL){
+    //         GDebugEngine::Instance()->gui_debug_x(interceptPoint,3);
+    //         GDebugEngine::Instance()->gui_debug_msg(interceptPoint,"NP",8,0,400);
+    //     }
+    // }
 
     // if enemy can intercept ball faster, go to enemy instead of ball
     double minDist = 999999;
@@ -854,9 +670,6 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 GDebugEngine::Instance()->gui_debug_x(interceptPoint,COLOR_WHITE);
                 GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 250, 0.0f, 360.0f, COLOR_WHITE);
             }
-            if(robotNum == 15){
-                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, 2600), "interPoint case3", COLOR_CYAN);
-            }
         }
     }
 
@@ -869,7 +682,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     // }
 
     if(DEBUG_CHASE)GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500,400), QString("interTime: %1").arg(interTime).toLatin1(), COLOR_GREEN);
-
+    if(robotNum == leaderNum) GDebugEngine::Instance()->gui_debug_arc(interceptPoint, 100, 0.0f, 360.0f, COLOR_WHITE);
     return true;
 }
 
@@ -1998,7 +1811,17 @@ void SkillUtils::calculateBallBelongs(const CVisionModule* pVision) {
 
 
     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2+20), QString("OurBest %1 %2 %3 TheirBest %4 %5 %6").arg(ourBestRobot).arg(ourBestMode ? "CHASE" : "INTER").arg(ourBestTime,3,'f',2).arg(theirBestRobot).arg(theirBestMode ? "CHASE" : "INTER").arg(theirBestTime,3,'f',2).toLatin1());
-//    if(bothHolding)
+    GDebugEngine::Instance()->gui_debug_msg(  // 检查leader错配原因，mly
+        CGeoPoint(1500, PARAM::Field::PITCH_WIDTH / 2 - 40),
+        QString("BestInter new:%1 t:%2 last:%3 t:%4")
+            .arg(ourBestRobot)
+            .arg(ourInterTime[ourBestRobot], 0, 'f', 2)
+            .arg(ourLastBestRobot)
+            .arg(ourInterTime[ourLastBestRobot], 0, 'f', 2)
+            .toLatin1(),
+        ourBestRobot == ourLastBestRobot ? COLOR_WHITE : COLOR_CYAN
+    );
+    //    if(bothHolding)
 //        ballState = ZBallState::BothHolding;
 //    else if(ourHolding)
 //        ballState = ZBallState::OurHolding;
@@ -2768,13 +2591,49 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     // default
     int getBallMode = GetBallModes::INTER;
 
-    if(useInterceptTest) return GetBallModes::INTER;
+    bool rushPathBlocked = false;
+    CGeoSegment me2BallSeg(me.RawPos(), ball.RawPos());
 
-    if(getTheirHoldingPlayer() != -1)
+    const double blockBuffer = PARAM::Vehicle::V2::PLAYER_SIZE * 2.5;
+    for (int i = 0; i < PARAM::Field::MAX_PLAYER; ++i) {
+        if (i == vecNum) continue;
+
+        const PlayerVisionT& obs = pVision->ourPlayer(i);
+        if (!obs.Valid()) continue;
+
+        CGeoPoint proj = me2BallSeg.projection(obs.RawPos());
+        if (me2BallSeg.IsPointOnLineOnSegment(proj)
+            && obs.RawPos().dist(proj) < blockBuffer) {
+            rushPathBlocked = true;
+            break;
+        }
+    }
+
+    if (!rushPathBlocked) {
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; ++i) {
+            const PlayerVisionT& obs = pVision->theirPlayer(i);
+            if (!obs.Valid()) continue;
+
+            CGeoPoint proj = me2BallSeg.projection(obs.RawPos());
+            if (me2BallSeg.IsPointOnLineOnSegment(proj)
+                && obs.RawPos().dist(proj) < blockBuffer) {
+                rushPathBlocked = true;
+                break;
+            }
+        }
+    }
+
+    if(useInterceptTest && vecNum == 14) return GetBallModes::INTER;
+
+    if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()<2000) // 原逻辑：只要对方拿球则进入robbery，但是会导致robbery和rush乱跳, mly
     {
         return GetBallModes::ROBBERY;
+    }else if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()>=2000)
+    {
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1700), QString("rush case0:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+        return GetBallModes::RUSH;
     }
-    if (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5)) {
+    if (!rushPathBlocked && (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5))) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1500), QString("rush case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = RUSH;
@@ -2817,8 +2676,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         getBallMode = GetBallModes::DANGER;
     }
     else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
-        if(ball.Vel().mod() < 1000) getBallMode = GetBallModes::RUSH; // 2026.5.19
-        else if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
+        if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
             ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
             me.Pos().dist(ball.Pos()) < 55*10)) {
                 // maintain the last state
@@ -2841,8 +2699,39 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
         getBallMode = GetBallModes::CHASE;
     }
+
+
+    const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
+
+
+    GDebugEngine::Instance()->gui_debug_msg(
+        CGeoPoint(1500, 600),
+        QString("last:%1 blocked:%2 diffRush:%3")
+            .arg(lastGetBallMode)
+            .arg(rushPathBlocked)
+            .arg(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI / 180.0)
+            .toLatin1(),
+        COLOR_BLUE
+    );
+    // if(lastGetBallMode == GetBallModes::INTER // special INTER & special RUSH, 2026.5.31
+    //     && fabs(diffAngle - PARAM::Math::PI) < RUSH_BALL_DIR * PARAM::Math::PI / 180.0
+    //     && me.Vel().mod() < 500
+    //    && ball.Vel().mod() < 2000
+    //     && USE_RUSH)
+    // {
+    //     return GetBallModes::RUSH;
+    // }
+    // else if(lastGetBallMode == GetBallModes::RUSH && rushPathBlocked)
+    // {
+    //     return GetBallModes::INTER;
+    // }
+    // else if(lastGetBallMode == GetBallModes::INTER && rushPathBlocked && diffAngle < RUSH_BALL_DIR * PARAM::Math::PI / 180.0)
+    // {   
+    //     return GetBallModes::INTER;
+    // }
+
+
     if(rushMode && lastGetBallMode != GetBallModes::DANGER) {
-        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
         double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
         if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 900), QString("rush case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);

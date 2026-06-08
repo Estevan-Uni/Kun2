@@ -85,6 +85,7 @@ private:
 
     CGeoPoint lastInterTouchPoint; // 4.28
     bool hasLastInterTouchPoint = false;
+    bool USE_NEW_INTERPREDICT = false;
 };
 
 #endif //_GET_BALL_V4_H__

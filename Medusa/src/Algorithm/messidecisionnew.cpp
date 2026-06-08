@@ -106,10 +106,14 @@ namespace{
     // fixBuf的倍数
     double FIX_BUF_RATIO = 1;
     //射门时其他车的静态跑位点
-    const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 8),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 8),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 9),
-                                     CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 9)};
+    // const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 8),
+    //                                  CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 8),
+    //                                  CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 9),
+    //                                  CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 9)};
+    const CGeoPoint STATIC_POS[4] = {CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 4), // mly, 2026.6.2
+                                    CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 4),
+                                    CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, PARAM::Field::PITCH_WIDTH / 5),
+                                    CGeoPoint(PARAM::Field::PITCH_LENGTH / 4, -PARAM::Field::PITCH_WIDTH / 5)};
     bool INTER_DEBUG;
     bool DOUBLE_STRIKER = true;   //wlj add, 双前锋
     bool SIDE_COUNTER = false;    //wlj add, 边路反击
@@ -143,6 +147,8 @@ namespace{
     bool forceSelfPass = false;
     // double selfPassDecay = 0.0;
     double selfPassDecayStep = 0.02;
+    bool USE_SCREEN_BLOCK = false;
+    const int SCREEN_BLOCK_LOCK_CYCLE = 90;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -165,6 +171,14 @@ CMessiDecisionNew::CMessiDecisionNew()
     , messCenter(0, 0)
     , pickupPos(0, 0)
     , receiverPos(STATIC_POS[0])
+    , screenShootValid(false)
+    , screenBlockEnemy(-1)
+    , screenReceiverTarget(9999, 9999)
+    , screenBlockLocked(false)
+    , screenBlockLockCycle(-9999)
+    , screenBlockReceiver(-1)
+    , screenBlockLockedEnemy(-1)
+    , screenBlockLockedTarget(9999, 9999)
     , DEBUG_SWITCH(false)
     , USE_CHIP_SOLVER(true)
     , CHIP_SOLVER_DEBUG(false)
@@ -248,6 +262,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(PASS::WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
         ZSS::ZParamManager::instance()->loadParam(chipLine, "MessiNew/chipLine", -2300);
         ZSS::ZParamManager::instance()->loadParam(selfPassDecayStep, "MessiNew/selfPassDecayStep", 0.02);
+        ZSS::ZParamManager::instance()->loadParam(USE_SCREEN_BLOCK, "MessiNew/USE_SCREEN_BLOCK", false);
         ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
         ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
@@ -845,6 +860,7 @@ void CMessiDecisionNew::judgeLeaderState()
         canKick = false;
         canKickNow = false;
     }
+
     else if(canShoot && !NO_SHOOT){
         leaderState = Shoot;
         canPass = false;
@@ -1092,6 +1108,14 @@ void CMessiDecisionNew::generateReceiverAndTarget() {
     if(receiverNum == goalieNum){
         receiverNum = -1;
     }
+
+    // mly, 6.3
+    if (USE_SCREEN_BLOCK && screenShootValid) {
+        receiverPos = screenReceiverTarget;
+        if(receiverNum != lastReceiverNum) lastChangeReceiverCycle = cycle;
+        return;
+    }
+
     //receiver's running pos when leader is shooting
     double tempPower = shootVelLimit;
     if(!NO_SHOOT&& (canShoot || (RobotSensor::Instance()->IsInfraredOn(leaderNum) && ShootModule::Instance()->canShootNow(pVision, leaderNum, tempPower, target)))){
@@ -1160,6 +1184,11 @@ void CMessiDecisionNew::generateReceiverTime()
 void CMessiDecisionNew::generateShootInfo(){
     ShootModule::Instance()->generateShootInfo(pVision);
     canKickNow = false;
+
+    screenShootValid = false;
+    screenReceiverTarget = CGeoPoint(9999, 9999);
+    screenBlockEnemy = -1;
+
     //计算能否直接射门
     PASS::maxShootScore = max(ZCUDAModule::instance()->getBestFlatShootQ(), ZCUDAModule::instance()->getBestChipShootQ());
     // 维护最佳平射点和挑射点
@@ -1190,6 +1219,104 @@ void CMessiDecisionNew::generateShootInfo(){
     bool badPass = PASS::flatPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD && PASS::chipPassQ < PASS::SHOOT_OVER_PASS_THRESHOLD;
     bool receiverCantShoot = !ShootModule::Instance()->canShootFrom(pVision, receiverPos, interTime);
     bool nearPenalty = Utils::InTheirPenaltyArea(leaderPos, 1500) && leaderPos.x() <= 4800 && fabs(leaderPos.y()) <= PARAM::Field::PENALTY_AREA_DEPTH / 2 + 1200;
+    if (USE_SCREEN_BLOCK) {
+    const CGeoPoint theirGoal(PARAM::Field::PITCH_LENGTH / 2.0, 0); // mly, 6.2
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool _ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+    CGeoPoint ballPos = pVision->ball().Pos();
+    bool ballNearGoal = ballPos.dist(theirGoal) < 5000 || Utils::InTheirPenaltyArea(ballPos, 1500);
+    bool leaderNearGoal = leaderPos.dist(theirGoal) < 5000 || Utils::InTheirPenaltyArea(leaderPos, 1500);
+    bool screenBlockKeep = USE_SCREEN_BLOCK && !NO_SHOOT && _ourBall && ballNearGoal && leaderNearGoal;
+    bool shouldCheckScreenShoot = USE_SCREEN_BLOCK && !NO_SHOOT && _ourBall && !canShoot && !canKickNow && ballNearGoal && leaderNearGoal;
+    bool screenBlockLockActive = screenBlockLocked && screenBlockKeep && cycle - screenBlockLockCycle < SCREEN_BLOCK_LOCK_CYCLE && screenBlockReceiver >= 0 && screenBlockReceiver != leaderNum && screenBlockReceiver != goalieNum && screenBlockLockedTarget.x() < 9000 && pVision->ourPlayer(screenBlockReceiver).Valid();
+
+    if (screenBlockLockActive) {
+        screenShootValid = true;
+        receiverNum = screenBlockReceiver;
+        screenReceiverTarget = screenBlockLockedTarget;
+        screenBlockEnemy = screenBlockLockedEnemy;
+    }
+    else if (shouldCheckScreenShoot) {
+        const double screenBuffer = PARAM::Vehicle::V2::PLAYER_SIZE;
+        const double xFront = PARAM::Field::PITCH_LENGTH / 2.0 - PARAM::Field::PENALTY_AREA_DEPTH;
+        const CGeoPoint screenPoints[3] = {
+            CGeoPoint(xFront, PARAM::Field::PENALTY_AREA_WIDTH / 2.0),
+            CGeoPoint(xFront, 0),
+            CGeoPoint(xFront, -PARAM::Field::PENALTY_AREA_WIDTH / 2.0)
+        };
+        double bestScore = -999999.0;
+        int bestReceiver = -1;
+        CGeoPoint bestPoint(9999, 9999);
+
+        for(const auto& rawPoint : screenPoints){
+            CGeoPoint candidate = Utils::MakeOutOfTheirPenaltyArea(rawPoint, screenBuffer);
+            GDebugEngine::Instance()->gui_debug_x(candidate, COLOR_GRAY);
+            int nearestEnemy = -1;
+            double nearestEnemyDist = 999999.0;
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; ++i){
+                if(!pVision->theirPlayer(i).Valid()) continue;
+                if(!Utils::InTheirPenaltyArea(pVision->theirPlayer(i).Pos(), 2000)) continue;
+                double enemyDist = pVision->theirPlayer(i).Pos().dist(candidate);
+                if(enemyDist < nearestEnemyDist){
+                    nearestEnemyDist = enemyDist;
+                    nearestEnemy = i;
+                }
+            }
+            if(nearestEnemy < 0) continue;
+
+            int candidateReceiver = -1;
+            double receiverDist = 999999.0;
+            for(int i = 0; i < PARAM::Field::MAX_PLAYER; ++i){
+                if(!pVision->ourPlayer(i).Valid() || i == leaderNum || i == goalieNum || TaskMediator::Instance()->isBack(i)) continue;
+                double dist = pVision->ourPlayer(i).Pos().dist(candidate);
+                if(dist < receiverDist){
+                    receiverDist = dist;
+                    candidateReceiver = i;
+                }
+            }
+            if(candidateReceiver < 0) continue;
+
+            double score = -nearestEnemyDist * 0.7 - receiverDist * 0.25 - leaderPos.dist(candidate) * 0.05;
+            if(score <= bestScore) continue;
+            bestScore = score;
+            bestReceiver = candidateReceiver;
+            bestPoint = candidate;
+            screenBlockEnemy = nearestEnemy;
+        }
+
+        if(bestReceiver >= 0){
+            screenShootValid = true;
+            receiverNum = bestReceiver;
+            screenReceiverTarget = bestPoint;
+            screenBlockLocked = true;
+            screenBlockLockCycle = cycle;
+            screenBlockReceiver = bestReceiver;
+            screenBlockLockedEnemy = screenBlockEnemy;
+            screenBlockLockedTarget = bestPoint;
+        }
+        else{
+            screenBlockLocked = false;
+            screenBlockReceiver = -1;
+            screenBlockLockedEnemy = -1;
+            screenBlockLockedTarget = CGeoPoint(9999, 9999);
+        }
+    }
+    else{
+        screenBlockLocked = false;
+        screenBlockReceiver = -1;
+        screenBlockLockedEnemy = -1;
+        screenBlockLockedTarget = CGeoPoint(9999, 9999);
+    }
+    }
+    else{
+        screenBlockLocked = false;
+        screenBlockReceiver = -1;
+        screenBlockLockedEnemy = -1;
+        screenBlockLockedTarget = CGeoPoint(9999, 9999);
+    }
+
+
+
     meShoot = (badPass || receiverCantShoot) && nearPenalty && !canShoot && !NO_SHOOT && !isTouching && !canKickNow; //Jack notes, 避免在底线上强制调用zbreak，错失传球机会
     if(meShoot){
         canShoot = true;  //wang lijie add
@@ -1269,6 +1396,7 @@ void CMessiDecisionNew::generatePassInfo(){
     if(leaderPos.x() <= -1500){
         PASS::chipPassQ *= 1.1;
     }
+    if(divideArea(chipPassPos) == frontSideWayArea) PASS::chipPassQ *= 1.1; // mly, 6.2
     if(pVision->ball().X() < chipLine){
         isFlat = false;
         forceChip = true;
@@ -1881,7 +2009,13 @@ void CMessiDecisionNew::showDebug()
     for (int i = 0; i < 6; i++) {
         GDebugEngine::Instance()->gui_debug_msg(otherPos[i], QString("OtherPos %1").arg(i).toLatin1(), COLOR_WHITE);
     }
-    
+
+    if (USE_SCREEN_BLOCK && screenShootValid) {
+        GDebugEngine::Instance()->gui_debug_x(screenReceiverTarget, COLOR_PURPLE);
+        GDebugEngine::Instance()->gui_debug_msg(screenReceiverTarget, QString("screen R:%1 E:%2 lock:%3").arg(screenBlockReceiver).arg(screenBlockEnemy).arg(std::max(0, SCREEN_BLOCK_LOCK_CYCLE - (cycle - screenBlockLockCycle))).toLatin1(), COLOR_PURPLE);
+        if(screenBlockReceiver >= 0 && screenBlockReceiver < PARAM::Field::MAX_PLAYER && pVision->ourPlayer(screenBlockReceiver).Valid()) GDebugEngine::Instance()->gui_debug_line(pVision->ourPlayer(screenBlockReceiver).Pos(), screenReceiverTarget, COLOR_PURPLE);
+        if(screenBlockEnemy >= 0) GDebugEngine::Instance()->gui_debug_line(screenReceiverTarget, pVision->theirPlayer(screenBlockEnemy).Pos(), COLOR_PURPLE);
+    }
 }
 
 string CMessiDecisionNew::getLeaderStateStr(LeaderState leaderState)

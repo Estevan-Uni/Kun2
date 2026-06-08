@@ -17,6 +17,7 @@ public:
     CGeoPoint getCurrentShootPos(const CVisionModule *pVision, const CGeoPoint &pos, const int playerNum = -1);
     //判断以当前球员状态直接射门是否可行, 传入power为期望球速，传出power为应该踢出的球速
     bool canShootNow(const CVisionModule *pVision, const int &playerNum, double &power, CGeoPoint &target);
+
     //从球的位置能否射门
     bool canShoot(){
         return keepedCanShoot;

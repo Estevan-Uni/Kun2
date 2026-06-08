@@ -11,10 +11,11 @@ firstState = "defense",
 ["defense"] = {
     switch = function()
     end,
-    b = task.siuuuBack(2),
+    b = task.zback(3,1),
     g = task.zgoalie(),
-    d = task.siuuuBack(2),
-    match = "{gbd}"
+    d = task.zback(3,2),
+    e = task.zback(3,3),
+    match = "{gbde}"
 },
 
 name = "TestDefend",

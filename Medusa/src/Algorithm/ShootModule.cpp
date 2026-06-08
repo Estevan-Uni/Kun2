@@ -12,6 +12,9 @@
 #include "SkillUtils.h"
 #include "staticparams.h"
 #include "TaskMediator.h"
+#include <algorithm>
+#include <cmath>
+#include <vector>
 namespace {
     bool FORCE_SHOOT;
     bool AGGRESSIVE_SHOOT;   //zak add: ignore backs and goalkeeper
@@ -20,7 +23,6 @@ namespace {
     bool SHOWALLINFOR = false;
     // double compensatevalue[100][50];
 }
-
 CShootModule::CShootModule():keepedCanShoot(false),_leaderCanShoot(false),keepedBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),_leaderBestTarget(CGeoPoint(PARAM::Field::PITCH_LENGTH / 2, 0)),
 keepedTimeDiff(-9999), _leaderTimeDiff(-9999)
 {
@@ -370,5 +372,3 @@ bool CShootModule::isBlocked(const CVisionModule *pVision, const CGeoPoint &shoo
         return true;
     return false;
 }
-
-

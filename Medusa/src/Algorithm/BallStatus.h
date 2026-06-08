@@ -144,6 +144,8 @@ private:
 
 	int _kickOutCnt;
 	bool _lastKickOut;
+	bool _lastChipBallState;
+	int _chipRollStableCnt;
 
 };
 

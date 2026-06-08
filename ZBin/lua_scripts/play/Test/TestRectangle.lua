@@ -1,8 +1,8 @@
 -- wang lijie write
 -- go rectangle and avoid restricted zone to test ground
 local testPos = {
-    CGeoPoint:new_local(-2500, -3500),
-    CGeoPoint:new_local(-2500, 3500),
+    CGeoPoint:new_local(-4500, -100),
+    CGeoPoint:new_local(4500, -3500),
     CGeoPoint:new_local(-3500, 3500),
     CGeoPoint:new_local(-3500, -3500),
     CGeoPoint:new_local(3500, -3500),
