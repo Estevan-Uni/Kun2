@@ -265,6 +265,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     bool use_ang_pid = VISION_PID && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
     bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
     // bool use_imu_flag = USE_IMU && use_imu[vecNumber];
+    GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
     if(DIR_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
@@ -462,6 +463,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             long long int nowTime = UTC.toMSecsSinceEpoch();
             CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
             CVector realVel = pVision->ourPlayer(vecNumber).RawVel();
+           
             double comX = lastCom*target_dir.unit();
             double realX = realVel*target_dir.unit();
             outFile << nowTime << std::endl;
@@ -480,14 +482,18 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             QDateTime UTC(QDateTime::currentDateTimeUtc());
             long long int nowTime = UTC.toMSecsSinceEpoch();
             CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
-            CVector realVel = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
+            CVector realVel = pVision->ourPlayer(vecNumber).Vel().rotate(-self.Dir());
+            CVector realVelRaw = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
             double comX = lastCom.x();
             double realX = realVel.x();
+            double realRawX = realVelRaw.x();
+             GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
             outFile << nowTime << std::endl;
-            outFile << comX << " " << realX << std::endl;
+            outFile << comX << " " << realRawX << std::endl;
             double comY = lastCom.y();
             double realY = realVel.y();
-            outFile << comY << " " << realY << std::endl;
+            double realRawY = realVelRaw.y();
+            outFile << comY << " " << realRawY << std::endl;
             CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
@@ -547,7 +553,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //        outFile << "-------------------" << endl;
 //    }
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
-    // use_imu_flag =true;
+    use_imu_flag =true;
     double commandangle = use_imu_flag? Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias()) : rotVel;
     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);

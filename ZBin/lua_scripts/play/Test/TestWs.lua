@@ -9,8 +9,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-5000, -3500),
-  CGeoPoint:new_local(5000, -3500),
+  CGeoPoint:new_local(3000, 3300),
+  CGeoPoint:new_local(3000, -3300),
   CGeoPoint:new_local(0,-3500)
 }
 
@@ -234,12 +234,13 @@ firstState = "LineMotionBack",
   end,
   -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
   Kicker = task.goCmuRush(lineMotionPos[2], 0),
+  -- Kicker = task.openSpeed(_,_,10,_,_,flag.dribble,_,_),
   match = "{K}"
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,200) then--50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
       if showtime then
         local socket = require("socket")
         startTime = socket.gettime()

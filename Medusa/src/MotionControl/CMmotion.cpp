@@ -233,7 +233,7 @@ void compute_motion_1d(double x0, double v0, double v1,
         return;
     }
     //零速到点且已经进入纯减速区间时按照剩余距离反解加速度，防止超调
-    if(fabs(v1)<1e-8 && v0 * x0 < 0 && traj_time_acc <= 1e-8 && traj_time_flat <= 1e-8 && traj_time_dec > 0.0) {
+    if(fabs(v1)<100 && v0 * x0 < 0 && traj_time_acc <= 1e-8 && traj_time_flat <= 1e-8 && traj_time_dec > 0.0) {
         double a_to_zero_at_x0 = fabs(v0 * v0) / (2 * fabs(x0));
         if(fabs(x0) < fabs(v0)*FRAME_PERIOD *0.5){
             traj_accel = compute_stop(v0,a_max);
@@ -523,6 +523,7 @@ void goto_point_omni( const PlayerPoseT& start,
         double next_angle = start.Dir() + ang_v * FRAME_PERIOD;
         nextStep.SetDir(next_angle);
         nextStep.SetRotVel(ang_v);
+        
     }
 
 
@@ -549,7 +550,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
-
+    GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
     if(forceDebug) {
         CVector acc;
         // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);

@@ -47,6 +47,8 @@ double imu_rotate_vel;
 bool NEED_SAVE_DATA;
 bool NEED_SAVE_COMMAND;
 double Normalize(double angle);
+bool shouldUpdateImuBias(int team, int id);
+void updateImuZeroFiltered(int team, int id, double rawImuZero);
 template<typename T>
 T limitRange(const T& value,const T& minValue,const T& maxValue) {
     return value > maxValue ? maxValue : (value < minValue) ? minValue : value;
@@ -59,6 +61,32 @@ bool WIFI_SEND_EVENLY;
 bool isSim;
 bool debug_discharge_time;
 std::thread* wifiSendThread[PARAM::TEAMS];
+
+const double IMU_BIAS_FILTER_TAU = 0.2;
+const double IMU_BIAS_UPDATE_MAX_SPEED = 1;
+const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 0.1;
+
+bool shouldUpdateImuBias(int team, int id) {
+    const auto& robot = GlobalData::instance()->maintain[0].robot[team][id];
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 100), QString("robot %1-%2 speed: %3").arg(team).arg(id).arg(robot.velocity.mod()).toLatin1());
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 200), QString("robot %1-%2 rotate vel: %3").arg(team).arg(id).arg(robot.rotateVel).toLatin1());
+    return robot.velocity.mod() < IMU_BIAS_UPDATE_MAX_SPEED
+        && std::fabs(robot.rotateVel) < IMU_BIAS_UPDATE_MAX_ROTATE_VEL;
+}
+
+void updateImuZeroFiltered(int team, int id, double rawImuZero) {
+    if (!shouldUpdateImuBias(team, id)) {
+        return;
+    }
+    const auto& robot = GlobalData::instance()->processRobot[0].robot[team][id];
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 400), QString("robot %1-%2 speed: %3").arg(team).arg(id).arg(robot.velocity.mod()).toLatin1());
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 600), QString("robot %1-%2 rotate vel: %3").arg(team).arg(id).arg(robot.rotateVel).toLatin1());
+    double& imuZero = RobotSensor::instance()->imuZero[team][id];
+    const double dt = 1.0 / ZSS::Athena::FRAME_RATE;
+    const double alpha = dt / (IMU_BIAS_FILTER_TAU + dt);
+    const double error = Normalize(rawImuZero - imuZero);
+    imuZero = Normalize(imuZero + alpha * error);
+}
 }
 
 ActionModule::ActionModule(QObject *parent) : QObject(parent), team{-1, -1} {
@@ -348,9 +376,17 @@ void ActionModule::n_recvData(){
             double imu_theta = pb_status.imu_theta_z() / 100.0;
             double imu_w = pb_status.imu_omega_z() / 100.0;
             GlobalData::instance()->robotInformation[team][id].imuavailable = true;
-            GlobalData::instance()->robotInformation[team][id].imuDir = imu_theta / 360 * 2*M_PI;
+            GlobalData::instance()->robotInformation[team][id].rawImuDir = imu_theta / 360 * 2*M_PI;
             GlobalData::instance()->robotInformation[team][id].imuRotateDir = imu_w / 360 * 2*M_PI;
-            RobotSensor::instance()->imuZero[team][id] = Normalize(GlobalData::instance()->robotInformation[team][id].imuDir - GlobalData::instance()->processRobot[0].robot[team][id].angle);
+            const double rawImuZero = Normalize(
+                GlobalData::instance()->robotInformation[team][id].rawImuDir
+                - GlobalData::instance()->processRobot[0].robot[team][id].angle
+            );
+            updateImuZeroFiltered(team, id, rawImuZero);
+            GlobalData::instance()->robotInformation[team][id].imuDir = Normalize(
+                GlobalData::instance()->robotInformation[team][id].rawImuDir
+                - RobotSensor::instance()->imuZero[team][id]
+            );
             // qDebug() << "imu data : " << team << id << RobotSensor::instance()->imuZero[team][id];
         }
         
@@ -361,8 +397,8 @@ void ActionModule::n_recvData(){
         
         if(DEBUG_RECEIVE_TIME) {
             double id_length = 400 * id;
-            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
-            GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[team][id]).toLatin1(),COLOR_GREEN);
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3800),QString("id:%1").arg(id).toLatin1(),COLOR_GREEN);
+            // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-4800+id_length,-3950),QString("Rt:%1").arg(UTC.toMSecsSinceEpoch()-last_receive_time[team][id]).toLatin1(),COLOR_GREEN);
         }
 
         last_receive_time[team][id] = UTC.toMSecsSinceEpoch();
@@ -801,7 +837,8 @@ void ActionModule::readData() {
                 GlobalData::instance()->robotInformation[color][id].rawImuDir = imu_dir;
                 if(!infrared && (abs(wheelVel[0])<10 && abs(wheelVel[1])<10 && abs(wheelVel[2])<10 && abs(wheelVel[3])<10 && GlobalData::instance()->maintain[-1].robot[color][id].rotateVel<1)){
                     if(abs(imu_dir - GlobalData::instance()->processRobot[0].robot[color][id].angle) > M_PI/20 || !GlobalData::instance()->robotInformation[color][id].imucleaned){
-                        RobotSensor::instance()->imuZero[color][id] = imu_dir - GlobalData::instance()->processRobot[0].robot[color][id].angle;
+                        const double rawImuZero = Normalize(imu_dir - GlobalData::instance()->processRobot[0].robot[color][id].angle);
+                        updateImuZeroFiltered(color, id, rawImuZero);
                         RobotSensor::instance()->imuCorrect[color][id] = fmax(10,RobotSensor::instance()->imuCorrect[color][id]+1);
                     }
                     GlobalData::instance()->robotInformation[color][id].needreport = false;
@@ -811,7 +848,7 @@ void ActionModule::readData() {
                     reportVec[color] = -1;
                     GlobalData::instance()->robotInformation[color][id].needreport = false;
                 }
-                GlobalData::instance()->robotInformation[color][id].imuDir = imu_dir - RobotSensor::instance()->imuZero[color][id];
+                GlobalData::instance()->robotInformation[color][id].imuDir = Normalize(imu_dir - RobotSensor::instance()->imuZero[color][id]);
                 GlobalData::instance()->robotInformation[color][id].imuRotateDir = imu_rotate_vel;
                 GlobalData::instance()->robotInformation[color][id].infrared = infrared;
                 GlobalData::instance()->robotInformation[color][id].flat = flat;
@@ -1132,4 +1169,3 @@ void speedStandardization(quint8 id, bool isNew, double & speed_x, double & spee
 }
 }
 }
-
