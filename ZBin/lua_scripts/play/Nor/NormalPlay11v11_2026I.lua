@@ -193,7 +193,7 @@ local function isInCornerArea(pos, p)
 end
 local function newAreaTask(p)
     local searchRadius = 1500
-    for i = 0, 10 do
+    for i = 0, 15 do
         local enemy = vision:theirPlayer(i)
         if enemy and enemy:Valid() then
             local epos = enemy:Pos()

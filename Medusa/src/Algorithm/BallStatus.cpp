@@ -59,7 +59,7 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 	const MobileVisionT& ball = pVision->ball();
 	const double ballVel = ball.Vel().mod();
 	const bool kickOut = _isKickedOut || _isChipKickOut;
-	GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -1800), QString("KickOut: %1, flat: %2, chip: %3").arg(kickOut?1:0).arg(_isKickedOut?1:0).arg(_isChipKickOut?1:0).toLatin1(), COLOR_GREEN);
+	// GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000, -1800), QString("KickOut: %1, flat: %2, chip: %3").arg(kickOut?1:0).arg(_isKickedOut?1:0).arg(_isChipKickOut?1:0).toLatin1(), COLOR_GREEN);
 
 	if (kickOut && !_lastKickOut) {
 		_kickOutCnt = 1;
@@ -93,7 +93,7 @@ void CBallStatus::UpdateBallStatus(const CVisionModule* pVision)
 		_maxBallVel=ballVel;
 		if(_kickOutCnt == 10){
 			_kickOutCnt = 0;
-			GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("KickOut Detected! MaxBallVel: %1").arg(_maxBallVel).toLatin1(), COLOR_RED);
+			// GDebugEngine::Instance()->gui_debug_msg(ball.Pos(), QString("KickOut Detected! MaxBallVel: %1").arg(_maxBallVel).toLatin1(), COLOR_RED);
 		}
 		if (chipToStableRoll) {
 			_chipRollStableCnt = 0;

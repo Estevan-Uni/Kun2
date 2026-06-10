@@ -149,7 +149,21 @@ void CZMarking::plan(const CVisionModule* pVision){
         const double safeRadius = 250;
 
         const CGeoPoint goalCenter(-PARAM::Field::PITCH_LENGTH / 2, 0);
-        CVector enemy2Goal = goalCenter - enemyPos;
+        CGeoPoint interPoint = ZSkillUtils::instance()->getTheirInterPoint(enemyNum);
+        CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
+        CGeoPoint ballLineProjection = ballLine.projection(enemy.Pos());
+
+        double interDist = interPoint.dist(ball.Pos());
+        double projDist = ballLineProjection.dist(ball.Pos());
+
+        CGeoPoint targetPos;
+        if(interDist < projDist){
+            targetPos = goalCenter;
+        }
+        else{
+            targetPos = ballLineProjection;
+        }
+        CVector enemy2Goal = targetPos - enemyPos;
         double blockBaseDir = enemy2Goal.mod() > 1.0 ? enemy2Goal.dir() : enemy.Dir();
         CGeoPoint centerPos = enemyPos + Utils::Polar2Vector(bodyDist, blockBaseDir);
         CGeoPoint markingPos = centerPos;

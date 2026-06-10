@@ -572,7 +572,6 @@ double predictedTime(const PlayerVisionT& start, const CGeoPoint & Target, const
                       a, time, time_acc, time_dec, time_flat);
 
     // if (time < 0.3) time *= fmin(1.0, x.mod()/PARAM::Vehicle::V2::PLAYER_SIZE);
-
     // return time*inter_predict_factor;    // 1.25
     return time;
 }

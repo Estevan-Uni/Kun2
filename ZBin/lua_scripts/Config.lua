@@ -18,7 +18,7 @@ gTestPlay = "TestRectangle"
 -- gTestPlay = "TestGoalie"
 -- gTestPlay = "TestChaseKick"
 -- gTestPlay = "TestWs" 
-gTestPlay = "TestKeke"
+-- gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
@@ -35,7 +35,7 @@ gTestPlay = "TestKeke"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {11},
+        ["Kicker"]   = {12},
         ["Goalie"]   = {Goalie},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai
 }

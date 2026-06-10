@@ -461,7 +461,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             useOldRush = false;
             if(useOldRush&&IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, PARAM::Math::PI/1.5), "USE OLD Rush", COLOR_GREEN);
                         
-            if(fraredOn < 20){  // 10
+            if(fraredOn < 10){  // 10
                 weakDribble = true;
                 if (!useOldRush && NEW_RUSH)
                 {
@@ -1093,7 +1093,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         CVector interPoint2Ball = ball.RawPos() - interPoint;
         CVector interPoint2Me = me.RawPos() - interPoint;
         // getballTask.player.angle = (me.Pos() - ball.RawPos()).dir();//面向球截球
-        getballTask.player.angle = me2Ball.dir();//面向球截球
+        // getballTask.player.angle = me2Ball.dir();//面向球截球
+        getballTask.player.angle = ball.Vel().dir() + PARAM::Math::PI; //面向球速截球
         // getballTask.player.angle = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI);
         getballTask.player.flag |= PlayerStatus::MIN_DSS; ///这种情况把dss开到最小，否则容易因为避障请不到球 by jsh 2019/6/27
         bool interBehindProjection = (ball.RawPos() - interPoint).mod() > (ball.RawPos() - ballLine.projection(me.RawPos())).mod();

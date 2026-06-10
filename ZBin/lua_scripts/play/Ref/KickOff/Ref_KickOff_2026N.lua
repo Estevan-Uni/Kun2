@@ -30,7 +30,7 @@ local Wait_Pos = {
 local BACK_PASS_POS = function()
 	return CGeoPoint:new_local(-650,0)
 end
-local BACK_PASS_POWER = 2300
+local BACK_PASS_POWER = 1800
 local CHIP_POWER = 2000
 
 local randFlag = 1

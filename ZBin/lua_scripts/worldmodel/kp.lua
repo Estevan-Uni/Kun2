@@ -22,7 +22,8 @@ end
 function toTarget(p)
 	return function(role)
 		local target
-		local inSpeed = 4000 -- 需要的入嘴速度
+		local inSpeed = 1500 -- 需要的入嘴速度
+		-- local twoTimeFriction = CGetSettings("AlertParam/Friction4Real", "Double")
 		if type(p) == "function" then
 			target = p() 
 		elseif type(p) == "userdata" then
@@ -35,6 +36,8 @@ function toTarget(p)
 			pw =  player.toPointDist(role, target)*1 + 1000
 		else
 			pw = player.toPointDist(role, target)*1 + 1000
+			-- pw = (math.sqrt(inSpeed * inSpeed + player.toPointDist(role, target) *  twoTimeFriction))
+			-- debugEngine:gui_debug_msg(CGeoPoint:new_local(-4950,3250), "Raw Kp:"..pw)
 		end
 		if pw < 2000 then    --50 --> 250 Modified by Soap, 2015/4/11
 			pw = 2000 					--50 --> 250 Modified by Soap, 2015/4/11

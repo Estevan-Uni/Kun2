@@ -240,6 +240,14 @@ gPlayTable.CreatePlay{
         match = ""
     },
 
+    ["star"] = {
+        switch = function ()
+        end,
+        
+        match = ""
+
+    },
+
     name = "TestVecControl",
     applicable ={
 	exp = "a",
