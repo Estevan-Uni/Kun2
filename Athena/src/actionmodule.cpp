@@ -1168,4 +1168,6 @@ void speedStandardization(quint8 id, bool isNew, double & speed_x, double & spee
 
 }
 }
+
 }
+

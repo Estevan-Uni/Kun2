@@ -1,7 +1,7 @@
 --zak modify 2022/12/8: re-arrange for more convenient adjustment
 --note:only tested to fit current script system(8v8 & 11v11)
 --comment: 6v6 is now available 2023/4/13
-playerNum = 11
+playerNum =11
 
 if playerNum == 6 then
 	gOppoConfig = {

@@ -17,7 +17,7 @@
 // include files
 #include "ControlModel.h"					// for self include
 #include <utils.h>							// for some helper functions
-
+#include "GDebugEngine.h"
 #include <cornell/Trajectory.h>				// for Cornell BangBang
 #include <cornell/TrajectorySupport.h>
 
@@ -93,6 +93,7 @@ void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT
     // m * v' + J * w' = generalized force
     double new_acc_factor = capability.maxAccel / (capability.maxAccel / accel_factor + kJm * capability.maxAngularAccel / angle_accel_factor - kJm * capability.maxAngularAccel / angle_accel_factor * kw);
     double new_angle_accel_factor;
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(3500, -4000), QString("AccFac:%1").arg(new_acc_factor,0,'f',2).toLatin1(), COLOR_GREEN);  //add debug msg by jq
     if (new_acc_factor<2.5 && new_acc_factor>0.5){
         new_angle_accel_factor = kw * angle_accel_factor;
     }else{

@@ -6,7 +6,7 @@
 #include <fstream>
 #include "GDebugEngine.h"
 #include "parammanager.h"
-
+#include <algorithm>
 
 using namespace std;
 
@@ -14,6 +14,7 @@ namespace {
 const double FRAME_PERIOD = 1.0 / PARAM::Vision::FRAME_RATE;
 
 bool DEBUG_NO_ZERO_VEL = false;
+const double DEC_FACTOR = 1.2;
 const double DEC_FACTOR = 1.2;
 const double lowerBoundSpeedLimitRotate = 0;
 const double upperBoundSpeedLimitRotate = 300*10;
@@ -26,7 +27,8 @@ const double minAngleLimitRotateSpeed = 15.0 / 180.0 * PARAM::Math::PI;
 //double TimeConstantAcc = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AccTimeConstant",QVariant(1.0)).toDouble();
 //double TimeConstantflat = ZSS::ZParamManager::instance()->value("CGotoPositionV2/FlatTimeConstant",QVariant(1.0)).toDouble();
 //double TimeConstantDec = ZSS::ZParamManager::instance()->value("CGotoPositionV2/DecTimeConstant",QVariant(1.0)).toDouble();
-
+double ACC_LAG_TIME = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AccLagTime",QVariant(0.0)).toDouble();
+double DEC_LAG_TIME = ZSS::ZParamManager::instance()->value("CGotoPositionV2/DecLagTime",QVariant(0.0)).toDouble();
 bool IS_SIMULATION = ZSS::ZParamManager::instance()->value("Alert/IsSimulation", QVariant(false)).toBool();
 double OUR_MAX_SPEED = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalSpeed",QVariant(300*10)).toDouble();
 double OUR_MAX_SPEED_NEW = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalSpeed_New",350*10).toDouble();
@@ -51,9 +53,17 @@ double real_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositio
 double sim_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_acc_factor",QVariant(1.16)).toDouble();
 double sim_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_dec_factor",QVariant(2.0)).toDouble();
 double sim_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_rot_acc_factor",QVariant(2.0)).toDouble();
-
-double PRE_MAX_VEL = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_max_vel",QVariant(3000)).toDouble();
-
+double acc_ff_gain = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AccFeedforward", QVariant(1)).toDouble();
+double ang_acc_ff_gain = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AngAccFeedforward", QVariant(0.2)).toDouble();
+double jerk_limit = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(8000)).toDouble();
+double ang_jerk_limit = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AngJerkLimit", QVariant(2000)).toDouble();
+double end_speed_scale_dist = ZSS::ZParamManager::instance()->value("CGotoPositionV2/EndSpeedScaleDist", QVariant(800)).toDouble();
+double end_speed_scale_min = ZSS::ZParamManager::instance()->value("CGotoPositionV2/EndSpeedScaleMin", QVariant(0.2)).toDouble();
+double end_speed_scale_target_vel = ZSS::ZParamManager::instance()->value("CGotoPositionV2/EndSpeedScaleTargetVel", QVariant(50)).toDouble();
+double jerk_reset_dist = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkResetDist", QVariant(80)).toDouble();
+double jerk_reset_speed = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkResetSpeed", QVariant(30)).toDouble();
+double jerk_reset_angle = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkResetAngle", QVariant(5.0 / 180.0 * PARAM::Math::PI)).toDouble();
+double jerk_reset_ang_speed = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkResetAngSpeed", QVariant(0.5)).toDouble();
 // double pre_max_acc, pre_max_dec, pre_max_speed;
 // pre_max_acc = OUR_MAX_ACC_NEW;
 // pre_max_dec = OUR_MAX_DEC_NEW;
@@ -61,6 +71,9 @@ double PRE_MAX_VEL = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_
 double pre_max_acc = IS_SIMULATION ? OUR_MAX_ACC_SIM : OUR_MAX_ACC_NEW;
 double pre_max_dec = IS_SIMULATION ? OUR_MAX_DEC_SIM : OUR_MAX_DEC_NEW;
 double pre_max_speed = OUR_MAX_SPEED_NEW;
+double clamp_value(double v,double lo,double hi){
+    return std::max(lo,std::min(hi,v));
+}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -111,18 +124,25 @@ void compute_motion_1d(double x0, double v0, double v1,
     double decFactor = (pT == ROTATE ? 1.0 : DEC_FACTOR);
     a_max /= (1.0 * a_factor);
     d_max /= (1.0 * d_factor);
-
-    double accel_time_to_v1 = fabs(v1 - v0) / a_max;                                                  // 最大加速度加速到末速度的时间
-    double accel_dist_to_v1 = fabs((v1 + v0) / 2.0) * accel_time_to_v1;                               // 单一加速到末速度时的位移
-    double decel_time_to_v1 = fabs(v0 - v1) / d_max;                                                  // 最大减速度减速到末速度的时间
+    const double max_stop_accel = d_max * decFactor;
+    double accel_time_to_v1_base = fabs(v1 - v0) / a_max;                                                  // 最大加速度加速到末速度的时间
+    double accel_time_to_v1 = accel_time_to_v1_base + ACC_LAG_TIME * (1.0 - exp(-accel_time_to_v1_base / ACC_LAG_TIME));    // 考虑加速滞后后的加速时间
+    double accel_dist_to_v1 = fabs((v1 + v0) / 2.0) * accel_time_to_v1_base+fabs(v0)*ACC_LAG_TIME* (1.0 - exp(-accel_time_to_v1_base / ACC_LAG_TIME));                               // 单一加速到末速度时的位移
+    double decel_time_to_v1_base = fabs(v0 - v1) / d_max;                                                  // 最大减速度减速到末速度的时间
+    double decel_time_to_v1 = decel_time_to_v1_base ;    // 考虑减速滞后后的减速时间
     double decel_dist_to_v1 = fabs((v0 + v1) / 2.0) * decel_time_to_v1;                               // 单一减速到末速度时的位移
-
+    // double accel_time_to_v1_base = fabs(v1 - v0) / a_max;                                                  // 最大加速度加速到末速度的时间
+    // double accel_time_to_v1 = accel_time_to_v1_base + ACC_LAG_TIME ;    // 考虑加速滞后后的加速时间
+    // double accel_dist_to_v1 = fabs((v1 + v0) / 2.0) * accel_time_to_v1_base+fabs(v0)*ACC_LAG_TIME;                               // 单一加速到末速度时的位移
+    // double decel_time_to_v1_base = fabs(v0 - v1) / d_max;                                                  // 最大减速度减速到末速度的时间
+    // double decel_time_to_v1 = decel_time_to_v1_base + DEC_LAG_TIME ;    // 考虑减速滞后后的减速时间
+    // double decel_dist_to_v1 = fabs((v0 + v1) / 2.0) * decel_time_to_v1+fabs(v0)*DEC_LAG_TIME ;                               // 单一减速到末速度时的位移
     // 这个时间很关键，设得较大则定位精度将大大降低 by qxz
     double period; // 一段很小的时间，处理运动到目标点附近时加速度，稳定到点，防止超调
     if(pT == MOVE_X)
-        period = 1 / 50.0;
+        period = 1 / 20.0;
     else if(pT == MOVE_Y)
-        period = 1.0 / 80.0;
+        period = 1.0 / 60.0;
     else
         period = 1 / 40.0;
 
@@ -144,8 +164,10 @@ void compute_motion_1d(double x0, double v0, double v1,
     // 初速和目标点反向 或 初速大于目标速来不及减速到目标速
     // 全程减速
     else if (v0 * x0 > 0 || (fabs(v0) > fabs(v1) && decel_dist_to_v1 > fabs(x0))) {
+        
         // 停下后到达的时间 + 停下所用时间
         double time_to_stop = fabs(v0) / (d_max);                                                       // 停下时间
+        // double x_to_stop = v0 * v0 / (2.0 * d_max)+fabs(v0)*DEC_LAG_TIME;                                                   // 停止时运动距离
         double x_to_stop = v0 * v0 / (2.0 * d_max);                                                   // 停止时运动距离
         double time_to_accel = fabs(v1) / a_max;
         double x_to_accel = (v1 * v1) / (2.0 * a_max);
@@ -175,7 +197,7 @@ void compute_motion_1d(double x0, double v0, double v1,
                 traj_accel = - copysign(decFactor * d_max * d_factor, v0);
                 // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,0), QString("R5 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
             }
-            if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R5").toLatin1(), timeDebugColor);
+            if(DEBUG_TIME) {GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R5").toLatin1(), timeDebugColor);GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,100), QString("decel_dist_to_v1:%1 x0:%2").arg(decel_dist_to_v1).arg(x0).toLatin1(), COLOR_GREEN);}
             return;
         // }
     }
@@ -205,13 +227,25 @@ void compute_motion_1d(double x0, double v0, double v1,
 
     double a_to_v1_at_x0 = fabs(v0 * v0 - v1 * v1) / (2 * fabs(x0));
     double t_to_v1_at_x0 = (-fabs(v0) + sqrt(v0 * v0 + 2 * fabs(a_to_v1_at_x0) * fabs(x0))) / fabs(a_to_v1_at_x0);
-    if (t_to_v1_at_x0 < period && a_to_v1_at_x0 < a_max) {
+    if (t_to_v1_at_x0 < period && a_to_v1_at_x0 < max_stop_accel) {
         traj_accel = - copysign(a_to_v1_at_x0, v0);
         traj_time += t_to_v1_at_x0;
         if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R6").toLatin1(), timeDebugColor);
         return;
     }
-
+    //零速到点且已经进入纯减速区间时按照剩余距离反解加速度，防止超调
+    if(fabs(v1)<100 && v0 * x0 < 0 && traj_time_acc <= 1e-8 && traj_time_flat <= 1e-8 && traj_time_dec > 0.0) {
+        double a_to_zero_at_x0 = fabs(v0 * v0) / (2 * fabs(x0));
+        if(fabs(x0) < fabs(v0)*FRAME_PERIOD *0.5){
+            traj_accel = compute_stop(v0,a_max);
+        }else{
+            const double exact_stop_accel = a_to_zero_at_x0;
+            traj_accel = -copysign(std::min(exact_stop_accel, max_stop_accel), v0);
+        }
+        traj_time +=traj_time_acc+traj_time_flat+traj_time_dec;
+        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R6-2").toLatin1(), timeDebugColor);
+        return;
+    }
     if (FRAME_PERIOD * a_max + fabs(v0) > v_max && traj_time_flat > period ) {                           // 匀速运动阶段
         traj_time += traj_time_acc + traj_time_flat + traj_time_dec;
         traj_accel = 0;
@@ -227,7 +261,7 @@ void compute_motion_1d(double x0, double v0, double v1,
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-400), QString("R7 3 a:%1").arg(traj_accel).toLatin1(), COLOR_GREEN);
     }
 
-    if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 + (timeItor++) * 20*10), QString("R7").toLatin1(), timeDebugColor);
+    if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-380*10 * isX, -270*10 - 20 + (timeItor++) * 20*10), QString("R7").toLatin1(), timeDebugColor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -422,7 +456,37 @@ void goto_point_omni( const PlayerPoseT& start,
     bool yMove = (fabs(x.theta(finalDir)) > PARAM::Math::PI / 180.0 * 30);  // 是否沿着机器人y轴移动
     compute_motion_2d(x, v, target_vel, max_accel, max_decel, max_speed, accel_factor, yMove ? dec_factor*(IS_SIMULATION ? 1.5 : 1.4) : dec_factor, a, time, time_acc, time_dec, time_flat, mode);
     factor_a = 1;
-
+    double dist_to_target =x.mod();
+    // double speed_scale=1.0;
+    // if (target_vel.mod() < end_speed_scale_target_vel && dist_to_target < end_speed_scale_dist && end_speed_scale_dist >1e-6) {
+    //     speed_scale = end_speed_scale_min + (1- end_speed_scale_min) * dist_to_target / end_speed_scale_dist;
+    // }
+    // double max_speed_scaled = max_speed * speed_scale;
+    bool near_zero_target = target_vel.mod()<end_speed_scale_target_vel;
+    if(acc_ff_gain>1e-6){
+       
+        if(!near_zero_target || (near_zero_target && dist_to_target > end_speed_scale_dist)){
+            a=a*(1+acc_ff_gain);
+        }
+        
+    }
+    // if(jerk_limit >1e-6){
+    //     static CVector last_accel(0,0);
+    //     if (dist_to_target<jerk_reset_dist && v.mod()<jerk_reset_speed){
+    //         last_accel=CVector(0,0);
+    //     }
+    //     double max_delta =jerk_limit*FRAME_PERIOD;
+    //     double ax=clamp_value(a.x(),last_accel.x()-max_delta,last_accel.x()+max_delta);
+    //     double ay=clamp_value(a.y(),last_accel.y()-max_delta,last_accel.y()+max_delta);
+    //     a.setVector(ax,ay);
+    //     last_accel =a;
+    // }
+    // if(near_zero_target && max_decel>1e-6 && v.mod()>1e-6){
+    //     double stop_dist = v.mod()*v.mod()/(2*max_decel);
+    //     if(dist_to_target<stop_dist){
+    //         a = v.unit()*(-max_decel);
+    //     }
+    // }
     double rotateFactor;
     double selfSpeed = start.Vel().mod();
 
@@ -460,6 +524,7 @@ void goto_point_omni( const PlayerPoseT& start,
         double next_angle = start.Dir() + ang_v * FRAME_PERIOD;
         nextStep.SetDir(next_angle);
         nextStep.SetRotVel(ang_v);
+        
     }
 
 
@@ -475,6 +540,9 @@ void goto_point_omni( const PlayerPoseT& start,
     }
 
 
+    // if (v.mod() > max_speed_scaled) {
+    //     v = v * max_speed_scaled / v.mod();
+    // }
     if (v.mod() > max_speed) {
         v = v * max_speed / v.mod();
     }
@@ -483,7 +551,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
-
+    GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
     if(forceDebug) {
         CVector acc;
         // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
