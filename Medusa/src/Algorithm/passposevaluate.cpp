@@ -25,15 +25,15 @@ namespace  {
 
     // 传球点的参数
     namespace PASS_PARAM {
-    const float wDist = 0.25f;             //0.15f;
-    // const float wPassLineDist = 0.1;
-    const float wAvailableAngle = 0.2;
-    const float wTurnAngle = 0.08; //0.15;
-    const float wClosestEnemyDist = 0.15f;
-    const float wUnderPass = 0;  //0
-    const float wPenaltyCorner = 0.05f;
-    // const float wPenaltyThreat = 0.08f;
-    const float wArcTop = 0.1f;
+        const float wDist = 0.25f;             //0.15f;
+        // const float wPassLineDist = 0.1;
+        const float wAvailableAngle = 0.2;
+        const float wTurnAngle = 0.08; //0.15;
+        const float wClosestEnemyDist = 0.15f;
+        const float wUnderPass = 0;  //0
+        const float wPenaltyCorner = 0.05f;
+        // const float wPenaltyThreat = 0.08f;
+        const float wArcTop = 0.1f;
     }
     namespace PASS_CHIP_PARAM {
         const float wDist = 0.15f;             //0.15f;

@@ -151,12 +151,23 @@ function GetMatchPotential(num, role)
 	local t2 = math.pow(t,5)
 	local playerPos = player.pos(num)
 
+	if gLastRoleNum[role] ~= nil then
+		local last_t = world:timeToTarget(gLastRoleNum[role], targetPos)*10 -- mly, 26.6.10
+		local cost = t2 - math.pow(last_t,5)
+		if cost < 0 then
+			cost = 0
+		end
+	end
 	if DEBUG_MATCH then
 		debugEngine:gui_debug_line(targetPos,playerPos,4)
 		debugEngine:gui_debug_msg(playerPos+(targetPos-playerPos)/3,string.format("%.2f",t),3)
 	end
 
-	return t2
+	if cost == nil then
+		return t2
+	else
+		return cost
+	end
 end
 
 function RemoveExistNum(num)

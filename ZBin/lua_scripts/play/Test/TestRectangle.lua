@@ -61,7 +61,7 @@ gPlayTable.CreatePlay{
     -- },
         ["pos1"] = {
         switch = function()
-            if bufcnt(player.toTargetDist('Kicker')<100, 10) then
+            if bufcnt(player.toTargetDist('Kicker')<100, 100) then
                 return "pos2"
             end
         end,
@@ -72,7 +72,7 @@ gPlayTable.CreatePlay{
     
     ["pos2"] = {
         switch = function()
-            if bufcnt(player.toTargetDist('Kicker')<100, 10) then
+            if bufcnt(player.toTargetDist('Kicker')<100, 100) then
                 return "pos1"
             end
         end,

@@ -1911,16 +1911,32 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         // );
         static int nowkick = 0;
         static double nowpower = 0;
+
+
+        bool emergencyKick = false; // 有人来抢，紧急出球 mly 6.11
+        double sectorHalfAng = 45.0 * PARAM::Math::PI / 180.0;
+        double sectorDist = 800.0;
+        for (int i = 0; i < PARAM::Vehicle::V2::PLAYER_SIZE; ++i) {
+            const PlayerVisionT &enemy = pVision->theirPlayer(i);
+            if (!enemy.Valid()) continue;
+            CVector rel = enemy.Pos() - me.RawPos();
+            if (rel.mod() > sectorDist) continue;
+            double angDiff = fabs(Utils::Normalize(rel.dir() - me.Dir()));
+            if (angDiff <= sectorHalfAng) { emergencyKick = true; break; }
+            if (rel.mod() < PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER + PARAM::Field::BALL_SIZE + 50) { emergencyKick = true; break; }
+        }
         if(!isParamTest)
-        { power = KickRegulation::instance()->regulateCheck(
-            robotNum, 
-            power, 
-            getballTask.player.angle, 
-            chip, 
-            precision*PARAM::Math::PI/180.0, 
-            false,
-            true
-            );
+        { 
+            if(!emergencyKick) power = KickRegulation::instance()->regulateCheck(robotNum, power, getballTask.player.angle, chip, precision*PARAM::Math::PI/180.0, false, true);
+            else{
+                power = KickRegulation::instance()->regulateCheck(robotNum, power, getballTask.player.angle, chip, 30 / 180 * PARAM::Math::PI, true, true);
+            //     if(me.Dir() < PARAM::Math::PI / 3 && me.Dir() > -PARAM::Math::PI / 3) {}
+            //     else power*=0;
+            }
+            // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("regulate power: %1").arg(power).toLatin1(), COLOR_YELLOW);
+        }
+        if(!isParamTest)
+        { power = KickRegulation::instance()->regulateCheck(robotNum, power, getballTask.player.angle, chip, precision*PARAM::Math::PI/180.0, false, true);
 
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("regulate power: %1").arg(power).toLatin1(), COLOR_YELLOW);
         }

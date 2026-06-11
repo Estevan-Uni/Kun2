@@ -387,8 +387,13 @@ void CZBack::plan(const CVisionModule *pVision)
                 GuardTask.player.pos = ball.Pos();
                 setBackGetBall = true;
                 setSubTask(TaskFactoryV2::Instance()->GetBallV4(GuardTask));
+                if(me.RawDir()<M_PI/3.0 && me.RawDir()>-M_PI/3.0)
+                    KickStatus::Instance()->setChipKick(player, 2700);
             }
     }
+
+
+
     if(!setBackGetBall && (cur_state == NOR_DEF || cur_state == ABNOR_DEF)) {
         setSubTask(TaskFactoryV2::Instance()->SmartGotoPosition(GuardTask));
     }else if(!setBackGetBall) {

@@ -30,7 +30,7 @@ local fixDefPosSpare = {
 }
 
 
-
+local ARSENAL_DEFENCE = false -- 11v11中用更多弱侧防守落点
 
 --大巴防守开关
 local BUSDEFENSE = false
@@ -198,16 +198,59 @@ local function newAreaTask(p)
         if enemy and enemy:Valid() then
             local epos = enemy:Pos()
             if epos:dist(p) < searchRadius or isInCornerArea(epos, p) then
-                return task.zmarking(0, nil, i)
+                return task.zmarking(-1, nil, i), i
             end
         end
     end
-    return task.goCmuRush(p, player.toBallDir, _, DSS)
+    return task.goCmuRush(p, player.toBallDir, _, DSS), nil
 end
+
+
+local areaTaskMiddle = {
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 500, 500),
+    CGeoPoint:new_local(-param.pitchLength/2 + param.penaltyDepth + 500, -500)
+}
+
+local function newAreaTaskMiddle(i)
+    local searchRadius = 1500
+    for i = 0, 15 do
+        local enemy = vision:theirPlayer(i)
+        if enemy and enemy:Valid() then
+            local epos = enemy:Pos()
+            if epos:dist(areaTaskMiddle[i]) < searchRadius then
+                return task.zmarking(-1, nil, i)
+            end
+        end
+    end
+    return task.goCmuRush(areaTaskMiddle[i], player.toBallDir, _, DSS)
+end
+
+
+
+
+local markedEnemy = {} -- 已经被marking的敌方数组
+
+local function markEnemy(enemyNum) -- 标记已经被marking的敌方
+    if enemyNum ~= nil and enemyNum >= 0 then
+        markedEnemy[enemyNum] = true
+    end
+end
+
+local function isMarked(enemyNum) -- getter
+    return enemyNum ~= nil and markedEnemy[enemyNum] == true
+end
+
+
+local function getPotentialAttackPos()
+    return CGeoPoint:new_local(1000, ball.posY())
+end
+
+
 
 
 local generateDefendTask = function()
     defendTaskTable = {}
+    markedEnemy = {}
     matchStr = "{L}"
     local subStr = {"T","M","D","A","S","B","F","C"}
     local curindex = 1
@@ -232,9 +275,9 @@ local generateDefendTask = function()
     matchStr = matchStr..")("
 
     local skipIdx
-    if ball.posY() > param.penaltyWidth / 2 and ball.posX() < -param.pitchLength / 2 + param.penaltyDepth + 1200 then
+    if ball.posY() > param.penaltyWidth / 2 and ball.posX() < -param.pitchLength / 2 + param.penaltyDepth + 1800 then
         skipIdx = 1  -- 球在上方，跳过第一个点
-    elseif ball.posY() < -param.penaltyWidth / 2 and ball.posX() < -param.pitchLength / 2 + param.penaltyDepth + 1200 then
+    elseif ball.posY() < -param.penaltyWidth / 2 and ball.posX() < -param.pitchLength / 2 + param.penaltyDepth + 1800 then
         skipIdx = 3  -- 球在下方，跳过第三个点
     else
         skipIdx = 2  -- 球在中间，跳过第二个点
@@ -246,7 +289,11 @@ local generateDefendTask = function()
                 if skipIdx ~= 2 then
                     newAreaTarget = CGeoPoint:new_local(newAreaTarget:x() - 1300, newAreaTarget:y())
                 end
-            table.insert(defendTaskTable, newAreaTask(newAreaTarget))
+            local areaTask, enemyNum = newAreaTask(newAreaTarget)
+            table.insert(defendTaskTable, areaTask)
+            if enemyNum ~= nil then
+                markEnemy(enemyNum)
+            end
             matchStr = matchStr..subStr[curindex]
             curindex = curindex + 1
         end
@@ -257,55 +304,117 @@ local generateDefendTask = function()
     if USE_HELPER then
         table.insert(defendTaskTable, 1, task.zhelper())
         if ball.posX() < 0 then
+            local receiverEnemy = defenceSquence:getAttackNum(0)
+            markEnemy(receiverEnemy)
             receiverMarking = true
         end
         matchStr = matchStr..")("
     elseif ((getOurNum() <= 10 or BUSDEFENSE == 1) and attackerAmount>dangerAmount and messinew:getMessiState() == "GetBall") or DEFEND_TEST then
         table.insert(defendTaskTable, 1, task.zmarking("Zero"))
         attackerAmount = math.max(attackerAmount - 1, dangerAmount)
+        local receiverEnemy = defenceSquence:getAttackNum(0)
+        markEnemy(receiverEnemy)
         receiverMarking = true
     else
         table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
         matchStr = matchStr..")("
     end
-    if useDoubleStriker then
-        table.insert(defendTaskTable, task.goCmuRush(LautaroRunPos(),player.toBallDir,_,DSS))
-        if curindex > 8 then
-            matchStr = matchStr..")"
-            return
-        end
+    -- if useDoubleStriker then
+    --     table.insert(defendTaskTable, task.goCmuRush(LautaroRunPos(),player.toBallDir,_,DSS))
+    --     if curindex > 8 then
+    --         matchStr = matchStr..")"
+    --         return
+    --     end
+    --     matchStr = matchStr..subStr[curindex]
+    --     curindex = curindex + 1
+    -- end
+
+    -- Potential Attacker
+    if curindex < 8 then
+        table.insert(defendTaskTable, task.zdrag(getPotentialAttackPos))
         matchStr = matchStr..subStr[curindex]
+        matchStr = matchStr..")("
         curindex = curindex + 1
     end
 
-
+    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, 900), "curindex:"..curindex)
     -- Marking
-    local realAttackNum = defenceSquence:attackerAmount()
-    for i=backNum+1, supportNum do
-        local markingNum = i-dangerAmount-1
-        if receiverMarking then
-            markingNum = i-dangerAmount
-        end
-        if realAttackNum > 0 and markingNum >= 0 and markingNum < realAttackNum then
-            table.insert(defendTaskTable, task.zmarking(markingNum))
+    -- local realAttackNum = defenceSquence:attackerAmount()
+    -- local markingPri = 0
+
+    -- for attackIdx = 0, realAttackNum - 1 do
+    --     local enemyNum = defenceSquence:getAttackNum(attackIdx)
+    --     if enemyNum ~= nil and enemyNum >= 0 and not isMarked(enemyNum) and curindex < 6 then
+    --         table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
+    --         markEnemy(enemyNum)
+    --         matchStr = matchStr .. subStr[curindex]
+    --         curindex = curindex + 1
+    --         markingPri = markingPri + 1
+    --         -- if curindex > 6 then
+    --         --     break
+    --         -- end
+    --     end
+    -- end
+    -- matchStr = matchStr..")("
+
+    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, 300), "markingPri:"..markingPri)
+    if ARSENAL_DEFENCE then -- Area: stand in the middle
+        for i=1, supportNum do
+            table.insert(defendTaskTable, task.goCmuRush(newAreaTaskMiddle(i),player.toBallDir,_,DSS))
             if curindex > 8 then
                 break
             end
             matchStr = matchStr..subStr[curindex]
             curindex = curindex + 1
         end
-    end
-    matchStr = matchStr..")("
 
-    -- Area (spare)
-    for i=1, supportNum do
-        table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
-        if curindex > 8 then
-            break
+    else -- all player without task will marking
+        local markingPri = 0
+        local realAttackNum = defenceSquence:attackerAmount()
+
+        for attackIdx = 0, realAttackNum - 1 do
+            local enemyNum = defenceSquence:getAttackNum(attackIdx)
+            if enemyNum ~= nil and enemyNum >= 0 and not isMarked(enemyNum) then
+                table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
+                markEnemy(enemyNum)
+                matchStr = matchStr .. subStr[curindex]
+                curindex = curindex + 1
+                markingPri = markingPri + 1
+                if curindex > 8 then
+                    break
+                end
+            end
         end
-        matchStr = matchStr..subStr[curindex]
-        curindex = curindex + 1
+
+        local doubleMarkIdx = 0
+        while curindex <= 8 and realAttackNum > 0 do
+            local attackIdx = doubleMarkIdx % realAttackNum
+            local enemyNum = defenceSquence:getAttackNum(attackIdx)
+            if enemyNum ~= nil and enemyNum >= 0 then
+                table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
+                matchStr = matchStr .. subStr[curindex]
+                curindex = curindex + 1
+                markingPri = markingPri + 1
+                if curindex > 8 then
+                    break
+                end
+            end
+            doubleMarkIdx = doubleMarkIdx + 1
+        end
     end
+
+
+
+
+    -- -- Area (spare)
+    -- for i=1, supportNum do
+    --     table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
+    --     if curindex > 8 then
+    --         break
+    --     end
+    --     matchStr = matchStr..subStr[curindex]
+    --     curindex = curindex + 1
+    -- end
     matchStr = matchStr..")"
 end 
 
