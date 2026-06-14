@@ -50,11 +50,11 @@ local right_next_index = 1
 
 local player_side = {}
 
-local CENTER = IS_CHIP and CGeoPoint:new_local(0, -1500) or CGeoPoint:new_local(3000, -1800)
+local CENTER = IS_CHIP and CGeoPoint:new_local(0, -1500) or CGeoPoint:new_local(-3000, 0)
 
-local OFFSET = IS_CHIP and CVector:new_local(1500, 0) or CVector:new_local(1500, 0)
+local OFFSET = IS_CHIP and CVector:new_local(1500, 0) or CVector:new_local(0, 2500)
 
-local ROBOT_OFFSET = IS_CHIP and CVector:new_local(0, 500) or CVector:new_local(0, 500)
+local ROBOT_OFFSET = IS_CHIP and CVector:new_local(0, 500) or CVector:new_local(500, 0)
 
 local FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 
@@ -269,7 +269,10 @@ firstState = "init",
 	switch = function()
 		init()
 		printDebug()
-		return "test"
+		if bufcnt(true,60) then
+			return "test"
+		end
+		
 	end,
 	match = ""
 },

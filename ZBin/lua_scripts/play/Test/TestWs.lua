@@ -9,8 +9,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(3000, 3300),
-  CGeoPoint:new_local(3000, -3300),
+  CGeoPoint:new_local(-2500, -3000),
+  CGeoPoint:new_local(-2500, 3000),
   CGeoPoint:new_local(0,-3500)
 }
 
@@ -186,7 +186,7 @@ firstState = "LineMotionBack",
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
+  Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 0),
   -- Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
     -- Kicker = function()
     --     debugEngine:gui_debug_arc(testPos[7], 200, 0, 360)
@@ -210,7 +210,7 @@ firstState = "LineMotionBack",
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
+  Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 0),
   -- Kicker = task.zget(CGeoPoint:new_local(6000,-4000),_,0),
   -- Kicker = function()
   --   debugEngine:gui_debug_arc(testPos[6], 200, 0, 360)
@@ -246,12 +246,40 @@ firstState = "LineMotionBack",
         startTime = socket.gettime()
       end
       return "testLineMotion"
+      -- return "testturn2"
     end
   end,
   Kicker = task.goCmuRush(lineMotionPos[1], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   match = "{K}"
 },
-
+["testturn2"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "testLineMotion"
+      return "testLineMotion"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], math.pi/3*4), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
+},
+["testturn3"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "testLineMotion"
+      return "testLineMotion"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], math.pi/3), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
+},
 ["trackLineGetBall"] = {
   switch = function()
     if bufcnt((ball.pos()-ballPos):mod() < 300, 100) then

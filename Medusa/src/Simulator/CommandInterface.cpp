@@ -34,6 +34,33 @@ const double DEBUG_SIZE = 40;
 const double DEBUG_WEIGHT = 40;
 ZSS::New::Robots_Command robots_command;
 std::thread *_thread = nullptr;
+int scaledParam(const QString& key, double defaultValue, double scale = 1.0)
+{
+    return static_cast<int>(ZSS::ZParamManager::instance()->value(key, QVariant(defaultValue)).toDouble() * scale);
+}
+
+// Synchronize motion-limit parameters from the runtime param panel into the
+// robot command protobuf. Translation values in Medusa are mm-based, which is
+// numerically identical to the protobuf convention "m/s^n * 1000".
+// Yaw values are rad-based in Medusa, so they are explicitly scaled by 1000.
+void setChassisLimitParams(ZSS::New::Robot_Command* robotCommand)
+{
+    const int xyMaxAcc = scaledParam("CGotoPositionV2/MNormalAcc_New", 450*10);
+    const int xyMaxDec = scaledParam("CGotoPositionV2/MNormalDec_New", 450*10);
+    // New robot.cpp defaults to 1000 m/s^3, i.e. 1000 * 1000 in protobuf units.
+    const int xyMaxJerk = scaledParam("CGotoPositionV2/JerkLimit", 1000*1000);
+
+    robotCommand->set_xy_max_acc_x(xyMaxAcc);
+    robotCommand->set_xy_max_acc_y(xyMaxAcc);
+    robotCommand->set_xy_max_dec_x(xyMaxDec);
+    robotCommand->set_xy_max_dec_y(xyMaxDec);
+    robotCommand->set_xy_max_jerk_x(xyMaxJerk);
+    robotCommand->set_xy_max_jerk_y(xyMaxJerk);
+    robotCommand->set_yaw_max_vel(scaledParam("CGotoPositionV2/RotationSpeed_New", 15, 1000.0));
+    robotCommand->set_yaw_max_acc(scaledParam("CGotoPositionV2/RotationAcc_New", 50, 1000.0));
+    robotCommand->set_yaw_max_jerk(scaledParam("CGotoPositionV2/AngJerkLimit", 2000, 1000.0));
+}
+
 double Normalize(double angle)
 {
     const double M_2PI = PARAM::Math::PI * 2;
@@ -138,6 +165,12 @@ void CCommandInterface::sendCommands() {
         auto robot_command = robots_command.add_command();
         robot_command->set_robot_id(i);
         robot_command->set_comm_type(ROBOT_COMM_TYPE[i]);
+        setChassisLimitParams(robot_command);
+        const auto& visionRobot = VisionModule::Instance()->ourPlayer(i);
+        const CVector localRawVisionVel = visionRobot.RawVelUnfiltered().rotate(-visionRobot.Dir());
+        robot_command->set_raw_vision_vel_x(static_cast<int>(localRawVisionVel.x()));
+        robot_command->set_raw_vision_vel_y(static_cast<int>(localRawVisionVel.y()));
+        robot_command->set_vision_source(3);
 
         robot_command->set_cmd_type(ZSS::New::Robot_Command::CmdType::Robot_Command_CmdType_CMD_VEL);
         auto robot_cmd_vel = robot_command->mutable_cmd_vel();

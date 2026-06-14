@@ -15,7 +15,6 @@ const double FRAME_PERIOD = 1.0 / PARAM::Vision::FRAME_RATE;
 
 bool DEBUG_NO_ZERO_VEL = false;
 const double DEC_FACTOR = 1.2;
-const double DEC_FACTOR = 1.2;
 const double lowerBoundSpeedLimitRotate = 0;
 const double upperBoundSpeedLimitRotate = 300*10;
 const double min_max_angle_acc = 10.0;
@@ -71,8 +70,276 @@ double jerk_reset_ang_speed = ZSS::ZParamManager::instance()->value("CGotoPositi
 double pre_max_acc = IS_SIMULATION ? OUR_MAX_ACC_SIM : OUR_MAX_ACC_NEW;
 double pre_max_dec = IS_SIMULATION ? OUR_MAX_DEC_SIM : OUR_MAX_DEC_NEW;
 double pre_max_speed = OUR_MAX_SPEED_NEW;
+double PRE_MAX_VEL =  OUR_MAX_SPEED_NEW;
 double clamp_value(double v,double lo,double hi){
     return std::max(lo,std::min(hi,v));
+}
+
+struct ChassisSCurveAxisState {
+    double velocity = 0.0;
+    double acceleration = 0.0;
+    double target = 0.0;
+    double plan_start_velocity = 0.0;
+    double plan_target_velocity = 0.0;
+    double plan_sign = 1.0;
+    double t_jerk = 0.0;
+    double t_const_acc = 0.0;
+    double t_total = 0.0;
+    double elapsed = 0.0;
+    bool has_const_acc = false;
+    bool active = false;
+};
+
+constexpr double kSCurveVelEps = 1e-5;
+constexpr double kSCurveReplanEps = 1e-4;
+
+double sign_nonzero(double value) {
+    return value >= 0.0 ? 1.0 : -1.0;
+}
+
+void init_scurve_axis_plan(ChassisSCurveAxisState& state, double target, double acc, double dec, double jerk) {
+    state.target = target;
+    state.plan_start_velocity = state.velocity;
+    state.plan_target_velocity = target;
+    state.plan_sign = 1.0;
+    state.t_jerk = 0.0;
+    state.t_const_acc = 0.0;
+    state.t_total = 0.0;
+    state.elapsed = 0.0;
+    state.has_const_acc = false;
+    state.active = false;
+
+    // robot.cpp builds the S-curve timing with the larger accel/decel limit,
+    // then clamps the sampled acceleration with direction-aware acc/dec bounds.
+    const double a_limit = std::max(acc, dec);
+    if (a_limit <= 1e-8 || jerk <= 1e-8) {
+        return;
+    }
+
+    const double delta_v = target - state.velocity;
+    const double delta = fabs(delta_v);
+    if (delta < kSCurveVelEps) {
+        return;
+    }
+
+    state.plan_sign = sign_nonzero(delta_v);
+    // delta >= a^2 / j: trapezoid in acceleration space
+    // delta <  a^2 / j: triangular acceleration profile, no constant-a phase.
+    const double threshold = a_limit * a_limit / jerk;
+    if (delta >= threshold) {
+        state.has_const_acc = true;
+        state.t_jerk = a_limit / jerk;
+        state.t_const_acc = delta / a_limit - state.t_jerk;
+        state.t_total = 2.0 * state.t_jerk + state.t_const_acc;
+    } else {
+        state.t_jerk = sqrt(delta / jerk);
+        state.t_total = 2.0 * state.t_jerk;
+    }
+
+    state.active = state.t_total > 1e-8;
+}
+
+void sample_scurve_axis_plan(const ChassisSCurveAxisState& state,
+                             double jerk,
+                             double acc_limit,
+                             double t,
+                             double& acceleration_ref,
+                             double& velocity_ref) {
+    if (!state.active) {
+        acceleration_ref = 0.0;
+        velocity_ref = state.plan_target_velocity;
+        return;
+    }
+
+    const double tc = clamp_value(t, 0.0, state.t_total);
+    const double s = state.plan_sign;
+
+    if (state.has_const_acc) {
+        if (tc < state.t_jerk) {
+            acceleration_ref = s * jerk * tc;
+            velocity_ref = state.plan_start_velocity + 0.5 * s * jerk * tc * tc;
+            return;
+        }
+
+        if (tc < state.t_jerk + state.t_const_acc) {
+            acceleration_ref = s * acc_limit;
+            velocity_ref = state.plan_start_velocity + s * acc_limit * (tc - 0.5 * state.t_jerk);
+            return;
+        }
+
+        const double rem = state.t_total - tc;
+        const double td = tc - state.t_jerk - state.t_const_acc;
+        acceleration_ref = s * (acc_limit - jerk * td);
+        velocity_ref = state.plan_target_velocity - 0.5 * s * jerk * rem * rem;
+        return;
+    }
+
+    if (tc < state.t_jerk) {
+        acceleration_ref = s * jerk * tc;
+        velocity_ref = state.plan_start_velocity + 0.5 * s * jerk * tc * tc;
+        return;
+    }
+
+    const double rem = state.t_total - tc;
+    acceleration_ref = s * jerk * rem;
+    velocity_ref = state.plan_target_velocity - 0.5 * s * jerk * rem * rem;
+}
+
+void step_scurve_axis(ChassisSCurveAxisState& state, double target, double acc, double dec, double jerk, double dt) {
+    if (dt <= 1e-9) {
+        return;
+    }
+
+    // Mirror robot.cpp::motion_planner(): a target change or finished plan
+    // restarts the S-curve from the current planned velocity.
+    const bool target_changed = fabs(target - state.target) > kSCurveReplanEps;
+    const bool plan_finished = state.active && state.elapsed >= state.t_total - 1e-8;
+    if (!state.active || target_changed || plan_finished) {
+        init_scurve_axis_plan(state, target, acc, dec, jerk);
+    }
+
+    const double v_now = state.velocity;
+    const double a_limit = std::max(acc, dec);
+    double a_profile = 0.0;
+    double v_profile = target;
+    if (state.active) {
+        state.elapsed = std::min(state.elapsed + dt, state.t_total);
+        sample_scurve_axis_plan(state, jerk, a_limit, state.elapsed, a_profile, v_profile);
+    }
+
+    // The bottom layer does not jump directly to a_profile. It tracks it with
+    // a per-step jerk limit, then clamps by acceleration/deceleration direction.
+    const double max_da = jerk * dt;
+    const double da = clamp_value(a_profile - state.acceleration, -max_da, max_da);
+    const double a_hi = (v_now > kSCurveVelEps) ? acc
+                      : (v_now < -kSCurveVelEps) ? dec
+                      : a_limit;
+    const double a_lo = (v_now > kSCurveVelEps) ? -dec
+                      : (v_now < -kSCurveVelEps) ? -acc
+                      : -a_limit;
+    state.acceleration = clamp_value(state.acceleration + da, a_lo, a_hi);
+    state.velocity = v_now + state.acceleration * dt;
+
+    const double profile_error = v_profile - state.velocity;
+    if (fabs(profile_error) < kSCurveReplanEps) {
+        state.velocity = v_profile;
+    }
+
+    const double before = target - v_now;
+    const double after = target - state.velocity;
+    if (before * after < 0.0 || fabs(after) < kSCurveVelEps) {
+        state.velocity = target;
+        state.acceleration = 0.0;
+        state.active = false;
+    }
+}
+
+double scurve_transition_time(double velocity, double target, double acc, double dec, double jerk) {
+    if (acc <= 1e-8 || dec <= 1e-8 || jerk <= 1e-8) {
+        return 0.0;
+    }
+
+    const double delta = fabs(target - velocity);
+    if (delta < kSCurveVelEps) {
+        return 0.0;
+    }
+
+    const bool speed_up = fabs(target) > fabs(velocity) && velocity * target >= 0.0;
+    const double a_limit = speed_up ? acc : dec;
+    const double threshold = a_limit * a_limit / jerk;
+    if (delta >= threshold) {
+        return 2.0 * a_limit / jerk + (delta / a_limit - a_limit / jerk);
+    }
+
+    return 2.0 * sqrt(delta / jerk);
+}
+
+double estimate_scurve_transition_distance(double velocity, double target, double acc, double dec, double jerk) {
+    // For switching from cruise command to final velocity, this closed-form
+    // average-velocity estimate is fast enough for per-frame prediction and
+    // avoids an expensive nested simulation inside simulate_axis_arrival_time().
+    const double time = scurve_transition_time(velocity, target, acc, dec, jerk);
+    return 0.5 * (velocity + target) * time;
+}
+
+double simulate_axis_arrival_time(double distance,
+                                  double velocity,
+                                  double final_velocity,
+                                  double max_speed,
+                                  double acc,
+                                  double dec,
+                                  double jerk,
+                                  double dt,
+                                  double command_latency,
+                                  double stop_buffer) {
+    if (!finite(distance) || !finite(velocity) || !finite(final_velocity) ||
+        max_speed <= 1e-6 || acc <= 1e-6 || dec <= 1e-6 || jerk <= 1e-6 || dt <= 1e-6) {
+        return 0.0;
+    }
+
+    const double dir = fabs(distance) > 1e-6 ? sign_nonzero(distance)
+                     : (fabs(final_velocity) > 1e-6 ? sign_nonzero(final_velocity)
+                                                    : sign_nonzero(velocity));
+    double x = fabs(distance);
+    const double vf = final_velocity * dir;
+    ChassisSCurveAxisState state;
+    state.velocity = velocity * dir;
+
+    constexpr double kMaxSimTime = 10.0;
+    for (double t = 0.0; t < kMaxSimTime; t += dt) {
+        // At every prediction step, ask: if we command final velocity now,
+        // how much distance will the chassis S-curve consume before matching it?
+        const double braking_distance = std::max(0.0, estimate_scurve_transition_distance(state.velocity, vf, acc, dec, jerk));
+        const double latency_distance = std::max(0.0, state.velocity) * std::max(0.0, command_latency);
+        const double command = (x <= braking_distance + latency_distance + std::max(0.0, stop_buffer))
+            ? vf
+            : max_speed;
+
+        const double v_before = state.velocity;
+        step_scurve_axis(state, command, acc, dec, jerk, dt);
+        x -= 0.5 * (v_before + state.velocity) * dt;
+
+        if (x <= 0.0 && fabs(state.velocity - vf) < std::max(10.0, acc * dt)) {
+            return t + dt;
+        }
+    }
+    return kMaxSimTime;
+}
+
+double scurve_axis_command(double distance,
+                           double velocity,
+                           double final_velocity,
+                           double max_speed,
+                           double acc,
+                           double dec,
+                           double jerk,
+                           double dt,
+                           double command_latency,
+                           double stop_buffer) {
+    if (!finite(distance) || !finite(velocity) || !finite(final_velocity) ||
+        max_speed <= 1e-6 || acc <= 1e-6 || dec <= 1e-6 || jerk <= 1e-6 || dt <= 1e-6) {
+        return 0.0;
+    }
+
+    const double dir = fabs(distance) > 1e-6 ? sign_nonzero(distance)
+                     : (fabs(final_velocity - velocity) > 1e-6 ? sign_nonzero(final_velocity - velocity) : 0.0);
+    if (fabs(dir) < 1e-6) {
+        return final_velocity;
+    }
+
+    const double v_axis = velocity * dir;
+    const double vf_axis = final_velocity * dir;
+    // This is the actual online switch condition used by the new mode:
+    // keep commanding full speed until the S-curve braking distance, latency
+    // allowance, and optional stop buffer cover the remaining distance.
+    const double braking_distance = std::max(0.0, estimate_scurve_transition_distance(v_axis, vf_axis, acc, dec, jerk));
+    const double latency_distance = std::max(0.0, v_axis) * std::max(0.0, command_latency);
+
+    if (fabs(distance) <= braking_distance + latency_distance + std::max(0.0, stop_buffer)) {
+        return final_velocity;
+    }
+
+    return dir * max_speed;
 }
 }
 
@@ -551,7 +818,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
-    GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
     if(forceDebug) {
         CVector acc;
         // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
@@ -572,6 +839,84 @@ void goto_point_omni( const PlayerPoseT& start,
         lastTimeAcc = time_acc;
         lastTimeDec = time_dec;
         lastTimeFlat = time_flat;
+    }
+}
+
+void goto_point_omni_chassis_scurve(const PlayerPoseT& start,
+                                    const PlayerPoseT& final,
+                                    const PlayerCapabilityT& capability,
+                                    double acc_x,
+                                    double dec_x,
+                                    double jerk_x,
+                                    double acc_y,
+                                    double dec_y,
+                                    double jerk_y,
+                                    double planner_dt,
+                                    double command_latency,
+                                    double stop_buffer,
+                                    PlayerPoseT& nextStep,
+                                    bool use_dir,
+                                    bool forceDebug) {
+    // Work in the robot-local frame because STM32 plans vx/vy independently in
+    // robot coordinates. The command returned here is still converted back to
+    // global velocity so the existing DSS and downstream command path stay intact.
+    const CVector local_dist = (final.Pos() - start.Pos()).rotate(-start.Dir());
+    const CVector local_vel = start.Vel().rotate(-start.Dir());
+    const CVector local_final_vel = final.Vel().rotate(-start.Dir());
+    const double max_speed = capability.maxSpeed;
+
+    // Command is bang-bang-like at the Medusa layer: full speed before the
+    // braking point, final velocity after it. The chassis executes the smooth
+    // S-curve transition internally.
+    CVector local_cmd(
+        scurve_axis_command(local_dist.x(), local_vel.x(), local_final_vel.x(), max_speed,
+                            acc_x, dec_x, jerk_x, planner_dt, command_latency, stop_buffer),
+        scurve_axis_command(local_dist.y(), local_vel.y(), local_final_vel.y(), max_speed,
+                            acc_y, dec_y, jerk_y, planner_dt, command_latency, stop_buffer));
+
+    if (local_cmd.mod() > max_speed) {
+        local_cmd = local_cmd.unit() * max_speed;
+    }
+
+    ChassisSCurveAxisState state_x;
+    ChassisSCurveAxisState state_y;
+    state_x.velocity = local_vel.x();
+    state_y.velocity = local_vel.y();
+    // Predict next measured/planned velocity for nextStep position only. The
+    // actual command sent to the robot remains the step target local_cmd.
+    step_scurve_axis(state_x, local_cmd.x(), acc_x, dec_x, jerk_x, FRAME_PERIOD);
+    step_scurve_axis(state_y, local_cmd.y(), acc_y, dec_y, jerk_y, FRAME_PERIOD);
+    const CVector next_global_vel = CVector(state_x.velocity, state_y.velocity).rotate(start.Dir());
+    const CVector global_cmd = local_cmd.rotate(start.Dir());
+
+    double ang = Utils::Normalize(start.Dir() - final.Dir());
+    double ang_v = start.RotVel();
+    if (!use_dir) {
+        double ang_a = 0.0;
+        double time_a = 0.0, time_a_acc = 0.0, time_a_dec = 0.0, time_a_flat = 0.0;
+        compute_motion_1d(ang, ang_v, 0.0,
+                          capability.maxAngularAccel,
+                          capability.maxAngularDec,
+                          capability.maxAngularSpeed,
+                          1.0, 1.0, 1.0,
+                          ang_a, time_a, time_a_acc, time_a_dec, time_a_flat, ROTATE);
+        ang_v += ang_a * FRAME_PERIOD;
+        ang_v = clamp_value(ang_v, -capability.maxAngularSpeed, capability.maxAngularSpeed);
+        nextStep.SetDir(start.Dir() + ang_v * FRAME_PERIOD);
+        nextStep.SetRotVel(ang_v);
+    }
+
+    nextStep.SetValid(true);
+    nextStep.SetPos(start.Pos() + next_global_vel * FRAME_PERIOD);
+    nextStep.SetVel(global_cmd);
+
+    if (forceDebug) {
+        GDebugEngine::Instance()->gui_debug_msg(start.Pos() + CVector(0, -500),
+                                                QString("scurve cmdL: %1,%2").arg(local_cmd.x()).arg(local_cmd.y()).toLatin1(),
+                                                COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(start.Pos() + CVector(0, -700),
+                                                QString("scurve distL: %1,%2").arg(local_dist.x()).arg(local_dist.y()).toLatin1(),
+                                                COLOR_GREEN);
     }
 }
 
@@ -759,6 +1104,32 @@ double predictedTheirTime(const PlayerVisionT& start, const CGeoPoint & Target, 
     return time;
 }
 
+double predictedTimeChassisSCurve(const PlayerVisionT& start,
+                                  const CGeoPoint& Target,
+                                  const CVector& targetVel,
+                                  const PlayerCapabilityT& capability,
+                                  double acc_x,
+                                  double dec_x,
+                                  double jerk_x,
+                                  double acc_y,
+                                  double dec_y,
+                                  double jerk_y,
+                                  double planner_dt,
+                                  double command_latency,
+                                  double stop_buffer) {
+    const CVector local_dist = (Target - start.Pos()).rotate(-start.Dir());
+    const CVector local_vel = start.Vel().rotate(-start.Dir());
+    const CVector local_target_vel = targetVel.rotate(-start.Dir());
+
+    const double time_x = simulate_axis_arrival_time(local_dist.x(), local_vel.x(), local_target_vel.x(),
+                                                     capability.maxSpeed, acc_x, dec_x, jerk_x,
+                                                     planner_dt, command_latency, stop_buffer);
+    const double time_y = simulate_axis_arrival_time(local_dist.y(), local_vel.y(), local_target_vel.y(),
+                                                     capability.maxSpeed, acc_y, dec_y, jerk_y,
+                                                     planner_dt, command_latency, stop_buffer);
+    return std::max(time_x, time_y);
+}
+
 double predictedTime2d(const PlayerVisionT& start, const CGeoPoint& final, double maxAccel, double maxVelocity, double accel_factor) {
     CVector x0 = start.Pos() - final;
     CVector trajAcc;
@@ -871,5 +1242,3 @@ void openSpeedCircle(const PlayerPoseT& start, const double dist2Center, const i
     nextStep.SetVel(localVel);
     nextStep.SetRotVel(rotVel);
 }
-
-

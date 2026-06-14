@@ -53,6 +53,25 @@ public:
 	/// Trapezoidal control from CMU : none-zero final velocity trajectory
     void makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability, nonZeroMode mode = FAST, bool use_dir=false, bool forceDebug = false);
 
+	/// Chassis S-curve velocity command : delegate translational ramping to the robot controller.
+    /// The returned _nextStep velocity is still a normal global velocity command,
+    /// so callers and downstream DSS/command code do not need a new data type.
+    /// Translation limits are mm-based to match the rest of Medusa motion code.
+    void makeChassisSCurveTrajectory(const PlayerPoseT& start,
+                                     const PlayerPoseT& final,
+                                     const PlayerCapabilityT& capability,
+                                     double acc_x,
+                                     double dec_x,
+                                     double jerk_x,
+                                     double acc_y,
+                                     double dec_y,
+                                     double jerk_y,
+                                     double planner_dt,
+                                     double command_latency,
+                                     double stop_buffer,
+                                     bool use_dir = false,
+                                     bool forceDebug = false);
+
 	/// Trapezoidal control from ZJU : zero final velocity trajectory
 	void makeTrapezoidalVelocityPath(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability);
 	
