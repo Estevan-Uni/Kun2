@@ -543,15 +543,18 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3500),QString("target_angle_l: %1").arg(task().player.angle).toLatin1());
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-3700),QString("vx_offset: %1").arg(vx_offset).toLatin1());
     }
-    if(me.RawPos().dist(task().player.pos)<1e-4 && imu_flag)
+    if(me.RawPos().dist(task().player.pos)<1e-4 && !imu_flag)
     {
         nextSpeed = CVector(0,0);
         rotVel = 0;
     }
     //limit rotvel
-    else{
-    rotVel = fmax(rotVel, -wmax);
-    rotVel = fmin(rotVel, wmax);
+    else if (imu_flag) {
+        rotVel = Utils::Normalize(rotVel);
+    }
+    else {
+        rotVel = fmax(rotVel, -wmax);
+        rotVel = fmin(rotVel, wmax);
     }
     // std::random_device rd;
     // std::mt19937 gen(rd());
@@ -684,6 +687,9 @@ void CCircleMotionV2::trackCircle(
     double angle_dist = 0;
     bool has_imu_target_angle = false;
     double imu_target_angle = me.Dir();
+    const bool use_imu_mode = globalImu && use_imu[vecNum] && !isSim;
+    bool speed_in_target_frame = false;
+    double speed_frame_angle = me.Dir();
     if (circleMode == AroundTurn)
     {
         if(show_circlemode_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,400),QString("AroundTurn").toLatin1());
@@ -727,6 +733,8 @@ void CCircleMotionV2::trackCircle(
             CVector me_dir_target = me2center.rotate(0);
             imu_target_angle = me_dir_target.dir();
             has_imu_target_angle = true;
+            speed_frame_angle = imu_target_angle;
+            speed_in_target_frame = true;
             angle_dist = me_dir_target.theta(1*me_dir);
             double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
             // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
@@ -762,6 +770,8 @@ void CCircleMotionV2::trackCircle(
             CVector me_dir_target = me2center.rotate(0);
             imu_target_angle = me_dir_target.dir();
             has_imu_target_angle = true;
+            speed_frame_angle = imu_target_angle;
+            speed_in_target_frame = true;
             angle_dist = me_dir_target.theta(1*me_dir);
             // rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
             double rotVelComp = trackCircle_AngController.control(angle_dist, 0);
@@ -843,7 +853,8 @@ void CCircleMotionV2::trackCircle(
 
         CVector vn_vec = isSim ? dist_err_vec*Kp_dist_c_sim + dist_err_vec_dot*kd_dist_c_sim : dist_err_vec*Kp_dist_c_real + dist_err_vec_dot*kd_dist_c_real;
         if (vn_vec.mod() >= vnmax) vn_vec = vn_vec.unit()*vnmax;
-        vn_vec = vn_vec.rotate(-(me.Dir() + rotVel*delt));
+        double yaw_future_comp = use_imu_mode ? 0 : rotVel*delt;
+        vn_vec = vn_vec.rotate(-(me.Dir() + yaw_future_comp));
 
         // calculate nextSpeed
         nextSpeed = vy_vec + vn_vec;
@@ -888,6 +899,8 @@ void CCircleMotionV2::trackCircle(
             rotVel = -isAntiCircle*vt1/radius;
             imu_target_angle = (center - me.RawPos()).rotate(-isAntiCircle*PARAM::Math::PI/2).dir();
             has_imu_target_angle = true;
+            speed_frame_angle = imu_target_angle;
+            speed_in_target_frame = true;
             nextSpeed = CVector(vt1,0);
         }
         else
@@ -913,6 +926,8 @@ void CCircleMotionV2::trackCircle(
             CVector me_dir_target = me2center.rotate(-isAntiCircle*PARAM::Math::PI/2);
             imu_target_angle = me_dir_target.dir();
             has_imu_target_angle = true;
+            speed_frame_angle = imu_target_angle;
+            speed_in_target_frame = true;
             angle_dist = me_dir_target.theta(me_dir);
             rotVel += isSim ? angle_dist*Kp_angle_c_sim : angle_dist*Kp_angle_c_real;
             nextSpeed = CVector(vt1,0) + vn1_vec;
@@ -997,7 +1012,11 @@ void CCircleMotionV2::trackCircle(
         }
     }
 
-    if(globalImu && use_imu[vecNum] && !isSim && has_imu_target_angle) {
+    if(use_imu_mode && speed_in_target_frame) {
+        nextSpeed = nextSpeed.rotate(Utils::Normalize(speed_frame_angle - me.Dir()));
+    }
+
+    if(use_imu_mode && has_imu_target_angle) {
         imu_flag = true;
         rotVel = Utils::Normalize(imu_target_angle + pVision->ourPlayer(vecNum).ImuDirBias());
     }

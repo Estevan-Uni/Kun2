@@ -180,13 +180,13 @@ firstState = "LineMotionBack",
     -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(-6000,4000)) < 300, 50) then
     --   return "circleMotionBack"
     -- end
-    if bufcnt(true,300) then
+    if bufcnt(true,500) then
         return "circleMotionBack"
     end
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 0),
+  Kicker = task.goCircleV2(ball.pos(), 500, math.pi, 0, circleMode),
   -- Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
     -- Kicker = function()
     --     debugEngine:gui_debug_arc(testPos[7], 200, 0, 360)
@@ -204,13 +204,13 @@ firstState = "LineMotionBack",
     -- if bufcnt(player.toPointDist("Kicker", ball.pos())<300,100) then
     --   return "testCircleMotion"
     -- end
-    if bufcnt(true,300) then
+    if bufcnt(true,500) then
         return "testCircleMotion"
     end
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 0),
+  Kicker = task.goCircleV2(ball.pos(), 500, 0, 0, circleMode),
   -- Kicker = task.zget(CGeoPoint:new_local(6000,-4000),_,0),
   -- Kicker = function()
   --   debugEngine:gui_debug_arc(testPos[6], 200, 0, 360)
