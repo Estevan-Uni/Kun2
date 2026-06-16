@@ -462,6 +462,7 @@ struct VehicleInfoT {
     PosT rawPos;
     CVector vel;
     CVector raw_vel;
+    CVector raw_vel_unfiltered;
     float dir;//radius
     float rawdir;
     float dirvel;
@@ -1081,5 +1082,4 @@ struct VisualInfoT {
 //#endif
 
 //#endif
-
 

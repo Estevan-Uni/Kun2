@@ -21,9 +21,17 @@ CParamCompliance::CParamCompliance()
     addCheck("AlertFusion/DealBallDebug", false);
     addCheck("CGotoPositionV2/Debug", false);
     addCheck("CGotoPositionV2/DirDebug", false);
+    // Chassis S-curve parameters must be registered here so the compliance
+    // checker keeps them in zss.ini / the runtime parameter panel. They are
+    // used both by Medusa-side prediction and by CommandInterface protobuf
+    // forwarding toward the hardware.
+    addCheck("CGotoPositionV2/ChassisSCurveLatency", 1.0 / 60.0);
+    addCheck("CGotoPositionV2/ChassisSCurvePlannerDt", 0.002);
+    addCheck("CGotoPositionV2/ChassisSCurveStopBuffer", 0.0);
     addCheck("CGotoPositionV2/PRM_DEBUG", false);
     addCheck("CGotoPositionV2/PRM_ENABLE", false);
     addCheck("CGotoPositionV2/TimeDebug", false);
+    addCheck("CGotoPositionV2/UseChassisSCurve", false);
     addCheck("CGotoPositionV2/UseReverseVel", false);
     addCheck("CGotoPositionV2/UseSlowerDec", false);
     addCheck("CGotoPositionV2/drawRrtTree", false);

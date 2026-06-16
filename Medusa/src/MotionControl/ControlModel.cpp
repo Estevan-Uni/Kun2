@@ -103,6 +103,34 @@ void CControlModel::makeCmTrajectory(const PlayerPoseT& start, const PlayerPoseT
     goto_point_omni(start,final,capability,new_acc_factor,dec_factor,new_angle_accel_factor,_nextStep, mode, use_dir, forceDebug);
 }
 
+void CControlModel::makeChassisSCurveTrajectory(const PlayerPoseT& start,
+                                                const PlayerPoseT& final,
+                                                const PlayerCapabilityT& capability,
+                                                double acc_x,
+                                                double dec_x,
+                                                double jerk_x,
+                                                double acc_y,
+                                                double dec_y,
+                                                double jerk_y,
+                                                double planner_dt,
+                                                double command_latency,
+                                                double stop_buffer,
+                                                bool use_dir,
+                                                bool forceDebug)
+{
+    // This wrapper intentionally stays thin. The old CMU/trapezoidal planner
+    // remains available through makeCmTrajectory(), while this entry point only
+    // swaps the translational x/y planner to the chassis-model predictor.
+    // _pathList is cleared because this mode produces one online velocity
+    // command per frame instead of a precomputed multi-point path.
+    _pathList.clear();
+    goto_point_omni_chassis_scurve(start, final, capability,
+                                   acc_x, dec_x, jerk_x,
+                                   acc_y, dec_y, jerk_y,
+                                   planner_dt, command_latency, stop_buffer,
+                                   _nextStep, use_dir, forceDebug);
+}
+
 /// Trapezoidal control from ZJU : zero final velocity trajectory
 void CControlModel::makeTrapezoidalVelocityPath(const PlayerPoseT& start, const PlayerPoseT& final, const PlayerCapabilityT& capability)
 {

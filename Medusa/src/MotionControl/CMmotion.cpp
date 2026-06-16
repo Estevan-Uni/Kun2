@@ -16,7 +16,6 @@ const double FRAME_PERIOD = 1.0 / PARAM::Vision::FRAME_RATE;
 
 bool DEBUG_NO_ZERO_VEL = false;
 const double DEC_FACTOR = 1.2;
-const double DEC_FACTOR = 1.2;
 const double lowerBoundSpeedLimitRotate = 0;
 const double upperBoundSpeedLimitRotate = 300*10;
 const double min_max_angle_acc = 10.0;
@@ -628,7 +627,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
-    GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
     if(forceDebug) {
         CVector acc;
         // compute_motion_2d(x, v, target_vel, OUR_MAX_ACC, OUR_MAX_DEC, OUR_MAX_SPEED, accel_factor, acc, time, time_acc, time_dec, time_flat);
@@ -649,6 +648,84 @@ void goto_point_omni( const PlayerPoseT& start,
         lastTimeAcc = time_acc;
         lastTimeDec = time_dec;
         lastTimeFlat = time_flat;
+    }
+}
+
+void goto_point_omni_chassis_scurve(const PlayerPoseT& start,
+                                    const PlayerPoseT& final,
+                                    const PlayerCapabilityT& capability,
+                                    double acc_x,
+                                    double dec_x,
+                                    double jerk_x,
+                                    double acc_y,
+                                    double dec_y,
+                                    double jerk_y,
+                                    double planner_dt,
+                                    double command_latency,
+                                    double stop_buffer,
+                                    PlayerPoseT& nextStep,
+                                    bool use_dir,
+                                    bool forceDebug) {
+    // Work in the robot-local frame because STM32 plans vx/vy independently in
+    // robot coordinates. The command returned here is still converted back to
+    // global velocity so the existing DSS and downstream command path stay intact.
+    const CVector local_dist = (final.Pos() - start.Pos()).rotate(-start.Dir());
+    const CVector local_vel = start.Vel().rotate(-start.Dir());
+    const CVector local_final_vel = final.Vel().rotate(-start.Dir());
+    const double max_speed = capability.maxSpeed;
+
+    // Command is bang-bang-like at the Medusa layer: full speed before the
+    // braking point, final velocity after it. The chassis executes the smooth
+    // S-curve transition internally.
+    CVector local_cmd(
+        scurve_axis_command(local_dist.x(), local_vel.x(), local_final_vel.x(), max_speed,
+                            acc_x, dec_x, jerk_x, planner_dt, command_latency, stop_buffer),
+        scurve_axis_command(local_dist.y(), local_vel.y(), local_final_vel.y(), max_speed,
+                            acc_y, dec_y, jerk_y, planner_dt, command_latency, stop_buffer));
+
+    if (local_cmd.mod() > max_speed) {
+        local_cmd = local_cmd.unit() * max_speed;
+    }
+
+    ChassisSCurveAxisState state_x;
+    ChassisSCurveAxisState state_y;
+    state_x.velocity = local_vel.x();
+    state_y.velocity = local_vel.y();
+    // Predict next measured/planned velocity for nextStep position only. The
+    // actual command sent to the robot remains the step target local_cmd.
+    step_scurve_axis(state_x, local_cmd.x(), acc_x, dec_x, jerk_x, FRAME_PERIOD);
+    step_scurve_axis(state_y, local_cmd.y(), acc_y, dec_y, jerk_y, FRAME_PERIOD);
+    const CVector next_global_vel = CVector(state_x.velocity, state_y.velocity).rotate(start.Dir());
+    const CVector global_cmd = local_cmd.rotate(start.Dir());
+
+    double ang = Utils::Normalize(start.Dir() - final.Dir());
+    double ang_v = start.RotVel();
+    if (!use_dir) {
+        double ang_a = 0.0;
+        double time_a = 0.0, time_a_acc = 0.0, time_a_dec = 0.0, time_a_flat = 0.0;
+        compute_motion_1d(ang, ang_v, 0.0,
+                          capability.maxAngularAccel,
+                          capability.maxAngularDec,
+                          capability.maxAngularSpeed,
+                          1.0, 1.0, 1.0,
+                          ang_a, time_a, time_a_acc, time_a_dec, time_a_flat, ROTATE);
+        ang_v += ang_a * FRAME_PERIOD;
+        ang_v = clamp_value(ang_v, -capability.maxAngularSpeed, capability.maxAngularSpeed);
+        nextStep.SetDir(start.Dir() + ang_v * FRAME_PERIOD);
+        nextStep.SetRotVel(ang_v);
+    }
+
+    nextStep.SetValid(true);
+    nextStep.SetPos(start.Pos() + next_global_vel * FRAME_PERIOD);
+    nextStep.SetVel(global_cmd);
+
+    if (forceDebug) {
+        GDebugEngine::Instance()->gui_debug_msg(start.Pos() + CVector(0, -500),
+                                                QString("scurve cmdL: %1,%2").arg(local_cmd.x()).arg(local_cmd.y()).toLatin1(),
+                                                COLOR_GREEN);
+        GDebugEngine::Instance()->gui_debug_msg(start.Pos() + CVector(0, -700),
+                                                QString("scurve distL: %1,%2").arg(local_dist.x()).arg(local_dist.y()).toLatin1(),
+                                                COLOR_GREEN);
     }
 }
 
@@ -835,6 +912,32 @@ double predictedTheirTime(const PlayerVisionT& start, const CGeoPoint & Target, 
     return time;
 }
 
+double predictedTimeChassisSCurve(const PlayerVisionT& start,
+                                  const CGeoPoint& Target,
+                                  const CVector& targetVel,
+                                  const PlayerCapabilityT& capability,
+                                  double acc_x,
+                                  double dec_x,
+                                  double jerk_x,
+                                  double acc_y,
+                                  double dec_y,
+                                  double jerk_y,
+                                  double planner_dt,
+                                  double command_latency,
+                                  double stop_buffer) {
+    const CVector local_dist = (Target - start.Pos()).rotate(-start.Dir());
+    const CVector local_vel = start.Vel().rotate(-start.Dir());
+    const CVector local_target_vel = targetVel.rotate(-start.Dir());
+
+    const double time_x = simulate_axis_arrival_time(local_dist.x(), local_vel.x(), local_target_vel.x(),
+                                                     capability.maxSpeed, acc_x, dec_x, jerk_x,
+                                                     planner_dt, command_latency, stop_buffer);
+    const double time_y = simulate_axis_arrival_time(local_dist.y(), local_vel.y(), local_target_vel.y(),
+                                                     capability.maxSpeed, acc_y, dec_y, jerk_y,
+                                                     planner_dt, command_latency, stop_buffer);
+    return std::max(time_x, time_y);
+}
+
 double predictedTime2d(const PlayerVisionT& start, const CGeoPoint& final, double maxAccel, double maxVelocity, double accel_factor) {
     CVector x0 = start.Pos() - final;
     CVector trajAcc;
@@ -947,5 +1050,3 @@ void openSpeedCircle(const PlayerPoseT& start, const double dist2Center, const i
     nextStep.SetVel(localVel);
     nextStep.SetRotVel(rotVel);
 }
-
-

@@ -42,7 +42,7 @@ namespace{
     double MIN_DIST_NOT_STOP = 600;
 
     /// 用于解决到点晃动的问题
-    const double DIST_REACH_CRITICAL = 50;	// [unit : mm]
+    const double DIST_REACH_CRITICAL = 100;	// [unit : mm]
     bool useReverseVel = false;
     bool useSlowerDec = false;
 
@@ -102,6 +102,10 @@ namespace{
     bool DIR_DEBUG;
     bool VISION_PID;
     bool rush_use_imu;
+    bool USE_CHASSIS_SCURVE;
+    double CHASSIS_SCURVE_PLANNER_DT;
+    double CHASSIS_SCURVE_LATENCY;
+    double CHASSIS_SCURVE_STOP_BUFFER;
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -151,6 +155,10 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_ROTATE_ACC_LIMIT,"CGotoPositionV2/RotateAccLimit",200); //下发角速度最大限制，守门员、后卫除外
+    ZSS::ZParamManager::instance()->loadParam(USE_CHASSIS_SCURVE, "CGotoPositionV2/UseChassisSCurve", false);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_PLANNER_DT, "CGotoPositionV2/ChassisSCurvePlannerDt", 0.002);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_LATENCY, "CGotoPositionV2/ChassisSCurveLatency", 1.0 / PARAM::Vision::FRAME_RATE);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_STOP_BUFFER, "CGotoPositionV2/ChassisSCurveStopBuffer", 0.0);
 
     ZSS::ZParamManager::instance()->loadParam(rush_use_imu, "GetBall/rushUseIMU", false);
     ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
@@ -263,9 +271,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // bool use_dir = task().player.use_dir;
     bool use_dir = playerFlag & PlayerStatus::USE_DIR;
     bool use_ang_pid = VISION_PID && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
-    bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    // bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
     // bool use_imu_flag = USE_IMU && use_imu[vecNumber];
-    GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
+    bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",vecNumber)), false).toBool();
+    bool use_imu_flag = isNew;
+    // GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
     GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
     if(DIR_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
@@ -303,7 +313,34 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double usedtime = target.dist(self.Pos()) / capability.maxSpeed / 1.414;	// 单位：秒
 
     /// 进行轨迹生成并记录理想执行时间
-    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag, false);					// CMU 非零速到点
+    // New cars can delegate translational velocity ramping to robot.cpp's
+    // jerk-limited S-curve planner. Parameters are read every frame so zss.ini
+    // or the GUI panel can tune software prediction and hardware command limits
+    // without reconstructing this task object.
+    // const bool useChassisSCurve = ZSS::ZParamManager::instance()->value("CGotoPositionV2/UseChassisSCurve", QVariant(USE_CHASSIS_SCURVE)).toBool()
+    //     && isNew && !isSim;
+    const bool useChassisSCurve = true; //add by jq used for test, will open after test
+    const double chassisAcc = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_New", QVariant(MAX_TRANSLATION_ACC_NEW)).toDouble();
+    const double chassisDec = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_New", QVariant(MAX_TRANSLATION_DEC_NEW)).toDouble();
+    const double chassisJerk = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(1000*1000)).toDouble();
+    const double chassisPlannerDt = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurvePlannerDt", QVariant(CHASSIS_SCURVE_PLANNER_DT)).toDouble();
+    const double chassisLatency = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurveLatency", QVariant(CHASSIS_SCURVE_LATENCY)).toDouble();
+    const double chassisStopBuffer = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurveStopBuffer", QVariant(CHASSIS_SCURVE_STOP_BUFFER)).toDouble();
+
+    if (useChassisSCurve) {
+        // Give the chassis a step velocity target; Medusa only decides when to
+        // switch from full-speed target to final target velocity.
+        control.makeChassisSCurveTrajectory(self, final, capability,
+                                            chassisAcc, chassisDec, chassisJerk,
+                                            chassisAcc, chassisDec, chassisJerk,
+                                            chassisPlannerDt,
+                                            chassisLatency,
+                                            chassisStopBuffer,
+                                            use_imu_flag,
+                                            false);
+    } else {
+        control.makeCmTrajectory(self, final, capability, mode, use_imu_flag, false);					// CMU 非零速到点
+    }
     // if (useReverseVel && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
     //     PlayerVisionT newme = self;
     //     newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
@@ -327,7 +364,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     //     control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     // }
 
-    usedtime = predictedTime(self, final.Pos(), final.Vel());
+    usedtime = useChassisSCurve
+        ? predictedTimeChassisSCurve(self, final.Pos(), final.Vel(), capability,
+                                     chassisAcc, chassisDec, chassisJerk,
+                                     chassisAcc, chassisDec, chassisJerk,
+                                     chassisPlannerDt, chassisLatency, chassisStopBuffer)
+        : predictedTime(self, final.Pos(), final.Vel());
 
     if(TIME_DEBUG){
         if(final.Pos().dist(targetPos[vecNumber])>90){
@@ -378,7 +420,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     /************************************************************************/
     // 靠近系数调整，用于解决到点晃动的问题 [7/2/2011 cliffyin]
     double alpha = 1.0;
-    if (dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
+    // In chassis S-curve mode, applying alpha would reintroduce an upper-layer
+    // velocity ramp and make the braking decision inconsistent with robot.cpp.
+    if (!useChassisSCurve && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
         alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
     }
 

@@ -35,6 +35,12 @@ public:
     void SetRawVel(const CVector& vel) {
         _rawVel = vel;
     }
+    void SetRawVelUnfiltered(double x, double y) {
+        _rawVelUnfiltered = CVector(x, y);
+    }
+    void SetRawVelUnfiltered(const CVector& vel) {
+        _rawVelUnfiltered = vel;
+    }
     void SetAcc(double x, double y) {
         _acc = CVector(x, y);
     }
@@ -46,6 +52,9 @@ public:
     }
     const CVector& RawVel() const {
         return _rawVel;
+    }
+    const CVector& RawVelUnfiltered() const {
+        return _rawVelUnfiltered;
     }
     const CVector& Acc() const {
         return _acc;
@@ -87,6 +96,7 @@ private:
     CGeoPoint _pos;
     CVector _vel;
     CVector _rawVel;
+    CVector _rawVelUnfiltered;
     CVector _acc;
     bool _valid;
     CGeoPoint _rawPos; // 视觉的原始信息，没有经过预测
