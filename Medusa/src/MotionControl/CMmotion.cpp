@@ -341,6 +341,130 @@ double scurve_axis_command(double distance,
 
     return dir * max_speed;
 }
+
+bool scurve_axis_need_final(double distance,
+                            double velocity,
+                            double final_velocity,
+                            double acc,
+                            double dec,
+                            double jerk,
+                            double command_latency,
+                            double stop_buffer) {
+    if (!finite(distance) || !finite(velocity) || !finite(final_velocity) ||
+        acc <= 1e-6 || dec <= 1e-6 || jerk <= 1e-6) {
+        return true;
+    }
+
+    const double dir = fabs(distance) > 1e-6 ? sign_nonzero(distance)
+                     : (fabs(final_velocity - velocity) > 1e-6 ? sign_nonzero(final_velocity - velocity) : 0.0);
+    if (fabs(dir) < 1e-6) {
+        return true;
+    }
+
+    const double v_axis = velocity * dir;
+    const double vf_axis = final_velocity * dir;
+    const double braking_distance = std::max(0.0, estimate_scurve_transition_distance(v_axis, vf_axis, acc, dec, jerk));
+    const double latency_distance = std::max(0.0, v_axis) * std::max(0.0, command_latency);
+    return fabs(distance) <= braking_distance + latency_distance + std::max(0.0, stop_buffer);
+}
+
+CVector scurve_vector_command(const CVector& local_dist,
+                              const CVector& local_vel,
+                              const CVector& local_final_vel,
+                              double max_speed,
+                              double acc_x,
+                              double dec_x,
+                              double jerk_x,
+                              double acc_y,
+                              double dec_y,
+                              double jerk_y,
+                              double command_latency,
+                              double stop_buffer) {
+    if (local_dist.mod() < 1e-6 || max_speed <= 1e-6) {
+        return local_final_vel;
+    }
+
+    // Use one cruise vector for both axes. The previous implementation let x
+    // and y independently choose +/-max_speed, then normalized the vector.
+    // That keeps |v| step-like but makes vx/vy jump between quadrants whenever
+    // an axis distance or braking condition jitters. A single cruise direction
+    // keeps the command components continuous until the final-speed switch.
+    CVector cruise_cmd = local_dist.unit() * max_speed;
+    if (cruise_cmd.mod() > max_speed) {
+        cruise_cmd = cruise_cmd.unit() * max_speed;
+    }
+
+    constexpr double kAxisDistanceActiveEps = 5.0;  // mm, avoids zero-axis false braking on straight paths
+    constexpr double kAxisVelocityActiveEps = 10.0; // mm/s
+    const bool active_x = fabs(local_dist.x()) > kAxisDistanceActiveEps ||
+                          fabs(local_vel.x() - local_final_vel.x()) > kAxisVelocityActiveEps ||
+                          fabs(cruise_cmd.x() - local_final_vel.x()) > kAxisVelocityActiveEps;
+    const bool active_y = fabs(local_dist.y()) > kAxisDistanceActiveEps ||
+                          fabs(local_vel.y() - local_final_vel.y()) > kAxisVelocityActiveEps ||
+                          fabs(cruise_cmd.y() - local_final_vel.y()) > kAxisVelocityActiveEps;
+
+    const bool brake_x = active_x && scurve_axis_need_final(local_dist.x(), local_vel.x(), local_final_vel.x(),
+                                                           acc_x, dec_x, jerk_x, command_latency, stop_buffer);
+    const bool brake_y = active_y && scurve_axis_need_final(local_dist.y(), local_vel.y(), local_final_vel.y(),
+                                                           acc_y, dec_y, jerk_y, command_latency, stop_buffer);
+    if (brake_x || brake_y) {
+        return local_final_vel;
+    }
+
+    return cruise_cmd;
+}
+
+double simulate_vector_arrival_time(const CVector& local_dist,
+                                    const CVector& local_vel,
+                                    const CVector& local_final_vel,
+                                    double max_speed,
+                                    double acc_x,
+                                    double dec_x,
+                                    double jerk_x,
+                                    double acc_y,
+                                    double dec_y,
+                                    double jerk_y,
+                                    double dt,
+                                    double command_latency,
+                                    double stop_buffer) {
+    if (!finite(local_dist.x()) || !finite(local_dist.y()) ||
+        !finite(local_vel.x()) || !finite(local_vel.y()) ||
+        !finite(local_final_vel.x()) || !finite(local_final_vel.y()) ||
+        max_speed <= 1e-6 || acc_x <= 1e-6 || dec_x <= 1e-6 || jerk_x <= 1e-6 ||
+        acc_y <= 1e-6 || dec_y <= 1e-6 || jerk_y <= 1e-6 || dt <= 1e-6) {
+        return 0.0;
+    }
+
+    CVector remaining = local_dist;
+    ChassisSCurveAxisState state_x;
+    ChassisSCurveAxisState state_y;
+    state_x.velocity = local_vel.x();
+    state_y.velocity = local_vel.y();
+
+    constexpr double kMaxSimTime = 10.0;
+    for (double t = 0.0; t < kMaxSimTime; t += dt) {
+        const CVector vel_now(state_x.velocity, state_y.velocity);
+        const CVector command = scurve_vector_command(remaining, vel_now, local_final_vel, max_speed,
+                                                      acc_x, dec_x, jerk_x,
+                                                      acc_y, dec_y, jerk_y,
+                                                      command_latency, stop_buffer);
+        const double vx_before = state_x.velocity;
+        const double vy_before = state_y.velocity;
+        step_scurve_axis(state_x, command.x(), acc_x, dec_x, jerk_x, dt);
+        step_scurve_axis(state_y, command.y(), acc_y, dec_y, jerk_y, dt);
+
+        remaining = remaining - CVector(0.5 * (vx_before + state_x.velocity) * dt,
+                                        0.5 * (vy_before + state_y.velocity) * dt);
+
+        const CVector vel_after(state_x.velocity, state_y.velocity);
+        if (remaining.mod() <= std::max(10.0, max_speed * dt) &&
+            (vel_after - local_final_vel).mod() < std::max(10.0, std::max(acc_x, acc_y) * dt)) {
+            return t + dt;
+        }
+    }
+
+    return kMaxSimTime;
+}
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -865,18 +989,14 @@ void goto_point_omni_chassis_scurve(const PlayerPoseT& start,
     const CVector local_final_vel = final.Vel().rotate(-start.Dir());
     const double max_speed = capability.maxSpeed;
 
-    // Command is bang-bang-like at the Medusa layer: full speed before the
-    // braking point, final velocity after it. The chassis executes the smooth
-    // S-curve transition internally.
-    CVector local_cmd(
-        scurve_axis_command(local_dist.x(), local_vel.x(), local_final_vel.x(), max_speed,
-                            acc_x, dec_x, jerk_x, planner_dt, command_latency, stop_buffer),
-        scurve_axis_command(local_dist.y(), local_vel.y(), local_final_vel.y(), max_speed,
-                            acc_y, dec_y, jerk_y, planner_dt, command_latency, stop_buffer));
-
-    if (local_cmd.mod() > max_speed) {
-        local_cmd = local_cmd.unit() * max_speed;
-    }
+    // Command is bang-bang-like at the Medusa layer: one stable cruise vector
+    // before the braking point, one final-velocity vector after it. The chassis
+    // still executes x/y S-curve transitions independently, but Medusa no longer
+    // makes the command direction jump by switching x/y axes separately.
+    const CVector local_cmd = scurve_vector_command(local_dist, local_vel, local_final_vel, max_speed,
+                                                   acc_x, dec_x, jerk_x,
+                                                   acc_y, dec_y, jerk_y,
+                                                   command_latency, stop_buffer);
 
     ChassisSCurveAxisState state_x;
     ChassisSCurveAxisState state_y;
@@ -1121,13 +1241,11 @@ double predictedTimeChassisSCurve(const PlayerVisionT& start,
     const CVector local_vel = start.Vel().rotate(-start.Dir());
     const CVector local_target_vel = targetVel.rotate(-start.Dir());
 
-    const double time_x = simulate_axis_arrival_time(local_dist.x(), local_vel.x(), local_target_vel.x(),
-                                                     capability.maxSpeed, acc_x, dec_x, jerk_x,
-                                                     planner_dt, command_latency, stop_buffer);
-    const double time_y = simulate_axis_arrival_time(local_dist.y(), local_vel.y(), local_target_vel.y(),
-                                                     capability.maxSpeed, acc_y, dec_y, jerk_y,
-                                                     planner_dt, command_latency, stop_buffer);
-    return std::max(time_x, time_y);
+    return simulate_vector_arrival_time(local_dist, local_vel, local_target_vel,
+                                        capability.maxSpeed,
+                                        acc_x, dec_x, jerk_x,
+                                        acc_y, dec_y, jerk_y,
+                                        planner_dt, command_latency, stop_buffer);
 }
 
 double predictedTime2d(const PlayerVisionT& start, const CGeoPoint& final, double maxAccel, double maxVelocity, double accel_factor) {

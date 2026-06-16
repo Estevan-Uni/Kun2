@@ -62,9 +62,9 @@ bool isSim;
 bool debug_discharge_time;
 std::thread* wifiSendThread[PARAM::TEAMS];
 
-const double IMU_BIAS_FILTER_TAU = 1.5;
-const double IMU_BIAS_UPDATE_MAX_SPEED = 0.8;
-const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 0.1;
+const double IMU_BIAS_FILTER_TAU = 0;
+const double IMU_BIAS_UPDATE_MAX_SPEED = 99;
+const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 99;
 
 bool shouldUpdateImuBias(int team, int id) {
     const auto& robot = GlobalData::instance()->maintain[0].robot[team][id];

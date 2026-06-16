@@ -319,7 +319,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // without reconstructing this task object.
     // const bool useChassisSCurve = ZSS::ZParamManager::instance()->value("CGotoPositionV2/UseChassisSCurve", QVariant(USE_CHASSIS_SCURVE)).toBool()
     //     && isNew && !isSim;
-    const bool useChassisSCurve = true; //add by jq used for test, will open after test
+    const bool useChassisSCurve = false; //add by jq used for test, will open after test
     const double chassisAcc = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_New", QVariant(MAX_TRANSLATION_ACC_NEW)).toDouble();
     const double chassisDec = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_New", QVariant(MAX_TRANSLATION_DEC_NEW)).toDouble();
     const double chassisJerk = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(1000*1000)).toDouble();
@@ -542,6 +542,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
             outFile << distX << " " << distY << std::endl;
+            double comDir = Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias());
+            double Dir = Utils::Normalize(pVision->ourPlayer(vecNumber).Dir());
+            outFile << comDir << " " << Dir << std::endl;
             outFile.close();
         }
     }

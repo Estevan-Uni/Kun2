@@ -18,6 +18,7 @@ Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 -- gTestPlay = "TestGoalie"
 -- gTestPlay = "TestChaseKick"
 gTestPlay = "TestWs" 
+-- gTestPlay = "TestIMU"
 -- gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
@@ -36,7 +37,7 @@ gTestPlay = "TestWs"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {13},
+        ["Kicker"]   = {1},
         ["Goalie"]   = {Goalie},
         -- ["Goalie"]   = {13},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai

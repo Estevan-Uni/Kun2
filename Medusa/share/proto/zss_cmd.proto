@@ -3,7 +3,7 @@ import "zss_cmd_type.proto";
 package ZSS.New;
 
 message Robots_Status{
-    repeated Robot_Status robots_status = 1;
+    repeated Robot_Status_Sim robots_status = 1;
 }
 enum Team{
     UNKNOWN = 0;
@@ -55,6 +55,27 @@ message Robot_Status {
     bool have_imu = 13;
     sint32 imu_omega_z = 14;
     repeated sint32 wheel_ref = 15;
+}
+
+message Robot_Status_Sim {
+    int32 robot_id = 1;
+    // infrared sensor with elasped time , positive means infrared is detected
+    float infrared = 2; // ms, -1
+    // elasped time since last kick
+    float flat_kick = 3; // max 10000ms
+    // elasped time since last chip
+    float chip_kick = 4; // max 10000ms
+    // imu angle
+    float imu_theta = 5;
+    // battery voltage
+    float battery = 6; // V
+    // capacitance
+    float capacitance = 7; // V
+    // odom of imu
+    Odom odom = 8;
+    // wheel encoder value
+    repeated float wheel_encoder = 9;
+    Team team = 10;
 }
 
 message Robots_Command {
@@ -131,25 +152,7 @@ message Robot_Command {
     sint32 vision_source = 33;
 }
 
-message Robots_Command_Sim {
-    repeated Robot_Command_Sim command = 1;
-    // delay * 0.1ms
-    optional int32 delay = 2;
-}
 
-message Robot_Command_Sim {
-    // The unique ID of the robot, as identified by SSL-Vision.
-    int32 robot_id = 1;
-    Robot_Command.KickMode kick_mode = 2;
-    // use for sim / just store for debug
-    // if kick_mode == KICK, power means kick speed m/s
-    // if kick_mode == CHIP, power means chip distance m
-    float desire_power = 3;
-    // dribble PWM -1 ~ 1
-    sint32 dribble_spin = 4;
-    Robot_Command.CmdType cmd_type = 5;
-    CmdVel_Sim cmd_vel = 6;
-}
 
 message Robot_Command_Mini{
     enum KickMode {
@@ -159,4 +162,37 @@ message Robot_Command_Mini{
     }
     KickMode kick_mode = 1;
     sint32 kick_discharge_time = 2; // us
+}
+
+message Robots_Command_Sim {
+    repeated Robot_Command_Sim command = 1;
+    // delay * 0.1ms
+    optional int32 delay = 2;
+}
+
+message Robot_Command_Sim {
+    // The unique ID of the robot, as identified by SSL-Vision.
+    int32 robot_id = 1;
+    ZSS.New.Robot_Command.KickMode kick_mode = 2;
+    // use for sim / just store for debug
+    // if kick_mode == KICK, power means kick speed m/s
+    // if kick_mode == CHIP, power means chip distance m
+    float desire_power = 3;
+    // use for real robot
+    float kick_discharge_time = 4; // us
+    // dribble PWM -1 ~ 1
+    float dribble_spin = 5;
+    bool need_report = 6;
+    ZSS.New.Robot_Command.CmdType cmd_type = 7;
+    CmdVel_Sim cmd_vel = 8;
+    CmdPose cmd_pose = 9;
+    CmdChase cmd_chase = 10;
+    CmdWheel cmd_wheel = 11;
+    enum CommType {
+        DEFAULT = 0;
+        SERIAL = 1;
+        UDP_24L01 = 2;
+        UDP_WIFI = 3;
+    }
+    CommType comm_type = 12;
 }
