@@ -46,6 +46,10 @@ def rotate(x: float, y: float, angle: float) -> tuple[float, float]:
 
 
 def compile_protos():
+    # The system protoc on this machine may generate legacy descriptors while
+    # the zcrazy conda env ships a newer protobuf runtime. The pure-Python
+    # backend keeps this standalone monitor compatible without changing envs.
+    os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
     out_dir = Path(tempfile.gettempdir()) / "robocup_monitor_pb2"
     out_dir.mkdir(parents=True, exist_ok=True)
     needed = [out_dir / "vision_detection_pb2.py", out_dir / "zss_cmd_pb2.py"]
@@ -57,6 +61,7 @@ def compile_protos():
     if not all(p.exists() for p in needed):
         cmd = [
             "protoc",
+            "--experimental_allow_proto3_optional",
             f"-I{PROTO_DIR}",
             f"--python_out={out_dir}",
             *[str(s) for s in sources],
@@ -393,27 +398,31 @@ def command_bind_thread(state: MonitorState, pb) -> None:
         time.sleep(3600)
 
 
-def run_plot(state: MonitorState, seconds: float, vel_limit: float, w_limit: float) -> None:
+def run_plot(state: MonitorState, seconds: float, vel_limit: float, acc_limit: float) -> None:
     os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib-robocup-monitor")
     import matplotlib.animation as animation
     import matplotlib.pyplot as plt
+    from matplotlib.widgets import Button
 
     time_origin = {"value": time.monotonic()}
     pause_state = {"paused": False}
     history: dict[str, deque] = {}
+    last_speed_sample: dict[str, tuple[float, float] | None] = {"cmd": None, "act": None}
 
     def clear_history() -> None:
         history.clear()
+        last_speed_sample["cmd"] = None
+        last_speed_sample["act"] = None
         for key in (
             "t",
             "cmd_speed",
             "act_speed",
+            "cmd_accel",
+            "act_accel",
             "cmd_vx",
             "act_vx",
             "cmd_vy",
             "act_vy",
-            "cmd_w",
-            "act_w",
             "cmd_angle",
             "act_angle",
             "imu_angle",
@@ -427,41 +436,103 @@ def run_plot(state: MonitorState, seconds: float, vel_limit: float, w_limit: flo
 
     clear_history()
 
-    fig, axes = plt.subplots(5, 1, sharex=True, figsize=(12, 9))
-    fig.subplots_adjust(left=0.30, right=0.98, top=0.93, bottom=0.08, hspace=0.18)
+    fig = plt.figure(figsize=(12, 9))
     list_ax = fig.add_axes([0.02, 0.13, 0.24, 0.78])
     list_ax.set_axis_off()
     fig.suptitle("Robot command vs vision monitor")
-    axes[0].set_ylabel("speed\nmm/s")
-    axes[1].set_ylabel("vx local\nmm/s")
-    axes[2].set_ylabel("vy local\nmm/s")
-    axes[3].set_ylabel("w\nrad/s")
-    axes[4].set_ylabel("angle\nrad")
-    axes[4].set_xlabel("time s")
-    for ax in axes:
+
+    def make_stacked_axes(count: int) -> list:
+        left, right = 0.30, 0.98
+        bottom, top = 0.08, 0.88
+        gap = 0.035
+        height = (top - bottom - gap * (count - 1)) / count
+        axes_list = []
+        shared = None
+        for idx in range(count):
+            y = top - (idx + 1) * height - idx * gap
+            ax = fig.add_axes([left, y, right - left, height], sharex=shared)
+            if shared is None:
+                shared = ax
+            axes_list.append(ax)
+        return axes_list
+
+    overview_axes = make_stacked_axes(5)
+    velocity_axes = make_stacked_axes(4)
+    axes = overview_axes
+    all_plot_axes = overview_axes + velocity_axes
+
+    overview_axes[0].set_ylabel("speed\nmm/s")
+    overview_axes[1].set_ylabel("accel\nmm/s^2")
+    overview_axes[2].set_ylabel("vx local\nmm/s")
+    overview_axes[3].set_ylabel("vy local\nmm/s")
+    overview_axes[4].set_ylabel("angle\nrad")
+    overview_axes[4].set_xlabel("time s")
+
+    velocity_axes[0].set_ylabel("speed\nmm/s")
+    velocity_axes[1].set_ylabel("vx local\nmm/s")
+    velocity_axes[2].set_ylabel("vy local\nmm/s")
+    velocity_axes[3].set_ylabel("imu angle\nrad")
+    velocity_axes[3].set_xlabel("time s")
+
+    for ax in all_plot_axes:
         ax.grid(True, alpha=0.25)
-    axes[0].set_ylim(0.0, vel_limit)
-    axes[1].set_ylim(-vel_limit, vel_limit)
-    axes[2].set_ylim(-vel_limit, vel_limit)
-    axes[3].set_ylim(-w_limit, w_limit)
-    axes[4].set_ylim(-math.pi, math.pi)
+    overview_axes[0].set_ylim(0.0, vel_limit)
+    overview_axes[1].set_ylim(-acc_limit, acc_limit)
+    overview_axes[2].set_ylim(-vel_limit, vel_limit)
+    overview_axes[3].set_ylim(-vel_limit, vel_limit)
+    overview_axes[4].set_ylim(-math.pi, math.pi)
+    velocity_axes[0].set_ylim(0.0, vel_limit)
+    velocity_axes[1].set_ylim(-vel_limit, vel_limit)
+    velocity_axes[2].set_ylim(-vel_limit, vel_limit)
+    velocity_axes[3].set_ylim(-math.pi, math.pi)
 
     lines = {
-        "cmd_speed": axes[0].plot([], [], label="cmd speed sqrt(rx vx, rx vy)")[0],
-        "act_speed": axes[0].plot([], [], label="vision speed sqrt(rx vx, rx vy)")[0],
-        "cmd_vx": axes[1].plot([], [], label="cmd vx")[0],
-        "act_vx": axes[1].plot([], [], label="vision vx")[0],
-        "cmd_vy": axes[2].plot([], [], label="cmd vy")[0],
-        "act_vy": axes[2].plot([], [], label="vision vy")[0],
-        "cmd_w": axes[3].plot([], [], label="cmd w / none if IMU")[0],
-        "act_w": axes[3].plot([], [], label="vision raw w")[0],
-        "cmd_angle": axes[4].plot([], [], label="target angle if IMU")[0],
-        "act_angle": axes[4].plot([], [], label="vision angle")[0],
-        "imu_angle": axes[4].plot([], [], label="imu angle if IMU_RX=1", alpha=0.7)[0],
-        "angle_err": axes[4].plot([], [], label="angle error if IMU_RX=1", alpha=0.7)[0],
+        "cmd_speed": overview_axes[0].plot([], [], label="cmd speed sqrt(rx vx, rx vy)")[0],
+        "act_speed": overview_axes[0].plot([], [], label="vision speed sqrt(rx vx, rx vy)")[0],
+        "cmd_accel": overview_axes[1].plot([], [], label="cmd accel d(speed)/dt")[0],
+        "act_accel": overview_axes[1].plot([], [], label="vision accel d(speed)/dt")[0],
+        "cmd_vx": overview_axes[2].plot([], [], label="cmd vx")[0],
+        "act_vx": overview_axes[2].plot([], [], label="vision vx")[0],
+        "cmd_vy": overview_axes[3].plot([], [], label="cmd vy")[0],
+        "act_vy": overview_axes[3].plot([], [], label="vision vy")[0],
+        "cmd_angle": overview_axes[4].plot([], [], label="target angle if IMU")[0],
+        "act_angle": overview_axes[4].plot([], [], label="vision angle")[0],
+        "imu_angle": overview_axes[4].plot([], [], label="imu angle if IMU_RX=1", alpha=0.7)[0],
+        "angle_err": overview_axes[4].plot([], [], label="angle error if IMU_RX=1", alpha=0.7)[0],
+        "tab_cmd_speed": velocity_axes[0].plot([], [], label="cmd speed")[0],
+        "tab_act_speed": velocity_axes[0].plot([], [], label="vision speed")[0],
+        "tab_cmd_vx": velocity_axes[1].plot([], [], label="cmd vx")[0],
+        "tab_act_vx": velocity_axes[1].plot([], [], label="vision vx")[0],
+        "tab_cmd_vy": velocity_axes[2].plot([], [], label="cmd vy")[0],
+        "tab_act_vy": velocity_axes[2].plot([], [], label="vision vy")[0],
+        "tab_cmd_imu_angle": velocity_axes[3].plot([], [], label="cmd imu angle")[0],
+        "tab_act_imu_angle": velocity_axes[3].plot([], [], label="vision imu angle")[0],
     }
-    for ax in axes:
+    for ax in all_plot_axes:
         ax.legend(loc="upper left")
+
+    active_tab = {"name": "overview"}
+    tab_buttons = {
+        "overview": Button(fig.add_axes([0.30, 0.905, 0.115, 0.035]), "Overview"),
+        "velocity": Button(fig.add_axes([0.425, 0.905, 0.145, 0.035]), "Velocity / IMU"),
+    }
+
+    def set_tab(name: str) -> None:
+        active_tab["name"] = name
+        for ax in overview_axes:
+            ax.set_visible(name == "overview")
+        for ax in velocity_axes:
+            ax.set_visible(name == "velocity")
+        for tab_name, button in tab_buttons.items():
+            is_active = name == tab_name
+            button.color = "0.85" if is_active else "0.95"
+            button.hovercolor = "0.80" if is_active else "0.90"
+            button.ax.set_facecolor(button.color)
+        fig.canvas.draw_idle()
+
+    tab_buttons["overview"].on_clicked(lambda _event: set_tab("overview"))
+    tab_buttons["velocity"].on_clicked(lambda _event: set_tab("velocity"))
+    set_tab("overview")
 
     status_text = fig.text(0.01, 0.01, "waiting for data", fontsize=9)
     displayed_rows: list[tuple[float, float, tuple[str, int]]] = []
@@ -541,6 +612,24 @@ def run_plot(state: MonitorState, seconds: float, vel_limit: float, w_limit: flo
         status_text.set_text("Cleared - resumed from current time")
         print("Monitor cleared and resumed from current time.", flush=True)
 
+    def append_accel(kind: str, t_sample: float, speed: float | None) -> None:
+        key = f"{kind}_accel"
+        if speed is None or not math.isfinite(speed):
+            history[key].append(float("nan"))
+            last_speed_sample[kind] = None
+            return
+        previous = last_speed_sample[kind]
+        if previous is None:
+            history[key].append(float("nan"))
+        else:
+            prev_t, prev_speed = previous
+            dt = t_sample - prev_t
+            if dt <= 1e-6:
+                history[key].append(float("nan"))
+            else:
+                history[key].append((speed - prev_speed) / dt)
+        last_speed_sample[kind] = (t_sample, speed)
+
     fig.canvas.mpl_connect("button_press_event", on_click)
     fig.canvas.mpl_connect("key_press_event", on_key)
 
@@ -572,31 +661,31 @@ def run_plot(state: MonitorState, seconds: float, vel_limit: float, w_limit: flo
 
         if not vision_fresh:
             history["act_speed"].append(float("nan"))
+            append_accel("act", now, None)
             history["act_vx"].append(float("nan"))
             history["act_vy"].append(float("nan"))
-            history["act_w"].append(float("nan"))
             history["act_angle"].append(float("nan"))
             history["imu_angle"].append(float("nan"))
         else:
             history["act_speed"].append(vision["speed"])
+            append_accel("act", now, vision["speed"])
             history["act_vx"].append(vision["vx"])
             history["act_vy"].append(vision["vy"])
-            history["act_w"].append(vision["w"])
             history["act_angle"].append(vision["angle"])
             history["imu_angle"].append(vision["imu_angle"] if imu_available else float("nan"))
 
         if not command_fresh:
             history["cmd_speed"].append(float("nan"))
+            append_accel("cmd", now, None)
             history["cmd_vx"].append(float("nan"))
             history["cmd_vy"].append(float("nan"))
-            history["cmd_w"].append(float("nan"))
             history["cmd_angle"].append(float("nan"))
             history["angle_err"].append(float("nan"))
         else:
             history["cmd_speed"].append(command["speed"])
+            append_accel("cmd", now, command["speed"])
             history["cmd_vx"].append(command["vx"])
             history["cmd_vy"].append(command["vy"])
-            history["cmd_w"].append(command["w"] if command["w"] is not None else float("nan"))
             history["cmd_angle"].append(
                 command["target_angle"] if command["target_angle"] is not None else float("nan")
             )
@@ -639,11 +728,33 @@ def run_plot(state: MonitorState, seconds: float, vel_limit: float, w_limit: flo
         else:
             append_sample()
         t = list(history["t"])
+        line_sources = {
+            "cmd_speed": "cmd_speed",
+            "act_speed": "act_speed",
+            "cmd_accel": "cmd_accel",
+            "act_accel": "act_accel",
+            "cmd_vx": "cmd_vx",
+            "act_vx": "act_vx",
+            "cmd_vy": "cmd_vy",
+            "act_vy": "act_vy",
+            "cmd_angle": "cmd_angle",
+            "act_angle": "act_angle",
+            "imu_angle": "imu_angle",
+            "angle_err": "angle_err",
+            "tab_cmd_speed": "cmd_speed",
+            "tab_act_speed": "act_speed",
+            "tab_cmd_vx": "cmd_vx",
+            "tab_act_vx": "act_vx",
+            "tab_cmd_vy": "cmd_vy",
+            "tab_act_vy": "act_vy",
+            "tab_cmd_imu_angle": "cmd_angle",
+            "tab_act_imu_angle": "imu_angle",
+        }
         for key, line in lines.items():
-            line.set_data(t, list(history[key]))
+            line.set_data(t, list(history[line_sources[key]]))
         xmin = max(0.0, (t[-1] if t else 0.0) - seconds)
         xmax = max(seconds, t[-1] if t else seconds)
-        for ax in axes:
+        for ax in all_plot_axes:
             ax.set_xlim(xmin, xmax)
         return list(lines.values())
 
@@ -659,7 +770,13 @@ def main() -> int:
     parser.add_argument("--vision-port", type=int, default=VISION_PORT)
     parser.add_argument("--window", type=float, default=10.0, help="Visible plot window in seconds")
     parser.add_argument("--vel-limit", type=float, default=7000.0, help="Fixed speed/vx/vy y-axis limit in mm/s")
-    parser.add_argument("--w-limit", type=float, default=15.0, help="Fixed angular velocity y-axis limit in rad/s")
+    parser.add_argument(
+        "--acc-limit",
+        type=float,
+        default=20000.0,
+        help="Fixed acceleration y-axis limit in mm/s^2",
+    )
+    parser.add_argument("--w-limit", type=float, default=15.0, help=argparse.SUPPRESS)
     parser.add_argument("--mc-addr", default=MC_ADDR, help="Robot status multicast address")
     parser.add_argument("--mc-port", type=int, default=MC_PORT, help="Robot status multicast port")
     parser.add_argument(
@@ -685,7 +802,7 @@ def main() -> int:
         f"Robot monitor started: vision UDP {args.vision_port}, status {args.mc_addr}:{args.mc_port}, "
         f"command {args.command_mode}. Click a robot row in the plot window to monitor it."
     )
-    run_plot(state, args.window, args.vel_limit, args.w_limit)
+    run_plot(state, args.window, args.vel_limit, args.acc_limit)
     return 0
 
 

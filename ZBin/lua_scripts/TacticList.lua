@@ -275,4 +275,6 @@ gTestPlayTable = {
     "Test/TestSelfPassDebug",
     "Test/TestBallSpeedDecay",
     "Test/TestInterceptPredict",
+    "Test/TestIMU",
+    "Test/TestBackCenterRound",
 }

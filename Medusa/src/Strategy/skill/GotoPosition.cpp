@@ -467,11 +467,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double comX = lastCom*target_dir.unit();
             double realX = realVel*target_dir.unit();
             outFile << nowTime << std::endl;
-            outFile << comX << " " << realX << std::endl;
+            outFile /*<< comX << " " */<< realX << std::endl;
             double comY = lastCom*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
             double realY = realVel*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            outFile << comY << " " << realY << std::endl;
-            outFile << comY << " " << realY << std::endl;
+            outFile /*<< comY << " " */<< realY << std::endl;
             CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
@@ -489,15 +488,18 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double realRawX = realVelRaw.x();
              GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
             outFile << nowTime << std::endl;
-            outFile << comX << " " << realRawX << std::endl;
+            outFile /*<< comX << " " */<< realX << std::endl;
             double comY = lastCom.y();
             double realY = realVel.y();
-            double realRawY = realVelRaw.y();
-            outFile << comY << " " << realRawY << std::endl;
+            outFile /*<< comY << " " */<< realY << std::endl;
             CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
-            outFile << distX << " " << distY << std::endl;
+            // outFile << distX << " " << distY << std::endl;
+            double X = pVision->ourPlayer(vecNumber).RawPos().x();
+            double Y = pVision->ourPlayer(vecNumber).RawPos().y();
+            double Dir = pVision->ourPlayer(vecNumber).Dir();
+            // outFile << X << std::endl << Y << std::endl << Dir << std::endl;
             outFile.close();
         }
     }
@@ -555,12 +557,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
     use_imu_flag =true;
     double commandangle = use_imu_flag? Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias()) : rotVel;
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
+
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
+
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, -4700), QString("GotoPosition: %1, %2, %3, %4, %5, %6, %7").arg(vecNumber).arg(localVel.x()).arg(localVel.y()).arg(commandangle).arg(use_imu_flag).arg(dribblePower).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1());
         return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                       localVel.x(),
                                                       localVel.y(),

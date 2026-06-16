@@ -199,6 +199,8 @@ class SkillUtils {
 
     double predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeoPoint testpoint, double maxBallVel, const double rollFriction);
 
+    bool solveBackCenterArcByBackwardRays(const CGeoPoint& startPos, double startDir, const CGeoPoint& endPos, double endDir, CGeoPoint& center, double& radius, double minRadius = 150.0, double maxRadius = 2500.0, double radiusErr = 30.0);
+  
   private:
     void calculateBallBelongs(const CVisionModule* pVision);
 

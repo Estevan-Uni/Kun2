@@ -14,6 +14,9 @@
 #include "parammanager.h"
 #include "kickregulation.h"
 
+#include "SkillUtils.h"
+
+
 namespace  {
     const double radius = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER;
     const double vball_thread = 50;
@@ -175,7 +178,28 @@ void CChaseBall::plan(const CVisionModule* pVision)
             myTask.player.pos = ballPos;
             int rot_dir = 0;
             double rotate_radius = 100;
-            if (marseilleTurnCheck(pVision, target_pos, rot_dir, rotate_radius))
+
+            CGeoPoint finalCarPos = ballPos + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, (target_pos - ballPos).dir());
+            double finalDir = (target_pos - ballPos).dir();
+
+            CGeoPoint center;
+            double radius = 0.0;
+            bool ok = ZSkillUtils::instance()->solveBackCenterArcByBackwardRays(me.RawPos(), me.RawDir(), finalCarPos, finalDir, center, radius);
+
+            bool useWeakDribbleBreak = true; // 6.14 mly, zbreak同款
+            if (ok && useWeakDribbleBreak) {
+                GDebugEngine::Instance()->gui_debug_msg(me.RawPos() + Utils::Polar2Vector(550, -0.7), "BackCenterRound!!!");
+                myTask.player.pos = center;
+                myTask.player.rotate_radius = radius;
+                myTask.player.angle = (finalCarPos - center).dir();
+                myTask.player.style = BackCenterRound;
+                myTask.player.dribble_power = 3;
+                myTask.player.max_speed = 1200;
+                myTask.player.max_rot_speed = 20;
+                myTask.player.rotdir = 1; // 暂定一直逆时针
+            }
+
+            else if (marseilleTurnCheck(pVision, target_pos, rot_dir, rotate_radius))
             {
                 myTask.player.rotate_radius = rotate_radius;
                 myTask.player.style = 0; //Xavi turn

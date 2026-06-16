@@ -14,6 +14,8 @@ enum circleMotionModeType {
     AroundTurnV2,                               /* rotate around the target while heading towards the target, using planning of robot y dof */
     XaviTurnV2,                                 /* rotate along the tangent of circle while heading along the target, using planning of robot x dof */
     BackShift,                                   /* 专为siuuuback快速过禁区角点而设计 */
+
+    BackCenterRound, // 6.12 mly, 背对圆心沿切向sidemove
 };
 
 class CCircleMotionV2 : public CMotionTask{

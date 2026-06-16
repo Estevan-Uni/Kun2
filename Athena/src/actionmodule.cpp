@@ -62,8 +62,8 @@ bool isSim;
 bool debug_discharge_time;
 std::thread* wifiSendThread[PARAM::TEAMS];
 
-const double IMU_BIAS_FILTER_TAU = 0.2;
-const double IMU_BIAS_UPDATE_MAX_SPEED = 1;
+const double IMU_BIAS_FILTER_TAU = 0;
+const double IMU_BIAS_UPDATE_MAX_SPEED = 1.6;
 const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 0.1;
 
 bool shouldUpdateImuBias(int team, int id) {

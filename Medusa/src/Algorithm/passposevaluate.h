@@ -20,6 +20,10 @@ enum EvaluateMode{
     PASS_CHIP = 13, // Liu Hanchuan add
     WEAK_SIDE_PASS = 14, // Liu Hanchuan add
     DIRECT_PASS = 15, // Liu Hanchuan add
+    // 我也要add吗
+    COUNTER_PASS = 16,
+    SUPPRESSIVE_PASS = 17,
+    
 };
 class CPassPosEvaluate {
 public:

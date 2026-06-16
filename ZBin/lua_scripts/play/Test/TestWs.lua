@@ -9,9 +9,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(3000, 3300),
-  CGeoPoint:new_local(3000, -3300),
-  CGeoPoint:new_local(0,-3500)
+  CGeoPoint:new_local(-2500, 3500),
+  CGeoPoint:new_local(-2500, -3500)
 }
 
 local ballPos = CGeoPoint:new_local(700, 2000)
@@ -89,10 +88,10 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "LineMotionBack",
+-- firstState = "LineMotionBack",
 -- firstState = "trackLineGetBall",
 -- firstState = "Chase1",
--- firstState = "circleMotionBack",
+firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
 
 ["ready"] = {
@@ -186,13 +185,8 @@ firstState = "LineMotionBack",
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
-  -- Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
-    -- Kicker = function()
-    --     debugEngine:gui_debug_arc(testPos[7], 200, 0, 360)
-    --     return task.goCircleV2(testPos[7], 200, 0, 0, circleMode)
-    -- end,
-
+  -- Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
+  Kicker = task.zget(CGeoPoint:new_local(-2500,3500),_,0),
   match = ""
 },
 
@@ -210,12 +204,8 @@ firstState = "LineMotionBack",
   end,
   -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
   -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
-  Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
-  -- Kicker = task.zget(CGeoPoint:new_local(6000,-4000),_,0),
-  -- Kicker = function()
-  --   debugEngine:gui_debug_arc(testPos[6], 200, 0, 360)
-  --   return task.goCircleV2(testPos[6], 200, math.pi, 0, circleMode)
-  -- end,
+  -- Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
+  Kicker = task.zget(CGeoPoint:new_local(-2500,-3500),_,0),
   match = ""
 },
 

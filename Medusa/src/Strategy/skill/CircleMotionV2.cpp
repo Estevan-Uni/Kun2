@@ -262,6 +262,7 @@ void CCircleMotionV2::plan(const CVisionModule *pVision){
     else if (style == AroundTurnV2) circleMode = AroundTurnV2;
     else if (style == XaviTurnV2) circleMode = XaviTurnV2;
     else if (style == BackShift) circleMode = BackShift;
+    else if (style == BackCenterRound) circleMode = BackCenterRound;
     else circleMode = AroundTurn;
 
     _predictedTargetPos = task().player.pos;
@@ -285,7 +286,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     const PlayerVisionT& me = pVision->ourPlayer(vecNum);
     CCommandFactory* pCmdFactory = CmdFactory::Instance();
     CGeoPoint contact_l;
-    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn || style == AroundTurnV2 || style == XaviTurnV2)  //circle track
+    if (style == XaviTurn || style == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn || style == AroundTurn || style == AroundTurnV2 || style == XaviTurnV2 || style == BackCenterRound)  //circle track
     {
         const CGeoPoint target_point_c = task().player.pos;
         const double radius_c = task().player.rotate_radius;
@@ -599,6 +600,8 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     }
 
     if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
+    
+    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, -4700), QString("CircleMotion: %1, %2, %3, %4, %5, %6").arg(vecNum).arg(nextSpeed.x()).arg(nextSpeed.y()).arg(rotVel).arg(imu_flag).arg(task().player.dribble_power).toLatin1());
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }
@@ -966,6 +969,102 @@ void CCircleMotionV2::trackCircle(
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2000),QString("angle_dist: %1").arg(angle_dist).toLatin1());
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
         }
+    }
+    else if (circleMode == BackCenterRound)
+    {
+        // copy from AroundTurnV2, but the target point is at the opposite side of the circle
+        int vecNum = task().executor;
+        const PlayerVisionT& me = pVision->ourPlayer(vecNum);
+        CVector me2center = center-me.RawPos();
+        double outwardDir = (me.RawPos() - center).dir();
+        CGeoPoint me_stable_pos = center + Utils::Polar2Vector(radius, me2center.dir()+PARAM::Math::PI);
+        CGeoPoint me_target_pos = center + Utils::Polar2Vector(radius, circle_out_angle);
+        
+
+        // y direction: planning
+        // consider the circle motion as a line motion
+        const double vertical_vmax = std::min(vmax, radius * wmax * 0.6);;
+        CVector stable_vec = me_stable_pos - center;
+        CVector target_vec = me_target_pos - center;
+        // double dir_dist = Utils::Normalize(target_vec.dir() - stable_vec.dir());
+        // double vertical_dist = radius * dir_dist;
+        // int rotdir = dir_dist > 0 ? 1 : -1;
+        int fixedDir = isAntiCircle;
+        if (fixedDir == 0) {
+            fixedDir = 1; // 默认逆时针
+        }
+
+        double raw_dir_dist = Utils::Normalize(target_vec.dir() - stable_vec.dir());
+        const double arrive_angle = std::max(3.0 * PARAM::Math::PI / 180.0, 30.0 / std::max(radius, 1.0));
+
+        double dir_dist = raw_dir_dist;
+        if (fabs(raw_dir_dist) < arrive_angle) {
+            dir_dist = 0.0;
+        } else if (fixedDir > 0 && dir_dist < 0) {
+            dir_dist += 2.0 * PARAM::Math::PI;
+        } else if (fixedDir < 0 && dir_dist > 0) {
+            dir_dist -= 2.0 * PARAM::Math::PI;
+        }
+
+        double vertical_dist = radius * dir_dist;
+        int rotdir = fixedDir;
+        CVector rot_unit = Utils::Polar2Vector(1, me2center.dir() + rotdir*PARAM::Math::PI/2);
+
+        double acc, time_all, time_acc, time_dec, time_flat;
+        double acc_factor = isSim ? 2.0 : 0.7;  // temp 2.0 0.7
+        double raw_vel_factor = 0.4;
+        CVector meVelNow = raw_vel_factor * me.RawVel() + (1-raw_vel_factor) * me.Vel();
+        double cur_vel_y = meVelNow * Utils::Polar2Vector(1, me.Dir() + PARAM::Math::PI / 2);
+        if(fabs(cur_vel_y) < 1.0) cur_vel_y = 0.0;
+        compute_motion_1d(vertical_dist, cur_vel_y, 0, 4000, 4000, vertical_vmax, acc_factor, acc_factor, 1.0, acc, time_all, time_acc, time_dec, time_flat, MOVE_Y); // vel factor 1.0 4000 4000
+        double vy = cur_vel_y + acc*delt;
+        // if(fabs(dir_dist) < PARAM::Math::PI/9) vy /= 2.0;
+        vy *= fmax(0.2,fmin(1.0,fabs(dir_dist)/(PARAM::Math::PI/10)));
+        vy = vy > vertical_vmax ? vertical_vmax : vy;
+        vy = vy < -vertical_vmax ? -vertical_vmax : vy;
+
+
+        CVector vy_vec = CVector(0, vy);
+        
+        // rot: pid control
+        double dir_comp = fabs(dir_dist) > M_PI/2 ? M_PI - fabs(dir_dist) : fabs(dir_dist);
+        double future_t = delt * 10 * fmin(1.0,fmax((fabs(dir_comp)/PARAM::Math::PI*2), 0.1)); // 10s
+        double me_future_angle_comp = (cur_vel_y*future_t + 0.5*acc*future_t*future_t) / radius;
+        CGeoPoint me_future_pos = center + Utils::Polar2Vector(radius, outwardDir + me_future_angle_comp);
+        double target_angle_l = (me_future_pos - center).dir();
+        CVector me_dir = Utils::Polar2Vector(1,me.Dir());
+        CVector target_dir = Utils::Polar2Vector(1,target_angle_l);
+
+        if(globalImu && use_imu[vecNum] && !isSim) {
+            imu_flag = true;
+            rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
+        }
+        else {
+            imu_flag = false;
+            double deltheta_l = target_dir.theta(me_dir);
+            double D_theta = deltheta_l - deltheta_l_0;
+            if (fabs(deltheta_l_0) < 1e-4) D_theta = 0;
+            if (isSim) rotVel = deltheta_l*Kp_angle_c_sim + D_theta*kd_angle_c_sim;
+            else rotVel = deltheta_l*Kp_angle_c_real + D_theta*kd_angle_c_real;
+
+            rotVel = fmin(rotVel, wmax);
+            rotVel = fmax(rotVel, -wmax);
+            deltheta_l_0 = deltheta_l;
+        }
+
+        // x direction: pid control
+        CVector dist_target_vec = center - me_stable_pos;
+        CVector dist_err_vec = me2center - dist_target_vec;
+        CVector dist_err_vec_dot = dist_err_vec - dist_err_vec_0;
+        dist_err_vec_0 = dist_err_vec;
+        if(dist_err_vec_0.mod() < 1e-4) dist_err_vec_dot = CVector(0,0);
+
+        CVector vn_vec = isSim ? dist_err_vec*Kp_dist_c_sim + dist_err_vec_dot*kd_dist_c_sim : dist_err_vec*Kp_dist_c_real + dist_err_vec_dot*kd_dist_c_real;
+        if (vn_vec.mod() >= vnmax) vn_vec = vn_vec.unit()*vnmax;
+        vn_vec = vn_vec.rotate(-(me.Dir() + rotVel*delt));
+
+        // calculate nextSpeed
+        nextSpeed = vy_vec + vn_vec;
     }
 
     //debug

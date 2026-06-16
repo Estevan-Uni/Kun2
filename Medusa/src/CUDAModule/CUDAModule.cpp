@@ -388,7 +388,15 @@ void CUDAModule::calculateBestPass() {
                 }
             }
             else{
-                std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+                // std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,PASS);
+                std::vector<float> passScores;
+                if (MessiDecisionNew::Instance()->getAttackState() == CMessiDecisionNew::AttackStates::counterAttack) {
+                    passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, COUNTER_PASS);
+                } else if (MessiDecisionNew::Instance()->getAttackState() == CMessiDecisionNew::AttackStates::suppressiveAttack) {
+                    passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, SUPPRESSIVE_PASS);
+                } else {
+                    passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, PASS);
+                }
                 float passScore = passScores.front();
                 if (passScore > bestFlatPassQ) {
                     bestFlatPassQ = passScore;
@@ -459,7 +467,16 @@ void CUDAModule::calculateBestPass() {
                     // std::vector<int> enemyNearby;
                     // int nearbyEnemyNum = WorldModel::Instance()->getEnemyAmountInArea(leaderPos, defendDist, enemyNearby);
                     // if((nearbyEnemyNum >= 2 || pVision->ball().X() < 2000) && !(pVision->ball().X() > 3500)){
-                        std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT_CHIP);
+                        // std::vector<float> passScores = PassPosEvaluate::instance()->evaluateFunc(candidate,leaderPos,SUPPORT_CHIP);
+                        std::vector<float> passScores;
+                        if (MessiDecisionNew::Instance()->getAttackState() == CMessiDecisionNew::AttackStates::counterAttack) {
+                            passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, COUNTER_PASS);
+                        } else if (MessiDecisionNew::Instance()->getAttackState() == CMessiDecisionNew::AttackStates::suppressiveAttack) {
+                            passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, SUPPRESSIVE_PASS);
+                        } else {
+                            passScores = PassPosEvaluate::instance()->evaluateFunc(candidate, leaderPos, PASS);
+                        }
+
                         float passScore = passScores.front();
                         if (passScore > bestChipPassQ) {
                             bestChipPassQ = passScore;

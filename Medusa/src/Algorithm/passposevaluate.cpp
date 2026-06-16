@@ -25,15 +25,15 @@ namespace  {
 
     // 传球点的参数
     namespace PASS_PARAM {
-        const float wDist = 0.25f;             //0.15f;
-        // const float wPassLineDist = 0.1;
-        const float wAvailableAngle = 0.2;
-        const float wTurnAngle = 0.08; //0.15;
-        const float wClosestEnemyDist = 0.15f;
-        const float wUnderPass = 0;  //0
-        const float wPenaltyCorner = 0.05f;
-        // const float wPenaltyThreat = 0.08f;
-        const float wArcTop = 0.1f;
+    const float wDist = 0.25f;             //0.15f;
+    // const float wPassLineDist = 0.1;
+    const float wAvailableAngle = 0.2;
+    const float wTurnAngle = 0.08; //0.15;
+    const float wClosestEnemyDist = 0.15f;
+    const float wUnderPass = 0;  //0
+    const float wPenaltyCorner = 0.05f;
+    // const float wPenaltyThreat = 0.08f;
+    const float wArcTop = 0.1f;
     }
     namespace PASS_CHIP_PARAM {
         const float wDist = 0.15f;             //0.15f;
@@ -147,6 +147,23 @@ namespace  {
     const double wSide = 0.2f;
     } // namespace LAUTARO_WAIT_PARAM
 
+    namespace COUNTER_PASS_PARAM {
+    const float wClosestAllyDist = 0.3f;
+    const float wFront = 0.3f;
+    const float wClosestEnemyDist = 0.3f;
+    const float wTurnAngle = 0.1f;
+    }
+
+    namespace SUPPRESSIVE_PASS_PARAM {
+    const float wDist = 0.20f;
+    const float wAvailableAngle = 0.25f;
+    const float wTurnAngle = 0.10f;
+    const float wClosestEnemyDist = 0.25f;
+    const float wUnderPass = 0.0f;
+    const float wPenaltyCorner = 0.05f;
+    const float wArcTop = 0.05f;
+    const float wClosestAllyDist = 0.0f;
+    }
 
 }
 CPassPosEvaluate::CPassPosEvaluate(){
@@ -343,10 +360,10 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
     double inArcTop = 0;
     double inPenaltyCorner = 0;
     double inPenaltyThreat = 0;
-    if((candidate.x() >= 3400 && candidate.x() <= 4100 && fabs(candidate.y()) <= 2000) || (candidate.x() >= 2500 && candidate.x() <= 3400 && fabs(candidate.y()) <= 1000)) {
+    if((candidate.x() >= 2550 && candidate.x() <= 3075 && fabs(candidate.y()) <= 1333) || (candidate.x() >= 1875 && candidate.x() <= 2550 && fabs(candidate.y()) <= 666)) {
         inArcTop = 0.5;
     }
-    if((candidate.x() >= 3900 && candidate.x() <= 4400) && ((candidate.y()>= 1400 && candidate.y()<= 2200)||(candidate.y()<= -1400 && candidate.y() >= -2200))) {
+    if((candidate.x() >= 2925 && candidate.x() <= 3300) && ((candidate.y()>= 933 && candidate.y()<= 1466)||(candidate.y()<= -933 && candidate.y() >= -1466))) {
         inPenaltyCorner = 0.5;
     }
     if(Utils::InTheirPenaltyArea(candidate, 0) && !Utils::InTheirPenaltyArea(candidate, -400) && ballPos.x() > PARAM::Field::PITCH_LENGTH / 2 - PARAM::Field::PENALTY_AREA_DEPTH && (candidate.y() * ballPos.y() < 0)) {
@@ -913,6 +930,47 @@ std::vector<float> CPassPosEvaluate::evaluateFunc(CGeoPoint candidate,CGeoPoint 
         scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wEnemyInCircle * EnemyInCircle);
         scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wBallDist * ballDist);
         scores.push_back(1/totalWeight * 100 * LAUTARO_WAIT_PARAM::wSide * sideDist);
+        break;
+
+    case COUNTER_PASS:
+        totalWeight = COUNTER_PASS_PARAM::wClosestAllyDist
+                        + COUNTER_PASS_PARAM::wFront
+                        + COUNTER_PASS_PARAM::wClosestEnemyDist
+                        + COUNTER_PASS_PARAM::wTurnAngle;
+
+        scores.push_back(1 / totalWeight * 100 * (
+                COUNTER_PASS_PARAM::wClosestAllyDist * closestAllyDist
+                + COUNTER_PASS_PARAM::wFront * frontPassScore
+                + COUNTER_PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                + COUNTER_PASS_PARAM::wTurnAngle * turnAngle
+            ));
+
+        scores.push_back(1 / totalWeight * 100 * COUNTER_PASS_PARAM::wClosestAllyDist * closestAllyDist);
+        scores.push_back(1 / totalWeight * 100 * COUNTER_PASS_PARAM::wFront * frontPassScore);
+        scores.push_back(1 / totalWeight * 100 * COUNTER_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1 / totalWeight * 100 * COUNTER_PASS_PARAM::wTurnAngle * turnAngle);
+        break;
+
+    case SUPPRESSIVE_PASS:
+        totalWeight = SUPPRESSIVE_PASS_PARAM::wDist + /*PASS_PARAM::wPassLineDist*/SUPPRESSIVE_PASS_PARAM::wAvailableAngle + SUPPRESSIVE_PASS_PARAM::wTurnAngle
+                + SUPPRESSIVE_PASS_PARAM::wClosestEnemyDist + SUPPRESSIVE_PASS_PARAM::wUnderPass + SUPPRESSIVE_PASS_PARAM::wPenaltyCorner + SUPPRESSIVE_PASS_PARAM::wArcTop + SUPPRESSIVE_PASS_PARAM::wClosestAllyDist;
+        scores.push_back(1/totalWeight * 100 * (SUPPRESSIVE_PASS_PARAM::wDist * defDist
+                        + SUPPRESSIVE_PASS_PARAM::wAvailableAngle * availableAngle
+                        + SUPPRESSIVE_PASS_PARAM::wTurnAngle * turnAngle
+                        + SUPPRESSIVE_PASS_PARAM::wClosestEnemyDist * closestEnemyDist
+                        + SUPPRESSIVE_PASS_PARAM::wUnderPass * underPass
+                        + SUPPRESSIVE_PASS_PARAM::wPenaltyCorner * inPenaltyCorner
+                        + SUPPRESSIVE_PASS_PARAM::wArcTop * inArcTop
+                        + SUPPRESSIVE_PASS_PARAM::wClosestAllyDist * closestAllyDist));
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wDist * defDist);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wAvailableAngle * availableAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wTurnAngle * turnAngle);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wClosestEnemyDist * closestEnemyDist);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wUnderPass * underPass);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wPenaltyCorner * inPenaltyCorner);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wArcTop * inArcTop);
+        scores.push_back(1/totalWeight * 100 * SUPPRESSIVE_PASS_PARAM::wClosestAllyDist * closestAllyDist);
+        break;
     }
     return scores;
 }

@@ -15,6 +15,7 @@
 #include <ctime>
 #include "CUDAModule/CUDAModule.h"
 #include "WorldModel.h"
+#include "SkillUtils.h"
 
 namespace  {
     const double close_thread = 200;
@@ -415,10 +416,36 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
         selfpassAvoidAngle = PARAM::Math::PI/1.5;
 
 
-        CVector vel = (sideMovePosRealTime - me.Pos()).unit() * 200;
-        // setSubTask(PlayerRole::makeItSimpleGoto(robotNum, sideMovePos, me2ball.dir(), 0));
-        setSubTask(PlayerRole::makeItSimpleGoto(robotNum, sideMovePosRealTime, 
-                                                me2ball.dir(), vel, 0, 4000, 100, 3500, 0));
+        const double targetDir = me2ball.dir();
+        CGeoPoint center;
+        double radius = 0.0;
+        bool useBackCenterRound = ZSkillUtils::instance()->solveBackCenterArcByBackwardRays(
+            me.RawPos(), me.RawDir(), sideMovePosRealTime, targetDir, center, radius);
+        useBackCenterRound = false;  // 写崩了 先不用
+        if(useBackCenterRound) {
+            myTask.player.pos = center;
+            myTask.player.rotate_radius = radius;
+            myTask.player.angle = (sideMovePosRealTime - center).dir();
+            myTask.player.style = BackCenterRound;
+            myTask.player.dribble_power = 0;
+            myTask.player.max_speed = 3500;
+            myTask.player.max_rot_speed = 10;
+            setSubTask(TaskFactoryV2::Instance()->CircleMoveV2(myTask));
+
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(500, -PARAM::Math::PI/1.5), "Side Move for Weakdribble!", COLOR_CYAN);
+            GDebugEngine::Instance()->gui_debug_x(center, COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_arc(center, radius,
+                                                    (me.RawPos() - center).dir() / PARAM::Math::PI * 180.0,
+                                                    Utils::Normalize((sideMovePosRealTime - center).dir() - (me.RawPos() - center).dir()) / PARAM::Math::PI * 180.0,
+                                                    COLOR_GREEN);
+        }
+        else {
+            CVector vel = (sideMovePosRealTime - me.Pos()).unit() * 200;
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(500, -PARAM::Math::PI/1.5), "Side Move WD failed!!", COLOR_CYAN);
+            // setSubTask(PlayerRole::makeItSimpleGoto(robotNum, sideMovePos, me2ball.dir(), 0));
+            setSubTask(PlayerRole::makeItSimpleGoto(robotNum, sideMovePosRealTime,
+                                                    targetDir, vel, 0, 4000, 100, 3500, 0));
+        }
         if(verbose) {
             GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), "SIDEMOVE");
             GDebugEngine::Instance()->gui_debug_msg(sideMovePoint1, "sideMovePoint1", COLOR_CYAN);
@@ -426,6 +453,9 @@ void::CSelfPass::plan(const CVisionModule* pVision) {
 
             GDebugEngine::Instance()->gui_debug_line(avoidEnemy.Pos(), sideMovePoint1, COLOR_CYAN);
             GDebugEngine::Instance()->gui_debug_line(avoidEnemy.Pos(), sideMovePoint2, COLOR_CYAN);
+            if(useBackCenterRound) {
+                GDebugEngine::Instance()->gui_debug_msg(center, "backCenterRound", COLOR_GREEN);
+            }
         }
     }
 

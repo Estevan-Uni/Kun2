@@ -2945,3 +2945,60 @@ bool SkillUtils::predictBounceBall(const CVisionModule* pVision, const CGeoPoint
         return true;
     }
 }
+
+namespace {
+    inline double cross2dForBackCenterArc(const CVector& a, const CVector& b) {
+        return a.x() * b.y() - a.y() * b.x();
+    }
+}
+
+bool SkillUtils::solveBackCenterArcByBackwardRays(const CGeoPoint& startPos, double startDir, const CGeoPoint& endPos, double endDir, CGeoPoint& center, double& radius, double minRadius, double maxRadius, double radiusErr) {
+    const double EPS = 1e-6;
+
+    CVector u0 = Utils::Polar2Vector(1.0, startDir);
+    CVector u1 = Utils::Polar2Vector(1.0, endDir);
+
+    CVector rs = -u0;
+    CVector re = -u1;
+    CVector se = endPos - startPos;
+
+    double den = cross2dForBackCenterArc(rs, re);
+    if (fabs(den) < EPS) return false;
+
+    double t = cross2dForBackCenterArc(se, re) / den;
+    double q = cross2dForBackCenterArc(se, rs) / den;
+
+    if (t < 0 || q < 0) return false;
+
+    bool useStartRay = t > q;
+    CVector d = endPos - startPos;
+
+    double lambda = 0.0;
+    if (useStartRay) {
+        double denom = 2.0 * (u0 * d);
+        if (fabs(denom) < EPS) return false;
+        lambda = -d.mod2() / denom;
+        if (lambda <= 0) return false;
+
+        center = startPos + u0 * (-1) * lambda;
+    } else {
+        double denom = 2.0 * (u1 * d);
+        if (fabs(denom) < EPS) return false;
+        lambda = d.mod2() / denom;
+        if (lambda <= 0) return false;
+
+        center = endPos + u1 * (-1) * lambda;
+    }
+
+    double r0 = center.dist(startPos);
+    double r1 = center.dist(endPos);
+    radius = 0.5 * (r0 + r1);
+
+    if (radius < minRadius || radius > maxRadius) return false;
+    if (fabs(r0 - r1) > radiusErr) return false;
+
+    double delta = fabs(Utils::Normalize((endPos - center).dir() - (startPos - center).dir()));
+    if (delta < 5.0 * PARAM::Math::PI / 180.0) return false;
+
+    return true;
+}

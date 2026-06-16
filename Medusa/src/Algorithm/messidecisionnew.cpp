@@ -593,7 +593,18 @@ void CMessiDecisionNew::chooseLeader()
                                                                             .toLatin1(), COLOR_WHITE);
 
     // 传球，切换leader为receiver
-    if (RobotSensor::Instance()->IsKickerOn(leaderNum) && leaderState != LeaderStates::Dribble && leaderState != LeaderStates::Shoot && receiverNum != goalieNum && receiverNum != -1) { 
+
+    bool ballTruelyKickedOut = false;
+    static int kickedCnter = 0;
+    if(RobotSensor::Instance()->IsKickerOn(leaderNum) || (kickedCnter > 0 && kickedCnter < 5)){
+        kickedCnter++;
+    }else if(kickedCnter >= 5){
+        CVector ballDir = pVision->ball().Vel();
+        CVector targetDir = target - pVision->ball().Pos();
+        ballTruelyKickedOut = ballDir.mod() > 500 && fabs(Utils::Normalize(ballDir.dir() - targetDir.dir())) < PARAM::Math::PI / 6;
+        kickedCnter = 0;
+    }
+    if (ballTruelyKickedOut && leaderState != LeaderStates::Dribble && leaderState != LeaderStates::Shoot && receiverNum != goalieNum && receiverNum != -1) { 
         int temp = leaderNum;
         leaderNum = receiverNum;
         receiverNum = temp;
