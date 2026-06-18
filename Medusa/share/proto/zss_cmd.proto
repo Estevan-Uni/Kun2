@@ -150,6 +150,7 @@ message Robot_Command {
     sint32 raw_vision_vel_y = 32;
     // 1: odometry only, 2: wheel speed + odometry, 3: vision velocity + odometry
     sint32 vision_source = 33;
+    sint32 dribble_mode = 34;
 }
 
 
