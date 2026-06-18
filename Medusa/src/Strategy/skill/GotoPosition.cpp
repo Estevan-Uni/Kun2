@@ -276,7 +276,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",vecNumber)), false).toBool();
     bool use_imu_flag = isNew;
     // GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
     if(DIR_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
     }
@@ -602,9 +602,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
     use_imu_flag =true;
     double commandangle = use_imu_flag? Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias()) : rotVel;
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));

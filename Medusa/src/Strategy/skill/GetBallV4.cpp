@@ -476,7 +476,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                     GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH*3, PARAM::Math::PI/1.5), QString("withdrawGet: %1").arg(withdrawGet).toLatin1(), COLOR_BLUE);
                     
                     // just for test!!!
-                    // withdrawGet = true;
+                    withdrawGet = false;
                     if(withdrawGet){
                         double maxBallVel = BallStatus::Instance()->getBallMaxVel();
                         CGeoPoint withdrawInterPoint = interPoint + Utils::Polar2Vector(maxBallVel * 0.1, ball.Vel().dir());

@@ -735,7 +735,7 @@ void compute_motion_2d(CVector x0, CVector v0, CVector v1,
         time_acc = time_x_acc;
         time_dec = time_x_dec;
         time_flat = time_x_flat;
-        if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("time(x>y):%1,%2,%3").arg(time_acc).arg(time_dec).arg(time_flat).toLatin1());
+        // if(DEBUG_TIME) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-320*10 , -270*10), QString("time(x>y):%1,%2,%3").arg(time_acc).arg(time_dec).arg(time_flat).toLatin1());
     }
 }
 
