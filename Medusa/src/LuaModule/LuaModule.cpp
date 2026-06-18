@@ -17,6 +17,9 @@
 #include "SkillUtils.h"
 #include <QString>
 
+#include "CommandInterface.h"
+
+
 #ifndef _WIN32
 #include <libgen.h>
 #endif
@@ -1273,6 +1276,24 @@ extern "C" int Skill_ZPenaltyGet(lua_State *L)
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
     return 0;
 }
+
+
+
+extern "C" int FUNC_DirectSpeed(lua_State *L)
+{
+    int num = LuaModule::Instance()->GetNumberArgument(1, -1);
+    double vx = LuaModule::Instance()->GetNumberArgument(2, 0);
+    double vy = LuaModule::Instance()->GetNumberArgument(3, 0);
+    double vr = LuaModule::Instance()->GetNumberArgument(4, 0);
+    double dribble = LuaModule::Instance()->GetNumberArgument(5, 0);
+    int use_dir = LuaModule::Instance()->GetNumberArgument(6, 0);
+
+    CCommandInterface::instance()->setSpeed(num, dribble, vx, vy, vr, use_dir != 0);
+    return 0;
+}
+
+
+
 luaDef GUIGlue[] = 
 {
     {"SmartGotoPos",		Skill_SmartGotoPoint},
@@ -1348,6 +1369,8 @@ luaDef GUIGlue[] =
     {"CNonzeroInter",       Skill_NonzeroInter},
     {"CFacingPass",         Skill_FacingPass},
     {"CZPenaltyGet",		Skill_ZPenaltyGet},
+
+    {"CDirectSpeed", FUNC_DirectSpeed},
 
 	{NULL, NULL}
 };

@@ -189,6 +189,7 @@ gTestPlayTable = {
     "Test/TestRun_autoshootfit",
     "Test/RunKickParamTest",
     "Test/TestRun",
+    "Test/TestOpenSpeed",
     "Test/TestZGET",
     "Test/TestRegulation",
     "Test/TestDemo",

@@ -52,9 +52,9 @@ CPlayerCommand* COpenSpeed::execute(const CVisionModule* pVision) {
 	double speedY = task().player.speed_y; // y方向平动速度
     double speedR = task().player.rotate_speed; // 转动速度
     double commandangle =Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias());
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
     double acc = task().player.max_acceleration; //expected acceleration
 //    if(WRITE_DATA_TO_FILE) acc = 30;
     double dribblePower = 0;
