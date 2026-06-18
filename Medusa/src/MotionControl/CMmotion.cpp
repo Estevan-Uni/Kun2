@@ -61,7 +61,7 @@ double PRE_MAX_VEL = ZSS::ZParamManager::instance()->value("CGotoPositionV2/pre_
 double pre_max_acc = IS_SIMULATION ? OUR_MAX_ACC_SIM : OUR_MAX_ACC_NEW;
 double pre_max_dec = IS_SIMULATION ? OUR_MAX_DEC_SIM : OUR_MAX_DEC_NEW;
 double pre_max_speed = OUR_MAX_SPEED_NEW;
-double PRE_MAX_VEL =  OUR_MAX_SPEED_NEW;
+// double PRE_MAX_VEL =  OUR_MAX_SPEED_NEW;
 double clamp_value(double v,double lo,double hi){
     return std::max(lo,std::min(hi,v));
 }

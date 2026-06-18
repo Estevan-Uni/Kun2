@@ -42,7 +42,7 @@ namespace{
     double MIN_DIST_NOT_STOP = 600;
 
     /// 用于解决到点晃动的问题
-    const double DIST_REACH_CRITICAL = 50;	// [unit : mm]
+    const double DIST_REACH_CRITICAL = 100;	// [unit : mm]
     bool useReverseVel = false;
     bool useSlowerDec = false;
 
@@ -102,6 +102,10 @@ namespace{
     bool DIR_DEBUG;
     bool VISION_PID;
     bool rush_use_imu;
+    bool USE_CHASSIS_SCURVE;
+    double CHASSIS_SCURVE_PLANNER_DT;
+    double CHASSIS_SCURVE_LATENCY;
+    double CHASSIS_SCURVE_STOP_BUFFER;
 }
 using namespace PARAM::Vehicle::V2;
 
@@ -151,6 +155,10 @@ CGotoPositionV2::CGotoPositionV2()
     ZSS::ZParamManager::instance()->loadParam(TIME_DEBUG, "CGotoPositionV2/TimeDebug",false);
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_SPEED_LIMIT,"CGotoPositionV2/NormalSpeedLimit",400*10); //下发速度最大限制，守门员、后卫除外
     ZSS::ZParamManager::instance()->loadParam(TRANSLATION_ROTATE_ACC_LIMIT,"CGotoPositionV2/RotateAccLimit",200); //下发角速度最大限制，守门员、后卫除外
+    ZSS::ZParamManager::instance()->loadParam(USE_CHASSIS_SCURVE, "CGotoPositionV2/UseChassisSCurve", false);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_PLANNER_DT, "CGotoPositionV2/ChassisSCurvePlannerDt", 0.002);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_LATENCY, "CGotoPositionV2/ChassisSCurveLatency", 1.0 / PARAM::Vision::FRAME_RATE);
+    ZSS::ZParamManager::instance()->loadParam(CHASSIS_SCURVE_STOP_BUFFER, "CGotoPositionV2/ChassisSCurveStopBuffer", 0.0);
 
     ZSS::ZParamManager::instance()->loadParam(rush_use_imu, "GetBall/rushUseIMU", false);
     ZSS::ZParamManager::instance()->loadParam(VISION_PID, "CGotoPositionV2/useAngPid", false);
@@ -263,7 +271,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // bool use_dir = task().player.use_dir;
     bool use_dir = playerFlag & PlayerStatus::USE_DIR;
     bool use_ang_pid = VISION_PID && use_dir;//if (we use angle pid with vision info) and (get the usedir flag from above)
-    bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    // bool use_imu_flag = USE_IMU && use_imu[vecNumber] && use_dir;//if (we use imu) and (this car has a good imu) and (get the usedir flag from above)
+    // bool use_imu_flag = USE_IMU && use_imu[vecNumber];
+    bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",vecNumber)), false).toBool();
+    bool use_imu_flag = isNew;
+    // GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
     if(DIR_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
     }
@@ -351,7 +364,12 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     //     control.makeCmTrajectory(self, final, capability, mode, use_imu_flag);					// CMU 非零速到点
     // }
 
-    usedtime = predictedTime(self, final.Pos(), final.Vel());
+    usedtime = useChassisSCurve
+        ? predictedTimeChassisSCurve(self, final.Pos(), final.Vel(), capability,
+                                     chassisAcc, chassisDec, chassisJerk,
+                                     chassisAcc, chassisDec, chassisJerk,
+                                     chassisPlannerDt, chassisLatency, chassisStopBuffer)
+        : predictedTime(self, final.Pos(), final.Vel());
 
     if(TIME_DEBUG){
         if(final.Pos().dist(targetPos[vecNumber])>90){
@@ -402,7 +420,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     /************************************************************************/
     // 靠近系数调整，用于解决到点晃动的问题 [7/2/2011 cliffyin]
     double alpha = 1.0;
-    if (dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
+    // In chassis S-curve mode, applying alpha would reintroduce an upper-layer
+    // velocity ramp and make the braking decision inconsistent with robot.cpp.
+    if (!useChassisSCurve && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
         alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
     }
 
@@ -477,7 +497,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // theta_last = theta;
     // // comp_last = comp;
 
-    bool writeFile = false;
+    bool writeFile = true;
     CVector target_dir = (target - self.RawPos());
     double target_angle_l = target_dir.dir();
     if(writeFile){
@@ -487,6 +507,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             long long int nowTime = UTC.toMSecsSinceEpoch();
             CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
             CVector realVel = pVision->ourPlayer(vecNumber).RawVel();
+           
             double comX = lastCom*target_dir.unit();
             double realX = realVel*target_dir.unit();
             outFile << nowTime << std::endl;
@@ -505,15 +526,18 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             QDateTime UTC(QDateTime::currentDateTimeUtc());
             long long int nowTime = UTC.toMSecsSinceEpoch();
             CVector lastCom = VisionModule::Instance()->previousLocalCommand(task().executor,1);
-            CVector realVel = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
+            CVector realVel = pVision->ourPlayer(vecNumber).Vel().rotate(-self.Dir());
+            CVector realVelRaw = pVision->ourPlayer(vecNumber).RawVel().rotate(-self.Dir());
             double comX = lastCom.x();
             double realX = realVel.x();
+            double realRawX = realVelRaw.x();
+             GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
             outFile << nowTime << std::endl;
-            outFile << comX << " " << realX << std::endl;
+            outFile << comX << " " << realRawX << std::endl;
             double comY = lastCom.y();
             double realY = realVel.y();
-            outFile << comY << " " << realY << std::endl;
-            outFile << comY << " " << realY << std::endl;
+            double realRawY = realVelRaw.y();
+            outFile << comY << " " << realRawY << std::endl;
             CVector dist = target - pVision->ourPlayer(vecNumber).RawPos();
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
@@ -576,7 +600,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //        outFile << "-------------------" << endl;
 //    }
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
+    use_imu_flag =true;
     double commandangle = use_imu_flag? Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias()) : rotVel;
+    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
+    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));

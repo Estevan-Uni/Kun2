@@ -128,7 +128,7 @@ void SimModule::readTeamData(int _TEAM, QUdpSocket& _socket) {
 //     }
 // }
 
-void SimModule::sendSim(int t, ZSS::New::Robots_Command& command) {
+void SimModule::sendSim(int t, ZSS::New::Robots_Command_Sim& command) {
     if(t != 0 && t != 1) {
         qDebug() << "Team ERROR in Simmodule !";
         return;
