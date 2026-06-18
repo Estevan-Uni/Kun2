@@ -110,28 +110,7 @@ void Communicator::receiveCommand(int t) {
             // int size = commands.ByteSize();
             // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-2000,-800),QString("cmds size:%1").arg(size).toLatin1(),COLOR_GREEN);
             if(isSimulation) {
-                ZSS::New::Robots_Command_Sim simCmds;
-                for(int i = 0; i < commands.command_size(); i++) {
-                    auto& command = commands.command(i);
-                    ZSS::New::Robot_Command_Sim* cmd = simCmds.add_command();
-                    ZSS::New::CmdVel_Sim* vel = cmd->mutable_cmd_vel();
-                    vel->set_velocity_x(command.cmd_vel().velocity_x()/1000.0);
-                    vel->set_velocity_y(command.cmd_vel().velocity_y()/1000.0);
-                    vel->set_velocity_r(command.cmd_vel().velocity_r()/1000.0);
-                    vel->set_use_imu(command.cmd_vel().use_imu());
-                    vel->set_imu_theta(command.cmd_vel().imu_theta()/1000.0);
-                    int id = command.robot_id();
-                    auto cmd_type = command.cmd_type();
-                    auto kick_mode = command.kick_mode();
-                    auto desire_power = command.desire_power();
-                    auto dribble_spin = command.dribble_spin();
-                    cmd->set_robot_id(id);
-                    cmd->set_cmd_type(cmd_type);
-                    cmd->set_kick_mode(kick_mode);
-                    cmd->set_desire_power(desire_power);
-                    cmd->set_dribble_spin(dribble_spin);
-                }
-                ZSS::ZSimModule::instance()->sendSim(t, simCmds);
+                ZSS::ZSimModule::instance()->sendSim(t, commands);
             }
             else {
                 receiveMutex.lock();

@@ -20,5 +20,5 @@ import "zss_cmd.proto";
 message grSim_Commands {
     double timestamp = 1;
     bool isteamyellow = 2;
-    ZSS.New.Robots_Command_Sim robot_commands = 3;
+    ZSS.New.Robots_Command robot_commands = 3;
 }

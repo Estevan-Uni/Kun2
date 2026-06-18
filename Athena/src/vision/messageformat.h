@@ -62,7 +62,6 @@ struct Robot {
     CVector velocity;
     CVector accelerate;
     CVector raw_vel;
-    CVector raw_vel_unfiltered;
     double rotateVel;
     double rawRotateVel;
     bool valid = false;
@@ -82,7 +81,6 @@ struct Robot {
         this->raw_angle = 0;
         this->velocity = CVector(0, 0);
         this->raw_vel = CVector(0, 0);
-        this->raw_vel_unfiltered = CVector(0, 0);
         this->accelerate = CVector(0, 0);
         this->rotateVel = 0.0;
         this->rawRotateVel = 0.0;
