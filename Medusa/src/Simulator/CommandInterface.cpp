@@ -171,7 +171,7 @@ void CCommandInterface::sendCommands() {
         robot_command->set_raw_vision_vel_x(static_cast<int>(localRawVisionVel.x()));
         robot_command->set_raw_vision_vel_y(static_cast<int>(localRawVisionVel.y()));
         robot_command->set_vision_source(4);
-
+        robot_command->set_dribble_mode(3);
         robot_command->set_cmd_type(ZSS::New::Robot_Command::CmdType::Robot_Command_CmdType_CMD_VEL);
         auto robot_cmd_vel = robot_command->mutable_cmd_vel();
         robot_cmd_vel->set_velocity_x((int)(commands[i].velocity_x*1000)); // mm/s
