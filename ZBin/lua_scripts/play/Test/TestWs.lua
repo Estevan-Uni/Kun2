@@ -215,7 +215,7 @@ firstState = "circleMotionBack",
     if showtime then
       showTime()
     end
-    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 100) then
+    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 600) then
       return "LineMotionBack"
     end
     -- if bufcnt(player.toPointDist("Kicker", lineMotionPos[3]) < 500, 5) then
@@ -223,14 +223,14 @@ firstState = "circleMotionBack",
     -- end
   end,
   -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  Kicker = task.goCmuRush(lineMotionPos[2], 0),
+  Kicker = task.goCmuRush(lineMotionPos[2], math.pi/2), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   -- Kicker = task.openSpeed(_,_,10,_,_,flag.dribble,_,_),
   match = "{K}"
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,600) then--50) then
       if showtime then
         local socket = require("socket")
         startTime = socket.gettime()
@@ -241,7 +241,48 @@ firstState = "circleMotionBack",
   Kicker = task.goCmuRush(lineMotionPos[1], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   match = "{K}"
 },
-
+["testturn2"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,20) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "testLineMotion"
+      return "testturn3"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], math.pi/2), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
+},
+["testturn3"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,20) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "testLineMotion"
+      return "testturn4"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], math.pi/4*3), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
+},
+["testturn4"] = {
+  switch = function()
+    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
+      if showtime then
+        local socket = require("socket")
+        startTime = socket.gettime()
+      end
+      -- return "testLineMotion"
+      return "testLineMotion"
+    end
+  end,
+  Kicker = task.goCmuRush(lineMotionPos[1], math.pi), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  match = "{K}"
+},
 ["trackLineGetBall"] = {
   switch = function()
     if bufcnt((ball.pos()-ballPos):mod() < 300, 100) then

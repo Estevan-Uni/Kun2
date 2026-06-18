@@ -3,6 +3,22 @@ import numpy as np
 import os
 import scipy.signal as savgol_filter
 import math
+
+
+def smooth_signal(values, window_length=11, polyorder=3):
+    if len(values) <= polyorder:
+        return values
+
+    window_length = min(window_length, len(values))
+    if window_length % 2 == 0:
+        window_length -= 1
+
+    if window_length <= polyorder:
+        return values
+
+    return savgol_filter.savgol_filter(values, window_length, polyorder)
+
+
 def calculate_acceleration_delay(t, cmd_acc, real_acc, threshold=100):
     """
     计算加速延迟：从命令加速度变化到实际加速度达到变化的时间差。
@@ -21,7 +37,7 @@ def calculate_acceleration_delay(t, cmd_acc, real_acc, threshold=100):
             for j in range(i, len(real_acc)):
                 if abs(real_acc[j] - real_acc[j - 1]) > threshold and abs(real_acc[j-1])<100:
                     real_time = t[j]
-                    delays.append(real_time - cmd_time)
+                    delays.append(float(real_time - cmd_time))
                     break
     return delays
 def analyze_motion(file_path):
@@ -34,6 +50,7 @@ def analyze_motion(file_path):
     com_vy, real_vy = [], []
     dist_x, dist_y = [] , []
     com_v,real_v=[],[]
+    com_dir,real_dir = [],[]
     # 解析 5 行一个区块的数据
     with open(file_path, 'r') as f:
         lines = f.readlines()
@@ -44,6 +61,8 @@ def analyze_motion(file_path):
                 cy, ry = map(float, lines[i+2].split())
                 # lines[i+3] 是重复的 Y 信息，跳过
                 dx, dy = map(float, lines[i+3].split())
+                com_direction = float(lines[i+4].split()[0])
+                real_direction = float(lines[i+4].split()[1])
                 cv=math.sqrt(cx**2 + cy**2)
                 rv=math.sqrt(rx**2 + ry**2)
 
@@ -57,6 +76,8 @@ def analyze_motion(file_path):
                 real_v.append(rv)
                 dist_x.append(dx)
                 dist_y.append(dy)
+                com_dir.append(com_direction)
+                real_dir.append(real_direction)
             except (ValueError, IndexError):
                 continue
 
@@ -79,10 +100,10 @@ def analyze_motion(file_path):
     acc_y = np.diff(rvy) / dt
     acc_cx = np.diff(cvx) / dt
     acc_cy = np.diff(cvy) / dt
-    acc_cx_smooth = savgol_filter.savgol_filter(acc_cx, 11, 3)  # 平滑加速度曲线
-    acc_cy_smooth = savgol_filter.savgol_filter(acc_cy, 11, 3)  # 平滑加速度曲线
-    acc_x_smooth = savgol_filter.savgol_filter(acc_x, 11, 3)  # 平滑加速度曲线
-    acc_y_smooth = savgol_filter.savgol_filter(acc_y, 11, 3)  # 平滑加速度曲线
+    acc_cx_smooth = smooth_signal(acc_cx)  # 平滑加速度曲线
+    acc_cy_smooth = smooth_signal(acc_cy)  # 平滑加速度曲线
+    acc_x_smooth = smooth_signal(acc_x)  # 平滑加速度曲线
+    acc_y_smooth = smooth_signal(acc_y)  # 平滑加速度曲线
     # 计算加速度滞后时间
     lag_x = calculate_acceleration_delay(t[1:], acc_cx_smooth, acc_x_smooth)
     lag_y = calculate_acceleration_delay(t[1:], acc_cy_smooth, acc_y_smooth)
@@ -90,7 +111,7 @@ def analyze_motion(file_path):
     print("Acceleration Lag (X):", lag_x)
     print("Acceleration Lag (Y):", lag_y)
     # 绘图
-    fig, axs = plt.subplots(3, 1, figsize=(10, 12), sharex=True)
+    fig, axs = plt.subplots(4, 1, figsize=(10, 12), sharex=True)
 
     # 图 1: X/Y 速度对比
     axs[0].plot(t, cvx, 'r--', label='Cmd Vx', alpha=0.6)
@@ -122,11 +143,17 @@ def analyze_motion(file_path):
     axs[2].legend()
     axs[2].grid(True)
 
+    #图 4: 方向对比
+    axs[3].plot(t, com_dir, 'm--', label='Cmd Dir', alpha=0.6)
+    axs[3].plot(t, real_dir, 'm-', label='Real Dir')
+    axs[3].set_ylabel('Direction (rad)')
+    axs[3].set_xlabel('Time (s)')
+    axs[3].set_title('Direction Response')
+    axs[3].legend()
+    axs[3].grid(True)
+
     plt.tight_layout()
     plt.show()
-     # 输出加速度滞后时间
-    print("Acceleration Lag (X):", lag_x)
-    print("Acceleration Lag (Y):", lag_y)
 
 if __name__ == "__main__":
     # 指向你的日志文件路径

@@ -49,7 +49,7 @@ struct TableStruct_zss_5fcmd_2eproto {
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::AuxillaryParseTableField aux[]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
-  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[8]
+  static const ::PROTOBUF_NAMESPACE_ID::internal::ParseTable schema[9]
     PROTOBUF_SECTION_VARIABLE(protodesc_cold);
   static const ::PROTOBUF_NAMESPACE_ID::internal::FieldMetadata field_metadata[];
   static const ::PROTOBUF_NAMESPACE_ID::internal::SerializationTable serialization_table[];
@@ -73,6 +73,9 @@ extern Robot_Command_SimDefaultTypeInternal _Robot_Command_Sim_default_instance_
 class Robot_Status;
 class Robot_StatusDefaultTypeInternal;
 extern Robot_StatusDefaultTypeInternal _Robot_Status_default_instance_;
+class Robot_Status_Sim;
+class Robot_Status_SimDefaultTypeInternal;
+extern Robot_Status_SimDefaultTypeInternal _Robot_Status_Sim_default_instance_;
 class Robots_Command;
 class Robots_CommandDefaultTypeInternal;
 extern Robots_CommandDefaultTypeInternal _Robots_Command_default_instance_;
@@ -90,6 +93,7 @@ template<> ::ZSS::New::Robot_Command* Arena::CreateMaybeMessage<::ZSS::New::Robo
 template<> ::ZSS::New::Robot_Command_Mini* Arena::CreateMaybeMessage<::ZSS::New::Robot_Command_Mini>(Arena*);
 template<> ::ZSS::New::Robot_Command_Sim* Arena::CreateMaybeMessage<::ZSS::New::Robot_Command_Sim>(Arena*);
 template<> ::ZSS::New::Robot_Status* Arena::CreateMaybeMessage<::ZSS::New::Robot_Status>(Arena*);
+template<> ::ZSS::New::Robot_Status_Sim* Arena::CreateMaybeMessage<::ZSS::New::Robot_Status_Sim>(Arena*);
 template<> ::ZSS::New::Robots_Command* Arena::CreateMaybeMessage<::ZSS::New::Robots_Command>(Arena*);
 template<> ::ZSS::New::Robots_Command_Sim* Arena::CreateMaybeMessage<::ZSS::New::Robots_Command_Sim>(Arena*);
 template<> ::ZSS::New::Robots_Status* Arena::CreateMaybeMessage<::ZSS::New::Robots_Status>(Arena*);
@@ -203,6 +207,33 @@ inline bool Robot_Command_Mini_KickMode_Parse(
     const std::string& name, Robot_Command_Mini_KickMode* value) {
   return ::PROTOBUF_NAMESPACE_ID::internal::ParseNamedEnum<Robot_Command_Mini_KickMode>(
     Robot_Command_Mini_KickMode_descriptor(), name, value);
+}
+enum Robot_Command_Sim_CommType : int {
+  Robot_Command_Sim_CommType_DEFAULT = 0,
+  Robot_Command_Sim_CommType_SERIAL = 1,
+  Robot_Command_Sim_CommType_UDP_24L01 = 2,
+  Robot_Command_Sim_CommType_UDP_WIFI = 3,
+  Robot_Command_Sim_CommType_Robot_Command_Sim_CommType_INT_MIN_SENTINEL_DO_NOT_USE_ = std::numeric_limits<::PROTOBUF_NAMESPACE_ID::int32>::min(),
+  Robot_Command_Sim_CommType_Robot_Command_Sim_CommType_INT_MAX_SENTINEL_DO_NOT_USE_ = std::numeric_limits<::PROTOBUF_NAMESPACE_ID::int32>::max()
+};
+bool Robot_Command_Sim_CommType_IsValid(int value);
+constexpr Robot_Command_Sim_CommType Robot_Command_Sim_CommType_CommType_MIN = Robot_Command_Sim_CommType_DEFAULT;
+constexpr Robot_Command_Sim_CommType Robot_Command_Sim_CommType_CommType_MAX = Robot_Command_Sim_CommType_UDP_WIFI;
+constexpr int Robot_Command_Sim_CommType_CommType_ARRAYSIZE = Robot_Command_Sim_CommType_CommType_MAX + 1;
+
+const ::PROTOBUF_NAMESPACE_ID::EnumDescriptor* Robot_Command_Sim_CommType_descriptor();
+template<typename T>
+inline const std::string& Robot_Command_Sim_CommType_Name(T enum_t_value) {
+  static_assert(::std::is_same<T, Robot_Command_Sim_CommType>::value ||
+    ::std::is_integral<T>::value,
+    "Incorrect type passed to function Robot_Command_Sim_CommType_Name.");
+  return ::PROTOBUF_NAMESPACE_ID::internal::NameOfEnum(
+    Robot_Command_Sim_CommType_descriptor(), enum_t_value);
+}
+inline bool Robot_Command_Sim_CommType_Parse(
+    const std::string& name, Robot_Command_Sim_CommType* value) {
+  return ::PROTOBUF_NAMESPACE_ID::internal::ParseNamedEnum<Robot_Command_Sim_CommType>(
+    Robot_Command_Sim_CommType_descriptor(), name, value);
 }
 enum Team : int {
   UNKNOWN = 0,
@@ -347,22 +378,22 @@ class Robots_Status PROTOBUF_FINAL :
   enum : int {
     kRobotsStatusFieldNumber = 1,
   };
-  // repeated .ZSS.New.Robot_Status robots_status = 1;
+  // repeated .ZSS.New.Robot_Status_Sim robots_status = 1;
   int robots_status_size() const;
   private:
   int _internal_robots_status_size() const;
   public:
   void clear_robots_status();
-  ::ZSS::New::Robot_Status* mutable_robots_status(int index);
-  ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status >*
+  ::ZSS::New::Robot_Status_Sim* mutable_robots_status(int index);
+  ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status_Sim >*
       mutable_robots_status();
   private:
-  const ::ZSS::New::Robot_Status& _internal_robots_status(int index) const;
-  ::ZSS::New::Robot_Status* _internal_add_robots_status();
+  const ::ZSS::New::Robot_Status_Sim& _internal_robots_status(int index) const;
+  ::ZSS::New::Robot_Status_Sim* _internal_add_robots_status();
   public:
-  const ::ZSS::New::Robot_Status& robots_status(int index) const;
-  ::ZSS::New::Robot_Status* add_robots_status();
-  const ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status >&
+  const ::ZSS::New::Robot_Status_Sim& robots_status(int index) const;
+  ::ZSS::New::Robot_Status_Sim* add_robots_status();
+  const ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status_Sim >&
       robots_status() const;
 
   // @@protoc_insertion_point(class_scope:ZSS.New.Robots_Status)
@@ -372,7 +403,7 @@ class Robots_Status PROTOBUF_FINAL :
   template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
   typedef void InternalArenaConstructable_;
   typedef void DestructorSkippable_;
-  ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status > robots_status_;
+  ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status_Sim > robots_status_;
   mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
   friend struct ::TableStruct_zss_5fcmd_2eproto;
 };
@@ -975,6 +1006,265 @@ class Robot_Status PROTOBUF_FINAL :
 };
 // -------------------------------------------------------------------
 
+class Robot_Status_Sim PROTOBUF_FINAL :
+    public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:ZSS.New.Robot_Status_Sim) */ {
+ public:
+  inline Robot_Status_Sim() : Robot_Status_Sim(nullptr) {};
+  virtual ~Robot_Status_Sim();
+
+  Robot_Status_Sim(const Robot_Status_Sim& from);
+  Robot_Status_Sim(Robot_Status_Sim&& from) noexcept
+    : Robot_Status_Sim() {
+    *this = ::std::move(from);
+  }
+
+  inline Robot_Status_Sim& operator=(const Robot_Status_Sim& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline Robot_Status_Sim& operator=(Robot_Status_Sim&& from) noexcept {
+    if (GetArena() == from.GetArena()) {
+      if (this != &from) InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* GetDescriptor() {
+    return GetMetadataStatic().descriptor;
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Reflection* GetReflection() {
+    return GetMetadataStatic().reflection;
+  }
+  static const Robot_Status_Sim& default_instance();
+
+  static void InitAsDefaultInstance();  // FOR INTERNAL USE ONLY
+  static inline const Robot_Status_Sim* internal_default_instance() {
+    return reinterpret_cast<const Robot_Status_Sim*>(
+               &_Robot_Status_Sim_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages =
+    3;
+
+  friend void swap(Robot_Status_Sim& a, Robot_Status_Sim& b) {
+    a.Swap(&b);
+  }
+  inline void Swap(Robot_Status_Sim* other) {
+    if (other == this) return;
+    if (GetArena() == other->GetArena()) {
+      InternalSwap(other);
+    } else {
+      ::PROTOBUF_NAMESPACE_ID::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(Robot_Status_Sim* other) {
+    if (other == this) return;
+    GOOGLE_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  inline Robot_Status_Sim* New() const final {
+    return CreateMaybeMessage<Robot_Status_Sim>(nullptr);
+  }
+
+  Robot_Status_Sim* New(::PROTOBUF_NAMESPACE_ID::Arena* arena) const final {
+    return CreateMaybeMessage<Robot_Status_Sim>(arena);
+  }
+  void CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void CopyFrom(const Robot_Status_Sim& from);
+  void MergeFrom(const Robot_Status_Sim& from);
+  PROTOBUF_ATTRIBUTE_REINITIALIZES void Clear() final;
+  bool IsInitialized() const final;
+
+  size_t ByteSizeLong() const final;
+  const char* _InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) final;
+  ::PROTOBUF_NAMESPACE_ID::uint8* _InternalSerialize(
+      ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const final;
+  int GetCachedSize() const final { return _cached_size_.Get(); }
+
+  private:
+  inline void SharedCtor();
+  inline void SharedDtor();
+  void SetCachedSize(int size) const final;
+  void InternalSwap(Robot_Status_Sim* other);
+  friend class ::PROTOBUF_NAMESPACE_ID::internal::AnyMetadata;
+  static ::PROTOBUF_NAMESPACE_ID::StringPiece FullMessageName() {
+    return "ZSS.New.Robot_Status_Sim";
+  }
+  protected:
+  explicit Robot_Status_Sim(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  private:
+  static void ArenaDtor(void* object);
+  inline void RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  public:
+
+  ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadata() const final;
+  private:
+  static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
+    ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_zss_5fcmd_2eproto);
+    return ::descriptor_table_zss_5fcmd_2eproto.file_level_metadata[kIndexInFileMessages];
+  }
+
+  public:
+
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+
+  enum : int {
+    kWheelEncoderFieldNumber = 9,
+    kOdomFieldNumber = 8,
+    kRobotIdFieldNumber = 1,
+    kInfraredFieldNumber = 2,
+    kFlatKickFieldNumber = 3,
+    kChipKickFieldNumber = 4,
+    kImuThetaFieldNumber = 5,
+    kBatteryFieldNumber = 6,
+    kCapacitanceFieldNumber = 7,
+    kTeamFieldNumber = 10,
+  };
+  // repeated float wheel_encoder = 9;
+  int wheel_encoder_size() const;
+  private:
+  int _internal_wheel_encoder_size() const;
+  public:
+  void clear_wheel_encoder();
+  private:
+  float _internal_wheel_encoder(int index) const;
+  const ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >&
+      _internal_wheel_encoder() const;
+  void _internal_add_wheel_encoder(float value);
+  ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >*
+      _internal_mutable_wheel_encoder();
+  public:
+  float wheel_encoder(int index) const;
+  void set_wheel_encoder(int index, float value);
+  void add_wheel_encoder(float value);
+  const ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >&
+      wheel_encoder() const;
+  ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >*
+      mutable_wheel_encoder();
+
+  // .ZSS.New.Odom odom = 8;
+  bool has_odom() const;
+  private:
+  bool _internal_has_odom() const;
+  public:
+  void clear_odom();
+  const ::ZSS::New::Odom& odom() const;
+  ::ZSS::New::Odom* release_odom();
+  ::ZSS::New::Odom* mutable_odom();
+  void set_allocated_odom(::ZSS::New::Odom* odom);
+  private:
+  const ::ZSS::New::Odom& _internal_odom() const;
+  ::ZSS::New::Odom* _internal_mutable_odom();
+  public:
+  void unsafe_arena_set_allocated_odom(
+      ::ZSS::New::Odom* odom);
+  ::ZSS::New::Odom* unsafe_arena_release_odom();
+
+  // int32 robot_id = 1;
+  void clear_robot_id();
+  ::PROTOBUF_NAMESPACE_ID::int32 robot_id() const;
+  void set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_robot_id() const;
+  void _internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
+  // float infrared = 2;
+  void clear_infrared();
+  float infrared() const;
+  void set_infrared(float value);
+  private:
+  float _internal_infrared() const;
+  void _internal_set_infrared(float value);
+  public:
+
+  // float flat_kick = 3;
+  void clear_flat_kick();
+  float flat_kick() const;
+  void set_flat_kick(float value);
+  private:
+  float _internal_flat_kick() const;
+  void _internal_set_flat_kick(float value);
+  public:
+
+  // float chip_kick = 4;
+  void clear_chip_kick();
+  float chip_kick() const;
+  void set_chip_kick(float value);
+  private:
+  float _internal_chip_kick() const;
+  void _internal_set_chip_kick(float value);
+  public:
+
+  // float imu_theta = 5;
+  void clear_imu_theta();
+  float imu_theta() const;
+  void set_imu_theta(float value);
+  private:
+  float _internal_imu_theta() const;
+  void _internal_set_imu_theta(float value);
+  public:
+
+  // float battery = 6;
+  void clear_battery();
+  float battery() const;
+  void set_battery(float value);
+  private:
+  float _internal_battery() const;
+  void _internal_set_battery(float value);
+  public:
+
+  // float capacitance = 7;
+  void clear_capacitance();
+  float capacitance() const;
+  void set_capacitance(float value);
+  private:
+  float _internal_capacitance() const;
+  void _internal_set_capacitance(float value);
+  public:
+
+  // .ZSS.New.Team team = 10;
+  void clear_team();
+  ::ZSS::New::Team team() const;
+  void set_team(::ZSS::New::Team value);
+  private:
+  ::ZSS::New::Team _internal_team() const;
+  void _internal_set_team(::ZSS::New::Team value);
+  public:
+
+  // @@protoc_insertion_point(class_scope:ZSS.New.Robot_Status_Sim)
+ private:
+  class _Internal;
+
+  template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
+  typedef void InternalArenaConstructable_;
+  typedef void DestructorSkippable_;
+  ::PROTOBUF_NAMESPACE_ID::RepeatedField< float > wheel_encoder_;
+  mutable std::atomic<int> _wheel_encoder_cached_byte_size_;
+  ::ZSS::New::Odom* odom_;
+  ::PROTOBUF_NAMESPACE_ID::int32 robot_id_;
+  float infrared_;
+  float flat_kick_;
+  float chip_kick_;
+  float imu_theta_;
+  float battery_;
+  float capacitance_;
+  int team_;
+  mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
+  friend struct ::TableStruct_zss_5fcmd_2eproto;
+};
+// -------------------------------------------------------------------
+
 class Robots_Command PROTOBUF_FINAL :
     public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:ZSS.New.Robots_Command) */ {
  public:
@@ -1017,7 +1307,7 @@ class Robots_Command PROTOBUF_FINAL :
                &_Robots_Command_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    3;
+    4;
 
   friend void swap(Robots_Command& a, Robots_Command& b) {
     a.Swap(&b);
@@ -1179,7 +1469,7 @@ class Robot_Command PROTOBUF_FINAL :
                &_Robot_Command_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    4;
+    5;
 
   friend void swap(Robot_Command& a, Robot_Command& b) {
     a.Swap(&b);
@@ -1382,6 +1672,9 @@ class Robot_Command PROTOBUF_FINAL :
     kYawMaxVelFieldNumber = 28,
     kYawMaxAccFieldNumber = 29,
     kYawMaxJerkFieldNumber = 30,
+    kRawVisionVelXFieldNumber = 31,
+    kRawVisionVelYFieldNumber = 32,
+    kVisionSourceFieldNumber = 33,
   };
   // repeated sint32 angle_pid = 13;
   int angle_pid_size() const;
@@ -1715,6 +2008,33 @@ class Robot_Command PROTOBUF_FINAL :
   void _internal_set_yaw_max_jerk(::PROTOBUF_NAMESPACE_ID::int32 value);
   public:
 
+  // sint32 raw_vision_vel_x = 31;
+  void clear_raw_vision_vel_x();
+  ::PROTOBUF_NAMESPACE_ID::int32 raw_vision_vel_x() const;
+  void set_raw_vision_vel_x(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_raw_vision_vel_x() const;
+  void _internal_set_raw_vision_vel_x(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
+  // sint32 raw_vision_vel_y = 32;
+  void clear_raw_vision_vel_y();
+  ::PROTOBUF_NAMESPACE_ID::int32 raw_vision_vel_y() const;
+  void set_raw_vision_vel_y(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_raw_vision_vel_y() const;
+  void _internal_set_raw_vision_vel_y(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
+  // sint32 vision_source = 33;
+  void clear_vision_source();
+  ::PROTOBUF_NAMESPACE_ID::int32 vision_source() const;
+  void set_vision_source(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_vision_source() const;
+  void _internal_set_vision_source(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
   // @@protoc_insertion_point(class_scope:ZSS.New.Robot_Command)
  private:
   class _Internal;
@@ -1754,6 +2074,189 @@ class Robot_Command PROTOBUF_FINAL :
   ::PROTOBUF_NAMESPACE_ID::int32 yaw_max_vel_;
   ::PROTOBUF_NAMESPACE_ID::int32 yaw_max_acc_;
   ::PROTOBUF_NAMESPACE_ID::int32 yaw_max_jerk_;
+  ::PROTOBUF_NAMESPACE_ID::int32 raw_vision_vel_x_;
+  ::PROTOBUF_NAMESPACE_ID::int32 raw_vision_vel_y_;
+  ::PROTOBUF_NAMESPACE_ID::int32 vision_source_;
+  mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
+  friend struct ::TableStruct_zss_5fcmd_2eproto;
+};
+// -------------------------------------------------------------------
+
+class Robot_Command_Mini PROTOBUF_FINAL :
+    public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:ZSS.New.Robot_Command_Mini) */ {
+ public:
+  inline Robot_Command_Mini() : Robot_Command_Mini(nullptr) {};
+  virtual ~Robot_Command_Mini();
+
+  Robot_Command_Mini(const Robot_Command_Mini& from);
+  Robot_Command_Mini(Robot_Command_Mini&& from) noexcept
+    : Robot_Command_Mini() {
+    *this = ::std::move(from);
+  }
+
+  inline Robot_Command_Mini& operator=(const Robot_Command_Mini& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline Robot_Command_Mini& operator=(Robot_Command_Mini&& from) noexcept {
+    if (GetArena() == from.GetArena()) {
+      if (this != &from) InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* GetDescriptor() {
+    return GetMetadataStatic().descriptor;
+  }
+  static const ::PROTOBUF_NAMESPACE_ID::Reflection* GetReflection() {
+    return GetMetadataStatic().reflection;
+  }
+  static const Robot_Command_Mini& default_instance();
+
+  static void InitAsDefaultInstance();  // FOR INTERNAL USE ONLY
+  static inline const Robot_Command_Mini* internal_default_instance() {
+    return reinterpret_cast<const Robot_Command_Mini*>(
+               &_Robot_Command_Mini_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages =
+    6;
+
+  friend void swap(Robot_Command_Mini& a, Robot_Command_Mini& b) {
+    a.Swap(&b);
+  }
+  inline void Swap(Robot_Command_Mini* other) {
+    if (other == this) return;
+    if (GetArena() == other->GetArena()) {
+      InternalSwap(other);
+    } else {
+      ::PROTOBUF_NAMESPACE_ID::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(Robot_Command_Mini* other) {
+    if (other == this) return;
+    GOOGLE_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  inline Robot_Command_Mini* New() const final {
+    return CreateMaybeMessage<Robot_Command_Mini>(nullptr);
+  }
+
+  Robot_Command_Mini* New(::PROTOBUF_NAMESPACE_ID::Arena* arena) const final {
+    return CreateMaybeMessage<Robot_Command_Mini>(arena);
+  }
+  void CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
+  void CopyFrom(const Robot_Command_Mini& from);
+  void MergeFrom(const Robot_Command_Mini& from);
+  PROTOBUF_ATTRIBUTE_REINITIALIZES void Clear() final;
+  bool IsInitialized() const final;
+
+  size_t ByteSizeLong() const final;
+  const char* _InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) final;
+  ::PROTOBUF_NAMESPACE_ID::uint8* _InternalSerialize(
+      ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const final;
+  int GetCachedSize() const final { return _cached_size_.Get(); }
+
+  private:
+  inline void SharedCtor();
+  inline void SharedDtor();
+  void SetCachedSize(int size) const final;
+  void InternalSwap(Robot_Command_Mini* other);
+  friend class ::PROTOBUF_NAMESPACE_ID::internal::AnyMetadata;
+  static ::PROTOBUF_NAMESPACE_ID::StringPiece FullMessageName() {
+    return "ZSS.New.Robot_Command_Mini";
+  }
+  protected:
+  explicit Robot_Command_Mini(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  private:
+  static void ArenaDtor(void* object);
+  inline void RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena* arena);
+  public:
+
+  ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadata() const final;
+  private:
+  static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
+    ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_zss_5fcmd_2eproto);
+    return ::descriptor_table_zss_5fcmd_2eproto.file_level_metadata[kIndexInFileMessages];
+  }
+
+  public:
+
+  // nested types ----------------------------------------------------
+
+  typedef Robot_Command_Mini_KickMode KickMode;
+  static constexpr KickMode NONE =
+    Robot_Command_Mini_KickMode_NONE;
+  static constexpr KickMode KICK =
+    Robot_Command_Mini_KickMode_KICK;
+  static constexpr KickMode CHIP =
+    Robot_Command_Mini_KickMode_CHIP;
+  static inline bool KickMode_IsValid(int value) {
+    return Robot_Command_Mini_KickMode_IsValid(value);
+  }
+  static constexpr KickMode KickMode_MIN =
+    Robot_Command_Mini_KickMode_KickMode_MIN;
+  static constexpr KickMode KickMode_MAX =
+    Robot_Command_Mini_KickMode_KickMode_MAX;
+  static constexpr int KickMode_ARRAYSIZE =
+    Robot_Command_Mini_KickMode_KickMode_ARRAYSIZE;
+  static inline const ::PROTOBUF_NAMESPACE_ID::EnumDescriptor*
+  KickMode_descriptor() {
+    return Robot_Command_Mini_KickMode_descriptor();
+  }
+  template<typename T>
+  static inline const std::string& KickMode_Name(T enum_t_value) {
+    static_assert(::std::is_same<T, KickMode>::value ||
+      ::std::is_integral<T>::value,
+      "Incorrect type passed to function KickMode_Name.");
+    return Robot_Command_Mini_KickMode_Name(enum_t_value);
+  }
+  static inline bool KickMode_Parse(const std::string& name,
+      KickMode* value) {
+    return Robot_Command_Mini_KickMode_Parse(name, value);
+  }
+
+  // accessors -------------------------------------------------------
+
+  enum : int {
+    kKickModeFieldNumber = 1,
+    kKickDischargeTimeFieldNumber = 2,
+  };
+  // .ZSS.New.Robot_Command_Mini.KickMode kick_mode = 1;
+  void clear_kick_mode();
+  ::ZSS::New::Robot_Command_Mini_KickMode kick_mode() const;
+  void set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value);
+  private:
+  ::ZSS::New::Robot_Command_Mini_KickMode _internal_kick_mode() const;
+  void _internal_set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value);
+  public:
+
+  // sint32 kick_discharge_time = 2;
+  void clear_kick_discharge_time();
+  ::PROTOBUF_NAMESPACE_ID::int32 kick_discharge_time() const;
+  void set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value);
+  private:
+  ::PROTOBUF_NAMESPACE_ID::int32 _internal_kick_discharge_time() const;
+  void _internal_set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value);
+  public:
+
+  // @@protoc_insertion_point(class_scope:ZSS.New.Robot_Command_Mini)
+ private:
+  class _Internal;
+
+  template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
+  typedef void InternalArenaConstructable_;
+  typedef void DestructorSkippable_;
+  int kick_mode_;
+  ::PROTOBUF_NAMESPACE_ID::int32 kick_discharge_time_;
   mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
   friend struct ::TableStruct_zss_5fcmd_2eproto;
 };
@@ -1801,7 +2304,7 @@ class Robots_Command_Sim PROTOBUF_FINAL :
                &_Robots_Command_Sim_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    5;
+    7;
 
   friend void swap(Robots_Command_Sim& a, Robots_Command_Sim& b) {
     a.Swap(&b);
@@ -1963,7 +2466,7 @@ class Robot_Command_Sim PROTOBUF_FINAL :
                &_Robot_Command_Sim_default_instance_);
   }
   static constexpr int kIndexInFileMessages =
-    6;
+    8;
 
   friend void swap(Robot_Command_Sim& a, Robot_Command_Sim& b) {
     a.Swap(&b);
@@ -2031,17 +2534,57 @@ class Robot_Command_Sim PROTOBUF_FINAL :
 
   // nested types ----------------------------------------------------
 
+  typedef Robot_Command_Sim_CommType CommType;
+  static constexpr CommType DEFAULT =
+    Robot_Command_Sim_CommType_DEFAULT;
+  static constexpr CommType SERIAL =
+    Robot_Command_Sim_CommType_SERIAL;
+  static constexpr CommType UDP_24L01 =
+    Robot_Command_Sim_CommType_UDP_24L01;
+  static constexpr CommType UDP_WIFI =
+    Robot_Command_Sim_CommType_UDP_WIFI;
+  static inline bool CommType_IsValid(int value) {
+    return Robot_Command_Sim_CommType_IsValid(value);
+  }
+  static constexpr CommType CommType_MIN =
+    Robot_Command_Sim_CommType_CommType_MIN;
+  static constexpr CommType CommType_MAX =
+    Robot_Command_Sim_CommType_CommType_MAX;
+  static constexpr int CommType_ARRAYSIZE =
+    Robot_Command_Sim_CommType_CommType_ARRAYSIZE;
+  static inline const ::PROTOBUF_NAMESPACE_ID::EnumDescriptor*
+  CommType_descriptor() {
+    return Robot_Command_Sim_CommType_descriptor();
+  }
+  template<typename T>
+  static inline const std::string& CommType_Name(T enum_t_value) {
+    static_assert(::std::is_same<T, CommType>::value ||
+      ::std::is_integral<T>::value,
+      "Incorrect type passed to function CommType_Name.");
+    return Robot_Command_Sim_CommType_Name(enum_t_value);
+  }
+  static inline bool CommType_Parse(const std::string& name,
+      CommType* value) {
+    return Robot_Command_Sim_CommType_Parse(name, value);
+  }
+
   // accessors -------------------------------------------------------
 
   enum : int {
-    kCmdVelFieldNumber = 6,
+    kCmdVelFieldNumber = 8,
+    kCmdPoseFieldNumber = 9,
+    kCmdChaseFieldNumber = 10,
+    kCmdWheelFieldNumber = 11,
     kRobotIdFieldNumber = 1,
     kKickModeFieldNumber = 2,
     kDesirePowerFieldNumber = 3,
-    kDribbleSpinFieldNumber = 4,
-    kCmdTypeFieldNumber = 5,
+    kKickDischargeTimeFieldNumber = 4,
+    kDribbleSpinFieldNumber = 5,
+    kNeedReportFieldNumber = 6,
+    kCmdTypeFieldNumber = 7,
+    kCommTypeFieldNumber = 12,
   };
-  // .ZSS.New.CmdVel_Sim cmd_vel = 6;
+  // .ZSS.New.CmdVel_Sim cmd_vel = 8;
   bool has_cmd_vel() const;
   private:
   bool _internal_has_cmd_vel() const;
@@ -2058,6 +2601,60 @@ class Robot_Command_Sim PROTOBUF_FINAL :
   void unsafe_arena_set_allocated_cmd_vel(
       ::ZSS::New::CmdVel_Sim* cmd_vel);
   ::ZSS::New::CmdVel_Sim* unsafe_arena_release_cmd_vel();
+
+  // .ZSS.New.CmdPose cmd_pose = 9;
+  bool has_cmd_pose() const;
+  private:
+  bool _internal_has_cmd_pose() const;
+  public:
+  void clear_cmd_pose();
+  const ::ZSS::New::CmdPose& cmd_pose() const;
+  ::ZSS::New::CmdPose* release_cmd_pose();
+  ::ZSS::New::CmdPose* mutable_cmd_pose();
+  void set_allocated_cmd_pose(::ZSS::New::CmdPose* cmd_pose);
+  private:
+  const ::ZSS::New::CmdPose& _internal_cmd_pose() const;
+  ::ZSS::New::CmdPose* _internal_mutable_cmd_pose();
+  public:
+  void unsafe_arena_set_allocated_cmd_pose(
+      ::ZSS::New::CmdPose* cmd_pose);
+  ::ZSS::New::CmdPose* unsafe_arena_release_cmd_pose();
+
+  // .ZSS.New.CmdChase cmd_chase = 10;
+  bool has_cmd_chase() const;
+  private:
+  bool _internal_has_cmd_chase() const;
+  public:
+  void clear_cmd_chase();
+  const ::ZSS::New::CmdChase& cmd_chase() const;
+  ::ZSS::New::CmdChase* release_cmd_chase();
+  ::ZSS::New::CmdChase* mutable_cmd_chase();
+  void set_allocated_cmd_chase(::ZSS::New::CmdChase* cmd_chase);
+  private:
+  const ::ZSS::New::CmdChase& _internal_cmd_chase() const;
+  ::ZSS::New::CmdChase* _internal_mutable_cmd_chase();
+  public:
+  void unsafe_arena_set_allocated_cmd_chase(
+      ::ZSS::New::CmdChase* cmd_chase);
+  ::ZSS::New::CmdChase* unsafe_arena_release_cmd_chase();
+
+  // .ZSS.New.CmdWheel cmd_wheel = 11;
+  bool has_cmd_wheel() const;
+  private:
+  bool _internal_has_cmd_wheel() const;
+  public:
+  void clear_cmd_wheel();
+  const ::ZSS::New::CmdWheel& cmd_wheel() const;
+  ::ZSS::New::CmdWheel* release_cmd_wheel();
+  ::ZSS::New::CmdWheel* mutable_cmd_wheel();
+  void set_allocated_cmd_wheel(::ZSS::New::CmdWheel* cmd_wheel);
+  private:
+  const ::ZSS::New::CmdWheel& _internal_cmd_wheel() const;
+  ::ZSS::New::CmdWheel* _internal_mutable_cmd_wheel();
+  public:
+  void unsafe_arena_set_allocated_cmd_wheel(
+      ::ZSS::New::CmdWheel* cmd_wheel);
+  ::ZSS::New::CmdWheel* unsafe_arena_release_cmd_wheel();
 
   // int32 robot_id = 1;
   void clear_robot_id();
@@ -2086,22 +2683,49 @@ class Robot_Command_Sim PROTOBUF_FINAL :
   void _internal_set_desire_power(float value);
   public:
 
-  // sint32 dribble_spin = 4;
-  void clear_dribble_spin();
-  ::PROTOBUF_NAMESPACE_ID::int32 dribble_spin() const;
-  void set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value);
+  // float kick_discharge_time = 4;
+  void clear_kick_discharge_time();
+  float kick_discharge_time() const;
+  void set_kick_discharge_time(float value);
   private:
-  ::PROTOBUF_NAMESPACE_ID::int32 _internal_dribble_spin() const;
-  void _internal_set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value);
+  float _internal_kick_discharge_time() const;
+  void _internal_set_kick_discharge_time(float value);
   public:
 
-  // .ZSS.New.Robot_Command.CmdType cmd_type = 5;
+  // float dribble_spin = 5;
+  void clear_dribble_spin();
+  float dribble_spin() const;
+  void set_dribble_spin(float value);
+  private:
+  float _internal_dribble_spin() const;
+  void _internal_set_dribble_spin(float value);
+  public:
+
+  // bool need_report = 6;
+  void clear_need_report();
+  bool need_report() const;
+  void set_need_report(bool value);
+  private:
+  bool _internal_need_report() const;
+  void _internal_set_need_report(bool value);
+  public:
+
+  // .ZSS.New.Robot_Command.CmdType cmd_type = 7;
   void clear_cmd_type();
   ::ZSS::New::Robot_Command_CmdType cmd_type() const;
   void set_cmd_type(::ZSS::New::Robot_Command_CmdType value);
   private:
   ::ZSS::New::Robot_Command_CmdType _internal_cmd_type() const;
   void _internal_set_cmd_type(::ZSS::New::Robot_Command_CmdType value);
+  public:
+
+  // .ZSS.New.Robot_Command_Sim.CommType comm_type = 12;
+  void clear_comm_type();
+  ::ZSS::New::Robot_Command_Sim_CommType comm_type() const;
+  void set_comm_type(::ZSS::New::Robot_Command_Sim_CommType value);
+  private:
+  ::ZSS::New::Robot_Command_Sim_CommType _internal_comm_type() const;
+  void _internal_set_comm_type(::ZSS::New::Robot_Command_Sim_CommType value);
   public:
 
   // @@protoc_insertion_point(class_scope:ZSS.New.Robot_Command_Sim)
@@ -2112,191 +2736,17 @@ class Robot_Command_Sim PROTOBUF_FINAL :
   typedef void InternalArenaConstructable_;
   typedef void DestructorSkippable_;
   ::ZSS::New::CmdVel_Sim* cmd_vel_;
+  ::ZSS::New::CmdPose* cmd_pose_;
+  ::ZSS::New::CmdChase* cmd_chase_;
+  ::ZSS::New::CmdWheel* cmd_wheel_;
   ::PROTOBUF_NAMESPACE_ID::int32 robot_id_;
   int kick_mode_;
   float desire_power_;
-  ::PROTOBUF_NAMESPACE_ID::int32 dribble_spin_;
+  float kick_discharge_time_;
+  float dribble_spin_;
+  bool need_report_;
   int cmd_type_;
-  mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
-  friend struct ::TableStruct_zss_5fcmd_2eproto;
-};
-// -------------------------------------------------------------------
-
-class Robot_Command_Mini PROTOBUF_FINAL :
-    public ::PROTOBUF_NAMESPACE_ID::Message /* @@protoc_insertion_point(class_definition:ZSS.New.Robot_Command_Mini) */ {
- public:
-  inline Robot_Command_Mini() : Robot_Command_Mini(nullptr) {};
-  virtual ~Robot_Command_Mini();
-
-  Robot_Command_Mini(const Robot_Command_Mini& from);
-  Robot_Command_Mini(Robot_Command_Mini&& from) noexcept
-    : Robot_Command_Mini() {
-    *this = ::std::move(from);
-  }
-
-  inline Robot_Command_Mini& operator=(const Robot_Command_Mini& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline Robot_Command_Mini& operator=(Robot_Command_Mini&& from) noexcept {
-    if (GetArena() == from.GetArena()) {
-      if (this != &from) InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* descriptor() {
-    return GetDescriptor();
-  }
-  static const ::PROTOBUF_NAMESPACE_ID::Descriptor* GetDescriptor() {
-    return GetMetadataStatic().descriptor;
-  }
-  static const ::PROTOBUF_NAMESPACE_ID::Reflection* GetReflection() {
-    return GetMetadataStatic().reflection;
-  }
-  static const Robot_Command_Mini& default_instance();
-
-  static void InitAsDefaultInstance();  // FOR INTERNAL USE ONLY
-  static inline const Robot_Command_Mini* internal_default_instance() {
-    return reinterpret_cast<const Robot_Command_Mini*>(
-               &_Robot_Command_Mini_default_instance_);
-  }
-  static constexpr int kIndexInFileMessages =
-    7;
-
-  friend void swap(Robot_Command_Mini& a, Robot_Command_Mini& b) {
-    a.Swap(&b);
-  }
-  inline void Swap(Robot_Command_Mini* other) {
-    if (other == this) return;
-    if (GetArena() == other->GetArena()) {
-      InternalSwap(other);
-    } else {
-      ::PROTOBUF_NAMESPACE_ID::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(Robot_Command_Mini* other) {
-    if (other == this) return;
-    GOOGLE_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  inline Robot_Command_Mini* New() const final {
-    return CreateMaybeMessage<Robot_Command_Mini>(nullptr);
-  }
-
-  Robot_Command_Mini* New(::PROTOBUF_NAMESPACE_ID::Arena* arena) const final {
-    return CreateMaybeMessage<Robot_Command_Mini>(arena);
-  }
-  void CopyFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
-  void MergeFrom(const ::PROTOBUF_NAMESPACE_ID::Message& from) final;
-  void CopyFrom(const Robot_Command_Mini& from);
-  void MergeFrom(const Robot_Command_Mini& from);
-  PROTOBUF_ATTRIBUTE_REINITIALIZES void Clear() final;
-  bool IsInitialized() const final;
-
-  size_t ByteSizeLong() const final;
-  const char* _InternalParse(const char* ptr, ::PROTOBUF_NAMESPACE_ID::internal::ParseContext* ctx) final;
-  ::PROTOBUF_NAMESPACE_ID::uint8* _InternalSerialize(
-      ::PROTOBUF_NAMESPACE_ID::uint8* target, ::PROTOBUF_NAMESPACE_ID::io::EpsCopyOutputStream* stream) const final;
-  int GetCachedSize() const final { return _cached_size_.Get(); }
-
-  private:
-  inline void SharedCtor();
-  inline void SharedDtor();
-  void SetCachedSize(int size) const final;
-  void InternalSwap(Robot_Command_Mini* other);
-  friend class ::PROTOBUF_NAMESPACE_ID::internal::AnyMetadata;
-  static ::PROTOBUF_NAMESPACE_ID::StringPiece FullMessageName() {
-    return "ZSS.New.Robot_Command_Mini";
-  }
-  protected:
-  explicit Robot_Command_Mini(::PROTOBUF_NAMESPACE_ID::Arena* arena);
-  private:
-  static void ArenaDtor(void* object);
-  inline void RegisterArenaDtor(::PROTOBUF_NAMESPACE_ID::Arena* arena);
-  public:
-
-  ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadata() const final;
-  private:
-  static ::PROTOBUF_NAMESPACE_ID::Metadata GetMetadataStatic() {
-    ::PROTOBUF_NAMESPACE_ID::internal::AssignDescriptors(&::descriptor_table_zss_5fcmd_2eproto);
-    return ::descriptor_table_zss_5fcmd_2eproto.file_level_metadata[kIndexInFileMessages];
-  }
-
-  public:
-
-  // nested types ----------------------------------------------------
-
-  typedef Robot_Command_Mini_KickMode KickMode;
-  static constexpr KickMode NONE =
-    Robot_Command_Mini_KickMode_NONE;
-  static constexpr KickMode KICK =
-    Robot_Command_Mini_KickMode_KICK;
-  static constexpr KickMode CHIP =
-    Robot_Command_Mini_KickMode_CHIP;
-  static inline bool KickMode_IsValid(int value) {
-    return Robot_Command_Mini_KickMode_IsValid(value);
-  }
-  static constexpr KickMode KickMode_MIN =
-    Robot_Command_Mini_KickMode_KickMode_MIN;
-  static constexpr KickMode KickMode_MAX =
-    Robot_Command_Mini_KickMode_KickMode_MAX;
-  static constexpr int KickMode_ARRAYSIZE =
-    Robot_Command_Mini_KickMode_KickMode_ARRAYSIZE;
-  static inline const ::PROTOBUF_NAMESPACE_ID::EnumDescriptor*
-  KickMode_descriptor() {
-    return Robot_Command_Mini_KickMode_descriptor();
-  }
-  template<typename T>
-  static inline const std::string& KickMode_Name(T enum_t_value) {
-    static_assert(::std::is_same<T, KickMode>::value ||
-      ::std::is_integral<T>::value,
-      "Incorrect type passed to function KickMode_Name.");
-    return Robot_Command_Mini_KickMode_Name(enum_t_value);
-  }
-  static inline bool KickMode_Parse(const std::string& name,
-      KickMode* value) {
-    return Robot_Command_Mini_KickMode_Parse(name, value);
-  }
-
-  // accessors -------------------------------------------------------
-
-  enum : int {
-    kKickModeFieldNumber = 1,
-    kKickDischargeTimeFieldNumber = 2,
-  };
-  // .ZSS.New.Robot_Command_Mini.KickMode kick_mode = 1;
-  void clear_kick_mode();
-  ::ZSS::New::Robot_Command_Mini_KickMode kick_mode() const;
-  void set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value);
-  private:
-  ::ZSS::New::Robot_Command_Mini_KickMode _internal_kick_mode() const;
-  void _internal_set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value);
-  public:
-
-  // sint32 kick_discharge_time = 2;
-  void clear_kick_discharge_time();
-  ::PROTOBUF_NAMESPACE_ID::int32 kick_discharge_time() const;
-  void set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value);
-  private:
-  ::PROTOBUF_NAMESPACE_ID::int32 _internal_kick_discharge_time() const;
-  void _internal_set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value);
-  public:
-
-  // @@protoc_insertion_point(class_scope:ZSS.New.Robot_Command_Mini)
- private:
-  class _Internal;
-
-  template <typename T> friend class ::PROTOBUF_NAMESPACE_ID::Arena::InternalHelper;
-  typedef void InternalArenaConstructable_;
-  typedef void DestructorSkippable_;
-  int kick_mode_;
-  ::PROTOBUF_NAMESPACE_ID::int32 kick_discharge_time_;
+  int comm_type_;
   mutable ::PROTOBUF_NAMESPACE_ID::internal::CachedSize _cached_size_;
   friend struct ::TableStruct_zss_5fcmd_2eproto;
 };
@@ -2311,7 +2761,7 @@ class Robot_Command_Mini PROTOBUF_FINAL :
 #endif  // __GNUC__
 // Robots_Status
 
-// repeated .ZSS.New.Robot_Status robots_status = 1;
+// repeated .ZSS.New.Robot_Status_Sim robots_status = 1;
 inline int Robots_Status::_internal_robots_status_size() const {
   return robots_status_.size();
 }
@@ -2321,30 +2771,30 @@ inline int Robots_Status::robots_status_size() const {
 inline void Robots_Status::clear_robots_status() {
   robots_status_.Clear();
 }
-inline ::ZSS::New::Robot_Status* Robots_Status::mutable_robots_status(int index) {
+inline ::ZSS::New::Robot_Status_Sim* Robots_Status::mutable_robots_status(int index) {
   // @@protoc_insertion_point(field_mutable:ZSS.New.Robots_Status.robots_status)
   return robots_status_.Mutable(index);
 }
-inline ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status >*
+inline ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status_Sim >*
 Robots_Status::mutable_robots_status() {
   // @@protoc_insertion_point(field_mutable_list:ZSS.New.Robots_Status.robots_status)
   return &robots_status_;
 }
-inline const ::ZSS::New::Robot_Status& Robots_Status::_internal_robots_status(int index) const {
+inline const ::ZSS::New::Robot_Status_Sim& Robots_Status::_internal_robots_status(int index) const {
   return robots_status_.Get(index);
 }
-inline const ::ZSS::New::Robot_Status& Robots_Status::robots_status(int index) const {
+inline const ::ZSS::New::Robot_Status_Sim& Robots_Status::robots_status(int index) const {
   // @@protoc_insertion_point(field_get:ZSS.New.Robots_Status.robots_status)
   return _internal_robots_status(index);
 }
-inline ::ZSS::New::Robot_Status* Robots_Status::_internal_add_robots_status() {
+inline ::ZSS::New::Robot_Status_Sim* Robots_Status::_internal_add_robots_status() {
   return robots_status_.Add();
 }
-inline ::ZSS::New::Robot_Status* Robots_Status::add_robots_status() {
+inline ::ZSS::New::Robot_Status_Sim* Robots_Status::add_robots_status() {
   // @@protoc_insertion_point(field_add:ZSS.New.Robots_Status.robots_status)
   return _internal_add_robots_status();
 }
-inline const ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status >&
+inline const ::PROTOBUF_NAMESPACE_ID::RepeatedPtrField< ::ZSS::New::Robot_Status_Sim >&
 Robots_Status::robots_status() const {
   // @@protoc_insertion_point(field_list:ZSS.New.Robots_Status.robots_status)
   return robots_status_;
@@ -2366,7 +2816,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Multicast_Status::ip() const {
   return _internal_ip();
 }
 inline void Multicast_Status::_internal_set_ip(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   ip_ = value;
 }
 inline void Multicast_Status::set_ip(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2394,31 +2844,31 @@ inline const std::string& Multicast_Status::_internal_uuid() const {
   return uuid_.Get();
 }
 inline void Multicast_Status::_internal_set_uuid(const std::string& value) {
-
+  
   uuid_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), value, GetArena());
 }
 inline void Multicast_Status::set_uuid(std::string&& value) {
-
+  
   uuid_.Set(
     &::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::move(value), GetArena());
   // @@protoc_insertion_point(field_set_rvalue:ZSS.New.Multicast_Status.uuid)
 }
 inline void Multicast_Status::set_uuid(const char* value) {
   GOOGLE_DCHECK(value != nullptr);
-
+  
   uuid_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(value),
               GetArena());
   // @@protoc_insertion_point(field_set_char:ZSS.New.Multicast_Status.uuid)
 }
 inline void Multicast_Status::set_uuid(const char* value,
     size_t size) {
-
+  
   uuid_.Set(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), ::std::string(
       reinterpret_cast<const char*>(value), size), GetArena());
   // @@protoc_insertion_point(field_set_pointer:ZSS.New.Multicast_Status.uuid)
 }
 inline std::string* Multicast_Status::_internal_mutable_uuid() {
-
+  
   return uuid_.Mutable(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), GetArena());
 }
 inline std::string* Multicast_Status::release_uuid() {
@@ -2427,9 +2877,9 @@ inline std::string* Multicast_Status::release_uuid() {
 }
 inline void Multicast_Status::set_allocated_uuid(std::string* uuid) {
   if (uuid != nullptr) {
-
+    
   } else {
-
+    
   }
   uuid_.SetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(), uuid,
       GetArena());
@@ -2438,7 +2888,7 @@ inline void Multicast_Status::set_allocated_uuid(std::string* uuid) {
 inline std::string* Multicast_Status::unsafe_arena_release_uuid() {
   // @@protoc_insertion_point(field_unsafe_arena_release:ZSS.New.Multicast_Status.uuid)
   GOOGLE_DCHECK(GetArena() != nullptr);
-
+  
   return uuid_.UnsafeArenaRelease(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(),
       GetArena());
 }
@@ -2446,9 +2896,9 @@ inline void Multicast_Status::unsafe_arena_set_allocated_uuid(
     std::string* uuid) {
   GOOGLE_DCHECK(GetArena() != nullptr);
   if (uuid != nullptr) {
-
+    
   } else {
-
+    
   }
   uuid_.UnsafeArenaSetAllocated(&::PROTOBUF_NAMESPACE_ID::internal::GetEmptyStringAlreadyInited(),
       uuid, GetArena());
@@ -2467,7 +2917,7 @@ inline ::ZSS::New::Team Multicast_Status::team() const {
   return _internal_team();
 }
 inline void Multicast_Status::_internal_set_team(::ZSS::New::Team value) {
-
+  
   team_ = value;
 }
 inline void Multicast_Status::set_team(::ZSS::New::Team value) {
@@ -2487,7 +2937,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Multicast_Status::robot_id() const {
   return _internal_robot_id();
 }
 inline void Multicast_Status::_internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   robot_id_ = value;
 }
 inline void Multicast_Status::set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2507,7 +2957,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Multicast_Status::battery() const {
   return _internal_battery();
 }
 inline void Multicast_Status::_internal_set_battery(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   battery_ = value;
 }
 inline void Multicast_Status::set_battery(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2527,7 +2977,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Multicast_Status::capacitance() const {
   return _internal_capacitance();
 }
 inline void Multicast_Status::_internal_set_capacitance(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   capacitance_ = value;
 }
 inline void Multicast_Status::set_capacitance(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2547,7 +2997,7 @@ inline bool Multicast_Status::vision_valid() const {
   return _internal_vision_valid();
 }
 inline void Multicast_Status::_internal_set_vision_valid(bool value) {
-
+  
   vision_valid_ = value;
 }
 inline void Multicast_Status::set_vision_valid(bool value) {
@@ -2567,7 +3017,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Multicast_Status::infrared() const {
   return _internal_infrared();
 }
 inline void Multicast_Status::_internal_set_infrared(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   infrared_ = value;
 }
 inline void Multicast_Status::set_infrared(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2587,7 +3037,7 @@ inline bool Multicast_Status::have_imu() const {
   return _internal_have_imu();
 }
 inline void Multicast_Status::_internal_set_have_imu(bool value) {
-
+  
   have_imu_ = value;
 }
 inline void Multicast_Status::set_have_imu(bool value) {
@@ -2611,7 +3061,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::robot_id() const {
   return _internal_robot_id();
 }
 inline void Robot_Status::_internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   robot_id_ = value;
 }
 inline void Robot_Status::set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2631,7 +3081,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::infrared() const {
   return _internal_infrared();
 }
 inline void Robot_Status::_internal_set_infrared(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   infrared_ = value;
 }
 inline void Robot_Status::set_infrared(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2651,7 +3101,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::flat_kick() const {
   return _internal_flat_kick();
 }
 inline void Robot_Status::_internal_set_flat_kick(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   flat_kick_ = value;
 }
 inline void Robot_Status::set_flat_kick(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2671,7 +3121,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::chip_kick() const {
   return _internal_chip_kick();
 }
 inline void Robot_Status::_internal_set_chip_kick(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   chip_kick_ = value;
 }
 inline void Robot_Status::set_chip_kick(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2691,7 +3141,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::imu_theta_z() const {
   return _internal_imu_theta_z();
 }
 inline void Robot_Status::_internal_set_imu_theta_z(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   imu_theta_z_ = value;
 }
 inline void Robot_Status::set_imu_theta_z(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2711,7 +3161,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::battery() const {
   return _internal_battery();
 }
 inline void Robot_Status::_internal_set_battery(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   battery_ = value;
 }
 inline void Robot_Status::set_battery(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2731,7 +3181,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::capacitance() const {
   return _internal_capacitance();
 }
 inline void Robot_Status::_internal_set_capacitance(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   capacitance_ = value;
 }
 inline void Robot_Status::set_capacitance(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -2762,9 +3212,9 @@ inline void Robot_Status::unsafe_arena_set_allocated_odom(
   }
   odom_ = odom;
   if (odom) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Status.odom)
 }
@@ -2777,13 +3227,13 @@ inline ::ZSS::New::Odom* Robot_Status::release_odom() {
 }
 inline ::ZSS::New::Odom* Robot_Status::unsafe_arena_release_odom() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Status.odom)
-
+  
   ::ZSS::New::Odom* temp = odom_;
   odom_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::Odom* Robot_Status::_internal_mutable_odom() {
-
+  
   if (odom_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::Odom>(GetArena());
     odom_ = p;
@@ -2806,9 +3256,9 @@ inline void Robot_Status::set_allocated_odom(::ZSS::New::Odom* odom) {
       odom = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, odom, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   odom_ = odom;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Status.odom)
@@ -2873,7 +3323,7 @@ inline ::ZSS::New::Team Robot_Status::team() const {
   return _internal_team();
 }
 inline void Robot_Status::_internal_set_team(::ZSS::New::Team value) {
-
+  
   team_ = value;
 }
 inline void Robot_Status::set_team(::ZSS::New::Team value) {
@@ -2987,7 +3437,7 @@ inline bool Robot_Status::have_imu() const {
   return _internal_have_imu();
 }
 inline void Robot_Status::_internal_set_have_imu(bool value) {
-
+  
   have_imu_ = value;
 }
 inline void Robot_Status::set_have_imu(bool value) {
@@ -3007,7 +3457,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status::imu_omega_z() const {
   return _internal_imu_omega_z();
 }
 inline void Robot_Status::_internal_set_imu_omega_z(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   imu_omega_z_ = value;
 }
 inline void Robot_Status::set_imu_omega_z(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3060,6 +3510,292 @@ inline ::PROTOBUF_NAMESPACE_ID::RepeatedField< ::PROTOBUF_NAMESPACE_ID::int32 >*
 Robot_Status::mutable_wheel_ref() {
   // @@protoc_insertion_point(field_mutable_list:ZSS.New.Robot_Status.wheel_ref)
   return _internal_mutable_wheel_ref();
+}
+
+// -------------------------------------------------------------------
+
+// Robot_Status_Sim
+
+// int32 robot_id = 1;
+inline void Robot_Status_Sim::clear_robot_id() {
+  robot_id_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status_Sim::_internal_robot_id() const {
+  return robot_id_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Status_Sim::robot_id() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.robot_id)
+  return _internal_robot_id();
+}
+inline void Robot_Status_Sim::_internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  robot_id_ = value;
+}
+inline void Robot_Status_Sim::set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_robot_id(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.robot_id)
+}
+
+// float infrared = 2;
+inline void Robot_Status_Sim::clear_infrared() {
+  infrared_ = 0;
+}
+inline float Robot_Status_Sim::_internal_infrared() const {
+  return infrared_;
+}
+inline float Robot_Status_Sim::infrared() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.infrared)
+  return _internal_infrared();
+}
+inline void Robot_Status_Sim::_internal_set_infrared(float value) {
+  
+  infrared_ = value;
+}
+inline void Robot_Status_Sim::set_infrared(float value) {
+  _internal_set_infrared(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.infrared)
+}
+
+// float flat_kick = 3;
+inline void Robot_Status_Sim::clear_flat_kick() {
+  flat_kick_ = 0;
+}
+inline float Robot_Status_Sim::_internal_flat_kick() const {
+  return flat_kick_;
+}
+inline float Robot_Status_Sim::flat_kick() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.flat_kick)
+  return _internal_flat_kick();
+}
+inline void Robot_Status_Sim::_internal_set_flat_kick(float value) {
+  
+  flat_kick_ = value;
+}
+inline void Robot_Status_Sim::set_flat_kick(float value) {
+  _internal_set_flat_kick(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.flat_kick)
+}
+
+// float chip_kick = 4;
+inline void Robot_Status_Sim::clear_chip_kick() {
+  chip_kick_ = 0;
+}
+inline float Robot_Status_Sim::_internal_chip_kick() const {
+  return chip_kick_;
+}
+inline float Robot_Status_Sim::chip_kick() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.chip_kick)
+  return _internal_chip_kick();
+}
+inline void Robot_Status_Sim::_internal_set_chip_kick(float value) {
+  
+  chip_kick_ = value;
+}
+inline void Robot_Status_Sim::set_chip_kick(float value) {
+  _internal_set_chip_kick(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.chip_kick)
+}
+
+// float imu_theta = 5;
+inline void Robot_Status_Sim::clear_imu_theta() {
+  imu_theta_ = 0;
+}
+inline float Robot_Status_Sim::_internal_imu_theta() const {
+  return imu_theta_;
+}
+inline float Robot_Status_Sim::imu_theta() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.imu_theta)
+  return _internal_imu_theta();
+}
+inline void Robot_Status_Sim::_internal_set_imu_theta(float value) {
+  
+  imu_theta_ = value;
+}
+inline void Robot_Status_Sim::set_imu_theta(float value) {
+  _internal_set_imu_theta(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.imu_theta)
+}
+
+// float battery = 6;
+inline void Robot_Status_Sim::clear_battery() {
+  battery_ = 0;
+}
+inline float Robot_Status_Sim::_internal_battery() const {
+  return battery_;
+}
+inline float Robot_Status_Sim::battery() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.battery)
+  return _internal_battery();
+}
+inline void Robot_Status_Sim::_internal_set_battery(float value) {
+  
+  battery_ = value;
+}
+inline void Robot_Status_Sim::set_battery(float value) {
+  _internal_set_battery(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.battery)
+}
+
+// float capacitance = 7;
+inline void Robot_Status_Sim::clear_capacitance() {
+  capacitance_ = 0;
+}
+inline float Robot_Status_Sim::_internal_capacitance() const {
+  return capacitance_;
+}
+inline float Robot_Status_Sim::capacitance() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.capacitance)
+  return _internal_capacitance();
+}
+inline void Robot_Status_Sim::_internal_set_capacitance(float value) {
+  
+  capacitance_ = value;
+}
+inline void Robot_Status_Sim::set_capacitance(float value) {
+  _internal_set_capacitance(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.capacitance)
+}
+
+// .ZSS.New.Odom odom = 8;
+inline bool Robot_Status_Sim::_internal_has_odom() const {
+  return this != internal_default_instance() && odom_ != nullptr;
+}
+inline bool Robot_Status_Sim::has_odom() const {
+  return _internal_has_odom();
+}
+inline const ::ZSS::New::Odom& Robot_Status_Sim::_internal_odom() const {
+  const ::ZSS::New::Odom* p = odom_;
+  return p != nullptr ? *p : *reinterpret_cast<const ::ZSS::New::Odom*>(
+      &::ZSS::New::_Odom_default_instance_);
+}
+inline const ::ZSS::New::Odom& Robot_Status_Sim::odom() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.odom)
+  return _internal_odom();
+}
+inline void Robot_Status_Sim::unsafe_arena_set_allocated_odom(
+    ::ZSS::New::Odom* odom) {
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(odom_);
+  }
+  odom_ = odom;
+  if (odom) {
+    
+  } else {
+    
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Status_Sim.odom)
+}
+inline ::ZSS::New::Odom* Robot_Status_Sim::release_odom() {
+  auto temp = unsafe_arena_release_odom();
+  if (GetArena() != nullptr) {
+    temp = ::PROTOBUF_NAMESPACE_ID::internal::DuplicateIfNonNull(temp);
+  }
+  return temp;
+}
+inline ::ZSS::New::Odom* Robot_Status_Sim::unsafe_arena_release_odom() {
+  // @@protoc_insertion_point(field_release:ZSS.New.Robot_Status_Sim.odom)
+  
+  ::ZSS::New::Odom* temp = odom_;
+  odom_ = nullptr;
+  return temp;
+}
+inline ::ZSS::New::Odom* Robot_Status_Sim::_internal_mutable_odom() {
+  
+  if (odom_ == nullptr) {
+    auto* p = CreateMaybeMessage<::ZSS::New::Odom>(GetArena());
+    odom_ = p;
+  }
+  return odom_;
+}
+inline ::ZSS::New::Odom* Robot_Status_Sim::mutable_odom() {
+  // @@protoc_insertion_point(field_mutable:ZSS.New.Robot_Status_Sim.odom)
+  return _internal_mutable_odom();
+}
+inline void Robot_Status_Sim::set_allocated_odom(::ZSS::New::Odom* odom) {
+  ::PROTOBUF_NAMESPACE_ID::Arena* message_arena = GetArena();
+  if (message_arena == nullptr) {
+    delete reinterpret_cast< ::PROTOBUF_NAMESPACE_ID::MessageLite*>(odom_);
+  }
+  if (odom) {
+    ::PROTOBUF_NAMESPACE_ID::Arena* submessage_arena =
+      reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(odom)->GetArena();
+    if (message_arena != submessage_arena) {
+      odom = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
+          message_arena, odom, submessage_arena);
+    }
+    
+  } else {
+    
+  }
+  odom_ = odom;
+  // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Status_Sim.odom)
+}
+
+// repeated float wheel_encoder = 9;
+inline int Robot_Status_Sim::_internal_wheel_encoder_size() const {
+  return wheel_encoder_.size();
+}
+inline int Robot_Status_Sim::wheel_encoder_size() const {
+  return _internal_wheel_encoder_size();
+}
+inline void Robot_Status_Sim::clear_wheel_encoder() {
+  wheel_encoder_.Clear();
+}
+inline float Robot_Status_Sim::_internal_wheel_encoder(int index) const {
+  return wheel_encoder_.Get(index);
+}
+inline float Robot_Status_Sim::wheel_encoder(int index) const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.wheel_encoder)
+  return _internal_wheel_encoder(index);
+}
+inline void Robot_Status_Sim::set_wheel_encoder(int index, float value) {
+  wheel_encoder_.Set(index, value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.wheel_encoder)
+}
+inline void Robot_Status_Sim::_internal_add_wheel_encoder(float value) {
+  wheel_encoder_.Add(value);
+}
+inline void Robot_Status_Sim::add_wheel_encoder(float value) {
+  _internal_add_wheel_encoder(value);
+  // @@protoc_insertion_point(field_add:ZSS.New.Robot_Status_Sim.wheel_encoder)
+}
+inline const ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >&
+Robot_Status_Sim::_internal_wheel_encoder() const {
+  return wheel_encoder_;
+}
+inline const ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >&
+Robot_Status_Sim::wheel_encoder() const {
+  // @@protoc_insertion_point(field_list:ZSS.New.Robot_Status_Sim.wheel_encoder)
+  return _internal_wheel_encoder();
+}
+inline ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >*
+Robot_Status_Sim::_internal_mutable_wheel_encoder() {
+  return &wheel_encoder_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::RepeatedField< float >*
+Robot_Status_Sim::mutable_wheel_encoder() {
+  // @@protoc_insertion_point(field_mutable_list:ZSS.New.Robot_Status_Sim.wheel_encoder)
+  return _internal_mutable_wheel_encoder();
+}
+
+// .ZSS.New.Team team = 10;
+inline void Robot_Status_Sim::clear_team() {
+  team_ = 0;
+}
+inline ::ZSS::New::Team Robot_Status_Sim::_internal_team() const {
+  return static_cast< ::ZSS::New::Team >(team_);
+}
+inline ::ZSS::New::Team Robot_Status_Sim::team() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Status_Sim.team)
+  return _internal_team();
+}
+inline void Robot_Status_Sim::_internal_set_team(::ZSS::New::Team value) {
+  
+  team_ = value;
+}
+inline void Robot_Status_Sim::set_team(::ZSS::New::Team value) {
+  _internal_set_team(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Status_Sim.team)
 }
 
 // -------------------------------------------------------------------
@@ -3149,7 +3885,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::robot_id() const {
   return _internal_robot_id();
 }
 inline void Robot_Command::_internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   robot_id_ = value;
 }
 inline void Robot_Command::set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3169,7 +3905,7 @@ inline ::ZSS::New::Robot_Command_KickMode Robot_Command::kick_mode() const {
   return _internal_kick_mode();
 }
 inline void Robot_Command::_internal_set_kick_mode(::ZSS::New::Robot_Command_KickMode value) {
-
+  
   kick_mode_ = value;
 }
 inline void Robot_Command::set_kick_mode(::ZSS::New::Robot_Command_KickMode value) {
@@ -3189,7 +3925,7 @@ inline float Robot_Command::desire_power() const {
   return _internal_desire_power();
 }
 inline void Robot_Command::_internal_set_desire_power(float value) {
-
+  
   desire_power_ = value;
 }
 inline void Robot_Command::set_desire_power(float value) {
@@ -3209,7 +3945,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::kick_discharge_time() const
   return _internal_kick_discharge_time();
 }
 inline void Robot_Command::_internal_set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   kick_discharge_time_ = value;
 }
 inline void Robot_Command::set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3229,7 +3965,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::dribble_spin() const {
   return _internal_dribble_spin();
 }
 inline void Robot_Command::_internal_set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   dribble_spin_ = value;
 }
 inline void Robot_Command::set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3249,7 +3985,7 @@ inline bool Robot_Command::need_report() const {
   return _internal_need_report();
 }
 inline void Robot_Command::_internal_set_need_report(bool value) {
-
+  
   need_report_ = value;
 }
 inline void Robot_Command::set_need_report(bool value) {
@@ -3269,7 +4005,7 @@ inline ::ZSS::New::Robot_Command_CmdType Robot_Command::cmd_type() const {
   return _internal_cmd_type();
 }
 inline void Robot_Command::_internal_set_cmd_type(::ZSS::New::Robot_Command_CmdType value) {
-
+  
   cmd_type_ = value;
 }
 inline void Robot_Command::set_cmd_type(::ZSS::New::Robot_Command_CmdType value) {
@@ -3300,9 +4036,9 @@ inline void Robot_Command::unsafe_arena_set_allocated_cmd_vel(
   }
   cmd_vel_ = cmd_vel;
   if (cmd_vel) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command.cmd_vel)
 }
@@ -3315,13 +4051,13 @@ inline ::ZSS::New::CmdVel* Robot_Command::release_cmd_vel() {
 }
 inline ::ZSS::New::CmdVel* Robot_Command::unsafe_arena_release_cmd_vel() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command.cmd_vel)
-
+  
   ::ZSS::New::CmdVel* temp = cmd_vel_;
   cmd_vel_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::CmdVel* Robot_Command::_internal_mutable_cmd_vel() {
-
+  
   if (cmd_vel_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::CmdVel>(GetArena());
     cmd_vel_ = p;
@@ -3344,9 +4080,9 @@ inline void Robot_Command::set_allocated_cmd_vel(::ZSS::New::CmdVel* cmd_vel) {
       cmd_vel = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, cmd_vel, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   cmd_vel_ = cmd_vel;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command.cmd_vel)
@@ -3375,9 +4111,9 @@ inline void Robot_Command::unsafe_arena_set_allocated_cmd_pose(
   }
   cmd_pose_ = cmd_pose;
   if (cmd_pose) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command.cmd_pose)
 }
@@ -3390,13 +4126,13 @@ inline ::ZSS::New::CmdPose* Robot_Command::release_cmd_pose() {
 }
 inline ::ZSS::New::CmdPose* Robot_Command::unsafe_arena_release_cmd_pose() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command.cmd_pose)
-
+  
   ::ZSS::New::CmdPose* temp = cmd_pose_;
   cmd_pose_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::CmdPose* Robot_Command::_internal_mutable_cmd_pose() {
-
+  
   if (cmd_pose_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::CmdPose>(GetArena());
     cmd_pose_ = p;
@@ -3419,9 +4155,9 @@ inline void Robot_Command::set_allocated_cmd_pose(::ZSS::New::CmdPose* cmd_pose)
       cmd_pose = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, cmd_pose, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   cmd_pose_ = cmd_pose;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command.cmd_pose)
@@ -3450,9 +4186,9 @@ inline void Robot_Command::unsafe_arena_set_allocated_cmd_chase(
   }
   cmd_chase_ = cmd_chase;
   if (cmd_chase) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command.cmd_chase)
 }
@@ -3465,13 +4201,13 @@ inline ::ZSS::New::CmdChase* Robot_Command::release_cmd_chase() {
 }
 inline ::ZSS::New::CmdChase* Robot_Command::unsafe_arena_release_cmd_chase() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command.cmd_chase)
-
+  
   ::ZSS::New::CmdChase* temp = cmd_chase_;
   cmd_chase_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::CmdChase* Robot_Command::_internal_mutable_cmd_chase() {
-
+  
   if (cmd_chase_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::CmdChase>(GetArena());
     cmd_chase_ = p;
@@ -3494,9 +4230,9 @@ inline void Robot_Command::set_allocated_cmd_chase(::ZSS::New::CmdChase* cmd_cha
       cmd_chase = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, cmd_chase, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   cmd_chase_ = cmd_chase;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command.cmd_chase)
@@ -3525,9 +4261,9 @@ inline void Robot_Command::unsafe_arena_set_allocated_cmd_wheel(
   }
   cmd_wheel_ = cmd_wheel;
   if (cmd_wheel) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command.cmd_wheel)
 }
@@ -3540,13 +4276,13 @@ inline ::ZSS::New::CmdWheel* Robot_Command::release_cmd_wheel() {
 }
 inline ::ZSS::New::CmdWheel* Robot_Command::unsafe_arena_release_cmd_wheel() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command.cmd_wheel)
-
+  
   ::ZSS::New::CmdWheel* temp = cmd_wheel_;
   cmd_wheel_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::CmdWheel* Robot_Command::_internal_mutable_cmd_wheel() {
-
+  
   if (cmd_wheel_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::CmdWheel>(GetArena());
     cmd_wheel_ = p;
@@ -3569,9 +4305,9 @@ inline void Robot_Command::set_allocated_cmd_wheel(::ZSS::New::CmdWheel* cmd_whe
       cmd_wheel = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, cmd_wheel, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   cmd_wheel_ = cmd_wheel;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command.cmd_wheel)
@@ -3589,7 +4325,7 @@ inline ::ZSS::New::Robot_Command_CommType Robot_Command::comm_type() const {
   return _internal_comm_type();
 }
 inline void Robot_Command::_internal_set_comm_type(::ZSS::New::Robot_Command_CommType value) {
-
+  
   comm_type_ = value;
 }
 inline void Robot_Command::set_comm_type(::ZSS::New::Robot_Command_CommType value) {
@@ -3656,7 +4392,7 @@ inline bool Robot_Command::need_change_team() const {
   return _internal_need_change_team();
 }
 inline void Robot_Command::_internal_set_need_change_team(bool value) {
-
+  
   need_change_team_ = value;
 }
 inline void Robot_Command::set_need_change_team(bool value) {
@@ -3676,7 +4412,7 @@ inline bool Robot_Command::need_change_id() const {
   return _internal_need_change_id();
 }
 inline void Robot_Command::_internal_set_need_change_id(bool value) {
-
+  
   need_change_id_ = value;
 }
 inline void Robot_Command::set_need_change_id(bool value) {
@@ -3696,7 +4432,7 @@ inline ::ZSS::New::Team Robot_Command::team_new() const {
   return _internal_team_new();
 }
 inline void Robot_Command::_internal_set_team_new(::ZSS::New::Team value) {
-
+  
   team_new_ = value;
 }
 inline void Robot_Command::set_team_new(::ZSS::New::Team value) {
@@ -3716,7 +4452,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::id_new() const {
   return _internal_id_new();
 }
 inline void Robot_Command::_internal_set_id_new(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   id_new_ = value;
 }
 inline void Robot_Command::set_id_new(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3736,7 +4472,7 @@ inline bool Robot_Command::isdebug() const {
   return _internal_isdebug();
 }
 inline void Robot_Command::_internal_set_isdebug(bool value) {
-
+  
   isdebug_ = value;
 }
 inline void Robot_Command::set_isdebug(bool value) {
@@ -3803,7 +4539,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::dribble_velocity() const {
   return _internal_dribble_velocity();
 }
 inline void Robot_Command::_internal_set_dribble_velocity(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   dribble_velocity_ = value;
 }
 inline void Robot_Command::set_dribble_velocity(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3823,7 +4559,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::dribble_torque_ff() const {
   return _internal_dribble_torque_ff();
 }
 inline void Robot_Command::_internal_set_dribble_torque_ff(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   dribble_torque_ff_ = value;
 }
 inline void Robot_Command::set_dribble_torque_ff(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3843,7 +4579,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_acc_x() const {
   return _internal_xy_max_acc_x();
 }
 inline void Robot_Command::_internal_set_xy_max_acc_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_acc_x_ = value;
 }
 inline void Robot_Command::set_xy_max_acc_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3863,7 +4599,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_acc_y() const {
   return _internal_xy_max_acc_y();
 }
 inline void Robot_Command::_internal_set_xy_max_acc_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_acc_y_ = value;
 }
 inline void Robot_Command::set_xy_max_acc_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3883,7 +4619,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_jerk_x() const {
   return _internal_xy_max_jerk_x();
 }
 inline void Robot_Command::_internal_set_xy_max_jerk_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_jerk_x_ = value;
 }
 inline void Robot_Command::set_xy_max_jerk_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3903,7 +4639,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_jerk_y() const {
   return _internal_xy_max_jerk_y();
 }
 inline void Robot_Command::_internal_set_xy_max_jerk_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_jerk_y_ = value;
 }
 inline void Robot_Command::set_xy_max_jerk_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3923,7 +4659,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_dec_x() const {
   return _internal_xy_max_dec_x();
 }
 inline void Robot_Command::_internal_set_xy_max_dec_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_dec_x_ = value;
 }
 inline void Robot_Command::set_xy_max_dec_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3943,7 +4679,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::xy_max_dec_y() const {
   return _internal_xy_max_dec_y();
 }
 inline void Robot_Command::_internal_set_xy_max_dec_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   xy_max_dec_y_ = value;
 }
 inline void Robot_Command::set_xy_max_dec_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3963,7 +4699,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::yaw_max_vel() const {
   return _internal_yaw_max_vel();
 }
 inline void Robot_Command::_internal_set_yaw_max_vel(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   yaw_max_vel_ = value;
 }
 inline void Robot_Command::set_yaw_max_vel(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -3983,7 +4719,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::yaw_max_acc() const {
   return _internal_yaw_max_acc();
 }
 inline void Robot_Command::_internal_set_yaw_max_acc(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   yaw_max_acc_ = value;
 }
 inline void Robot_Command::set_yaw_max_acc(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -4003,12 +4739,116 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::yaw_max_jerk() const {
   return _internal_yaw_max_jerk();
 }
 inline void Robot_Command::_internal_set_yaw_max_jerk(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   yaw_max_jerk_ = value;
 }
 inline void Robot_Command::set_yaw_max_jerk(::PROTOBUF_NAMESPACE_ID::int32 value) {
   _internal_set_yaw_max_jerk(value);
   // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command.yaw_max_jerk)
+}
+
+// sint32 raw_vision_vel_x = 31;
+inline void Robot_Command::clear_raw_vision_vel_x() {
+  raw_vision_vel_x_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::_internal_raw_vision_vel_x() const {
+  return raw_vision_vel_x_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::raw_vision_vel_x() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command.raw_vision_vel_x)
+  return _internal_raw_vision_vel_x();
+}
+inline void Robot_Command::_internal_set_raw_vision_vel_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  raw_vision_vel_x_ = value;
+}
+inline void Robot_Command::set_raw_vision_vel_x(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_raw_vision_vel_x(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command.raw_vision_vel_x)
+}
+
+// sint32 raw_vision_vel_y = 32;
+inline void Robot_Command::clear_raw_vision_vel_y() {
+  raw_vision_vel_y_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::_internal_raw_vision_vel_y() const {
+  return raw_vision_vel_y_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::raw_vision_vel_y() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command.raw_vision_vel_y)
+  return _internal_raw_vision_vel_y();
+}
+inline void Robot_Command::_internal_set_raw_vision_vel_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  raw_vision_vel_y_ = value;
+}
+inline void Robot_Command::set_raw_vision_vel_y(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_raw_vision_vel_y(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command.raw_vision_vel_y)
+}
+
+// sint32 vision_source = 33;
+inline void Robot_Command::clear_vision_source() {
+  vision_source_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::_internal_vision_source() const {
+  return vision_source_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command::vision_source() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command.vision_source)
+  return _internal_vision_source();
+}
+inline void Robot_Command::_internal_set_vision_source(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  vision_source_ = value;
+}
+inline void Robot_Command::set_vision_source(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_vision_source(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command.vision_source)
+}
+
+// -------------------------------------------------------------------
+
+// Robot_Command_Mini
+
+// .ZSS.New.Robot_Command_Mini.KickMode kick_mode = 1;
+inline void Robot_Command_Mini::clear_kick_mode() {
+  kick_mode_ = 0;
+}
+inline ::ZSS::New::Robot_Command_Mini_KickMode Robot_Command_Mini::_internal_kick_mode() const {
+  return static_cast< ::ZSS::New::Robot_Command_Mini_KickMode >(kick_mode_);
+}
+inline ::ZSS::New::Robot_Command_Mini_KickMode Robot_Command_Mini::kick_mode() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Mini.kick_mode)
+  return _internal_kick_mode();
+}
+inline void Robot_Command_Mini::_internal_set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value) {
+  
+  kick_mode_ = value;
+}
+inline void Robot_Command_Mini::set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value) {
+  _internal_set_kick_mode(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Mini.kick_mode)
+}
+
+// sint32 kick_discharge_time = 2;
+inline void Robot_Command_Mini::clear_kick_discharge_time() {
+  kick_discharge_time_ = 0;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Mini::_internal_kick_discharge_time() const {
+  return kick_discharge_time_;
+}
+inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Mini::kick_discharge_time() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Mini.kick_discharge_time)
+  return _internal_kick_discharge_time();
+}
+inline void Robot_Command_Mini::_internal_set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  
+  kick_discharge_time_ = value;
+}
+inline void Robot_Command_Mini::set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
+  _internal_set_kick_discharge_time(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Mini.kick_discharge_time)
 }
 
 // -------------------------------------------------------------------
@@ -4098,7 +4938,7 @@ inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Sim::robot_id() const {
   return _internal_robot_id();
 }
 inline void Robot_Command_Sim::_internal_set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+  
   robot_id_ = value;
 }
 inline void Robot_Command_Sim::set_robot_id(::PROTOBUF_NAMESPACE_ID::int32 value) {
@@ -4118,7 +4958,7 @@ inline ::ZSS::New::Robot_Command_KickMode Robot_Command_Sim::kick_mode() const {
   return _internal_kick_mode();
 }
 inline void Robot_Command_Sim::_internal_set_kick_mode(::ZSS::New::Robot_Command_KickMode value) {
-
+  
   kick_mode_ = value;
 }
 inline void Robot_Command_Sim::set_kick_mode(::ZSS::New::Robot_Command_KickMode value) {
@@ -4138,7 +4978,7 @@ inline float Robot_Command_Sim::desire_power() const {
   return _internal_desire_power();
 }
 inline void Robot_Command_Sim::_internal_set_desire_power(float value) {
-
+  
   desire_power_ = value;
 }
 inline void Robot_Command_Sim::set_desire_power(float value) {
@@ -4146,27 +4986,67 @@ inline void Robot_Command_Sim::set_desire_power(float value) {
   // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.desire_power)
 }
 
-// sint32 dribble_spin = 4;
+// float kick_discharge_time = 4;
+inline void Robot_Command_Sim::clear_kick_discharge_time() {
+  kick_discharge_time_ = 0;
+}
+inline float Robot_Command_Sim::_internal_kick_discharge_time() const {
+  return kick_discharge_time_;
+}
+inline float Robot_Command_Sim::kick_discharge_time() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.kick_discharge_time)
+  return _internal_kick_discharge_time();
+}
+inline void Robot_Command_Sim::_internal_set_kick_discharge_time(float value) {
+  
+  kick_discharge_time_ = value;
+}
+inline void Robot_Command_Sim::set_kick_discharge_time(float value) {
+  _internal_set_kick_discharge_time(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.kick_discharge_time)
+}
+
+// float dribble_spin = 5;
 inline void Robot_Command_Sim::clear_dribble_spin() {
   dribble_spin_ = 0;
 }
-inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Sim::_internal_dribble_spin() const {
+inline float Robot_Command_Sim::_internal_dribble_spin() const {
   return dribble_spin_;
 }
-inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Sim::dribble_spin() const {
+inline float Robot_Command_Sim::dribble_spin() const {
   // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.dribble_spin)
   return _internal_dribble_spin();
 }
-inline void Robot_Command_Sim::_internal_set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
+inline void Robot_Command_Sim::_internal_set_dribble_spin(float value) {
+  
   dribble_spin_ = value;
 }
-inline void Robot_Command_Sim::set_dribble_spin(::PROTOBUF_NAMESPACE_ID::int32 value) {
+inline void Robot_Command_Sim::set_dribble_spin(float value) {
   _internal_set_dribble_spin(value);
   // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.dribble_spin)
 }
 
-// .ZSS.New.Robot_Command.CmdType cmd_type = 5;
+// bool need_report = 6;
+inline void Robot_Command_Sim::clear_need_report() {
+  need_report_ = false;
+}
+inline bool Robot_Command_Sim::_internal_need_report() const {
+  return need_report_;
+}
+inline bool Robot_Command_Sim::need_report() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.need_report)
+  return _internal_need_report();
+}
+inline void Robot_Command_Sim::_internal_set_need_report(bool value) {
+  
+  need_report_ = value;
+}
+inline void Robot_Command_Sim::set_need_report(bool value) {
+  _internal_set_need_report(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.need_report)
+}
+
+// .ZSS.New.Robot_Command.CmdType cmd_type = 7;
 inline void Robot_Command_Sim::clear_cmd_type() {
   cmd_type_ = 0;
 }
@@ -4178,7 +5058,7 @@ inline ::ZSS::New::Robot_Command_CmdType Robot_Command_Sim::cmd_type() const {
   return _internal_cmd_type();
 }
 inline void Robot_Command_Sim::_internal_set_cmd_type(::ZSS::New::Robot_Command_CmdType value) {
-
+  
   cmd_type_ = value;
 }
 inline void Robot_Command_Sim::set_cmd_type(::ZSS::New::Robot_Command_CmdType value) {
@@ -4186,7 +5066,7 @@ inline void Robot_Command_Sim::set_cmd_type(::ZSS::New::Robot_Command_CmdType va
   // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.cmd_type)
 }
 
-// .ZSS.New.CmdVel_Sim cmd_vel = 6;
+// .ZSS.New.CmdVel_Sim cmd_vel = 8;
 inline bool Robot_Command_Sim::_internal_has_cmd_vel() const {
   return this != internal_default_instance() && cmd_vel_ != nullptr;
 }
@@ -4209,9 +5089,9 @@ inline void Robot_Command_Sim::unsafe_arena_set_allocated_cmd_vel(
   }
   cmd_vel_ = cmd_vel;
   if (cmd_vel) {
-
+    
   } else {
-
+    
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command_Sim.cmd_vel)
 }
@@ -4224,13 +5104,13 @@ inline ::ZSS::New::CmdVel_Sim* Robot_Command_Sim::release_cmd_vel() {
 }
 inline ::ZSS::New::CmdVel_Sim* Robot_Command_Sim::unsafe_arena_release_cmd_vel() {
   // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command_Sim.cmd_vel)
-
+  
   ::ZSS::New::CmdVel_Sim* temp = cmd_vel_;
   cmd_vel_ = nullptr;
   return temp;
 }
 inline ::ZSS::New::CmdVel_Sim* Robot_Command_Sim::_internal_mutable_cmd_vel() {
-
+  
   if (cmd_vel_ == nullptr) {
     auto* p = CreateMaybeMessage<::ZSS::New::CmdVel_Sim>(GetArena());
     cmd_vel_ = p;
@@ -4253,61 +5133,264 @@ inline void Robot_Command_Sim::set_allocated_cmd_vel(::ZSS::New::CmdVel_Sim* cmd
       cmd_vel = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
           message_arena, cmd_vel, submessage_arena);
     }
-
+    
   } else {
-
+    
   }
   cmd_vel_ = cmd_vel;
   // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command_Sim.cmd_vel)
 }
 
-// -------------------------------------------------------------------
+// .ZSS.New.CmdPose cmd_pose = 9;
+inline bool Robot_Command_Sim::_internal_has_cmd_pose() const {
+  return this != internal_default_instance() && cmd_pose_ != nullptr;
+}
+inline bool Robot_Command_Sim::has_cmd_pose() const {
+  return _internal_has_cmd_pose();
+}
+inline const ::ZSS::New::CmdPose& Robot_Command_Sim::_internal_cmd_pose() const {
+  const ::ZSS::New::CmdPose* p = cmd_pose_;
+  return p != nullptr ? *p : *reinterpret_cast<const ::ZSS::New::CmdPose*>(
+      &::ZSS::New::_CmdPose_default_instance_);
+}
+inline const ::ZSS::New::CmdPose& Robot_Command_Sim::cmd_pose() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.cmd_pose)
+  return _internal_cmd_pose();
+}
+inline void Robot_Command_Sim::unsafe_arena_set_allocated_cmd_pose(
+    ::ZSS::New::CmdPose* cmd_pose) {
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_pose_);
+  }
+  cmd_pose_ = cmd_pose;
+  if (cmd_pose) {
+    
+  } else {
+    
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command_Sim.cmd_pose)
+}
+inline ::ZSS::New::CmdPose* Robot_Command_Sim::release_cmd_pose() {
+  auto temp = unsafe_arena_release_cmd_pose();
+  if (GetArena() != nullptr) {
+    temp = ::PROTOBUF_NAMESPACE_ID::internal::DuplicateIfNonNull(temp);
+  }
+  return temp;
+}
+inline ::ZSS::New::CmdPose* Robot_Command_Sim::unsafe_arena_release_cmd_pose() {
+  // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command_Sim.cmd_pose)
+  
+  ::ZSS::New::CmdPose* temp = cmd_pose_;
+  cmd_pose_ = nullptr;
+  return temp;
+}
+inline ::ZSS::New::CmdPose* Robot_Command_Sim::_internal_mutable_cmd_pose() {
+  
+  if (cmd_pose_ == nullptr) {
+    auto* p = CreateMaybeMessage<::ZSS::New::CmdPose>(GetArena());
+    cmd_pose_ = p;
+  }
+  return cmd_pose_;
+}
+inline ::ZSS::New::CmdPose* Robot_Command_Sim::mutable_cmd_pose() {
+  // @@protoc_insertion_point(field_mutable:ZSS.New.Robot_Command_Sim.cmd_pose)
+  return _internal_mutable_cmd_pose();
+}
+inline void Robot_Command_Sim::set_allocated_cmd_pose(::ZSS::New::CmdPose* cmd_pose) {
+  ::PROTOBUF_NAMESPACE_ID::Arena* message_arena = GetArena();
+  if (message_arena == nullptr) {
+    delete reinterpret_cast< ::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_pose_);
+  }
+  if (cmd_pose) {
+    ::PROTOBUF_NAMESPACE_ID::Arena* submessage_arena =
+      reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_pose)->GetArena();
+    if (message_arena != submessage_arena) {
+      cmd_pose = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
+          message_arena, cmd_pose, submessage_arena);
+    }
+    
+  } else {
+    
+  }
+  cmd_pose_ = cmd_pose;
+  // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command_Sim.cmd_pose)
+}
 
-// Robot_Command_Mini
+// .ZSS.New.CmdChase cmd_chase = 10;
+inline bool Robot_Command_Sim::_internal_has_cmd_chase() const {
+  return this != internal_default_instance() && cmd_chase_ != nullptr;
+}
+inline bool Robot_Command_Sim::has_cmd_chase() const {
+  return _internal_has_cmd_chase();
+}
+inline const ::ZSS::New::CmdChase& Robot_Command_Sim::_internal_cmd_chase() const {
+  const ::ZSS::New::CmdChase* p = cmd_chase_;
+  return p != nullptr ? *p : *reinterpret_cast<const ::ZSS::New::CmdChase*>(
+      &::ZSS::New::_CmdChase_default_instance_);
+}
+inline const ::ZSS::New::CmdChase& Robot_Command_Sim::cmd_chase() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.cmd_chase)
+  return _internal_cmd_chase();
+}
+inline void Robot_Command_Sim::unsafe_arena_set_allocated_cmd_chase(
+    ::ZSS::New::CmdChase* cmd_chase) {
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_chase_);
+  }
+  cmd_chase_ = cmd_chase;
+  if (cmd_chase) {
+    
+  } else {
+    
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command_Sim.cmd_chase)
+}
+inline ::ZSS::New::CmdChase* Robot_Command_Sim::release_cmd_chase() {
+  auto temp = unsafe_arena_release_cmd_chase();
+  if (GetArena() != nullptr) {
+    temp = ::PROTOBUF_NAMESPACE_ID::internal::DuplicateIfNonNull(temp);
+  }
+  return temp;
+}
+inline ::ZSS::New::CmdChase* Robot_Command_Sim::unsafe_arena_release_cmd_chase() {
+  // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command_Sim.cmd_chase)
+  
+  ::ZSS::New::CmdChase* temp = cmd_chase_;
+  cmd_chase_ = nullptr;
+  return temp;
+}
+inline ::ZSS::New::CmdChase* Robot_Command_Sim::_internal_mutable_cmd_chase() {
+  
+  if (cmd_chase_ == nullptr) {
+    auto* p = CreateMaybeMessage<::ZSS::New::CmdChase>(GetArena());
+    cmd_chase_ = p;
+  }
+  return cmd_chase_;
+}
+inline ::ZSS::New::CmdChase* Robot_Command_Sim::mutable_cmd_chase() {
+  // @@protoc_insertion_point(field_mutable:ZSS.New.Robot_Command_Sim.cmd_chase)
+  return _internal_mutable_cmd_chase();
+}
+inline void Robot_Command_Sim::set_allocated_cmd_chase(::ZSS::New::CmdChase* cmd_chase) {
+  ::PROTOBUF_NAMESPACE_ID::Arena* message_arena = GetArena();
+  if (message_arena == nullptr) {
+    delete reinterpret_cast< ::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_chase_);
+  }
+  if (cmd_chase) {
+    ::PROTOBUF_NAMESPACE_ID::Arena* submessage_arena =
+      reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_chase)->GetArena();
+    if (message_arena != submessage_arena) {
+      cmd_chase = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
+          message_arena, cmd_chase, submessage_arena);
+    }
+    
+  } else {
+    
+  }
+  cmd_chase_ = cmd_chase;
+  // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command_Sim.cmd_chase)
+}
 
-// .ZSS.New.Robot_Command_Mini.KickMode kick_mode = 1;
-inline void Robot_Command_Mini::clear_kick_mode() {
-  kick_mode_ = 0;
+// .ZSS.New.CmdWheel cmd_wheel = 11;
+inline bool Robot_Command_Sim::_internal_has_cmd_wheel() const {
+  return this != internal_default_instance() && cmd_wheel_ != nullptr;
 }
-inline ::ZSS::New::Robot_Command_Mini_KickMode Robot_Command_Mini::_internal_kick_mode() const {
-  return static_cast< ::ZSS::New::Robot_Command_Mini_KickMode >(kick_mode_);
+inline bool Robot_Command_Sim::has_cmd_wheel() const {
+  return _internal_has_cmd_wheel();
 }
-inline ::ZSS::New::Robot_Command_Mini_KickMode Robot_Command_Mini::kick_mode() const {
-  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Mini.kick_mode)
-  return _internal_kick_mode();
+inline const ::ZSS::New::CmdWheel& Robot_Command_Sim::_internal_cmd_wheel() const {
+  const ::ZSS::New::CmdWheel* p = cmd_wheel_;
+  return p != nullptr ? *p : *reinterpret_cast<const ::ZSS::New::CmdWheel*>(
+      &::ZSS::New::_CmdWheel_default_instance_);
 }
-inline void Robot_Command_Mini::_internal_set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value) {
+inline const ::ZSS::New::CmdWheel& Robot_Command_Sim::cmd_wheel() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.cmd_wheel)
+  return _internal_cmd_wheel();
+}
+inline void Robot_Command_Sim::unsafe_arena_set_allocated_cmd_wheel(
+    ::ZSS::New::CmdWheel* cmd_wheel) {
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_wheel_);
+  }
+  cmd_wheel_ = cmd_wheel;
+  if (cmd_wheel) {
+    
+  } else {
+    
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:ZSS.New.Robot_Command_Sim.cmd_wheel)
+}
+inline ::ZSS::New::CmdWheel* Robot_Command_Sim::release_cmd_wheel() {
+  auto temp = unsafe_arena_release_cmd_wheel();
+  if (GetArena() != nullptr) {
+    temp = ::PROTOBUF_NAMESPACE_ID::internal::DuplicateIfNonNull(temp);
+  }
+  return temp;
+}
+inline ::ZSS::New::CmdWheel* Robot_Command_Sim::unsafe_arena_release_cmd_wheel() {
+  // @@protoc_insertion_point(field_release:ZSS.New.Robot_Command_Sim.cmd_wheel)
+  
+  ::ZSS::New::CmdWheel* temp = cmd_wheel_;
+  cmd_wheel_ = nullptr;
+  return temp;
+}
+inline ::ZSS::New::CmdWheel* Robot_Command_Sim::_internal_mutable_cmd_wheel() {
+  
+  if (cmd_wheel_ == nullptr) {
+    auto* p = CreateMaybeMessage<::ZSS::New::CmdWheel>(GetArena());
+    cmd_wheel_ = p;
+  }
+  return cmd_wheel_;
+}
+inline ::ZSS::New::CmdWheel* Robot_Command_Sim::mutable_cmd_wheel() {
+  // @@protoc_insertion_point(field_mutable:ZSS.New.Robot_Command_Sim.cmd_wheel)
+  return _internal_mutable_cmd_wheel();
+}
+inline void Robot_Command_Sim::set_allocated_cmd_wheel(::ZSS::New::CmdWheel* cmd_wheel) {
+  ::PROTOBUF_NAMESPACE_ID::Arena* message_arena = GetArena();
+  if (message_arena == nullptr) {
+    delete reinterpret_cast< ::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_wheel_);
+  }
+  if (cmd_wheel) {
+    ::PROTOBUF_NAMESPACE_ID::Arena* submessage_arena =
+      reinterpret_cast<::PROTOBUF_NAMESPACE_ID::MessageLite*>(cmd_wheel)->GetArena();
+    if (message_arena != submessage_arena) {
+      cmd_wheel = ::PROTOBUF_NAMESPACE_ID::internal::GetOwnedMessage(
+          message_arena, cmd_wheel, submessage_arena);
+    }
+    
+  } else {
+    
+  }
+  cmd_wheel_ = cmd_wheel;
+  // @@protoc_insertion_point(field_set_allocated:ZSS.New.Robot_Command_Sim.cmd_wheel)
+}
 
-  kick_mode_ = value;
+// .ZSS.New.Robot_Command_Sim.CommType comm_type = 12;
+inline void Robot_Command_Sim::clear_comm_type() {
+  comm_type_ = 0;
 }
-inline void Robot_Command_Mini::set_kick_mode(::ZSS::New::Robot_Command_Mini_KickMode value) {
-  _internal_set_kick_mode(value);
-  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Mini.kick_mode)
+inline ::ZSS::New::Robot_Command_Sim_CommType Robot_Command_Sim::_internal_comm_type() const {
+  return static_cast< ::ZSS::New::Robot_Command_Sim_CommType >(comm_type_);
 }
-
-// sint32 kick_discharge_time = 2;
-inline void Robot_Command_Mini::clear_kick_discharge_time() {
-  kick_discharge_time_ = 0;
+inline ::ZSS::New::Robot_Command_Sim_CommType Robot_Command_Sim::comm_type() const {
+  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Sim.comm_type)
+  return _internal_comm_type();
 }
-inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Mini::_internal_kick_discharge_time() const {
-  return kick_discharge_time_;
+inline void Robot_Command_Sim::_internal_set_comm_type(::ZSS::New::Robot_Command_Sim_CommType value) {
+  
+  comm_type_ = value;
 }
-inline ::PROTOBUF_NAMESPACE_ID::int32 Robot_Command_Mini::kick_discharge_time() const {
-  // @@protoc_insertion_point(field_get:ZSS.New.Robot_Command_Mini.kick_discharge_time)
-  return _internal_kick_discharge_time();
-}
-inline void Robot_Command_Mini::_internal_set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
-
-  kick_discharge_time_ = value;
-}
-inline void Robot_Command_Mini::set_kick_discharge_time(::PROTOBUF_NAMESPACE_ID::int32 value) {
-  _internal_set_kick_discharge_time(value);
-  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Mini.kick_discharge_time)
+inline void Robot_Command_Sim::set_comm_type(::ZSS::New::Robot_Command_Sim_CommType value) {
+  _internal_set_comm_type(value);
+  // @@protoc_insertion_point(field_set:ZSS.New.Robot_Command_Sim.comm_type)
 }
 
 #ifdef __GNUC__
   #pragma GCC diagnostic pop
 #endif  // __GNUC__
+// -------------------------------------------------------------------
+
 // -------------------------------------------------------------------
 
 // -------------------------------------------------------------------
@@ -4349,6 +5432,11 @@ template <> struct is_proto_enum< ::ZSS::New::Robot_Command_Mini_KickMode> : ::s
 template <>
 inline const EnumDescriptor* GetEnumDescriptor< ::ZSS::New::Robot_Command_Mini_KickMode>() {
   return ::ZSS::New::Robot_Command_Mini_KickMode_descriptor();
+}
+template <> struct is_proto_enum< ::ZSS::New::Robot_Command_Sim_CommType> : ::std::true_type {};
+template <>
+inline const EnumDescriptor* GetEnumDescriptor< ::ZSS::New::Robot_Command_Sim_CommType>() {
+  return ::ZSS::New::Robot_Command_Sim_CommType_descriptor();
 }
 template <> struct is_proto_enum< ::ZSS::New::Team> : ::std::true_type {};
 template <>

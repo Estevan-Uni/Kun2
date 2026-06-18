@@ -300,7 +300,34 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double usedtime = target.dist(self.Pos()) / capability.maxSpeed / 1.414;	// 单位：秒
 
     /// 进行轨迹生成并记录理想执行时间
-    control.makeCmTrajectory(self, final, capability, mode, use_imu_flag, false);					// CMU 非零速到点
+    // New cars can delegate translational velocity ramping to robot.cpp's
+    // jerk-limited S-curve planner. Parameters are read every frame so zss.ini
+    // or the GUI panel can tune software prediction and hardware command limits
+    // without reconstructing this task object.
+    // const bool useChassisSCurve = ZSS::ZParamManager::instance()->value("CGotoPositionV2/UseChassisSCurve", QVariant(USE_CHASSIS_SCURVE)).toBool()
+    //     && isNew && !isSim;
+    const bool useChassisSCurve = false; //add by jq used for test, will open after test
+    const double chassisAcc = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalAcc_New", QVariant(MAX_TRANSLATION_ACC_NEW)).toDouble();
+    const double chassisDec = ZSS::ZParamManager::instance()->value("CGotoPositionV2/MNormalDec_New", QVariant(MAX_TRANSLATION_DEC_NEW)).toDouble();
+    const double chassisJerk = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(1000*1000)).toDouble();
+    const double chassisPlannerDt = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurvePlannerDt", QVariant(CHASSIS_SCURVE_PLANNER_DT)).toDouble();
+    const double chassisLatency = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurveLatency", QVariant(CHASSIS_SCURVE_LATENCY)).toDouble();
+    const double chassisStopBuffer = ZSS::ZParamManager::instance()->value("CGotoPositionV2/ChassisSCurveStopBuffer", QVariant(CHASSIS_SCURVE_STOP_BUFFER)).toDouble();
+
+    if (useChassisSCurve) {
+        // Give the chassis a step velocity target; Medusa only decides when to
+        // switch from full-speed target to final target velocity.
+        control.makeChassisSCurveTrajectory(self, final, capability,
+                                            chassisAcc, chassisDec, chassisJerk,
+                                            chassisAcc, chassisDec, chassisJerk,
+                                            chassisPlannerDt,
+                                            chassisLatency,
+                                            chassisStopBuffer,
+                                            use_imu_flag,
+                                            false);
+    } else {
+        control.makeCmTrajectory(self, final, capability, mode, use_imu_flag, false);					// CMU 非零速到点
+    }
     // if (useReverseVel && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
     //     PlayerVisionT newme = self;
     //     newme.SetVel(self.Vel().rotate(PARAM::Math::PI));
@@ -491,6 +518,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double distX = dist*target_dir.unit();
             double distY = dist*Utils::Polar2Vector(1, target_angle_l + PARAM::Math::PI/2);
             outFile << distX << " " << distY << std::endl;
+            double comDir = Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias());
+            double Dir = Utils::Normalize(pVision->ourPlayer(vecNumber).Dir());
+            outFile << comDir << " " << Dir << std::endl;
             outFile.close();
         }
     }
