@@ -257,7 +257,7 @@ void CZBreak::plan(const CVisionModule* pVision) {
             // }
 
 
-        bool useWeakDribbleMode = true;
+        bool useWeakDribbleMode = false;
         if(useWeakDribbleMode){ // 6.12 mly, 如果吸球较弱则考虑少用后退，尽可能只有push或者切向横移
             double finalDir = Utils::Normalize((final_target - move_point).dir());
             CGeoPoint finalCarPos = move_point + Utils::Polar2Vector(-MOVE_RADIUS, finalDir);

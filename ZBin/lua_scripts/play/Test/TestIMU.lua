@@ -1,13 +1,13 @@
 local TEST_MODE = "goCmuRush"
 -- local TEST_MODE = "circleMotion"
 
-local TEST_SCENE = "turnOnly"
+-- local TEST_SCENE = "turnOnly"
 -- local TEST_SCENE = "moveAndTurn"
--- local TEST_SCENE = "lineMove"
+local TEST_SCENE = "lineMove"
 
 local ROLE = "Kicker"
 local TURN_STEP = math.pi / 2
-local CONTINUOUS_TURN_STEP = math.pi / 180 * 0.1
+local CONTINUOUS_TURN_STEP = math.pi / 180 * 0.5
 local ARRIVE_ANGLE = math.pi / 180 * 5
 local ARRIVE_DIST = 1000
 local HOLD_COUNT = 30

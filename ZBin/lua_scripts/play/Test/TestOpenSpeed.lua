@@ -10,11 +10,11 @@ local MODE_XY = 3
 local MODE_X_WITH_SWEEP_DIR = 4
 local MODE_SWEEP_DIR_ONLY = 5
 
-local TEST_MODE = MODE_X_ONLY
+local TEST_MODE = 1
 
 local TRAP = {
     direction = 0,          -- translational direction in robot/local command frame, rad
-    peakSpeed = 1500,       -- mm/s
+    peakSpeed = 2500,       -- mm/s
     startSpeed = 0,         -- mm/s
     endSpeed = 0,           -- mm/s
     accelTime = 1.0,        -- s

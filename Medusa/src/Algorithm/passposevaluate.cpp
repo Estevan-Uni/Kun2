@@ -149,9 +149,9 @@ namespace  {
 
     namespace COUNTER_PASS_PARAM {
     const float wClosestAllyDist = 0.3f;
-    const float wFront = 0.3f;
-    const float wClosestEnemyDist = 0.3f;
-    const float wTurnAngle = 0.1f;
+    const float wFront = 0.0f;
+    const float wClosestEnemyDist = 0.0f;
+    const float wTurnAngle = 0.0f;
     }
 
     namespace SUPPRESSIVE_PASS_PARAM {

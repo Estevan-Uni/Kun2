@@ -765,6 +765,7 @@ void CMessiDecisionNew::judgeAttackState(){
             attackState = suppressiveAttack;
         }
     }
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, 4600), QString("Attack State: %1").arg(attackState == suppressiveAttack ? "Suppressive" : "Counter").toLatin1(), COLOR_WHITE);
 }
 
 //计算射门点、传球点等信息

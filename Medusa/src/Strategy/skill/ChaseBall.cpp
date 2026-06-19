@@ -186,7 +186,7 @@ void CChaseBall::plan(const CVisionModule* pVision)
             double radius = 0.0;
             bool ok = ZSkillUtils::instance()->solveBackCenterArcByBackwardRays(me.RawPos(), me.RawDir(), finalCarPos, finalDir, center, radius);
 
-            bool useWeakDribbleBreak = true; // 6.14 mly, zbreak同款
+            bool useWeakDribbleBreak = false; // 6.14 mly, zbreak同款
             if (ok && useWeakDribbleBreak) {
                 GDebugEngine::Instance()->gui_debug_msg(me.RawPos() + Utils::Polar2Vector(550, -0.7), "BackCenterRound!!!");
                 myTask.player.pos = center;
