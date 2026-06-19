@@ -126,7 +126,7 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
     // commands[number].compVel_x = compVel_x/1000.0;
     // commands[number].compVel_y = compVel_y/1000.0;
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, (num-8)*150), fmt::format("CommandInterface.cpp {}: CMDvx: {:4.2f}, CMDvy: {:4.2f}, CMDvr: {:4.2f}",num,vx,vy,vr).c_str(), COLOR_GREEN);
-    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, -4700), QString("[set] id:%1 vx:%2 vy:%3 vr:%4 use:%5").arg(num).arg(vx, 0, 'f', 0).arg(vy, 0, 'f', 0).arg(vr, 0, 'f', 2).arg(use_dir ? 1 : 0).toLatin1(), COLOR_GREEN);
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800, -4700), QString("[set] id:%1 vx:%2 vy:%3 vr:%4 use:%5").arg(num).arg(vx, 0, 'f', 0).arg(vy, 0, 'f', 0).arg(vr, 0, 'f', 2).arg(use_dir ? 1 : 0).toLatin1(), COLOR_GREEN);
 
 }
 // 用于调试车轮PID参数 added by lhc Apr. 13 2024

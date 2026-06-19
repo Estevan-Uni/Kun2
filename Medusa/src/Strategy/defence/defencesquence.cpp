@@ -167,6 +167,40 @@ void CDefenceSquence::update() {
         std::sort(enemyOrder.begin(), enemyOrder.end(), GreaterSort);
         std::sort(dangerOrder.begin(), dangerOrder.end(), GreaterSort);
 
+        std::vector<int> extraEnemy; // 其他车也加入vector, 防止marking车没有目标 mly, 6.19
+        const int theirGoalie = vision->getTheirGoal();
+        const CGeoPoint ourGoal(-PARAM::Field::PITCH_LENGTH / 2.0, 0);
+
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (!vision->theirPlayer(i).Valid()) continue;
+            if (i == theirGoalie) continue;
+
+            bool alreadyInSequence = false;
+            for (const auto& enemy : enemyOrder) {
+                if (enemy.num == i) {
+                    alreadyInSequence = true;
+                    break;
+                }
+            }
+
+            if (!alreadyInSequence) {
+                extraEnemy.push_back(i);
+            }
+        }
+
+        std::sort(extraEnemy.begin(), extraEnemy.end(), [&](int a, int b) {
+            return vision->theirPlayer(a).Pos().dist(ourGoal) <
+                vision->theirPlayer(b).Pos().dist(ourGoal);
+        });
+
+        for (auto enemy : extraEnemy) {
+            robotThreat extraThreat;
+            extraThreat.num = enemy;
+            extraThreat.value = -100000 - vision->theirPlayer(enemy).Pos().dist(ourGoal);
+            enemyOrder.push_back(extraThreat);
+        }
+
+
         for (int i=0; i<defenceAreaNum; i++) {
     //        if(defendRectNum[i].second <= 1){
             if (defenceRect[defendRectNum[i].first].HasPoint(vision->ball().Pos()))

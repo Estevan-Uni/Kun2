@@ -165,18 +165,19 @@ void CZBreak::plan(const CVisionModule* pVision) {
         if (WorldModel::Instance()->getEnemyAmountInArea(me.Pos(), 1000, enemyNumVec, 0)) {
             for(auto enemyNum : enemyNumVec) {
                 auto enemy = pVision->theirPlayer(enemyNum);
-                CVector me2enemy = enemy.Pos() - me.Pos();
+                CVector me2enemy = enemy.RawPos() - me.RawPos();
                 double toTargetEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me2target.dir()));
                 double toMeEnemyDirDiff = fabs(Utils::Normalize(me2enemy.dir() - me.Dir()));
 
                 bool enemyBlockTarget = toTargetEnemyDirDiff < PARAM::Math::PI/5 && checkCanKick(ball.Pos(), final_target, me.Dir(), enemy.Pos(), isChip,shootGoal);
                 bool enemyInFront = toMeEnemyDirDiff < PARAM::Math::PI/3;
-                bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*2 && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
+                bool enemyTooClose = me2enemy.mod() < PARAM::Vehicle::V2::PLAYER_SIZE*3; // && toMeEnemyDirDiff < PARAM::Math::PI/1.5;
 
-                if(enemyBlockTarget/*  || enemyInFront */ || enemyTooClose) {
+                if((enemyBlockTarget || enemyTooClose) && enemyInFront) {
                     canQuickKick = false;
                     break;
                 }
+                GDebugEngine::Instance()->gui_debug_msg(enemy.Pos(), QString("toTargetEnemyDirDiff: %1, toMeEnemyDirDiff: %2, enemyBlockTarget: %3, enemyInFront: %4, enemyTooClose: %5").arg(toTargetEnemyDirDiff).arg(toMeEnemyDirDiff).arg(enemyBlockTarget).arg(enemyInFront).arg(enemyTooClose).toLatin1(), COLOR_RED);
             }
         }
 

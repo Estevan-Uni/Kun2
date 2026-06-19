@@ -66,7 +66,7 @@ gPlayTable.CreatePlay{
             end
         end,
 
-        Kicker = task.goCmuRush(testPos[1], math.pi / 2),
+        Kicker = task.goCmuRush(testPos[1], math.pi * 0.75),
         match = "[K]"
     },
     
@@ -76,7 +76,7 @@ gPlayTable.CreatePlay{
                 return "pos1"
             end
         end,
-        Kicker = task.goCmuRush(testPos[2], math.pi / 2),
+        Kicker = task.goCmuRush(testPos[2], 0),
         match = "[K]"
     },
     

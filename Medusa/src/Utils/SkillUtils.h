@@ -33,7 +33,8 @@ namespace {
         RUSH,
         CHIP,
         ROBBERY,
-        DANGER
+        DANGER,
+        RETREAT
     } GetBallModes;
     typedef enum {
         NONESIDE = 0,

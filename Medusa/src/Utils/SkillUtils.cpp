@@ -2627,50 +2627,20 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     CGeoPoint ballLineProjection = ballLine.projection(me.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.RawDir()));
     // default
     int getBallMode = GetBallModes::INTER;
+    bool modeFixed = false; // 一些judge下锁定判断结果
 
-    bool rushPathBlocked = false;
-    CGeoSegment me2BallSeg(me.RawPos(), ball.RawPos());
-
-    const double blockBuffer = PARAM::Vehicle::V2::PLAYER_SIZE * 2.5;
-    for (int i = 0; i < PARAM::Field::MAX_PLAYER; ++i) {
-        if (i == vecNum) continue;
-
-        const PlayerVisionT& obs = pVision->ourPlayer(i);
-        if (!obs.Valid()) continue;
-
-        CGeoPoint proj = me2BallSeg.projection(obs.RawPos());
-        if (me2BallSeg.IsPointOnLineOnSegment(proj)
-            && obs.RawPos().dist(proj) < blockBuffer) {
-            rushPathBlocked = true;
-            break;
+    /************** forced judge *******************/
+    if(!modeFixed && getTheirHoldingPlayer() != -1) {
+        if((me.RawPos()-ball.RawPos()).mod()<2000) { // 原逻辑：只要对方拿球则进入robbery，但是会导致robbery和rush乱跳, mly
+            getBallMode = GetBallModes::ROBBERY;
+        } else {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1700), QString("rush case0:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+            getBallMode = GetBallModes::RUSH;
         }
+        modeFixed = true;
     }
 
-    if (!rushPathBlocked) {
-        for (int i = 0; i < PARAM::Field::MAX_PLAYER; ++i) {
-            const PlayerVisionT& obs = pVision->theirPlayer(i);
-            if (!obs.Valid()) continue;
-
-            CGeoPoint proj = me2BallSeg.projection(obs.RawPos());
-            if (me2BallSeg.IsPointOnLineOnSegment(proj)
-                && obs.RawPos().dist(proj) < blockBuffer) {
-                rushPathBlocked = true;
-                break;
-            }
-        }
-    }
-
-    if(useInterceptTest && vecNum == 14) return GetBallModes::INTER;
-
-    if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()<2000) // 原逻辑：只要对方拿球则进入robbery，但是会导致robbery和rush乱跳, mly
-    {
-        return GetBallModes::ROBBERY;
-    }else if(getTheirHoldingPlayer() != -1 && (me.RawPos()-ball.RawPos()).mod()>=2000)
-    {
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1700), QString("rush case0:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-        return GetBallModes::RUSH;
-    }
-    if (!rushPathBlocked && (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5))) {
+    if(!modeFixed && (ball.Vel().mod() < MIN_BALL_MOVING_VEL || ((lastGetBallMode==STATIC || lastGetBallMode ==INTER) && fraredOff < 5))) {
         if(! ball.Valid()&& (me.RawPos()-ball.RawPos()).mod()<80 && !frared && rushMode){
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1500), QString("rush case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = RUSH;
@@ -2684,122 +2654,135 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 1200), QString("ITT case1:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
         //     getBallMode = CHASE;
         // }
-        return getBallMode;
+        modeFixed = true;
     }
 
-
-    if(wait_touch) {
-        return GetBallModes::WAIT_TOUCH;
+    if(!modeFixed && wait_touch) {
+        getBallMode = GetBallModes::WAIT_TOUCH;
+        modeFixed = true;
     }
 
-    if(USE_CHIPSOLVER) {
+    if(!modeFixed && USE_CHIPSOLVER) {
         if(isInFlyTime()) {
-            return GetBallModes::CHIP;
+            getBallMode = GetBallModes::CHIP;
+            modeFixed = true;
         }
     }
-    // }GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 1500), "rush case1", COLOR_BLUE);
+
     /************** normal judge *******************/
-    CVector interPoint2target = targetPoint - interPoint;
-    double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
-    double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
-    double velDiff = fabs(Utils::Normalize(ball.Vel().dir() - me.Vel().dir()));
-    CVector me2ball = ball.RawPos() - me.Pos();
-    double angleDiff = fabs(Utils::Normalize(me2ball.dir() - me.Vel().dir()));
-    CGeoSegment ballRay(ball.RawPos(), ball.RawPos() + Utils::Polar2Vector(99999, ball.Vel().dir()));
-    CGeoSegment meRay(me.Pos(), me.Pos() + Utils::Polar2Vector(99999, me.Vel().dir()));
+    if(!modeFixed) {
+        CVector interPoint2target = targetPoint - interPoint;
+        double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
+        double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
+        double velDiff = fabs(Utils::Normalize(ball.Vel().dir() - me.Vel().dir()));
+        CVector me2ball = ball.RawPos() - me.Pos();
+        double angleDiff = fabs(Utils::Normalize(me2ball.dir() - me.Vel().dir()));
+        CGeoSegment ballRay(ball.RawPos(), ball.RawPos() + Utils::Polar2Vector(99999, ball.Vel().dir()));
+        CGeoSegment meRay(me.Pos(), me.Pos() + Utils::Polar2Vector(99999, me.Vel().dir()));
 
-    if((ball.Vel().mod() > 1500) && (interPoint-ballLineProjection).mod() > 4500 && (me.RawPos() - ballLineProjection).mod() > 800 && tackle/*(me.RawPos() - interPoint).mod() > 2*(me.RawPos() - ballLineProjection).mod()*/) {
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), "case1", COLOR_YELLOW);
-        getBallMode = GetBallModes::DANGER;
-    }
-    else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
-        if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
-            ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
-            me.Pos().dist(ball.Pos()) < 55*10)) {
-                // maintain the last state
-                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case2:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-                getBallMode = lastGetBallMode;
-        } 
-        else if(USE_INTER_TOUCH && !chip) {
-            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            getBallMode = GetBallModes::INTER_TOUCH;
+        if((ball.Vel().mod() > 1500) && (interPoint-ballLineProjection).mod() > 4500 && (me.RawPos() - ballLineProjection).mod() > 800 && tackle/*(me.RawPos() - interPoint).mod() > 2*(me.RawPos() - ballLineProjection).mod()*/) {
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), "case1", COLOR_YELLOW);
+            getBallMode = GetBallModes::DANGER;
         }
-        if(needkick){
-            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 600), QString("ITT case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            getBallMode = GetBallModes::INTER_TOUCH;
+        else if(fraredOn < 4 && ballAngleDiff < NORMAL_TOUCH_DIR * PARAM::Math::PI / 180){
+            if(((lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) &&
+                ballAngleDiff > (NORMAL_TOUCH_DIR-10) * PARAM::Math::PI / 180 &&
+                me.Pos().dist(ball.Pos()) < 55*10)) {
+                    // maintain the last state
+                    // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case2:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                    getBallMode = lastGetBallMode;
+            } 
+            else if(USE_INTER_TOUCH && !chip) {
+                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 900), QString("ITT case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                getBallMode = GetBallModes::INTER_TOUCH;
+            }
+            if(needkick){
+                // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1000, 600), QString("ITT case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                getBallMode = GetBallModes::INTER_TOUCH;
+            }
+            else{
+                getBallMode = GetBallModes::INTER;    
+            }
+            // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), QString("INTERTOUCH?%1,%2").arg((int)!chip).arg((int)needkick).toLatin1(), COLOR_YELLOW);
         }
-        else{
-            getBallMode = GetBallModes::INTER;    
+        else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
+            getBallMode = GetBallModes::CHASE;
         }
-        // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), QString("INTERTOUCH?%1,%2").arg((int)!chip).arg((int)needkick).toLatin1(), COLOR_YELLOW);
-    }
-    else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
-        getBallMode = GetBallModes::CHASE;
-    }
 
+        /************** rush judge *******************/
+        const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
 
-    const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
-
-
-    GDebugEngine::Instance()->gui_debug_msg(
-        CGeoPoint(1500, 600),
-        QString("last:%1 blocked:%2 diffRush:%3")
-            .arg(lastGetBallMode)
-            .arg(rushPathBlocked)
-            .arg(diffAngle < RUSH_BALL_DIR * PARAM::Math::PI / 180.0)
-            .toLatin1(),
-        COLOR_BLUE
-    );
-    // if(lastGetBallMode == GetBallModes::INTER // special INTER & special RUSH, 2026.5.31
-    //     && fabs(diffAngle - PARAM::Math::PI) < RUSH_BALL_DIR * PARAM::Math::PI / 180.0
-    //     && me.Vel().mod() < 500
-    //    && ball.Vel().mod() < 2000
-    //     && USE_RUSH)
-    // {
-    //     return GetBallModes::RUSH;
-    // }
-    // else if(lastGetBallMode == GetBallModes::RUSH && rushPathBlocked)
-    // {
-    //     return GetBallModes::INTER;
-    // }
-    // else if(lastGetBallMode == GetBallModes::INTER && rushPathBlocked && diffAngle < RUSH_BALL_DIR * PARAM::Math::PI / 180.0)
-    // {   
-    //     return GetBallModes::INTER;
-    // }
-
-
-    if(rushMode && lastGetBallMode != GetBallModes::DANGER) {
-        double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
-        if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 900), QString("rush case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            return GetBallModes::RUSH;
+        if(rushMode && lastGetBallMode != GetBallModes::DANGER) {
+            double BALL_FAST_RUSH_DIR = 80*PARAM::Math::PI / 180.0;
+            if(diffAngle < RUSH_BALL_DIR *PARAM::Math::PI /180.0 || (diffAngle < RUSH_BALL_BUFFER_DIR*PARAM::Math::PI /180.0 && interTime > 1.2)){
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 900), QString("rush case3:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                getBallMode = GetBallModes::RUSH;
+                modeFixed = true;
+            }
+            if(!modeFixed && lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 600), QString("rush case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                getBallMode = GetBallModes::RUSH;
+                modeFixed = true;
+            }
+            if(!modeFixed && lastGetBallMode == RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
+                GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 300), QString("rush case5:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+                getBallMode = RUSH;
+            }
         }
-        if(lastGetBallMode == RUSH && diffAngle < RUSH_BALL_BUFFER_DIR *PARAM::Math::PI /180.0){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 600), QString("rush case4:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            return GetBallModes::RUSH;
-        }
-        if(lastGetBallMode == RUSH && (!ball.Valid() || (ball.RawPos() - me.RawPos()).mod() < 30*10)){
-            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 300), QString("rush case5:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-            getBallMode = RUSH;
-        }
-    }
 
-    if(USE_NEW_STATIC && lastGetBallMode == STATIC && ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) {
-        getBallMode = STATIC;
-    }
-    if(lastGetBallMode == GetBallModes::DANGER &&  velDiff > 45 * PARAM::Math::PI / 180 && (ballRay.IsSegmentsIntersect(meRay)) && tackle){
-        GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
-        getBallMode = DANGER;
-    }
-    // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
+        /************** maintain and correction *******************/
+        if(!modeFixed && USE_NEW_STATIC && lastGetBallMode == STATIC && ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) {
+            getBallMode = STATIC;
+        }
+        if(!modeFixed && lastGetBallMode == GetBallModes::DANGER &&  velDiff > 45 * PARAM::Math::PI / 180 && (ballRay.IsSegmentsIntersect(meRay)) && tackle){
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 100), "case2", COLOR_YELLOW);
+            getBallMode = DANGER;
+        }
+        // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(500, 500), QString("inter: %1").arg(ballRay.IsSegmentsIntersect(meRay)).toLatin1());
 
-    if (USE_RUSH && getBallMode == GetBallModes::INTER &&
-        ((fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
-                    (fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2ball.mod() <= 40*10)))//追在球屁股后面，且可能撞上球
-        {
+        if (!modeFixed && USE_RUSH && getBallMode == GetBallModes::INTER &&
+            ((fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 4) ||
+                        (fabs(Utils::Normalize(me2ball.dir() - ball.Vel().dir())) < PARAM::Math::PI / 2 && me2ball.mod() <= 40*10)))//追在球屁股后面，且可能撞上球
+            {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 0), QString("%1:rush case6").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = GetBallModes::RUSH;
         }
+    }
+
+    /************** special case *******************/
+    // 1. rush特殊处理，减少吸球转身
+    // if(ball.Vel().mod() > MIN_BALL_MOVING_VEL && getBallMode == GetBallModes::RUSH) {
+    //     CVector target2ball = ball.RawPos() - targetPoint;
+    //     CVector me2ball = ball.RawPos() - me.RawPos();
+    //     bool ballMovingAwayFromTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball > 0;
+    //     bool ballMovingAwayFromMe = me2ball.mod() > 1e-5 && ball.Vel() * me2ball > 0;
+    //     double me_ball_target_angle = fabs(Utils::Normalize((me.RawPos() - ball.RawPos()).dir() - (targetPoint - ball.RawPos()).dir()));
+    //     bool ballStaticAndFarFromTarget = ball.Vel().mod() <= 800 && me_ball_target_angle < 60 * PARAM::Math::PI / 180 && targetPoint.dist(ball.RawPos()) > 1000;
+    //     bool canRetreat = ballMovingAwayFromTarget && ballMovingAwayFromMe;
+
+    //     if(canRetreat) {
+    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -600), QString("retreat case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+    //         getBallMode = GetBallModes::RETREAT;
+    //     }
+    // }
+
+    // 2. 防止inter原地等球导致被对方抢先
+    // if( !isSimulation &&
+    //     fabs(Utils::Normalize(me.Dir() - (ball.Vel().dir() + PARAM::Math::PI))) < 45 * PARAM::Math::PI / 180 // facing the ball
+    //     && me.Pos().dist(ballLine.projection(me.Pos())) < ball.Pos().dist(ballLine.projection(me.Pos())) / 2 // near ballLine 
+    //     && me.Pos().dist(ballLine.projection(me.Pos())) < 500
+    //     && ball.Vel().mod() < 1500 // ball moving slowly
+    //     && fabs(Utils::Normalize(me.Vel().mod() < 1000 || me.Vel().dir() - ball.Vel().dir() < 60 * PARAM::Math::PI / 180)) // robot moving slowly or backing
+    //     && getBallMode == GetBallModes::INTER
+    // )
+    // {
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -300), QString("withdraw rush case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+    //     getBallMode = GetBallModes::RUSH;
+    // }
+
+
+
+
     return getBallMode;
 
 }

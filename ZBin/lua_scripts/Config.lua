@@ -34,11 +34,11 @@ gTestPlay = "TestRectangle"
 -- gTestPlay = "TestInterceptPredict"
 -- gTestPlay = "TestIMU"
 -- gTestPlay = "TestBackCenterRound"
-gTestPlay = "TestOpenSpeed"
+-- gTestPlay = "TestOpenSpeed"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {15},
+        ["Kicker"]   = {11},
         ["Goalie"]   = {Goalie},
         -- ["Goalie"]   = {13},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai

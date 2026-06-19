@@ -42,7 +42,7 @@ local USE_SIUUU_BACK = false
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = false
+local ATTACK_TEST = true
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -95,7 +95,7 @@ local function getPassVel()
             return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.85) --1.1
         end
         if not messinew:getIsFlat() then -- chip
-            return messinew:getPassVel() * (IS_SIMULATION and 0.95 or 0.80)
+            return messinew:getPassVel() * (IS_SIMULATION and 0.9 or 0.80)
         end
         return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.95) --
     end
@@ -360,7 +360,6 @@ local generateDefendTask = function()
         end
 
     else -- all player without task will marking
-        local markingPri = 0
         -- local realAttackNum = defenceSquence:attackerAmount()
 
         -- for attackIdx = 0, (8 - curindex) do
@@ -395,13 +394,13 @@ local generateDefendTask = function()
         for i=1, 15 do
             local enemyNum = defenceSquence:getAttackNum(i)
             if enemyNum ~= nil and enemyNum >= 0 and not isMarked(enemyNum) then
-                table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
-                matchStr = matchStr .. subStr[curindex]
-                curindex = curindex + 1
-                markingPri = markingPri + 1
                 if curindex > 7 then
                     break
                 end
+                table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
+                markEnemy(enemyNum)
+                matchStr = matchStr .. subStr[curindex]
+                curindex = curindex + 1
             end
         end
     end

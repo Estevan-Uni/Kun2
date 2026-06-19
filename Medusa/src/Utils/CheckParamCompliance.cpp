@@ -25,9 +25,6 @@ CParamCompliance::CParamCompliance()
     // checker keeps them in zss.ini / the runtime parameter panel. They are
     // used both by Medusa-side prediction and by CommandInterface protobuf
     // forwarding toward the hardware.
-    addCheck("CGotoPositionV2/ChassisSCurveLatency", 1.0 / 60.0);
-    addCheck("CGotoPositionV2/ChassisSCurvePlannerDt", 0.002);
-    addCheck("CGotoPositionV2/ChassisSCurveStopBuffer", 0.0);
     addCheck("CGotoPositionV2/PRM_DEBUG", false);
     addCheck("CGotoPositionV2/PRM_ENABLE", false);
     addCheck("CGotoPositionV2/TimeDebug", false);
@@ -35,7 +32,7 @@ CParamCompliance::CParamCompliance()
     addCheck("CGotoPositionV2/UseReverseVel", false);
     addCheck("CGotoPositionV2/UseSlowerDec", false);
     addCheck("CGotoPositionV2/drawRrtTree", false);
-    addCheck("CGotoPositionV2/force_DIR_PID", false);
+    addCheck("CGotoPositionV2/force_DIR_PID", true);
     addCheck("CGotoPositionV2/testPID", false);
     addCheck("CGotoPositionV2/useAngPid", false);
     addCheck("CGotoPositionV2/velRatio", true);
@@ -100,9 +97,9 @@ CParamCompliance::CParamCompliance()
     addCheck("Debug/defenceSquence", false);
     addCheck("Debug/vision_info", true);
     addCheck("FreeKick/DEBUG", false);
-    addCheck("FreeKick/onlyFar", false);
+    addCheck("FreeKick/onlyFar", true);
     addCheck("FreeKick/onlyStick", false);
-    addCheck("FreeKick/stickSwitch", false);
+    addCheck("FreeKick/stickSwitch", true);
     addCheck("General/ZHelper", false);
     addCheck("GetBall/ForceAvoid", true);
     addCheck("GetBall/NewRush", true);
@@ -130,7 +127,7 @@ CParamCompliance::CParamCompliance()
     addCheck("HeatMap/ShowShootPos", false);
     addCheck("HeatMap/ShowSupportPos", false);
     addCheck("IMU/IMUDebug", false);
-    addCheck("IMU/useIMU", false);
+    addCheck("IMU/useIMU", true);
     addCheck("IMU/use_imu0", true);
     addCheck("IMU/use_imu1", true);
     addCheck("IMU/use_imu10", true);
@@ -270,13 +267,13 @@ CParamCompliance::CParamCompliance()
     addCheck("ZGoalie/NewGoalie", true);
     addCheck("ZGoalie/USE_ADVANCE_CLEAR", true);
     addCheck("ZMarking/markingTouchMode", false);
-    addCheck("ZMarking/USE_BLOCK_MARKING", false);
+    addCheck("ZMarking/USE_BLOCK_MARKING", true);
     addCheck("chipsolver/CHIP_GETBALL_DEBUG", false);
     addCheck("chipsolver/CHIP_INTER_DEBUG", false);
     addCheck("chipsolver/USE_CHIPSOLVER_IN_MEDUSA", true);
     addCheck("chipsolver/debug_flag", false);
     addCheck("chipsolver/time_flag", false);
-    addCheck("Intercept/Debug", false);
+    // addCheck("Intercept/Debug", false);
     addCheck("Intercept/DebugRobotNum", -1);
     addCheck("Intercept/MinDeltaTime", 0.05);
     addCheck("Intercept/MaxDeltaTime", 0.1);
