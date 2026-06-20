@@ -175,7 +175,7 @@ CCircleMotionV2::CCircleMotionV2()
     }
     if(use_imu[task().executor]!=true)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,400+task().executor*100),QString("ID:%1 IMU flag is 0!!!!!!!!!!!!!!!!!!!!").arg(task().executor).toLatin1(),COLOR_GREEN);
 
-    imu_flag = false;
+    // imu_flag = false;
 
     ZSS::ZParamManager::instance()->loadParam(rotateMaxAcc,"GetBall/RotateMaxAcc",20);
     ZSS::ZParamManager::instance()->loadParam(selfpassRelativeVel, "GetBall/selfpassRelativeVel", 500);
@@ -528,6 +528,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     //     }
     // }
 
+    GDebugEngine::Instance()->gui_debug_msg(me.RawPos() + CVector(-800, -200),QString("CMstyle: %1").arg(task().player.style).toLatin1());
     if (show_CircleMotionV2_msg)
     {
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2400,-2700),QString("vmax: %1").arg(vmax).toLatin1());
@@ -578,7 +579,8 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 
-    imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
+    imu_flag =  globalImu && use_imu[vecNum]; // 6.20
+    
     bool writeFile = false;
     if(writeFile){
         if(isSim){
@@ -599,6 +601,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     }
 
     if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
+    GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(0, -300),QString("rotAngle: %1, use_imu_flag: %2, imu bias: %3").arg(rotVel).arg(imu_flag).arg(pVision->ourPlayer(vecNum).ImuDirBias()).toLatin1());
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }
@@ -1007,6 +1010,8 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if(globalImu && use_imu[vecNum]){
         imu_flag = true;
         rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
+        // rotVel = Utils::Normalize(target_angle_l);
+        GDebugEngine::Instance()->gui_debug_msg(me.RawPos()+CVector(-800, -400),QString("use imu! target_angle_l: %1, imu bias: %2").arg(target_angle_l).arg(pVision->ourPlayer(vecNum).ImuDirBias()).toLatin1());
         // rotVel = Utils::Normalize( (pVision->ball().Valid() ? (pVision->ball().Pos()-me.Pos()).dir() : target_angle_l) + pVision->ourPlayer(vecNum).ImuDirBias());
     }
     else {

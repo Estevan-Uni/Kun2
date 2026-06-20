@@ -62,16 +62,15 @@ bool isSim;
 bool debug_discharge_time;
 std::thread* wifiSendThread[PARAM::TEAMS];
 
-const double IMU_BIAS_FILTER_TAU = 0;
-const double IMU_BIAS_UPDATE_MAX_SPEED = 99;
-const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 99;
+const double IMU_BIAS_FILTER_TAU = 0.0;
+const double IMU_BIAS_UPDATE_MAX_SPEED = 9999.0;
+const double IMU_BIAS_UPDATE_MAX_ROTATE_VEL = 9999.0;
 
 bool shouldUpdateImuBias(int team, int id) {
     const auto& robot = GlobalData::instance()->maintain[0].robot[team][id];
     // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 100), QString("robot %1-%2 speed: %3").arg(team).arg(id).arg(robot.velocity.mod()).toLatin1());
     // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0, 200), QString("robot %1-%2 rotate vel: %3").arg(team).arg(id).arg(robot.rotateVel).toLatin1());
-    return robot.velocity.mod() < IMU_BIAS_UPDATE_MAX_SPEED
-        && std::fabs(robot.rotateVel) < IMU_BIAS_UPDATE_MAX_ROTATE_VEL;
+    return robot.velocity.mod() < IMU_BIAS_UPDATE_MAX_SPEED && std::fabs(robot.rotateVel) < IMU_BIAS_UPDATE_MAX_ROTATE_VEL;
 }
 
 void updateImuZeroFiltered(int team, int id, double rawImuZero) {
@@ -86,6 +85,7 @@ void updateImuZeroFiltered(int team, int id, double rawImuZero) {
     const double alpha = dt / (IMU_BIAS_FILTER_TAU + dt);
     const double error = Normalize(rawImuZero - imuZero);
     imuZero = Normalize(imuZero + alpha * error);
+    // GDebugEngine::instance()->gui_debug_msg(CGeoPoint(-6000, -1800), QString("id:%1, lastBias:%2, new:%3").arg(id).arg(rawImuZero).arg(imuZero).toLatin1(), COLOR_GREEN);
 }
 }
 

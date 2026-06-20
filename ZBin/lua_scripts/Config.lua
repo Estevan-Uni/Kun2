@@ -12,7 +12,7 @@ Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 gTestPlay = "TestRectangle"
 -- gTestPlay = "TestNewMessi"
 -- gTestPlay = "TestZGetNew"
--- gTestPlay = "TestRegulation"
+gTestPlay = "TestRegulation"
 -- gTestPlay = "TestReguZbreak"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
@@ -31,14 +31,14 @@ gTestPlay = "TestRectangle"
 -- gTestPlay = "TestRotate"
 -- gTestPlay = "TestSelfPassDebug"
 -- gTestPlay = "TestBallSpeedDecay"
--- gTestPlay = "TestInterceptPredict"
+gTestPlay = "TestInterceptPredict"
 -- gTestPlay = "TestIMU"
 -- gTestPlay = "TestBackCenterRound"
 -- gTestPlay = "TestOpenSpeed"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {11},
+        ["Kicker"]   = {7},
         ["Goalie"]   = {Goalie},
         -- ["Goalie"]   = {13},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai

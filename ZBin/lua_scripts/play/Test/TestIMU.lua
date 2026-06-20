@@ -2,11 +2,17 @@ local TEST_MODE = "goCmuRush"
 -- local TEST_MODE = "circleMotion"
 
 -- local TEST_SCENE = "turnOnly"
--- local TEST_SCENE = "moveAndTurn"
-local TEST_SCENE = "lineMove"
+-- local TEST_SCENE = "discreteTurn"
+-- local TEST_SCENE = "fanSwing"
+local TEST_SCENE = "moveAndTurn"
+-- local TEST_SCENE = "lineMove"
 
 local ROLE = "Kicker"
 local TURN_STEP = math.pi / 2
+local DISCRETE_TURN_STEP = math.pi / 180 * 90
+local DISCRETE_TURN_INTERVAL = 60
+local FAN_SWING_RANGE = math.pi / 180 * 30
+local FAN_SWING_SPEED = math.pi / 180 * 2
 local CONTINUOUS_TURN_STEP = math.pi / 180 * 0.5
 local ARRIVE_ANGLE = math.pi / 180 * 5
 local ARRIVE_DIST = 1000
@@ -32,9 +38,21 @@ local MOVE_TARGETS = {
 local baseDir = nil
 local basePos = nil
 local continuousTurnAngle = 0
+local discreteTurnIndex = 0
+local discreteTurnCounter = DISCRETE_TURN_INTERVAL
+local fanSwingAngle = 0
+local fanSwingDir = 1
 
 local function isCircleMode()
   return TEST_MODE == "circleMotion"
+end
+
+local function isDiscreteTurnScene()
+  return TEST_SCENE == "discreteTurn"
+end
+
+local function isFanSwingScene()
+  return TEST_SCENE == "fanSwing"
 end
 
 local function isMoveAndTurnScene()
@@ -64,6 +82,12 @@ end
 
 local function targetDir(step)
   ensureBase()
+  if isDiscreteTurnScene() then
+    return Utils.Normalize(baseDir + discreteTurnIndex * DISCRETE_TURN_STEP)
+  end
+  if isFanSwingScene() then
+    return Utils.Normalize(baseDir + fanSwingAngle)
+  end
   if TEST_SCENE == "turnOnly" then
     return Utils.Normalize(baseDir + continuousTurnAngle)
   end
@@ -79,6 +103,36 @@ local function updateContinuousTurn()
   end
 end
 
+local function updateDiscreteTurn()
+  discreteTurnIndex = discreteTurnIndex + 1
+end
+
+local function updateDiscreteTurnByInterval()
+  discreteTurnCounter = discreteTurnCounter + 1
+  if discreteTurnCounter >= math.max(1, DISCRETE_TURN_INTERVAL) then
+    updateDiscreteTurn()
+    discreteTurnCounter = 0
+  end
+end
+
+local function updateFanSwing()
+  local range = math.abs(FAN_SWING_RANGE)
+  local speed = math.abs(FAN_SWING_SPEED)
+  if range < 1e-6 or speed < 1e-6 then
+    fanSwingAngle = 0
+    return
+  end
+
+  fanSwingAngle = fanSwingAngle + fanSwingDir * speed
+  if fanSwingAngle > range then
+    fanSwingAngle = range
+    fanSwingDir = -1
+  elseif fanSwingAngle < -range then
+    fanSwingAngle = -range
+    fanSwingDir = 1
+  end
+end
+
 local function currentPos()
   return player.pos(ROLE)
 end
@@ -88,6 +142,12 @@ local function moveTarget(step)
 end
 
 local function targetPos(step)
+  if isFanSwingScene() then
+    return currentPos()
+  end
+  if isDiscreteTurnScene() then
+    return currentPos()
+  end
   if isLineMoveScene() then
     return LINE_TARGETS[((step - 1) % 2) + 1]
   end
@@ -107,7 +167,7 @@ local function angleReached(step)
 end
 
 local function targetReached(step)
-  return bufcnt(player.pos(ROLE):dist(targetPos(step)) < ARRIVE_DIST, 100)
+  return player.pos(ROLE):dist(targetPos(step)) < ARRIVE_DIST
 end
 
 local function taskReached(step)
@@ -127,6 +187,14 @@ local function showMode(step)
   local center = circleCenter(step)
   debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 4200), "TestIMU: " .. TEST_MODE .. " / " .. TEST_SCENE)
   debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 4000), string.format("target: %.2f", dir))
+  if isDiscreteTurnScene() then
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3800), string.format("step: %.1f deg / index: %d", DISCRETE_TURN_STEP * 180 / math.pi, discreteTurnIndex))
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3600), string.format("interval: %d / count: %d", DISCRETE_TURN_INTERVAL, discreteTurnCounter))
+  end
+  if isFanSwingScene() then
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3800), string.format("range: %.1f deg / speed: %.2f deg", FAN_SWING_RANGE * 180 / math.pi, FAN_SWING_SPEED * 180 / math.pi))
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3600), string.format("offset: %.1f deg", fanSwingAngle * 180 / math.pi))
+  end
   debugEngine:gui_debug_line(pos, target, 2)
   debugEngine:gui_debug_line(target, target + Utils.Polar2Vector(800, dir), 1)
   debugEngine:gui_debug_x(target, 1)
@@ -134,6 +202,21 @@ local function showMode(step)
 end
 
 local function rotateTask(step)
+  if isFanSwingScene() then
+    if isCircleMode() then
+      return task.openSpeed(0,
+                            0,
+                            function() return targetDir(step) end,
+                            _,
+                            1)
+    end
+    return task.goCmuRush(function() return currentPos() end,
+                          function() return targetDir(step) end,
+                          _,
+                          GOTO_FLAG,
+                          _,
+                          CVector:new_local(0, 0))
+  end
   if isCircleMode() then
     if isLineMoveScene() then
       return task.goCircleV2(function() return targetPos(step) end,
@@ -155,6 +238,12 @@ local function rotateTask(step)
 end
 
 local function firstState()
+  if isFanSwingScene() then
+    return "fanSwing"
+  end
+  if isDiscreteTurnScene() then
+    return "discreteTurn"
+  end
   if isLineMoveScene() then
     return "lineMoveA"
   end
@@ -174,6 +263,30 @@ firstState = firstState(),
     end
     if isLineMoveScene() then
       return "lineMoveA"
+    end
+  end,
+  Kicker = rotateTask(1),
+  match = ""
+},
+
+["fanSwing"] = {
+  switch = function()
+    updateFanSwing()
+    showMode(1)
+    if not isFanSwingScene() then
+      return firstState()
+    end
+  end,
+  Kicker = rotateTask(1),
+  match = ""
+},
+
+["discreteTurn"] = {
+  switch = function()
+    updateDiscreteTurnByInterval()
+    showMode(1)
+    if not isDiscreteTurnScene() then
+      return firstState()
     end
   end,
   Kicker = rotateTask(1),

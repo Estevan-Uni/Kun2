@@ -608,7 +608,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     /// 生成并返回控制指令
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
-        return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
+    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("use_imu_flag: %1, imu bias: %2").arg(use_imu_flag).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);    
+    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                       localVel.x(),
                                                       localVel.y(),
                                                       commandangle/*Utils::Normalize(2 - task().player.dirBias)*/,

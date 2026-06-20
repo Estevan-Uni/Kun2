@@ -59,6 +59,9 @@ namespace {
     double WEAK_PASS_SIDE;
     double pre_acc_factor = 1.5;
     double near_pre_acc_factor = 1.0;
+    double predict_me_max_vel = 3000.0;
+    double predict_me_max_acc = 4500.0;
+    double predict_me_max_dec = 4500.0;
 
     bool twoSegFric;
     bool useBallModelV2 = false;
@@ -118,6 +121,9 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
     ZSS::ZParamManager::instance()->loadParam(pre_acc_factor, "CGotoPositionV2/pre_acc_factor", 1.3);
     ZSS::ZParamManager::instance()->loadParam(near_pre_acc_factor, "CGotoPositionV2/near_pre_acc_factor", 1.0);
+    ZSS::ZParamManager::instance()->loadParam(predict_me_max_vel, "CGotoPositionV2/pre_max_vel", 3000.0);
+    ZSS::ZParamManager::instance()->loadParam(predict_me_max_acc, "CGotoPositionV2/MNormalAcc_New", 4500.0);
+    ZSS::ZParamManager::instance()->loadParam(predict_me_max_dec, "CGotoPositionV2/MNormalDec_New", 4500.0);
     ZSS::ZParamManager::instance()->loadParam(USE_RUSH, "GetBall/USE_RUSH", true);
     ZSS::ZParamManager::instance()->loadParam(useInterceptTest, "GetBall/InterceptOnly", false);
 
@@ -249,6 +255,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 const double searchStartOffset = 1000.0;
                 const double acceptExtraDelta = isSimulation ? 0.0 : 0.08;
 
+                const double frameSec = 1.0 / PARAM::Vision::FRAME_RATE;
+                static double refBallTimeFlow[PARAM::Field::MAX_PLAYER] = {9999.0};
+                static double refMeTimeFlow[PARAM::Field::MAX_PLAYER] = {9999.0};
+                bool shouldRefTimeUpdate = false;
+
                 bool allowUpdateTestPoint = false;
                 dontHaveValidLastTestPoint = false;
 
@@ -284,8 +295,9 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 static bool lastValidBallArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
                 static bool lastValidMeArriveTimeInited[PARAM::Field::MAX_PLAYER] = {false};
                 double deltaTime = 9999.0;
+                // 赋值！
                 lastBallArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), lasttestpoint[robotNum], maxBallVel, ballAcc); // 函数内调参, ball model
-                lastMeArriveTime = predictedTime(me, lasttestpoint[robotNum]);
+                lastMeArriveTime = predictMeArriveTime(me, lasttestpoint[robotNum]);
                 bool invalidArriveTime = false;
                 bool validArriveTimeUpdated = false;
                 if(lastBallArriveTime >= 1000.0) {
@@ -309,6 +321,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     validArriveTimeUpdated = true;
                 }
                 
+                // 参考时间流不需要强制更新，则正常按照帧率流动
+                refMeTimeFlow[robotNum] -= frameSec;
+                refBallTimeFlow[robotNum] -= frameSec;
+                double ballRefDiff = lastBallArriveTime - refBallTimeFlow[robotNum];
+                double meRefDiff = lastMeArriveTime - refMeTimeFlow[robotNum];
                 
                 // if(fabs(lastValidMeArriveTimeInited[robotNum] - lastMeArriveTime) > 0.1) {  // 车的时间预测可能抖动，尝试滤波
                 //     lastMeArriveTime = lastValidMeArriveTime[robotNum] * 0.8 + lastMeArriveTime * 0.2;
@@ -346,6 +363,10 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3000), QString("PosValid: %1 %2, TimeValid: %3, allowUpdate: %4, dontHaveValid: %5").arg(posValidA ? "T" : "F").arg(posValidB ? "T" : "F").arg(lastTimeValid ? "T" : "F").arg(allowUpdateTestPoint ? "T" : "F").arg(dontHaveValidLastTestPoint ? "T" : "F").toLatin1(), COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_x(lasttestpoint[robotNum], COLOR_CYAN);
                     GDebugEngine::Instance()->gui_debug_arc(lasttestpoint[robotNum], 100, 0.0f, 360.0f, COLOR_CYAN);
+                    const char* ballRefSign = ballRefDiff >= 0 ? "+" : "-";
+                    const char* meRefSign = meRefDiff >= 0 ? "+" : "-";
+                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3200), QString("BallRef:%1(%2%3), MeRef:%4(%5%6)").arg(refBallTimeFlow[robotNum], 0, 'f', 2).arg(ballRefSign).arg(fabs(ballRefDiff), 0, 'f', 2).arg(refMeTimeFlow[robotNum], 0, 'f', 2).arg(meRefSign).arg(fabs(meRefDiff), 0, 'f', 2).toLatin1(), COLOR_CYAN);                
+
                 }
 
 
@@ -370,7 +391,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 // 3. 如果上次截球点位置无效，立即更新；
                 // 4. 我与球、截球点几乎在同一直线上，则立刻更新且将起点从上次截球点的垂足改成球的位置；
                 // 5. 如果我-截球点-球夹锐角，则将起点改成球的位置。这两个都是防止累计误差持续后退
-                else if(forceUpdate || (deltaTime > 0.5 || (allowUpdateTestPoint && !lastTimeValid) || dontHaveValidLastTestPoint)){
+                else if(forceUpdate || (deltaTime > 0.5 || (allowUpdateTestPoint && !lastTimeValid)) || dontHaveValidLastTestPoint){
                     // 以 lasttestpoint 到当前球线的垂足作为搜索起点，避免横向误差累积
                     if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3800), "UPDATING NOW!", COLOR_CYAN);
@@ -390,7 +411,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     // 设置搜索起点, 通常从上次截球点的垂足前后开始搜索;
                     // 如果车-截球点-球所成夹角很小, 则可能是搜索范围失效, 则以球为起点开始搜索; 同时需要修正searchSign，保证搜索方向正确
                     CGeoPoint searchStartPoint = lastTestPointProjection + Utils::Polar2Vector(searchStartOffset, ball.Vel().dir() + (searchSign > 0 ? PARAM::Math::PI : 0));
-                    if(ball_interPoint_me_angle <= 45){
+                    if(ball_interPoint_me_angle <= 45 || dontHaveValidLastTestPoint){
                         searchStartPoint = ball.Pos();
                         searchSign = 1.0;
                         if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
@@ -429,7 +450,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                         double candidateMeArriveTime = 9999.0;
 
                             candidateBallArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), candidatePoint, maxBallVel, ballAcc);
-                            candidateMeArriveTime = predictedTime(me, candidatePoint);
+                            candidateMeArriveTime = predictMeArriveTime(me, candidatePoint);
 
                         if(candidateBallArriveTime == 9999.0 || candidateMeArriveTime == 9999.0) {
                             continue;
@@ -461,6 +482,11 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                             GDebugEngine::Instance()->gui_debug_msg(lasttestpoint[robotNum] + CVector(0, -200), QString("newIS case 1(%1)").arg(robotNum).toLatin1(), COLOR_CYAN);
                             lastTimeValid = true;
                             dontHaveValidLastTestPoint = false;
+
+                            shouldRefTimeUpdate = true; // 更新参考时间流
+                            refMeTimeFlow[robotNum] = candidateMeArriveTime;
+                            refBallTimeFlow[robotNum] = candidateBallArriveTime;
+
                             if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
                                 GDebugEngine::Instance()->gui_debug_x(testPoint, COLOR_CYAN);
                                 GDebugEngine::Instance()->gui_debug_arc(testPoint, 180, 0.0f, 360.0f, COLOR_CYAN);
@@ -478,20 +504,15 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                     //     dontHaveValidLastTestPoint = true;
                     // }
                 }
-                if(robotNum == INTER_DEBUG_ROBOT_NUM && INTER_DEBUG){
-                    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3600), QString("?...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
-                }
+
+
 
 
                 // 最终修正，防止磕嘴
                 testPoint = ballLine.projection(testPoint);
                 lasttestpoint[robotNum] = testPoint;
-
-            // interTime = meArriveTime;
-            // interceptPoint = testPoint;
-            // meArriveTime = predictedTime(me, testPoint); // 再次确保值的正确
         }
-        if(!USE_NEW_INTERPREDICT || dontHaveValidLastTestPoint){
+        if(!USE_NEW_INTERPREDICT /*|| dontHaveValidLastTestPoint*/){
             if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3200), QString("I'm back in here now...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
             }
@@ -807,6 +828,89 @@ double SkillUtils::predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeo
         }
     }
     return ballArriveTime;
+}
+
+double SkillUtils::predictMeArriveTime(const PlayerVisionT& me, CGeoPoint targetPoint) {
+    if(!me.Valid()) {
+        return 9999.0;
+    }
+
+    // 将二维问题拆成两个一维问题：
+    // x轴沿“车到目标点”方向，负责真正走完距离；y轴为垂直方向，只要求横向速度刹停。
+    const CVector me2Target = targetPoint - me.Pos();
+    const double dist = me2Target.mod();
+    const double maxVel = std::max(1.0, predict_me_max_vel);
+    const double maxAcc = std::max(1.0, predict_me_max_acc);
+    const double maxDec = std::max(1.0, predict_me_max_dec);
+
+    CVector targetDir(1.0, 0.0);
+    if(dist > 1e-6) {
+        targetDir = me2Target / dist;
+    }
+    const CVector sideDir = targetDir.rotate(PARAM::Math::PI / 2.0);
+    const double startVelX = me.Vel() * targetDir;
+    const double startVelY = me.Vel() * sideDir;
+
+    auto predict1d = [](double distance, double startVel, double maxSpeed, double maxAccel, double maxDecel) {
+        // 已经在目标点上：只需要把该方向速度刹停。
+        if(distance < 1e-6) {
+            return fabs(startVel) / maxDecel;
+        }
+
+        double time = 0.0;
+        double v0 = startVel;
+        double s = distance;
+
+        // 情况1：初速度背离目标。先刹到0，同时目标剩余距离会变长。
+        if(v0 < 0.0) {
+            const double stopTime = -v0 / maxDecel;
+            s += v0 * v0 / (2.0 * maxDecel);
+            time += stopTime;
+            v0 = 0.0;
+        }
+
+        // 情况2：初速度已经超过规划最大速度。先减到最大速度；
+        // 如果减速过程中已经经过目标，直接返回这一段内的到达时间。
+        if(v0 > maxSpeed) {
+            const double slowTime = (v0 - maxSpeed) / maxDecel;
+            const double slowDist = (v0 + maxSpeed) * slowTime / 2.0;
+            if(s <= slowDist) {
+                const double delta = std::max(0.0, v0 * v0 - 2.0 * maxDecel * s);
+                return time + (v0 - sqrt(delta)) / maxDecel;
+            }
+            s -= slowDist;
+            time += slowTime;
+            v0 = maxSpeed;
+        }
+
+        // 情况3：当前速度的刹车距离已经覆盖目标距离。
+        // 这对应近距离且正在减速/应当减速的场景，不再假设先停下再走。
+        const double stopDist = v0 * v0 / (2.0 * maxDecel);
+        if(stopDist >= s) {
+            const double delta = std::max(0.0, v0 * v0 - 2.0 * maxDecel * s);
+            return time + (v0 - sqrt(delta)) / maxDecel;
+        }
+
+        const double accToMaxTime = std::max(0.0, (maxSpeed - v0) / maxAccel);
+        const double accToMaxDist = (v0 + maxSpeed) * accToMaxTime / 2.0;
+        const double decFromMaxDist = maxSpeed * maxSpeed / (2.0 * maxDecel);
+
+        // 情况4：距离足够长，可以达到最大速度：加速-匀速-减速，标准梯形速度规划。
+        if(accToMaxDist + decFromMaxDist <= s) {
+            const double flatDist = s - accToMaxDist - decFromMaxDist;
+            return time + accToMaxTime + flatDist / maxSpeed + maxSpeed / maxDecel;
+        }
+
+        // 情况5：距离不足以达到最大速度：加速到峰值速度后立刻减速，三角形速度规划。
+        const double peakVel2 = (2.0 * s + v0 * v0 / maxAccel) / (1.0 / maxAccel + 1.0 / maxDecel);
+        const double peakVel = sqrt(std::max(v0 * v0, peakVel2));
+        return time + (peakVel - v0) / maxAccel + peakVel / maxDecel;
+    };
+
+    // x方向负责到点，y方向只估计横向速度消除时间；总时间取较慢的一维约束。
+    const double timeX = predict1d(dist, startVelX, maxVel, maxAcc, maxDec);
+    const double timeY = fabs(startVelY) / maxDec;
+    return std::max(timeX, timeY);
 }
 
 

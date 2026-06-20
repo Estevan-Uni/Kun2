@@ -199,6 +199,7 @@ class SkillUtils {
     bool predictBounceBall(const CVisionModule* pVision, const CGeoPoint targetPoint, CGeoPoint& bouncePoint, CVector& bounceVel);
 
     double predictBallArriveTime(double ballVel, CGeoPoint ballPos, CGeoPoint testpoint, double maxBallVel, const double rollFriction);
+    double predictMeArriveTime(const PlayerVisionT& me, CGeoPoint targetPoint);
 
     bool solveBackCenterArcByBackwardRays(const CGeoPoint& startPos, double startDir, const CGeoPoint& endPos, double endDir, CGeoPoint& center, double& radius, double minRadius = 150.0, double maxRadius = 2500.0, double radiusErr = 30.0);
   
