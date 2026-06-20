@@ -99,7 +99,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         fraredOn = 0;
         fraredOff = fraredOff >= 1024 ? 1024 : fraredOff + 1;
     }
-    if(fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER)) goBackBall = true;  // 如果角度偏差大，设置返回球位置
+    if((fabs(Utils::Normalize((ball.Pos()-me.Pos()).dir() - me.Dir())) > 30 * PARAM::Math::PI / 180) && (fabs((ballPos-me.Pos()).theta(Utils::Polar2Vector(1, me.Dir()))) > atan2(40, PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER))) goBackBall = true;  // 如果角度偏差大，设置返回球位置
     // if(fraredOn > 1)goBackBall = true;
     /*********************** set subTask ********************/
     double in_field_factor = -1.0;
@@ -108,7 +108,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
         if(fraredOn < BPFraredOn && fraredOff > 20){//not have ball
             if(goBackBall){
                 CGeoPoint gotoPoint = Utils::MakeInField(ballPos, 2*PARAM::Vehicle::V2::PLAYER_SIZE);
-                if((me.RawPos() - gotoPoint).mod() < 2 * 10){
+                if((me.RawPos() - gotoPoint).mod() < 5 * 10){
                     goBackBall = false;
                 }
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GoBackBall", COLOR_WHITE);

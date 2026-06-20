@@ -96,7 +96,7 @@ CVector CKickRegulation::getRobotSupportVel(int player, bool forceDebug){
     //     COLOR_CYAN
     // );
 
-    double rotateTime = 1.6; // 26.4.8, mly, 额外的旋转补偿系数
+    double rotateTime = 2.0; // 26.4.8, mly, 额外的旋转补偿系数
     if(IS_SIMULATION) rotateTime = 1.0;
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport * rotateTime;
     //calculate ball flat velocity plus rotate velocity contribute to robot, coeficent: coef4RealVel
@@ -313,15 +313,17 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         static double lastDir = me.RawDir();
-        double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
+        // double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
+        // if(player == 7) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500, -300), QString("IMU?:%1, %2").arg(RobotSensor::Instance()->IsIMUAvailable(player)).arg(me.ImuRotateVel()).toLatin1());
+        double rotVel = (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel();
         lastDir = me.RawDir();
         // rotVel = Utils::Normalize(me.RawDir()-lastDir)*PARAM::Vision::FRAME_RATE;
         // const auto meDir = me.RawDir();
         double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
         if(rotVel*compensateAngle < 0)compensateAngle = 0;
         // double meDir = me.RawDir() + (fabs(rotVel) > 2 ? compensateAngle : 0);
-        double meDir = me.RawDir() + pow((fabs(rotVel) / 12.0), 1.5) * compensateAngle; // 26.4.10, mly, 防止上一行写法出现的补偿角跳
-
+        double meDir = me.RawDir() + pow((fabs(rotVel) / 12.0), 0.1) * compensateAngle; // 26.4.10, mly, 防止上一行写法出现的补偿角跳
+        if(player == 7) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500, -300), QString("rotVel:%1, meDir:%2, compensateAngle:%3").arg(rotVel).arg(meDir).arg(compensateAngle).toLatin1());
         // bool isCompensated = fabs(rotVel) > 2; // old
         // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-6000, -20), fmt::format("RawDir:{:.2f}° Compensate:{} CompAngle:{:.2f}° meDir:{:.2f}°", me.RawDir()/M_PI*180, isCompensated ? "Yes" : "No", compensateAngle/M_PI*180, meDir/M_PI*180).c_str());
         

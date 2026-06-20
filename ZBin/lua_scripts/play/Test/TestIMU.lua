@@ -1,11 +1,11 @@
-local TEST_MODE = "goCmuRush"
--- local TEST_MODE = "circleMotion"
+-- local TEST_MODE = "goCmuRush"
+local TEST_MODE = "circleMotion"
 
 -- local TEST_SCENE = "turnOnly"
 -- local TEST_SCENE = "discreteTurn"
 -- local TEST_SCENE = "fanSwing"
-local TEST_SCENE = "moveAndTurn"
--- local TEST_SCENE = "lineMove"
+-- local TEST_SCENE = "moveAndTurn"
+local TEST_SCENE = "lineMove"
 
 local ROLE = "Kicker"
 local TURN_STEP = math.pi / 2

@@ -1,6 +1,6 @@
-local PLACE_POS = CGeoPoint:new_local(-3500,2000)
-local SHOOT_TARGET = CGeoPoint:new_local(-6000, 0)
-local TURN_DIR = math.pi / 4
+local PLACE_POS = CGeoPoint:new_local(-1000,2000)
+local SHOOT_TARGET = CGeoPoint:new_local(-5000, 2000)
+local TURN_DIR = math.pi
 local function getPassVel()
     local vel = function ()
         if messinew:getCanKickNow() then
@@ -41,7 +41,7 @@ firstState = "fetchBall",
 ["kick"] = {
     switch = function()
         debugEngine:gui_debug_x(SHOOT_TARGET)
-        if bufcnt(player.kickBall("Kicker"), 1 ,300) then
+        if bufcnt(player.kickBall("Kicker"), 500 ,300) then
             return "fetchBall"
         end
     end,

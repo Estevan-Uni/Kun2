@@ -807,8 +807,10 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 else newTask.player.FORCE_ACC = false;
                 newTask.player.pos = rot_center;
-                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum)));
-                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), COLOR_GREEN);
+                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum))); // 临时修改，6.21
+                // newTask.player.angle = Utils::Normalize((targetPoint - me.RawPos()).dir());
+                GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500, -500), QString("rotate angle:%1").arg(newTask.player.angle).toLatin1());
+                GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(50000, newTask.player.angle), COLOR_WHITE);
                 // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), QString("angle: %1").arg(KickRegulation::instance()->getRegulateAngle(robotNum)).toLatin1(), 10, COLOR_YELLOW);
                 newTask.player.dribble_power = DRIBBLE_POWER;
                 newTask.player.dribble_power = (newTask.player.style == XaviTurnV2 && !IS_SIMULATION && fabs(angleDiff) > PARAM::Math::PI / 4)? 0 : DRIBBLE_POWER;

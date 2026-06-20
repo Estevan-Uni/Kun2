@@ -2745,6 +2745,8 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     int fraredOff = RobotSensor::Instance()->fraredOff(vecNum);
     CGeoLine ballLine(ball.Pos(), ball.Vel().dir());
     CGeoPoint ballLineProjection = ballLine.projection(me.RawPos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, me.RawDir()));
+
+    double me_ball_target_angle = fabs(Utils::Normalize((me.RawPos() - ball.RawPos()).dir() - (targetPoint - ball.RawPos()).dir())); // for retreat
     // default
     int getBallMode = GetBallModes::INTER;
     bool modeFixed = false; // 一些judge下锁定判断结果
@@ -2867,24 +2869,33 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, 0), QString("%1:rush case6").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = GetBallModes::RUSH;
         }
+
+        if(!modeFixed && lastGetBallMode == GetBallModes::RETREAT){
+            if(me_ball_target_angle > 120 * PARAM::Math::PI / 180){
+                getBallMode = GetBallModes::INTER;
+            }else{
+                getBallMode = GetBallModes::RETREAT;
+            }
+        }
     }
 
     /************** special case *******************/
     // 1. rush特殊处理，减少吸球转身
-    // if(ball.Vel().mod() > MIN_BALL_MOVING_VEL && getBallMode == GetBallModes::RUSH) {
-    //     CVector target2ball = ball.RawPos() - targetPoint;
-    //     CVector me2ball = ball.RawPos() - me.RawPos();
-    //     bool ballMovingAwayFromTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball > 0;
-    //     bool ballMovingAwayFromMe = me2ball.mod() > 1e-5 && ball.Vel() * me2ball > 0;
-    //     double me_ball_target_angle = fabs(Utils::Normalize((me.RawPos() - ball.RawPos()).dir() - (targetPoint - ball.RawPos()).dir()));
-    //     bool ballStaticAndFarFromTarget = ball.Vel().mod() <= 800 && me_ball_target_angle < 60 * PARAM::Math::PI / 180 && targetPoint.dist(ball.RawPos()) > 1000;
-    //     bool canRetreat = ballMovingAwayFromTarget && ballMovingAwayFromMe;
+    bool USE_RETREAT = false;
+    if(USE_RETREAT && ball.Vel().mod() > MIN_BALL_MOVING_VEL && getBallMode == GetBallModes::RUSH) {
+        CVector target2ball = ball.RawPos() - targetPoint;
+        CVector me2ball = ball.RawPos() - me.RawPos();
+        bool ballMovingAwayFromTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball > 0;
+        bool ballMovingAwayFromMe = me2ball.mod() > 1e-5 && ball.Vel() * me2ball > 0;
+        
+        bool ballStaticAndFarFromTarget = ball.Vel().mod() <= 800 && me_ball_target_angle < 60 * PARAM::Math::PI / 180 && targetPoint.dist(ball.RawPos()) > 1000;
+        bool canRetreat = ballMovingAwayFromTarget && ballMovingAwayFromMe;
 
-    //     if(canRetreat) {
-    //         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -600), QString("retreat case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
-    //         getBallMode = GetBallModes::RETREAT;
-    //     }
-    // }
+        if(canRetreat) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -600), QString("retreat case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+            getBallMode = GetBallModes::RETREAT;
+        }
+    }
 
     // 2. 防止inter原地等球导致被对方抢先
     // if( !isSimulation &&
