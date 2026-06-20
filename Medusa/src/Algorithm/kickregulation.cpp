@@ -63,7 +63,10 @@ CVector CKickRegulation::getRobotSupportVel(int player, bool forceDebug){
     double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
     // rotVel = Utils::Normalize(me.RawDir()-lastDir)*PARAM::Vision::FRAME_RATE;
     // const auto meDir = me.Dir();//my direction
-    double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+    // double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+    const double dt = delayFrame / PARAM::Vision::FRAME_RATE;
+    double compensateAngle = rotVel * dt - 0.5 * std::copysign(200.0, rotVel) * dt * dt;
+    if (fabs(rotVel) < 1e-6 || rotVel * compensateAngle < 0) compensateAngle = 0;
     if(rotVel*compensateAngle < 0)compensateAngle = 0;
         double meDir = me.RawDir() + (fabs(rotVel) > 2 ? compensateAngle : 0);
     // double meDir = me.RawDir() + pow((fabs(rotVel) / 9), 2) * compensateAngle; //?怎么这里还有 - mly 2026.5.17
@@ -239,7 +242,10 @@ CVector CKickRegulation::predictWithKickPower(const int player,const double kick
     }
     meSupportVel = 0.5*meSupportVel;
     double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player)) ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
-    double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+    // double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+    const double dt = delayFrame / PARAM::Vision::FRAME_RATE;
+    double compensateAngle = rotVel * dt - 0.5 * std::copysign(200.0, rotVel) * dt * dt;
+    if (fabs(rotVel) < 1e-6 || rotVel * compensateAngle < 0) compensateAngle = 0;
     if(rotVel*compensateAngle < 0)compensateAngle = 0;
     double meDir = me.RawDir() + (fabs(rotVel) > 2 && fabs(rotVel) < 4 ? compensateAngle : 0);
     const auto RkickVx = std::sqrt(kickPower*coef4Chip*PARAM::Physics::G*1000/(2*std::tan(chipDegree/180.0*M_PI)));
@@ -313,13 +319,16 @@ double CKickRegulation::regulateCheck(int player, double needBallVel, double nee
         const double needVel = needBallVel;
         const CVector originBallVelNeed = Utils::Polar2Vector(needVel,needDir);
         static double lastDir = me.RawDir();
-        // double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
+        double rotVel = ((IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player))  ? (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel() : me.ImuRotateVel());
         // if(player == 7) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500, -300), QString("IMU?:%1, %2").arg(RobotSensor::Instance()->IsIMUAvailable(player)).arg(me.ImuRotateVel()).toLatin1());
-        double rotVel = (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel();
+        // double rotVel = (1-coef4RealRotVel)*me.RotVel()+coef4RealRotVel*me.RawRotVel();
         lastDir = me.RawDir();
         // rotVel = Utils::Normalize(me.RawDir()-lastDir)*PARAM::Vision::FRAME_RATE;
         // const auto meDir = me.RawDir();
-        double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+        // double compensateAngle = (rotVel * delayFrame / PARAM::Vision::FRAME_RATE - 1/2.0*200*pow(delayFrame / PARAM::Vision::FRAME_RATE,2));
+        const double dt = delayFrame / PARAM::Vision::FRAME_RATE;
+        double compensateAngle = rotVel * dt - 0.5 * std::copysign(200.0, rotVel) * dt * dt;
+        if (fabs(rotVel) < 1e-6 || rotVel * compensateAngle < 0) compensateAngle = 0;
         if(rotVel*compensateAngle < 0)compensateAngle = 0;
         // double meDir = me.RawDir() + (fabs(rotVel) > 2 ? compensateAngle : 0);
         double meDir = me.RawDir() + pow((fabs(rotVel) / 12.0), 0.1) * compensateAngle; // 26.4.10, mly, 防止上一行写法出现的补偿角跳
@@ -442,9 +451,12 @@ double CKickRegulation::getRegulateAngle(int player) {
     //     return 0.0;
     // }
     auto& me = vision->ourPlayer(player);
-    rotateDirection = me.RawRotVel() > 0 ? 1 : -1; // 旋转方向
-    double factor = rotateDirection < 0 ? 1.0 : 0.95;
-    return rotateDirection * compensateAngleValue * factor * 1.0;
+    double rotVel = (IS_SIMULATION || !RobotSensor::Instance()->IsIMUAvailable(player)) ? (1 - coef4RealRotVel) * me.RotVel() + coef4RealRotVel * me.RawRotVel() : me.ImuRotateVel();
+    constexpr double ROT_VEL_DEADBAND = 0.2;
+    if (fabs(rotVel) > ROT_VEL_DEADBAND) getBallRotateDirection[player] = rotVel > 0 ? 1 : -1;
+    if (getBallRotateDirection[player] == 0) return 0.0;
+    double factor = getBallRotateDirection[player] < 0 ? 1.0 : 0.95;
+    return getBallRotateDirection[player] * compensateAngleValue * factor;
 }
 
 double CKickRegulation::getZbreakRegulateAngle(int player) {

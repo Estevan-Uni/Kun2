@@ -233,6 +233,9 @@ void CCircleMotionV2::clearParam()
     vn0_vec = CVector(0, 0);
     last_vn = CVector(0, 0);
     deltheta_l_0 = 0;
+
+    cristianoImuAngle = 0;
+    cristianoImuAngleInitialized = false;
 }
 
 void CCircleMotionV2::plan(const CVisionModule *pVision){
@@ -897,43 +900,100 @@ void CCircleMotionV2::trackCircle(
         }
 
     }
-    else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
-    {
-        double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
+    // else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
+    // {
+    //     double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
+    //     angle_dist = Utils::Normalize(circle_out_angle - me.RawDir());
+    //     // double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
+    //     double vy_factor = 1;
+    //     double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
+    //     double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
+    //     if (radius > 110)
+    //     {
+    //         vy_factor = 1.0;
+    //         dot_vw*=1.2;
+    //     }
+    //     dot_vw = rotateMaxAcc;
+    //     double aw_real, time_acc, time_dec, time_flat, time_all;
+    //     // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+    //     double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+    //     if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
+    //     compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+    //     rotVel = rotVelNow + aw_real*delt;
+    //     double ct, st;
+    //     st = sin(0.23515097);
+    //     ct = cos(0.23515097);
+    //     double l = sqrt(pow(23,2)+pow(96,2));
+    //     double vx, vy;
+    //     if(rotVel > 0){
+    //         vx = rotVel*l*st;
+    //         vy = -rotVel*l*ct;
+    //     }
+    //     else{
+    //         vx = -rotVel*l*st;
+    //         vy = -rotVel*l*ct;
+    //     }
+    //     // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
+    //     // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
+    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
+    //     nextSpeed = CVector(vx + vx_offset, vy);
+    // }
+    else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) { // 新车imu版本
+        bool useCristianoImu = globalImu && use_imu[vecNum] && !isSim;
+        double rotVelNow = useCristianoImu ? me.ImuRotateVel() : rawRotVelRatio * me.RawRotVel() + (1 - rawRotVelRatio) * rotVel;
         angle_dist = Utils::Normalize(circle_out_angle - me.RawDir());
-        // double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
-        double vy_factor = 1;
-        double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
-        double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
-        if (radius > 110)
-        {
-            vy_factor = 1.0;
-            dot_vw*=1.2;
-        }
+
+        double dot_vw_2 = pow(ffmax, 2) / (m_car * radius * radius + I_car);
+        double dot_vw = dot_vw_2 > 0 ? sqrt(dot_vw_2) : 0;
+        if (radius > 110) dot_vw *= 1.2;
         dot_vw = rotateMaxAcc;
+
         double aw_real, time_acc, time_dec, time_flat, time_all;
-        // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-        double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-        if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
-        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-        rotVel = rotVelNow + aw_real*delt;
-        double ct, st;
-        st = sin(0.23515097);
-        ct = cos(0.23515097);
-        double l = sqrt(pow(23,2)+pow(96,2));
+        double acc_factor = isSim ? 3.5 : 2 - 0.001 * log2(fmax(fabs(angle_dist), 1e-6));
+        if (task().player.FORCE_ACC) dot_vw = task().player.force_acc;
+
+        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0,
+                        aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+
+        const double plannedRotVel = rotVelNow + aw_real * delt;
+        const double st = sin(0.23515097);
+        const double ct = cos(0.23515097);
+        const double l = sqrt(pow(23, 2) + pow(96, 2));
+
         double vx, vy;
-        if(rotVel > 0){
-            vx = rotVel*l*st;
-            vy = -rotVel*l*ct;
+        if (plannedRotVel > 0) {
+            vx = plannedRotVel * l * st;
+            vy = -plannedRotVel * l * ct;
+        } else {
+            vx = -plannedRotVel * l * st;
+            vy = -plannedRotVel * l * ct;
         }
-        else{
-            vx = -rotVel*l*st;
-            vy = -rotVel*l*ct;
-        }
-        // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
-        // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
+
         nextSpeed = CVector(vx + vx_offset, vy);
+
+        if (useCristianoImu) {
+            double angleStep = plannedRotVel * delt;
+            if (!cristianoImuAngleInitialized) {
+                const auto previousCommand = VisionModule::Instance()->previousCommand(vecNum, 1);
+                const double imuDirBias = pVision->ourPlayer(vecNum).ImuDirBias();
+                const bool previousImuCommandValid = previousCommand.cycle == pVision->getCycle() - 1 && previousCommand.use_dir;
+                cristianoImuAngle = previousImuCommandValid ? Utils::Normalize(previousCommand.rot_speed - imuDirBias) : me.RawDir();
+                cristianoImuAngleInitialized = true;
+                angleStep = 0;
+            }
+
+            double remainingAngle = Utils::Normalize(circle_out_angle - cristianoImuAngle);
+            if (angleStep * remainingAngle > 0 && fabs(angleStep) > fabs(remainingAngle)) angleStep = remainingAngle;
+
+            cristianoImuAngle = Utils::Normalize(cristianoImuAngle + angleStep);
+            imu_flag = true;
+            rotVel = Utils::Normalize(cristianoImuAngle + pVision->ourPlayer(vecNum).ImuDirBias());
+        } else {
+            cristianoImuAngleInitialized = false;
+            imu_flag = false;
+            rotVel = plannedRotVel;
+        }
+
     }
     else if (circleMode == XaviTurnV2) 
     {
@@ -969,6 +1029,7 @@ void CCircleMotionV2::trackCircle(
         }
     }
 
+    if (circleMode != Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) cristianoImuAngleInitialized = false;
     //debug
     if (show_CircleMotionV2_plot)
     {

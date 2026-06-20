@@ -38,7 +38,7 @@ gTestPlay = "TestRegulation"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {7},
+        ["Kicker"]   = {5},
         ["Goalie"]   = {Goalie},
         -- ["Goalie"]   = {13},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai

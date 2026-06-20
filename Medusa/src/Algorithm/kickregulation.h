@@ -3,6 +3,7 @@
 
 #include "singleton.hpp"
 #include "geometry.h"
+#include "staticparams.h"
 #include <deque>
 
 template <typename T>
@@ -50,6 +51,7 @@ private:
     CVector getRobotSupportVel(int player, bool forceDebug = false);
     bool needCompensateAngle;
     int rotateDirection;
+    int getBallRotateDirection[PARAM::Field::MAX_PLAYER] = {};
     SlideWindow<double> needDirHistory;
     SlideWindow<double> needBallVelHistory;
     SlideWindow<double> rotateVelHistory;

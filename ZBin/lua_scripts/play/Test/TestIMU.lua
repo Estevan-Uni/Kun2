@@ -1,5 +1,6 @@
 -- local TEST_MODE = "goCmuRush"
-local TEST_MODE = "circleMotion"
+-- local TEST_MODE = "circleMotion"
+local TEST_MODE = "switchMode"
 
 -- local TEST_SCENE = "turnOnly"
 -- local TEST_SCENE = "discreteTurn"
@@ -13,6 +14,8 @@ local DISCRETE_TURN_STEP = math.pi / 180 * 90
 local DISCRETE_TURN_INTERVAL = 60
 local FAN_SWING_RANGE = math.pi / 180 * 30
 local FAN_SWING_SPEED = math.pi / 180 * 2
+local MODE_SWITCH_TARGET_DIR = math.pi / 180 * 0
+local MODE_SWITCH_INTERVAL = 180
 local CONTINUOUS_TURN_STEP = math.pi / 180 * 0.5
 local ARRIVE_ANGLE = math.pi / 180 * 5
 local ARRIVE_DIST = 1000
@@ -42,9 +45,14 @@ local discreteTurnIndex = 0
 local discreteTurnCounter = DISCRETE_TURN_INTERVAL
 local fanSwingAngle = 0
 local fanSwingDir = 1
+local modeSwitchCounter = 0
 
 local function isCircleMode()
   return TEST_MODE == "circleMotion"
+end
+
+local function isSwitchMode()
+  return TEST_MODE == "switchMode"
 end
 
 local function isDiscreteTurnScene()
@@ -82,6 +90,9 @@ end
 
 local function targetDir(step)
   ensureBase()
+  if isSwitchMode() then
+    return Utils.Normalize(MODE_SWITCH_TARGET_DIR)
+  end
   if isDiscreteTurnScene() then
     return Utils.Normalize(baseDir + discreteTurnIndex * DISCRETE_TURN_STEP)
   end
@@ -133,6 +144,15 @@ local function updateFanSwing()
   end
 end
 
+local function modeSwitchReady()
+  modeSwitchCounter = modeSwitchCounter + 1
+  if modeSwitchCounter >= math.max(1, MODE_SWITCH_INTERVAL) then
+    modeSwitchCounter = 0
+    return true
+  end
+  return false
+end
+
 local function currentPos()
   return player.pos(ROLE)
 end
@@ -142,6 +162,9 @@ local function moveTarget(step)
 end
 
 local function targetPos(step)
+  if isSwitchMode() then
+    return currentPos()
+  end
   if isFanSwingScene() then
     return currentPos()
   end
@@ -201,6 +224,28 @@ local function showMode(step)
   debugEngine:gui_debug_arc(center, CIRCLE_RADIUS, 0, 360)
 end
 
+local function goCmuRushTask(step)
+  return task.goCmuRush(function() return targetPos(step) end,
+                        function() return targetDir(step) end,
+                        _,
+                        GOTO_FLAG)
+end
+
+local function circleMotionTask(step)
+  if isLineMoveScene() and not isSwitchMode() then
+    return task.goCircleV2(function() return targetPos(step) end,
+                           CIRCLE_RADIUS,
+                           function() return targetDir(step) end,
+                           CIRCLE_USE_DIR,
+                           CIRCLE_LINE_STYLE)
+  end
+  return task.goCircleV2(function() return circleCenter(step) end,
+                         CIRCLE_RADIUS,
+                         function() return targetDir(step) end,
+                         CIRCLE_USE_DIR,
+                         CIRCLE_STYLE)
+end
+
 local function rotateTask(step)
   if isFanSwingScene() then
     if isCircleMode() then
@@ -217,27 +262,13 @@ local function rotateTask(step)
                           _,
                           CVector:new_local(0, 0))
   end
-  if isCircleMode() then
-    if isLineMoveScene() then
-      return task.goCircleV2(function() return targetPos(step) end,
-                             CIRCLE_RADIUS,
-                             function() return targetDir(step) end,
-                             CIRCLE_USE_DIR,
-                             CIRCLE_LINE_STYLE)
-    end
-    return task.goCircleV2(function() return circleCenter(step) end,
-                           CIRCLE_RADIUS,
-                           function() return targetDir(step) end,
-                           CIRCLE_USE_DIR,
-                           CIRCLE_STYLE)
-  end
-  return task.goCmuRush(function() return targetPos(step) end,
-                        function() return targetDir(step) end,
-                        _,
-                        GOTO_FLAG)
+  return isCircleMode() and circleMotionTask(step) or goCmuRushTask(step)
 end
 
 local function firstState()
+  if isSwitchMode() then
+    return "switchGoCmuRush"
+  end
   if isFanSwingScene() then
     return "fanSwing"
   end
@@ -253,6 +284,36 @@ end
 gPlayTable.CreatePlay{
 
 firstState = firstState(),
+
+["switchGoCmuRush"] = {
+  switch = function()
+    showMode(1)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3800), string.format("active: goCmuRush / switch: %d/%d", modeSwitchCounter, MODE_SWITCH_INTERVAL))
+    if not isSwitchMode() then
+      return firstState()
+    end
+    if modeSwitchReady() then
+      return "switchCircleMotion"
+    end
+  end,
+  Kicker = goCmuRushTask(1),
+  match = ""
+},
+
+["switchCircleMotion"] = {
+  switch = function()
+    showMode(1)
+    debugEngine:gui_debug_msg(CGeoPoint:new_local(-4500, 3800), string.format("active: circleMotion / switch: %d/%d", modeSwitchCounter, MODE_SWITCH_INTERVAL))
+    if not isSwitchMode() then
+      return firstState()
+    end
+    if modeSwitchReady() then
+      return "switchGoCmuRush"
+    end
+  end,
+  Kicker = circleMotionTask(1),
+  match = ""
+},
 
 ["continuousTurn"] = {
   switch = function()

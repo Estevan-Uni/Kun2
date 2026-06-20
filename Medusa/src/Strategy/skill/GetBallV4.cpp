@@ -802,6 +802,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 // newTask.player.style = AroundTurnV2;
                 // newTask.player.style = XaviTurnV2;
                 if(fraredOn < 25) {
+                    GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(0, 100), QString("ROTATE SLOWDOWN!!!").toLatin1(), COLOR_YELLOW);
                     newTask.player.FORCE_ACC = true;
                     newTask.player.force_acc = 30;
                 }
@@ -1962,11 +1963,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             }
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("regulate power: %1").arg(power).toLatin1(), COLOR_YELLOW);
         }
-        if(!isParamTest)
-        { power = KickRegulation::instance()->regulateCheck(robotNum, power, getballTask.player.angle, chip, precision*PARAM::Math::PI/180.0, false, true);
+        // if(!isParamTest)
+        // { power = KickRegulation::instance()->regulateCheck(robotNum, power, getballTask.player.angle, chip, precision*PARAM::Math::PI/180.0, false, true);
 
-            // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("regulate power: %1").arg(power).toLatin1(), COLOR_YELLOW);
-        }
+        //     // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1000), QString("regulate power: %1").arg(power).toLatin1(), COLOR_YELLOW);
+        // }
         
         // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + CVector(-200, -1200), QString("get power: %1").arg(power).toLatin1(), COLOR_YELLOW);
         // if(power > 0.1 || nowkick>0)

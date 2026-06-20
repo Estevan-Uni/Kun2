@@ -92,6 +92,9 @@ private:
 
     // for bachshift
     CGeoPoint center_history;
+
+    double cristianoImuAngle = 0;
+    bool cristianoImuAngleInitialized = false;
 };
 
 #endif // CCIRCLEMOTION_H
