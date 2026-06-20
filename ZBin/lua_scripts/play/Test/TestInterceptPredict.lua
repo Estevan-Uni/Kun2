@@ -7,7 +7,7 @@ local KICK_POS = CGeoPoint:new_local(3500, -1000)
 local INTER_WAIT_POS = CGeoPoint:new_local(-3500, -1000)
 local KICK_TARGET = CGeoPoint:new_local(-3500, -3500)
 
-local KICK_POWER = 3000
+local KICK_POWER = 4500
 local KICK_FLAG = flag.dribble + flag.safe + flag.rush + flag.kick
 local MOVE_FLAG = flag.dodge_ball + flag.our_ball_placement + flag.allow_dss
 local DRIBBLE_FLAG = flag.dribbling + flag.allow_dss

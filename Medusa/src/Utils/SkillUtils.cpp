@@ -62,6 +62,9 @@ namespace {
     double predict_me_max_vel = 3000.0;
     double predict_me_max_acc = 4500.0;
     double predict_me_max_dec = 4500.0;
+    double pre_dec_factor = 1.3;
+    double simu_pre_acc_factor = 1.1;
+    double simu_pre_dec_factor = 1.1;
 
     bool twoSegFric;
     bool useBallModelV2 = false;
@@ -120,6 +123,9 @@ SkillUtils::SkillUtils():_isInFlyTime(false), firstChipState(false), secondChipS
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_LINE, "MessiNew/weakPassLine", -2300);
     ZSS::ZParamManager::instance()->loadParam(WEAK_PASS_SIDE, "MessiNew/weakPassSide", 1500);
     ZSS::ZParamManager::instance()->loadParam(pre_acc_factor, "CGotoPositionV2/pre_acc_factor", 1.3);
+    ZSS::ZParamManager::instance()->loadParam(pre_dec_factor, "CGotoPositionV2/pre_dec_factor", 1.3);
+    ZSS::ZParamManager::instance()->loadParam(simu_pre_acc_factor, "CGotoPositionV2/simu_pre_acc_factor", 1.1);
+    ZSS::ZParamManager::instance()->loadParam(simu_pre_dec_factor, "CGotoPositionV2/simu_pre_dec_factor", 1.1);
     ZSS::ZParamManager::instance()->loadParam(near_pre_acc_factor, "CGotoPositionV2/near_pre_acc_factor", 1.0);
     ZSS::ZParamManager::instance()->loadParam(predict_me_max_vel, "CGotoPositionV2/pre_max_vel", 3000.0);
     ZSS::ZParamManager::instance()->loadParam(predict_me_max_acc, "CGotoPositionV2/MNormalAcc_New", 4500.0);
@@ -840,8 +846,18 @@ double SkillUtils::predictMeArriveTime(const PlayerVisionT& me, CGeoPoint target
     const CVector me2Target = targetPoint - me.Pos();
     const double dist = me2Target.mod();
     const double maxVel = std::max(1.0, predict_me_max_vel);
-    const double maxAcc = std::max(1.0, predict_me_max_acc);
-    const double maxDec = std::max(1.0, predict_me_max_dec);
+    double maxAcc = std::max(1.0, predict_me_max_acc);
+    double maxDec = std::max(1.0, predict_me_max_dec);
+
+    // 旧版同款放缩处理
+    if(isSimulation) {
+        maxAcc /= simu_pre_acc_factor;
+        maxDec /= simu_pre_dec_factor;
+    }
+    else{
+        maxAcc /= pre_acc_factor;
+        maxDec /= pre_dec_factor;
+    }
 
     CVector targetDir(1.0, 0.0);
     if(dist > 1e-6) {
