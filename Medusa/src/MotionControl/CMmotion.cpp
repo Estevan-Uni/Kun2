@@ -54,7 +54,7 @@ double sim_dec_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/s
 double sim_rot_acc_factor = ZSS::ZParamManager::instance()->value("CGotoPositionV2/sim_rot_acc_factor",QVariant(2.0)).toDouble();
 double acc_ff_gain = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AccFeedforward", QVariant(1)).toDouble();
 double ang_acc_ff_gain = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AngAccFeedforward", QVariant(0.2)).toDouble();
-double jerk_limit = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(8000)).toDouble();
+double jerk_limit = ZSS::ZParamManager::instance()->value("CGotoPositionV2/JerkLimit", QVariant(100000)).toDouble();
 double ang_jerk_limit = ZSS::ZParamManager::instance()->value("CGotoPositionV2/AngJerkLimit", QVariant(2000)).toDouble();
 double end_speed_scale_dist = ZSS::ZParamManager::instance()->value("CGotoPositionV2/EndSpeedScaleDist", QVariant(800)).toDouble();
 double end_speed_scale_min = ZSS::ZParamManager::instance()->value("CGotoPositionV2/EndSpeedScaleMin", QVariant(0.2)).toDouble();
@@ -855,29 +855,33 @@ void goto_point_omni( const PlayerPoseT& start,
     // double max_speed_scaled = max_speed * speed_scale;
     bool near_zero_target = target_vel.mod()<end_speed_scale_target_vel;
     if(acc_ff_gain>1e-6){
-       
-        if(!near_zero_target || (near_zero_target && dist_to_target > end_speed_scale_dist)){
+        // Only apply feedforward gain when the acceleration vector has a
+        // positive projection onto the velocity vector (i.e. we want to
+        // speed up, not slow down). Applying acc_ff_gain during deceleration
+        // makes braking too aggressive, causing premature emergency stops
+        // and staircase velocity drops (jerky motion).
+        bool is_accelerating = (a * v) > 0;
+        if(is_accelerating && (!near_zero_target || (near_zero_target && dist_to_target > end_speed_scale_dist))){
             a=a*(1+acc_ff_gain);
         }
-        
     }
-    // if(jerk_limit >1e-6){
-    //     static CVector last_accel(0,0);
-    //     if (dist_to_target<jerk_reset_dist && v.mod()<jerk_reset_speed){
-    //         last_accel=CVector(0,0);
-    //     }
-    //     double max_delta =jerk_limit*FRAME_PERIOD;
-    //     double ax=clamp_value(a.x(),last_accel.x()-max_delta,last_accel.x()+max_delta);
-    //     double ay=clamp_value(a.y(),last_accel.y()-max_delta,last_accel.y()+max_delta);
-    //     a.setVector(ax,ay);
-    //     last_accel =a;
-    // }
-    // if(near_zero_target && max_decel>1e-6 && v.mod()>1e-6){
-    //     double stop_dist = v.mod()*v.mod()/(2*max_decel);
-    //     if(dist_to_target<stop_dist){
-    //         a = v.unit()*(-max_decel);
-    //     }
-    // }
+    if(jerk_limit >1e-6){
+        static CVector last_accel(0,0);
+        if (dist_to_target<jerk_reset_dist && v.mod()<jerk_reset_speed){
+            last_accel=CVector(0,0);
+        }
+        double max_delta =jerk_limit*FRAME_PERIOD;
+        double ax=clamp_value(a.x(),last_accel.x()-max_delta,last_accel.x()+max_delta);
+        double ay=clamp_value(a.y(),last_accel.y()-max_delta,last_accel.y()+max_delta);
+        a.setVector(ax,ay);
+        last_accel =a;
+    }
+    if(near_zero_target && max_decel>1e-6 && v.mod()>1e-6){
+        double stop_dist = v.mod()*v.mod()/(2*max_decel);
+        if(dist_to_target<stop_dist){
+            a = v.unit()*(-max_decel);
+        }
+    }
     double rotateFactor;
     double selfSpeed = start.Vel().mod();
 
