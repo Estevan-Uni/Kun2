@@ -17,7 +17,7 @@ local lineMotionPos = {
 local ballPos = CGeoPoint:new_local(700, 2000)
 local startPos = CGeoPoint:new_local(500, 4000)
 local startAng = math.pi/2
-local circleMode =5  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
+local circleMode =2  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
 local vel = CVector:new_local(0, 0)
 local maxvel=0
 local time = 120
@@ -177,45 +177,23 @@ firstState = "LineMotionBack",
 
 ["testCircleMotion"] = {
   switch = function()
-    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(-6000,4000)) < 300, 50) then
-    --   return "circleMotionBack"
-    -- end
     if bufcnt(true,500) then
         return "circleMotionBack"
     end
   end,
-  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
+  -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=π (朝左)
   Kicker = task.goCircleV2(ball.pos(), 500, math.pi, 0, circleMode),
-  -- Kicker = task.zget(CGeoPoint:new_local(-6000,4000),_,0),
-    -- Kicker = function()
-    --     debugEngine:gui_debug_arc(testPos[7], 200, 0, 360)
-    --     return task.goCircleV2(testPos[7], 200, 0, 0, circleMode)
-    -- end,
-
   match = ""
 },
 
 ["circleMotionBack"] = {
   switch = function()
-    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(6000,4000)) < 300, 50) then
-    --   return "testCircleMotion"
-    -- end
-    -- if bufcnt(player.toPointDist("Kicker", ball.pos())<300,100) then
-    --   return "testCircleMotion"
-    -- end
     if bufcnt(true,500) then
         return "testCircleMotion"
     end
   end,
-  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
+  -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=0 (朝右)
   Kicker = task.goCircleV2(ball.pos(), 500, 0, 0, circleMode),
-  -- Kicker = task.zget(CGeoPoint:new_local(6000,-4000),_,0),
-  -- Kicker = function()
-  --   debugEngine:gui_debug_arc(testPos[6], 200, 0, 360)
-  --   return task.goCircleV2(testPos[6], 200, math.pi, 0, circleMode)
-  -- end,
   match = ""
 },
 
