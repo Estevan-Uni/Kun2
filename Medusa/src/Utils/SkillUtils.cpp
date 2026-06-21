@@ -506,6 +506,18 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                         }
                     }
 
+                    if(dontHaveValidLastTestPoint){ // 浅换个逻辑，如果没有找到可行点就前往垂足，这样可以彻底弃用旧循环；如果不弃用旧版且不进行兜底，则会有很长一段时间 截球点在球上
+                        testPoint = ballLine.projection(me.Pos());
+                        ballArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), testPoint, maxBallVel, ballAcc);
+                        meArriveTime = predictMeArriveTime(me, testPoint);
+                        deltaTime = ballArriveTime - meArriveTime;
+                        lasttestpoint[robotNum] = testPoint;
+                        lastTimeValid = true;
+                        dontHaveValidLastTestPoint = false;
+                        refMeTimeFlow[robotNum] = meArriveTime;
+                        refBallTimeFlow[robotNum] = ballArriveTime;
+                    }
+
                     // if(!lastTimeValid) {
                     //     dontHaveValidLastTestPoint = true;
                     // }

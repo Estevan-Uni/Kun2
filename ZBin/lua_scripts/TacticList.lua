@@ -246,6 +246,7 @@ gTestPlayTable = {
     "Test/Freekick",
     "Test/TestNewMessi",
     "Test/TestRectangle",
+    "Test/TestMicroMove",
     "Test/TestGoaliePassPos",
     "Test/TestNewMessiAndZattackNew",
     "Test/TestZGetNew",

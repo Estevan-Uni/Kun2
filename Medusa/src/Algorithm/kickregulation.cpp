@@ -99,7 +99,7 @@ CVector CKickRegulation::getRobotSupportVel(int player, bool forceDebug){
     //     COLOR_CYAN
     // );
 
-    double rotateTime = 2.0; // 26.4.8, mly, 额外的旋转补偿系数
+    double rotateTime = 1.6; // 26.4.8, mly, 额外的旋转补偿系数
     if(IS_SIMULATION) rotateTime = 1.0;
     const auto meSupportVel = ((1-coef4RealVel)*me.Vel()+coef4RealVel*me.RawVel())+rotateSupport * rotateTime;
     //calculate ball flat velocity plus rotate velocity contribute to robot, coeficent: coef4RealVel

@@ -581,7 +581,8 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 
-    imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
+    // imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
+    imu_flag =  globalImu && use_imu[vecNum];
     bool writeFile = false;
     if(writeFile){
         if(isSim){

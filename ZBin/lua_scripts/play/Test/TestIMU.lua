@@ -1,6 +1,6 @@
 -- local TEST_MODE = "goCmuRush"
--- local TEST_MODE = "circleMotion"
-local TEST_MODE = "switchMode"
+local TEST_MODE = "circleMotion"
+-- local TEST_MODE = "switchMode"
 
 -- local TEST_SCENE = "turnOnly"
 -- local TEST_SCENE = "discreteTurn"

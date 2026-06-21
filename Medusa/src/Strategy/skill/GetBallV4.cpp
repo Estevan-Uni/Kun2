@@ -643,7 +643,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                         if(mildRush || ballplacement /*|| IS_SIMULATION*/)run_dist = fmin(BallModel::instance()->flatMoveDist(ball.Vel(), traj_time*0.8), PARAM::Field::PENALTY_AREA_DEPTH / 2.0)*0.9;
                         run_dist = fmax(20, run_dist);
                         if(ball.Vel().mod() < 500 || (me.Pos().dist(ball.Pos()) < 200) || (me.Pos().dist(ball.Pos()) < 300 && fabs(errorAngle) > (20.0/180.0*PARAM::Math::PI))) {
-                            run_dist = 80.0; // 50.0; // 6.2, mly
+                            run_dist = 50.0; // 50.0; // 6.2, mly
                         }
     //                    double vclose = fmin(fmax(ball.Vel().mod()+400, RUSH_SPEED), 4000);
 
@@ -678,7 +678,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                             if(ready2acc)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-3100),QString("high vclose!!").toLatin1(),COLOR_GREEN);
                         }
                         if(fraredOn>1){
-                            run_dist = 20;
+                            run_dist = 10; // 20
                             // vclose = fmax(ball.Vel().mod(), 0);
                             vclose = fmax(ball.Vel().mod() - fraredOn * 100, 0);
                             if(fraredOn > 10)
@@ -808,8 +808,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 else newTask.player.FORCE_ACC = false;
                 newTask.player.pos = rot_center;
-                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum))); // 临时修改，6.21
-                // newTask.player.angle = Utils::Normalize((targetPoint - me.RawPos()).dir());
+                // newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum)));
+                newTask.player.angle = Utils::Normalize((targetPoint - me.RawPos()).dir());
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500, -500), QString("rotate angle:%1").arg(newTask.player.angle).toLatin1());
                 GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(50000, newTask.player.angle), COLOR_WHITE);
                 // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), QString("angle: %1").arg(KickRegulation::instance()->getRegulateAngle(robotNum)).toLatin1(), 10, COLOR_YELLOW);

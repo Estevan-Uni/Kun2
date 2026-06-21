@@ -422,8 +422,11 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double alpha = 1.0;
     // In chassis S-curve mode, applying alpha would reintroduce an upper-layer
     // velocity ramp and make the braking decision inconsistent with robot.cpp.
+    double decayRatio = 0.5;
     if (!useChassisSCurve && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
-        alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
+        // alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
+        if(dist >= (DIST_REACH_CRITICAL * decayRatio)) alpha = dist / DIST_REACH_CRITICAL; // 同样，新车在上述衰减下会有静差 mly, 6.21
+        else alpha = decayRatio; 
     }
 
     CVector localVel = (globalVel*alpha).rotate(-self.Dir());		// 车自己坐标系里面的速度
@@ -445,7 +448,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         rotVel = control.getNextStep().RotVel();	
         if ((fabs(Utils::Normalize(final.Dir() - self.RawDir())) <= PARAM::Math::PI * 10 / 180) && !isGoalie) {
             //用前者会小幅抖动，用后三句会很稳
-            rotVel /= 2;
+            rotVel /= 2; // 针对新车，此处不发挥作用（使用imu改为下发角度） mly, 6.21
         }
     }
     // static CGeoPoint lastPos[PARAM::ROBOTNUM];

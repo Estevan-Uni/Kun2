@@ -27,7 +27,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestBreak"
 -- gTestPlay = "TestSelfPassNew"
 -- gTestPlay = "TestRun"
--- gTestPlay = "TestDefend"
+gTestPlay = "TestDefend"
 -- gTestPlay = "TestRotate"
 -- gTestPlay = "TestSelfPassDebug"
 -- gTestPlay = "TestBallSpeedDecay"
@@ -35,10 +35,11 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestIMU"
 -- gTestPlay = "TestBackCenterRound"
 -- gTestPlay = "TestOpenSpeed"
+gTestPlay = "TestMicroMove"
 
 gRoleFixNum = {
         
-        ["Kicker"]   = {5},
+        ["Kicker"]   = {1},
         ["Goalie"]   = {Goalie},
         -- ["Goalie"]   = {13},
         -- ["Receiver"] = {} match before rolematch in messi by wangzai

@@ -38,11 +38,11 @@ local BUSDEFENSE = false
 --使用helper的开关
 local USE_HELPER = false
 
-local USE_SIUUU_BACK = false
+local USE_SIUUU_BACK = true
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-local ATTACK_TEST = true
+local ATTACK_TEST = false
 local DEFEND_TEST = false
 
 -- pick-up runpos button  wang lijie add
@@ -97,7 +97,7 @@ local function getPassVel()
         if not messinew:getIsFlat() then -- chip
             return messinew:getPassVel() * (IS_SIMULATION and 0.9 or 0.80)
         end
-        return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.95) --
+        return messinew:getPassVel() * (IS_SIMULATION and 1 or 0.9) --
     end
     return vel
 end

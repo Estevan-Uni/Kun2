@@ -160,7 +160,7 @@ void CFetchBall::plan(const CVisionModule* pVision) {
             }
         } else {
             double fraredOffBuffer = WEAK_DRIBBLE_FETCH ? 30 : 10;
-            if(((fraredOff > fraredOffBuffer || (USE_VISION_FRARED && fraredOn < 3)) && cnt == 0))  /*&& !lastInfered*/ /*&& !WorldModel::Instance()->getBPFinish()*/{//not have ball
+            if(((fraredOff > fraredOffBuffer || (USE_VISION_FRARED && fraredOn < 10)) && cnt == 0))  /*&& !lastInfered*/ /*&& !WorldModel::Instance()->getBPFinish()*/{//not have ball
                 // qDebug() << fraredOn << '\n';
                 // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(2*DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), QString("state:%1, chip:%2").arg(fraredOn).arg(cnt).toLatin1(), COLOR_WHITE);
                 if(verbose) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "GetBall", COLOR_WHITE);
