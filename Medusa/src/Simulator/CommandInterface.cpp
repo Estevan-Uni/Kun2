@@ -113,6 +113,10 @@ CCommandInterface::~CCommandInterface(void) {
 }
 
 void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, double vr, bool use_dir) {
+    setSpeed(num, dribble, vx, vy, vr, use_dir, 0, 0);
+}
+
+void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, double vr, bool use_dir, double ax, double ay) {
     int number = num;
     if (number < 0 || number > PARAM::Field::MAX_PLAYER - 1) {
         //std::cout << "Robot Number Error in Simulator setSpeed" << number<< std::endl;
@@ -123,6 +127,8 @@ void CCommandInterface::setSpeed(int num, double dribble, double vx, double vy, 
     commands[number].velocity_y = vy/1000.0;
     commands[number].velocity_r = vr;
     commands[number].use_dir = use_dir;
+    commands[number].acceleration_x = ax/1000.0;
+    commands[number].acceleration_y = ay/1000.0;
     // commands[number].compVel_x = compVel_x/1000.0;
     // commands[number].compVel_y = compVel_y/1000.0;
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, (num-8)*150), fmt::format("CommandInterface.cpp {}: CMDvx: {:4.2f}, CMDvy: {:4.2f}, CMDvr: {:4.2f}",num,vx,vy,vr).c_str(), COLOR_GREEN);
@@ -177,6 +183,8 @@ void CCommandInterface::sendCommands() {
         robot_cmd_vel->set_velocity_x((int)(commands[i].velocity_x*1000)); // mm/s
         robot_cmd_vel->set_velocity_y((int)(commands[i].velocity_y*1000));
         robot_cmd_vel->set_velocity_r((int)(commands[i].velocity_r*1000));
+        robot_cmd_vel->set_acceleration_x((int)(commands[i].acceleration_x*1000)); // mm/s^2
+        robot_cmd_vel->set_acceleration_y((int)(commands[i].acceleration_y*1000));
         // robot_cmd_vel->set_compvel_x(commands[i].compVel_x);
         // robot_cmd_vel->set_compvel_y(commands[i].compVel_y);
         robot_command->set_dribble_spin((int)(commands[i].dribble_spin));

@@ -18,6 +18,8 @@ struct RobotCommand{
     double velocity_x;
     double velocity_y;
     double velocity_r;
+    double acceleration_x;
+    double acceleration_y;
     double flat_kick;
     double chip_kick;
     double dribble_spin;
@@ -27,7 +29,7 @@ struct RobotCommand{
 //    RobotCommand():velocity_x(0),velocity_y(0),velocity_r(0),flat_kick(0),chip_kick(0),dribble_spin(0) {}
     bool use_dir;
     bool use_pid;
-    RobotCommand():velocity_x(0),velocity_y(0),velocity_r(0),flat_kick(0),chip_kick(0),dribble_spin(0),use_dir(false) {}
+    RobotCommand():velocity_x(0),velocity_y(0),velocity_r(0),acceleration_x(0),acceleration_y(0),flat_kick(0),chip_kick(0),dribble_spin(0),use_dir(false) {}
 };
 
 class CCommandInterface : public QObject
@@ -41,6 +43,7 @@ public:
     static void destruct();
 //    void setSpeed(int num, double dribble, double vx, double vy, double vr);
     void setSpeed(int num, double dribble, double vx, double vy, double vr, bool use_dir);
+    void setSpeed(int num, double dribble, double vx, double vy, double vr, bool use_dir, double ax, double ay);
     void setPIDSpeed(int num, double dribble, double vx, double vy, double vr,double* Kp, double* Ki, double* Kd, bool use_dir);
     void setKick(int num, double kp, double cp);
     void setRawKick(int num, double kp, double cp);

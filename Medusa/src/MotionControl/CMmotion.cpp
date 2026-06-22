@@ -946,6 +946,7 @@ void goto_point_omni( const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(next_pos);
     nextStep.SetVel(v);
+    nextStep.SetAcc(a);
     // GDebugEngine::Instance()->gui_debug_msg(start.Pos()+CVector(0,-700),QString("nextVX: %1, startVX: %2").arg(v.x()).arg(start.Vel().rotate(-start.Dir()).x()).toLatin1());
     if(forceDebug) {
         CVector acc;
@@ -1033,6 +1034,8 @@ void goto_point_omni_chassis_scurve(const PlayerPoseT& start,
     nextStep.SetValid(true);
     nextStep.SetPos(start.Pos() + next_global_vel * FRAME_PERIOD);
     nextStep.SetVel(global_cmd);
+    const CVector predicted_global_acc = CVector(state_x.acceleration, state_y.acceleration).rotate(start.Dir());
+    nextStep.SetAcc(predicted_global_acc);
 
     if (forceDebug) {
         GDebugEngine::Instance()->gui_debug_msg(start.Pos() + CVector(0, -500),

@@ -29,9 +29,9 @@ bool use_pidtest = false;
 //CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag)
 //	: CPlayerCommand(number,dribble)
 //	,_rspeed(rspeed)
-CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag, double* Kp, double* Ki, double* Kd, bool testPID)
+CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag, double* Kp, double* Ki, double* Kd, bool testPID, double xaccel, double yaccel)
     : CPlayerCommand(number,dribble)
-    ,_rspeed(rspeed),_use_imu(useImu),_Kp(Kp),_Ki(Ki),_Kd(Kd)
+    ,_rspeed(rspeed),_use_imu(useImu),_xaccel(xaccel),_yaccel(yaccel),_Kp(Kp),_Ki(Ki),_Kd(Kd)
 {
     use_pidtest = testPID;
     const CRobotCapability* robotCap = RobotCapFactory::Instance()->getRobotCap(1, 1);
@@ -92,7 +92,7 @@ CPlayerSpeedV2::CPlayerSpeedV2(int number, double xspeed, double yspeed, double 
 void CPlayerSpeedV2::execute(int realNum){
 //    CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed());
     if (!use_pidtest) {
-        CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_imu());
+        CCommandInterface::instance()->setSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), use_imu(), xaccel(), yaccel());
     }else { //调试车轮控制PID参数用
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(100, 100), QString("Test PID").toLatin1(), 4);
         CCommandInterface::instance()->setPIDSpeed(realNum, dribble(), xspeed(), yspeed(), rspeed(), Kp(), Ki(), Kd(), use_imu());
