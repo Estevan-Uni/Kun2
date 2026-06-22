@@ -2803,13 +2803,27 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
         }
     }
 
+
+    // 一堆为retreat和chase准备的定义
+    CVector target2ball = ball.RawPos() - targetPoint;
+    CVector me2ball = ball.RawPos() - me.RawPos();
+    bool ballMovingAwayFromTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball > 0;
+    bool ballMovingAwayFromMe = me2ball.mod() > 1e-5 && ball.Vel() * me2ball > 0;
+    bool ballStatic = ball.Vel().mod() <= MIN_BALL_MOVING_VEL;
+    bool meBetweenBallAndTarget = fabs(Utils::Normalize((targetPoint - ball.RawPos()).dir() - (me.RawPos() - ball.RawPos()).dir())) < PARAM::Math::PI / 3;
+    bool ballMovingTowardsTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball < 0;
+    bool ballFarFromTarget = me_ball_target_angle < 60 * PARAM::Math::PI / 180 && targetPoint.dist(ball.RawPos()) > 1000;
+
+    // 目前发现target点有的时候会莫名其妙发在车和球之间（滞后的），因此暂时添加球速x方向投影条件进行过滤...
+    bool canRetreat = (ball.Vel().dir() <= PARAM::Math::PI * 0.5 && ball.Vel().dir() >= PARAM::Math::PI * 0.5) && ((ballMovingAwayFromTarget && ballMovingAwayFromMe) || (ballStatic && ballFarFromTarget));
+    bool canChaseKick = ballMovingAwayFromMe && ballMovingTowardsTarget;
+
     /************** normal judge *******************/
     if(!modeFixed) {
         CVector interPoint2target = targetPoint - interPoint;
         double ballBias = fabs(Utils::Normalize(ball.Vel().dir() - interPoint2target.dir()));
         double ballAngleDiff = fabs(Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI - interPoint2target.dir()));
         double velDiff = fabs(Utils::Normalize(ball.Vel().dir() - me.Vel().dir()));
-        CVector me2ball = ball.RawPos() - me.Pos();
         double angleDiff = fabs(Utils::Normalize(me2ball.dir() - me.Vel().dir()));
         CGeoSegment ballRay(ball.RawPos(), ball.RawPos() + Utils::Polar2Vector(99999, ball.Vel().dir()));
         CGeoSegment meRay(me.Pos(), me.Pos() + Utils::Polar2Vector(99999, me.Vel().dir()));
@@ -2839,9 +2853,9 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             }
             // GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ CVector(-500, 300), QString("INTERTOUCH?%1,%2").arg((int)!chip).arg((int)needkick).toLatin1(), COLOR_YELLOW);
         }
-        else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
-            getBallMode = GetBallModes::CHASE;
-        }
+        // else if(ballBias < (NORMAL_CHASE_DIR / 180)*PARAM::Math::PI && !safeMode) { // May chase
+        //     getBallMode = GetBallModes::CHASE;
+        // }
 
         /************** rush judge *******************/
         const auto diffAngle = fabs(Utils::Normalize(ball.Vel().dir() - (ball.RawPos() - me.RawPos()).dir()));
@@ -2882,30 +2896,43 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
             getBallMode = GetBallModes::RUSH;
         }
 
-        if(!modeFixed && lastGetBallMode == GetBallModes::RETREAT){
+
+        if(lastGetBallMode == GetBallModes::RETREAT){
             if(me_ball_target_angle > 120 * PARAM::Math::PI / 180){
-                getBallMode = GetBallModes::INTER;
+                if(ball.Vel().mod() < MIN_BALL_MOVING_VEL * 2) getBallMode = GetBallModes::RUSH; // 球基本不动且退到位，改成rush
+                else getBallMode = GetBallModes::INTER; // 退到位了，可以inter
             }else{
-                getBallMode = GetBallModes::RETREAT;
+                if(canRetreat) getBallMode = GetBallModes::RETREAT;
+                else getBallMode = GetBallModes::INTER; // 情况不对，回退到inter
             }
+        }
+
+        if(lastGetBallMode == GetBallModes::CHASE){
+            if(canChaseKick) getBallMode = GetBallModes::CHASE;
+            else getBallMode = GetBallModes::RUSH;
         }
     }
 
     /************** special case *******************/
     // 1. rush特殊处理，减少吸球转身
-    bool USE_RETREAT = false;
-    if(USE_RETREAT && ball.Vel().mod() > MIN_BALL_MOVING_VEL && getBallMode == GetBallModes::RUSH) {
-        CVector target2ball = ball.RawPos() - targetPoint;
-        CVector me2ball = ball.RawPos() - me.RawPos();
-        bool ballMovingAwayFromTarget = target2ball.mod() > 1e-5 && ball.Vel() * target2ball > 0;
-        bool ballMovingAwayFromMe = me2ball.mod() > 1e-5 && ball.Vel() * me2ball > 0;
-        
-        bool ballStaticAndFarFromTarget = ball.Vel().mod() <= 800 && me_ball_target_angle < 60 * PARAM::Math::PI / 180 && targetPoint.dist(ball.RawPos()) > 1000;
-        bool canRetreat = ballMovingAwayFromTarget && ballMovingAwayFromMe;
-
+    bool USE_RETREAT = true;
+    double ballFrontAngle = fabs(Utils::Normalize(me2ball.dir() - me.Dir()));
+    bool ballInControlArea = me2ball.mod() < 250 && ballFrontAngle < PARAM::Vehicle::V2::KICK_ANGLE;
+    bool justIntercepted = (lastGetBallMode == GetBallModes::INTER || lastGetBallMode == GetBallModes::INTER_TOUCH) && me2ball.mod() < 350;
+    bool holdingOrRotating = frared || fraredOn > 0 || ballInControlArea || justIntercepted;
+    if(USE_RETREAT && getBallMode == GetBallModes::RUSH && !holdingOrRotating) {
         if(canRetreat) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -600), QString("retreat case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
             getBallMode = GetBallModes::RETREAT;
+        }
+    }
+
+    // rush下如果可以追上去直接踢球，则考虑chase
+    bool USE_CHASEKICK = true;
+    if(USE_CHASEKICK && getBallMode == GetBallModes::RUSH && ball.Valid() && !holdingOrRotating){
+        if(canChaseKick) {
+            GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -300), QString("chasekick case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);
+            getBallMode = GetBallModes::CHASE;
         }
     }
 

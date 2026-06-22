@@ -1083,9 +1083,69 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     /*************** chase kick **************/
     if (getBallMode == GetBallModes::CHASE) {  
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Chase Kick", COLOR_RED);
-        canForwardShoot = judgeShootMode(pVision);
-        setSubTask(PlayerRole::makeItZChaseKick(robotNum, getballTask.player.angle));
-        // setSubTask(PlayerRole::makeItChaseKickV3(robotNum, kick_flag, targetPoint, waitPoint, power, precision));
+        const double ballSpeed = ball.Vel().mod();
+        const CVector ballDir = ballSpeed > 1e-6 ? ball.Vel().unit() : Utils::Polar2Vector(1.0, (targetPoint - ball.RawPos()).dir());
+
+        // Estimate a short and stable look-ahead point on the ball line. The
+        // predicted interception point is only used as a bounded correction,
+        // so a distant/jumping interPoint cannot pull the robot away.
+        const double closingSpeed = std::max(500.0, RUSH_MAX_SPEED - ballSpeed);
+        const double catchTime = std::clamp(me2Ball.mod() / closingSpeed, 0.10, 0.65);
+        const double frictionLead = std::max(0.0, ballSpeed * catchTime - FRICTION * catchTime * catchTime / 4.0);
+        const double maxLeadDist = std::clamp(ballSpeed * 0.50, 250.0, 1200.0);
+        double leadDist = std::clamp(frictionLead, 80.0, maxLeadDist);
+
+        if (Utils::IsInField(interPoint)) {
+            const double interLeadDist = (interPoint - ball.RawPos()) * ballDir;
+            if (interLeadDist > 0.0) {
+                const double boundedInterLead = std::clamp(interLeadDist, 80.0, maxLeadDist);
+                leadDist = 0.7 * leadDist + 0.3 * boundedInterLead;
+            }
+        }
+        CGeoPoint chaseTouchPoint = ball.RawPos() + ballDir * leadDist;
+
+        // The desired ball direction starts at the future contact point, not at
+        // the robot. Keep the ball inside the front control cone while choosing
+        // the heading closest to that desired direction.
+        CVector touchPoint2Target = targetPoint - chaseTouchPoint;
+        const double desiredBallDir = touchPoint2Target.mod() > 1e-6 ? touchPoint2Target.dir() : ballDir.dir();
+        const double faceBallDir = me2Ball.mod() > 1e-6 ? me2Ball.dir() : desiredBallDir;
+        const double maxBallFrontOffset = 18.0 * PARAM::Math::PI / 180.0;
+        const double targetOffsetFromBall = Utils::Normalize(desiredBallDir - faceBallDir);
+        getballTask.player.angle = Utils::Normalize(faceBallDir + std::clamp(targetOffsetFromBall, -maxBallFrontOffset, maxBallFrontOffset));
+
+        // Stay farther behind the ball when chasing from a distance, then close
+        // to the dribbler contact distance smoothly near the ball.
+        const double extraStandOff = std::clamp((me2Ball.mod() - 350.0) * 0.20, 0.0, 2.0 * PARAM::Vehicle::V2::PLAYER_SIZE);
+        const double standOffDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + extraStandOff;
+        getballTask.player.pos = chaseTouchPoint + Utils::Polar2Vector(-standOffDist, getballTask.player.angle);
+
+        getballTask.player.pos = Utils::MakeInField(getballTask.player.pos, PARAM::Vehicle::V2::PLAYER_SIZE);
+        if (Utils::InTheirPenaltyArea(getballTask.player.pos, AVOID_PENALTY)) {
+            getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos, AVOID_PENALTY, ball.Vel().dir());
+        }
+        if (robotNum != goalieNumber && Utils::InOurPenaltyArea(getballTask.player.pos, 2 * PARAM::Vehicle::V2::PLAYER_SIZE)) {
+            getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos, 2 * PARAM::Vehicle::V2::PLAYER_SIZE, ball.Vel().dir());
+        }
+
+        // Follow the predicted ball speed at the look-ahead point. Position
+        // control supplies the additional closing speed.
+        CVector chaseVel(0, 0);
+        if (ballSpeed > 1e-6) {
+            const double predictedBallSpeed = sqrt(std::max(0.0, ballSpeed * ballSpeed - FRICTION * leadDist));
+            chaseVel = ballDir * predictedBallSpeed;
+        }
+
+        getballTask.player.flag |= PlayerStatus::MIN_DSS;
+        setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, chaseVel, 0, getballTask.player.flag));
+
+        if (IF_DEBUG) {
+            GDebugEngine::Instance()->gui_debug_arc(chaseTouchPoint, 100, 0, 360, COLOR_RED);
+            GDebugEngine::Instance()->gui_debug_line(ball.RawPos(), chaseTouchPoint, COLOR_RED);
+            GDebugEngine::Instance()->gui_debug_line(chaseTouchPoint, chaseTouchPoint + Utils::Polar2Vector(600, desiredBallDir), COLOR_WHITE);
+            GDebugEngine::Instance()->gui_debug_line(chaseTouchPoint, chaseTouchPoint + Utils::Polar2Vector(600, getballTask.player.angle), COLOR_GREEN);
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI / 1.5), QString("CHASE lead:%1 face:%2 target:%3").arg(leadDist, 0, 'f', 0).arg(getballTask.player.angle * 180.0 / PARAM::Math::PI, 0, 'f', 1).arg(desiredBallDir * 180.0 / PARAM::Math::PI, 0, 'f', 1).toLatin1(), COLOR_YELLOW);
+        }
     }
 
     /************inter get ball************/
@@ -1879,14 +1939,25 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
     if(getBallMode == GetBallModes::RETREAT){
         if(IF_DEBUG) GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH, -PARAM::Math::PI/1.5), "Retreat Inter", COLOR_BLUE);
 
-        double retreatLeadDist = std::min(1800.0, std::max(800.0, ball.Vel().mod() * 0.5));
+        double retreatLeadDist = std::min(1800.0, std::max(500.0, ball.Vel().mod() * 0.5));
         double toTargetAngle = Utils::Normalize((targetPoint - me.RawPos()).dir());
+        double ball2targetAngle = Utils::Normalize((targetPoint - ball.RawPos()).dir());
         double targetAngle = ball.Vel().mod() >= 800 ? Utils::Normalize(ball.Vel().mod() + PARAM::Math::PI) : toTargetAngle;
-        CGeoPoint retreatInterPoint = ball.RawPos() + Utils::Polar2Vector(retreatLeadDist, ball.Vel().dir());
+        double retreatDir = ball.Vel().mod() >= 800 ? ball.Vel().dir() : (ball2targetAngle + PARAM::Math::PI);
+        CGeoPoint retreatInterPoint = ball.RawPos() + Utils::Polar2Vector(retreatLeadDist, retreatDir);
 
-        getballTask.player.angle = Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI);
-        getballTask.player.pos = retreatInterPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+        getballTask.player.angle = ball.Vel().mod() >= 800 ? Utils::Normalize(ball.Vel().dir() + PARAM::Math::PI) : toTargetAngle;
+        // getballTask.player.pos = retreatInterPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, getballTask.player.angle);
+        CVector lateralDir = ball.Vel().mod() >= 800 ? me.RawPos() - ballLine.projection(me.RawPos()) : me.RawPos() - CGeoLine(ball.RawPos(), (targetPoint - ball.RawPos()).dir()).projection(me.RawPos());
+
+        if (lateralDir.mod() < 1e-6) {
+            lateralDir = Utils::Polar2Vector(1.0, ball.Vel().dir() + PARAM::Math::PI / 2);
+        }
+
+        const double lateralDist = 2.0 * PARAM::Vehicle::V2::PLAYER_SIZE;
+        getballTask.player.pos = retreatInterPoint + lateralDir.unit() * lateralDist;
         getballTask.player.pos = Utils::MakeInField(getballTask.player.pos, PARAM::Vehicle::V2::PLAYER_SIZE);
+
         if (Utils::InTheirPenaltyArea(getballTask.player.pos, AVOID_PENALTY)){
             getballTask.player.pos = Utils::MakeOutOfTheirPenaltyArea(getballTask.player.pos, AVOID_PENALTY, ball.Vel().dir());
         }
@@ -1947,7 +2018,9 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         for (int i = 0; i < PARAM::Vehicle::V2::PLAYER_SIZE; ++i) {
             const PlayerVisionT &enemy = pVision->theirPlayer(i);
             if (!enemy.Valid()) continue;
-            CVector rel = enemy.Pos() - me.RawPos();
+            double enemyPredictDist = enemy.Vel().mod() * PARAM::Vision::FRAME_RATE * 5;
+            CGeoPoint enemyFuturePos = enemy.Pos() + Utils::Polar2Vector(enemyPredictDist, enemy.Vel().dir());
+            CVector rel = enemyFuturePos - me.RawPos();
             if (rel.mod() > sectorDist) continue;
             double angDiff = fabs(Utils::Normalize(rel.dir() - me.Dir()));
             if (angDiff <= sectorHalfAng) { emergencyKick = true; break; }
