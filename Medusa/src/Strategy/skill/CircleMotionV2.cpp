@@ -168,7 +168,7 @@ CCircleMotionV2::CCircleMotionV2()
     ZSS::ZParamManager::instance()->loadParam(Kd_nearline, "CircleMotion/Kd_nearline", 5);
     ZSS::ZParamManager::instance()->loadParam(use_expert_pid, "CircleMotion/use_expert_pid", false);
     // if(isSim)use_expert_pid = false;
-    ZSS::ZParamManager::instance()->loadParam(show_imu_debug, "CircleMotion/ShowIMUDebug", false);
+
     ZSS::ZParamManager::instance()->loadParam(globalImu, "IMU/useIMU", false);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
@@ -1029,22 +1029,8 @@ void CCircleMotionV2::trackCircle(
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
         }
     }
-    
-    if(show_imu_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,4000),QString("use_imu_mode:%1 IMU Target Angle: %2").arg(use_imu_mode).arg(imu_target_angle).toLatin1());
 
     if (circleMode != Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) cristianoImuAngleInitialized = false;
-    if(use_imu_mode && speed_in_target_frame) {
-        nextSpeed = nextSpeed.rotate(Utils::Normalize(speed_frame_angle - me.Dir()));
-    }
-
-    if(use_imu_mode && has_imu_target_angle) {
-        imu_flag = true;
-        rotVel = Utils::Normalize(imu_target_angle + pVision->ourPlayer(vecNum).ImuDirBias());
-    }
-    if(use_imu_mode && circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) {
-    // IMU 模式下固件自行处理旋转，策略只下发纯平动速度
-    nextSpeed = CVector(vx_offset, 0);
-    }
     //debug
     if (show_CircleMotionV2_plot)
     {
