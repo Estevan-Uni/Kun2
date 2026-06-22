@@ -34,6 +34,9 @@ message CmdVel {
     sint32 velocity_r = 4;
     // use_imu == true
     sint32 imu_theta = 5;
+    // planned acceleration in robot-local frame, mm/s^2
+    sint32 acceleration_x = 6;
+    sint32 acceleration_y = 7;
 }
 
 message CmdVel_Sim {

@@ -609,6 +609,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
     // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
     /// 生成并返回控制指令
+    CVector globalAcc = control.getNextStep().Acc();
+    CVector localAcc = globalAcc.rotate(-self.Dir());
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
     GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("use_imu_flag: %1, imu bias: %2").arg(use_imu_flag).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);    
@@ -617,7 +619,10 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
                                                       localVel.y(),
                                                       commandangle/*Utils::Normalize(2 - task().player.dirBias)*/,
                                                       use_imu_flag,
-                                                      dribblePower));
+                                                      dribblePower,
+                                                      0, NULL, NULL, NULL, false,
+                                                      localAcc.x(),
+                                                      localAcc.y()));
         // return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
         //                                                 0,
         //                                                 -1000,

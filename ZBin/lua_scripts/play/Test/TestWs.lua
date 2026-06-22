@@ -9,14 +9,15 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-2500, 3500),
-  CGeoPoint:new_local(-2500, -3500)
+  CGeoPoint:new_local(-4000, 3000),
+  CGeoPoint:new_local(4000, 3000),
+  CGeoPoint:new_local(0,-3500)
 }
 
 local ballPos = CGeoPoint:new_local(700, 2000)
 local startPos = CGeoPoint:new_local(500, 4000)
 local startAng = math.pi/2
-local circleMode =5  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
+local circleMode =2  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
 local vel = CVector:new_local(0, 0)
 local maxvel=0
 local time = 120
@@ -176,36 +177,23 @@ firstState = "circleMotionBack",
 
 ["testCircleMotion"] = {
   switch = function()
-    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(-6000,4000)) < 300, 50) then
-    --   return "circleMotionBack"
-    -- end
-    if bufcnt(true,300) then
+    if bufcnt(true,500) then
         return "circleMotionBack"
     end
   end,
-  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, math.pi, 0, 5),
-  -- Kicker = task.goCircleV2(ball.pos(), 120, math.pi, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(-2500,3500),_,0),
+  -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=π (朝左)
+  Kicker = task.goCircleV2(ball.pos(), 500, math.pi, 0, circleMode),
   match = ""
 },
 
 ["circleMotionBack"] = {
   switch = function()
-    -- if bufcnt(player.toPointDist("Kicker", CGeoPoint:new_local(6000,4000)) < 300, 50) then
-    --   return "testCircleMotion"
-    -- end
-    -- if bufcnt(player.toPointDist("Kicker", ball.pos())<300,100) then
-    --   return "testCircleMotion"
-    -- end
-    if bufcnt(true,300) then
+    if bufcnt(true,500) then
         return "testCircleMotion"
     end
   end,
-  -- Kicker = task.goCircleV2(testPos[3], math.pi, _, 0, 1),
-  -- Kicker = task.goCircleV2(CGeoPoint:new_local(2800, 3000), 120, 0, 0, 5),
-  -- Kicker = task.goCircleV2(ball.pos(), 120, 0, 0, 5),
-  Kicker = task.zget(CGeoPoint:new_local(-2500,-3500),_,0),
+  -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=0 (朝右)
+  Kicker = task.goCircleV2(ball.pos(), 500, 0, 0, circleMode),
   match = ""
 },
 
@@ -215,7 +203,7 @@ firstState = "circleMotionBack",
     if showtime then
       showTime()
     end
-    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 600) then
+    if bufcnt(player.toPointDist("Kicker", lineMotionPos[2]) < 300, 200) then
       return "LineMotionBack"
     end
     -- if bufcnt(player.toPointDist("Kicker", lineMotionPos[3]) < 500, 5) then
@@ -223,14 +211,14 @@ firstState = "circleMotionBack",
     -- end
   end,
   -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  Kicker = task.goCmuRush(lineMotionPos[2], math.pi/2), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  Kicker = task.goCmuRush(lineMotionPos[2], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   -- Kicker = task.openSpeed(_,_,10,_,_,flag.dribble,_,_),
   match = "{K}"
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,600) then--50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,200) then--50) then
       if showtime then
         local socket = require("socket")
         startTime = socket.gettime()
