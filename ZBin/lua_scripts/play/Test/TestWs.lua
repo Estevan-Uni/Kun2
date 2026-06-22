@@ -17,7 +17,7 @@ local lineMotionPos = {
 local ballPos = CGeoPoint:new_local(700, 2000)
 local startPos = CGeoPoint:new_local(500, 4000)
 local startAng = math.pi/2
-local circleMode =2  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
+local circleMode =0  --可选模式编号：0：XaviTurn,2:CR7_Turn,4:AroundTurn 5:AroundTurnV2 6:XaviTurnV2
 local vel = CVector:new_local(0, 0)
 local maxvel=0
 local time = 120
@@ -89,10 +89,10 @@ end
 
 gPlayTable.CreatePlay{
 
-firstState = "LineMotionBack",
+-- firstState = "LineMotionBack",
 -- firstState = "trackLineGetBall",
 -- firstState = "Chase1",
--- firstState = "circleMotionBack",
+firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
 
 ["ready"] = {
@@ -177,23 +177,23 @@ firstState = "LineMotionBack",
 
 ["testCircleMotion"] = {
   switch = function()
-    if bufcnt(true,500) then
+    if bufcnt(true,200) then
         return "circleMotionBack"
     end
   end,
   -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=π (朝左)
-  Kicker = task.goCircleV2(ball.pos(), 500, math.pi, 0, circleMode),
+  Kicker = task.goCircleV2(ball.pos(), 500, math.pi/2, 0, circleMode),
   match = ""
 },
 
 ["circleMotionBack"] = {
   switch = function()
-    if bufcnt(true,500) then
+    if bufcnt(true,200) then
         return "testCircleMotion"
     end
   end,
   -- CR7 Turn: circleMode=2, 圆心=ball.pos(), 半径=500, 目标角度=0 (朝右)
-  Kicker = task.goCircleV2(ball.pos(), 500, 0, 0, circleMode),
+  Kicker = task.goCircleV2(ball.pos(), 500, -math.pi/3, 0, circleMode),
   match = ""
 },
 
@@ -210,15 +210,15 @@ firstState = "LineMotionBack",
     --     return "LineMotionBack"
     -- end
   end,
-  -- Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  Kicker = task.goCmuRush(lineMotionPos[2], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
+  -- Kicker = task.goCmuRush(lineMotionPos[2], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   -- Kicker = task.openSpeed(_,_,10,_,_,flag.dribble,_,_),
   match = "{K}"
 },
 
 ["LineMotionBack"] = {
   switch = function()
-    if bufcnt(player.toTargetDist("Kicker")<200,200) then--50) then
+    if bufcnt(player.toTargetDist("Kicker")<200,100) then--50) then
       if showtime then
         local socket = require("socket")
         startTime = socket.gettime()
@@ -228,6 +228,7 @@ firstState = "LineMotionBack",
     end
   end,
   Kicker = task.goCmuRush(lineMotionPos[1], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  -- Kicker = task.goCircleV2(lineMotionPos[1], 0, math.pi, 0, 3),
   match = "{K}"
 },
 ["testturn2"] = {
