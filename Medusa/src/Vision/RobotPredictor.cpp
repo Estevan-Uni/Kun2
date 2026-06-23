@@ -54,6 +54,8 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
     const double vel_y = invert ? -player.vel.y() : player.vel.y();
     const double raw_vel_x = invert ? -player.raw_vel.x() : player.raw_vel.x();
     const double raw_vel_y = invert ? -player.raw_vel.y() : player.raw_vel.y();
+    const double raw_vel_unfiltered_x = invert ? -player.raw_vel_unfiltered.x() : player.raw_vel_unfiltered.x();
+    const double raw_vel_unfiltered_y = invert ? -player.raw_vel_unfiltered.y() : player.raw_vel_unfiltered.y();
     const double acc_x = invert ? -player.accelerate.x() : player.accelerate.x();
     const double acc_y = invert ? -player.accelerate.y() : player.accelerate.y();
     //std::cout << "Id:" << realNum << "\tPos: " << x << "," << y << "\tVel:" << player.vel
@@ -75,6 +77,7 @@ void CRobotPredictor::updateVision(int cycle, const VehicleInfoT& player, const 
     predictedVision.SetValid(player.pos.valid);
     predictedVision.SetAcc(CVector(acc_x, acc_y));
     predictedVision.SetRawVel(CVector(raw_vel_x, raw_vel_y));
+    predictedVision.SetRawVelUnfiltered(CVector(raw_vel_unfiltered_x, raw_vel_unfiltered_y));
     predictedVision.SetRawRotVel(rawDirVel);
     predictedVision.SetImuDir(player.imu_dir);
     predictedVision.SetImuRotateVel(player.imu_rotate_vel);

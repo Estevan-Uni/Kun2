@@ -12,7 +12,7 @@ local ROLE = "Kicker"
 local MOVE_COMMAND = "backward"
 
 -- Position step in mm.
-local MOVE_STEP = 500
+local MOVE_STEP = 2000
 
 -- Signed angle step in degrees: positive is counter-clockwise.
 -- Set this to 0 for translation only; set MOVE_COMMAND to "hold" for turn only.

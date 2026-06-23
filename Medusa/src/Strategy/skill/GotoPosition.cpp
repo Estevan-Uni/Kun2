@@ -613,7 +613,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     CVector localAcc = globalAcc.rotate(-self.Dir());
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("use_imu_flag: %1, imu bias: %2").arg(use_imu_flag).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);    
+    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("use_imu_flag: %1, imu bias: %2").arg(use_imu_flag).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE); 
+    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -4700), QString("vx:%1, vy:%2").arg(localVel.x()).arg(localVel.y()).toLatin1(), COLOR_ORANGE);   
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                       localVel.x(),
                                                       localVel.y(),

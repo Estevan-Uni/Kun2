@@ -359,6 +359,8 @@ void  CVisionModule::udpSend() {
 //            if(result.robot[team][id].valid!=true) qDebug()<<"a error of valid in maintain";
             robot->set_raw_vel_x(result.robot[team][id].raw_vel.x());
             robot->set_raw_vel_y(result.robot[team][id].raw_vel.y());
+            robot->set_raw_vel_unfiltered_x(result.robot[team][id].raw_vel_unfiltered.x());
+            robot->set_raw_vel_unfiltered_y(result.robot[team][id].raw_vel_unfiltered.y());
             robot->set_raw_rotate_vel(result.robot[team][id].rawRotateVel);
         }
     }
