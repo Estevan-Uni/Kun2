@@ -1,6 +1,14 @@
 function ZHelper(task)
+    local menemy = task.num or -1
     execute = function(runner)
-        return CZHelper(runner)
+        if type(task.num) == "function" then
+            menemy = task.num()
+        elseif task.num ~= nil then
+            menemy = task.num
+        else
+            menemy = -1
+        end
+        return CZHelper(runner, menemy)
     end
 
     matchPos = function()

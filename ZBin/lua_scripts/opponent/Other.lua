@@ -51,6 +51,15 @@ elseif playerNum == 8 then
 		USE_ZPASS = false
 	}
 elseif playerNum == 11 then
+
+	local USE_TRANSITION_STATES = CGetSettings("MessiNew/USE_TRANSITION_STATES", "Bool") -- 2026, more transition states added
+
+	if USE_TRANSITION_STATES then
+		INTERNATIONAL_NOR_SCRIPT = "TSNormalPlay11v11_2026I"
+	else
+		INTERNATIONAL_NOR_SCRIPT = "NormalPlay11v11_2026I"
+	end
+
 	gOppoConfig = {
 		--KickOff     = "Ref_KickOff_11vs11",
 		-- KickOff = "Ref_KickOff_offensive",     --wang lijie add
@@ -77,8 +86,10 @@ elseif playerNum == 11 then
 		-- PenaltyDef = "Ref_PenaltyDef_DiegoAlves",
 		-- NorPlay     = "NormalPlayMessi_11vs11",
 		-- NorPlay     = "NormalPlayNew11vs11",
-		NorPlay = "NormalPlay11v11_2026I",
+		-- NorPlay = "NormalPlay11v11_2026I",
 		-- NorPlay		= "GamepadPlay3vs3",
+
+		NorPlay     = INTERNATIONAL_NOR_SCRIPT,
 
 		Stop   		= "Ref_StopZMarking_11vs11",
 		Placement   = "Ref_BallPlace2Stop_11vs11",

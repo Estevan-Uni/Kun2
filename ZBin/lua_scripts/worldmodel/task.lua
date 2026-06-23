@@ -894,8 +894,8 @@ function siuuuBack(guardNum, index)
     return {mexe, mpos}
 end
 
-function zhelper()
-	local mexe, mpos = ZHelper{}
+function zhelper(enemyNum)
+	local mexe, mpos = ZHelper{num = enemyNum}
 	return {mexe, mpos}
 end
 

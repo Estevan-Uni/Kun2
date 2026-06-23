@@ -277,6 +277,8 @@ CParamCompliance::CParamCompliance()
     addCheck("Intercept/DebugRobotNum", -1);
     addCheck("Intercept/MinDeltaTime", 0.05);
     addCheck("Intercept/MaxDeltaTime", 0.1);
+
+    addCheck("MessiNew/USE_TRANSITION_STATES", false);
 }
 
 CParamCompliance::~CParamCompliance()

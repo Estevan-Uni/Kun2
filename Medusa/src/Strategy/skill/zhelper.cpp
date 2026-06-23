@@ -19,7 +19,11 @@ void CZHelper::plan(const CVisionModule* pVision){
     }
     const MobileVisionT& ball = pVision->ball();
     int vecNumber = task().executor;   //我方小车
-    int enemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    // int enemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    int enemyNum = task().ball.Sender; // 支持指定车号
+    if (enemyNum < 0 || !pVision->theirPlayer(enemyNum).Valid()) {
+        enemyNum = ZSkillUtils::instance()->getTheirBestPlayer();
+    }
 
     const PlayerVisionT& me = pVision->ourPlayer(vecNumber);
     const PlayerVisionT& enemy = pVision->theirPlayer(enemyNum);

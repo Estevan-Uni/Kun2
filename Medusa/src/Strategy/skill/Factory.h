@@ -155,7 +155,8 @@ namespace PlayerRole{
     extern CPlayerTask* makeItGetBallV4(const int num, const int flag, const CGeoPoint& pos, const CGeoPoint& waitPos, const double power, const double precision=-1);    
     extern CPlayerTask* makeItFreeKickoff(const int num, const CGeoPoint & passPos, const double power, const int flag, const double precision = -1);
     extern CPlayerTask* makeItZGoalie(const int num,const CGeoPoint& pos,const int power,const int flag = 0);
-    extern CPlayerTask* makeItZHelper(const int runner);
+    // extern CPlayerTask* makeItZHelper(const int runner);
+    extern CPlayerTask* makeItZHelper(const int runner, const int enemyNum = -1);
     extern CPlayerTask* makeItCasillas(const int num,const CGeoPoint& pos,const int power,const int flag = 0);
     extern CPlayerTask* makeItSlowGetBall(const int num, const double dir, const int flags = 0);
     extern CPlayerTask* makeItMarkEnemy(const int num,const int priority,const bool front = false,const int flags = 0,const CGeoPoint pos = CGeoPoint(1000,1000),const double dir=999);

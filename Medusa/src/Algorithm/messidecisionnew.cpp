@@ -149,6 +149,8 @@ namespace{
     double selfPassDecayStep = 0.02;
     bool USE_SCREEN_BLOCK = false;
     const int SCREEN_BLOCK_LOCK_CYCLE = 90;
+
+    bool USE_TRANSITION_STATES = false;
 }
 CMessiDecisionNew::CMessiDecisionNew()
     : cycle(0)
@@ -266,6 +268,7 @@ CMessiDecisionNew::CMessiDecisionNew()
         ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
 
         ZSS::ZParamManager::instance()->loadParam(selfpassTestMode, "SelfPass/testMode", false);
+        ZSS::ZParamManager::instance()->loadParam(USE_TRANSITION_STATES, "MessiNew/USE_TRANSITION_STATES", false);
 
     }
 
@@ -276,7 +279,10 @@ void CMessiDecisionNew::generateAttackDecision()
     //更新cycle
     updateCycle();
     // 判断攻守状态
-    judgeState();
+    // judgeState();
+    // 更复杂的攻守状态以及过渡状态的状态机judgeTransitionState(), by dhh 2026
+    if(!USE_TRANSITION_STATES) judgeState();
+    else judgeTransitionState();
     // 处理GC指令
     processGCCommand();
     // 选择leader
@@ -407,6 +413,501 @@ void CMessiDecisionNew::judgeState()
     }
     lastMessiState = messiState;
 }
+
+void CMessiDecisionNew::judgeTransitionState()
+{
+    // 攻防转换版状态机：
+    // 1. Fix 仍然保持最高优先级，用来处理我方挑球后视觉短暂不稳定的问题。
+    // 2. 非 Fix 状态下，不再只用一个 if-else 直接判 Attack/Defend，而是按当前 messiState 分 case。
+    // 3. 正常转换先判 temp，再按 from->to 的专属稳定帧数更新 nextState：
+    //    D->A 15, D->TA 7, TA->D 5, TA->A 8, A->D 5, A->KD 5, KD->D 5, KD->A 8。
+    static int fixBuf = 0;
+    static int defendToAttackCount = 0;
+    static int defendToTuchelAttackCount = 0;
+    static int tuchelAttackToDefendCount = 0;
+    static int tuchelAttackToAttackCount = 0;
+    static int attackToDefendCount = 0;
+    static int attackToKloppDefenseCount = 0;
+    static int kloppDefenseToDefendCount = 0;
+    static int kloppDefenseToAttackCount = 0;
+    static MessiState temp = MessiStates::Defend;
+    enum {
+        KloppNone = 0,
+        KloppRecoverShape,
+        KloppCounterPress
+    };
+    static int kloppDefenseMode = KloppNone;
+
+    string ballStatus = ZSkillUtils::instance()->getBallStatus();
+    bool ourBall = (ballStatus == "Our" || ballStatus == "OurHolding");
+    bool ourHolding = (ballStatus == "OurHolding");
+    bool theirBall = (ballStatus == "Their" || ballStatus == "TheirHolding");
+    bool theirHolding = (ballStatus == "TheirHolding");
+
+    const PlayerVisionT& enemy = pVision->theirPlayer(ZSkillUtils::instance()->getTheirBestPlayer());
+    const PlayerVisionT& leader = pVision->ourPlayer(leaderNum);
+    bool enemyHoldBall = (enemy.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, enemy.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
+    bool leaderHoldBall = (leader.Pos() + Utils::Polar2Vector(PARAM::Vehicle::V2::PLAYER_SIZE, leader.Dir())).dist(pVision->ball().Pos()) < HOLDBALL_DIST;
+
+    if (enemyHoldBall && leaderHoldBall) {
+        if (ourHolding) {
+            enemyHoldBall = false;
+        }
+        else if (theirHolding) {
+            leaderHoldBall = false;
+        }
+        else if (ourBall) {
+            enemyHoldBall = false;
+        }
+        else if (theirBall) {
+            leaderHoldBall = false;
+        }
+    }
+
+    // Fix 只由我方挑球触发。进入 Fix 后，如果 chip solver 已经给出合法落点，就提前退出 Fix；
+    // 否则按预计飞行时间冻结状态，避免球在空中时被地面控球/截球判据误判。
+    if (messiState != MessiStates::Fix) {
+        fixBuf = 0;
+    }
+    if (fixBuf > 0) {
+        if (USE_CHIP_SOLVER && pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos())) {
+            fixBuf = 0;
+        } else {
+            fixBuf--;
+            messiState = MessiStates::Fix;
+            return;
+        }
+    } else if (RobotSensor::Instance()->IsKickerOn(leaderNum) == IS_CHIP_KICK_ON && leaderState != LeaderStates::Dribble) {
+        messiState = MessiStates::Fix;
+        double fixTime = BallModel::instance()->chipJumpTime(passVel);
+        fixBuf = static_cast<int>(fixTime * PARAM::Vision::FRAME_RATE * FIX_RATIO);
+    } else {
+        bool leaderInfrared = RobotSensor::Instance()->IsInfraredOn(leaderNum);
+        bool isChipState = pVision->ball().ChipBallState() && Utils::IsInField(pVision->ball().SecondChipPos());
+
+        // 老 judgeState 的四个核心优先级，后面所有过渡态都是围绕这四个条件做“扩展”，
+        // 而不是另起一套完全独立的 counter candidate。
+        int attackerAmount = DefenceSquence::Instance()->attackerAmount();
+        // P1: 球已经到前场，且对方进攻人数少，直接认为可以进入常规进攻。
+        bool attackByFrontField = (attackerAmount < 2 && pVision->ball().X() > ATTACK_X) && !isChipState;
+        // P2: 对方进攻人数很多且球在我方半场，直接防守。这里从老代码的 >1 放宽到 >3，
+        // 给 2/3 人压上但 danger 不高的场景留出 KloppDefense/TuchelAttack 的过渡空间。
+        bool defendByBackField = attackerAmount > 3 && pVision->ball().X() < DEFEND_X;
+        // P3: 双方几何hold冲突时已先按全局球权消解。
+        bool attackByPossession = (ourBall || ((leaderHoldBall || leaderInfrared) && !enemyHoldBall)) && !isChipState;
+        // P4: 对方控球/近似控球。
+        bool defendByPossession = theirBall || enemyHoldBall;
+        // 老逻辑兜底项：四个高优先级都不明显时，只看球的纵向位置。
+        bool attackByBallX = pVision->ball().X() > ATTACK_X;
+        bool defendByBallX = pVision->ball().X() < DEFEND_X;
+
+        // 下面这些是过渡态额外需要的输入。注意：当前文件的大多数攻防判断都默认 +X 是我方进攻方向；
+        // 如果之后要支持左右换边不归一化，需要把这些 X 判据和上面的 P1/P2/P3/P4 一起统一处理。
+        const CGeoPoint ballPos = pVision->ball().Pos();
+        const int dangerAmount = DefenceSquence::Instance()->dangerAmount();
+        const int ourBestPlayer = ZSkillUtils::instance()->getOurBestPlayer();
+        const int theirBestPlayer = ZSkillUtils::instance()->getTheirBestPlayer();
+        const double ourBestInterTime = ZSkillUtils::instance()->getOurInterTime(ourBestPlayer);
+        const double theirBestInterTime = ZSkillUtils::instance()->getTheirInterTime(theirBestPlayer);
+        const bool ourBestValid = pVision->ourPlayer(ourBestPlayer).Valid();
+        const bool theirBestValid = pVision->theirPlayer(theirBestPlayer).Valid();
+        // loose ball 场景：我方最快车明显先到，才允许从防守主动进入 TuchelAttack。
+        const bool ourBestReachFirst = ourBestValid && theirBestValid && ourBestInterTime + 0.20 < theirBestInterTime;
+        // 对方最快车明显先到只作为四个老优先级都 miss 后的回退依据，不能压过 P1/P2/P3/P4。
+        const bool theirBestReachFirst = ourBestValid && theirBestValid && theirBestInterTime + 0.20 < ourBestInterTime;
+        // loose ball 场景：双方第一点接近，不能直接当作我方优势，只能结合球周围人数判断。
+        const bool firstTouchContested = ourBestValid
+                                         && theirBestValid
+                                         && ourBestInterTime + 0.50 >= theirBestInterTime
+                                         && theirBestInterTime + 0.50 >= ourBestInterTime;
+        // 球已经在禁区附近时，优先保证清险，不用 loose-ball 反击逻辑冒险。
+        const bool ballInOurDanger = Utils::InOurPenaltyArea(ballPos, 1000);
+
+        int ourNearBall = 0;
+        int enemyNearBall = 0;
+        int frontSupportNum = 0;
+        int wideSupportNum = 0;
+        for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
+            if (pVision->ourPlayer(i).Valid() && i != goalieNum) {
+                const CGeoPoint ourPos = pVision->ourPlayer(i).Pos();
+                if (ourPos.dist(ballPos) < 400) {
+                    ourNearBall++;
+                }
+                // TuchelAttack 的目标不是立刻进攻，而是先让前面至少有人。
+                // frontSupport 要求：非 leader、在球前方 800mm 以上、至少进入我方后场偏前区域，且不站进禁区。
+                if (i != leaderNum
+                    && ourPos.x() > ballPos.x() + 800
+                    && ourPos.x() > -PARAM::Field::PITCH_LENGTH / 6
+                    && !Utils::InOurPenaltyArea(ourPos, 500)) {
+                    frontSupportNum++;
+                }
+                // wideSupport 要求：非 leader、在球前方 800mm 以上，同时拉到宽度 1/4 pitch 外侧。
+                // 这里不要求它必须很靠前，因为边路接应本质上是给转移/出球方向。
+                if (i != leaderNum
+                    && ourPos.x() > ballPos.x() + 800
+                    && fabs(ourPos.y()) > PARAM::Field::PITCH_WIDTH / 4
+                    && !Utils::InOurPenaltyArea(ourPos, 500)) {
+                    wideSupportNum++;
+                }
+            }
+            if (pVision->theirPlayer(i).Valid()) {
+                const CGeoPoint enemyPos = pVision->theirPlayer(i).Pos();
+                if (enemyPos.dist(ballPos) < 500) {
+                    enemyNearBall++;
+                }
+            }
+        }
+        // opponentPressureLow 表示我方持球/第一点附近压力不大：
+        // 球边对手少，同时 danger 数不高，允许先组织由守转攻。
+        bool opponentPressureLow = enemyNearBall <= 2;
+        // P1 的延伸：球在前场，但对方 attackerAmount 是 2/3。
+        // 这时不直接进 Attack，而是先进入 TuchelAttack，补接应/站位后再看能不能正式打。
+        bool frontFieldTuchelAttack = !attackByFrontField && pVision->ball().X() > 0 && !isChipState
+                                      && attackerAmount >= 2 && attackerAmount <= 3 && dangerAmount < 2;
+        // P2 放宽后的补偿：球在后场但没有触发“必须防守”，如果我方持球且压力低，
+        // 进入 TuchelAttack，让前场和边路先跑出来，而不是马上因为我方控球直接切 Attack。
+        bool backFieldPossessionTuchelAttack = !defendByBackField && pVision->ball().X() < 0
+                                               && attackByPossession && opponentPressureLow;
+        // P3 的收紧版：只有前场持球，且没有被 P1/P2 抢走优先级，才从 Defend 直接进 Attack。
+        bool frontFieldPossessionAttack = !defendByBackField
+                                          && pVision->ball().X() > ATTACK_X && attackByPossession;
+        // 攻转守准备态：球在我方半场，对方 attackerAmount 是 2/3 且 danger 不高。
+        // 这不是直接防守，而是看到对方有推进趋势时，先让队形进入回防/压迫准备。
+        bool backFieldKloppDefense = !defendByBackField && pVision->ball().X() < 0
+                                      && attackerAmount >= 2 && attackerAmount <= 3 && dangerAmount < 2;
+        // 攻转守准备态的另一类：前场被断后，如果球边至少还有一个我方球员，优先进入反抢准备。
+        // 只有对面明确 holding ball 时才反抢，避免 loose ball / 预测球权不清楚时 helper 找不到明确压迫对象。
+        bool theirHoldingPossession = theirHolding || enemyHoldBall;
+        bool frontFieldCounterPressKloppDefense = !defendByBackField && !attackByPossession
+                                                  && theirHoldingPossession && pVision->ball().X() > 0
+                                                  && ourNearBall >= 1;
+        // 进攻时被偷家：对面已经在危险区制造 danger，且不是大规模压上，而是少数车持球/预计先到球。
+        // 这类不是普通攻转守准备，应该回到 Defend。这里按 X 方向判断后场，用 pitch length 而不是 pitch width。
+        bool backDoorDefend = pVision->ball().X() < -PARAM::Field::PITCH_LENGTH / 6
+                              && dangerAmount >= 1 && attackerAmount <= 2 && (enemyHoldBall || theirBestReachFirst);
+        // TuchelAttack 内允许 attackerAmount 在 3/4 间抖动：4 人但 danger 不高时继续保持过渡态，
+        // 避免刚跑出边路/前压点就因为人数统计跳变被拉回 Defend。
+        bool tuchelAcceptFourAttackers = attackerAmount == 4 && dangerAmount < 2;
+        // KloppDefense -> Defend 第一类：P2 重新成立、danger 变高，或者出现偷家，直接落防守。
+        bool kloppHardDefend = defendByBackField || dangerAmount >= 2 || backDoorDefend;
+        // KloppDefense -> Defend 第二类：前三优先级都没触发，但 P4 对方持球成立，且球已经进到我方后场。
+        bool kloppBackFieldPossessionDefend = !attackByFrontField && !defendByBackField && !attackByPossession
+                                              && defendByPossession && pVision->ball().X() < 0;
+        // KloppDefense 的回进攻条件之一：P1 成立，且不是明确的前场反抢场景。
+        bool kloppFrontFieldAttack = attackByFrontField && !frontFieldCounterPressKloppDefense;
+        // TuchelAttack -> Attack 的后场条件：我方仍然持球、压力低，而且已经跑出了前场点和边路点。
+        // 这对应“先进入过渡态创造接应，再正式进入进攻”的设想。
+        bool backFieldTuchelToAttack = !attackByFrontField && !defendByBackField
+                                        && pVision->ball().X() < 0 && attackByPossession
+                                        && opponentPressureLow && frontSupportNum >= 1 && wideSupportNum >= 1;
+        // 四个老优先级都 miss 时才进入 loose ball 分支；如果球权已经明显在对面，直接按 P4 防守。
+        bool fourPriorityMiss = !attackByFrontField && !defendByBackField && !attackByPossession && !defendByPossession;
+        // loose ball 的守转攻：球不危险、对面压力低，我方第一点更好，或双方第一点接近但我方球边人数不亏。
+        // 这块先保持保守，因为它最容易把“丢失球权”误判成“反击机会”。
+        bool looseBallTuchelAttack = fourPriorityMiss && !isChipState && !ballInOurDanger && opponentPressureLow
+                                     && (ourBestReachFirst || (firstTouchContested && ourNearBall >= enemyNearBall));
+        // KloppDefense 里的 loose ball：我方第一点明显占优且球不危险，可以结束反抢准备回进攻。
+        bool looseBallKloppAttack = fourPriorityMiss && !isChipState && !ballInOurDanger && pVision->ball().X() > 0
+                                    && (ourBestReachFirst || (firstTouchContested && ourNearBall >= enemyNearBall));
+        // KloppDefense 里的 loose ball：对方第一点更好，或双方接近但球边人数吃亏，应该落防守。
+        bool looseBallKloppDefend = fourPriorityMiss && !isChipState
+                                    && (ballInOurDanger || pVision->ball().X() < 0)
+                                    && (theirBestReachFirst || (firstTouchContested && enemyNearBall > ourNearBall));
+
+        MessiState nextState = messiState;
+        temp = messiState;
+        int nextKloppDefenseMode = kloppDefenseMode;
+        auto resetTransitionCounts = [&]() {
+            defendToAttackCount = 0;
+            defendToTuchelAttackCount = 0;
+            tuchelAttackToDefendCount = 0;
+            tuchelAttackToAttackCount = 0;
+            attackToDefendCount = 0;
+            attackToKloppDefenseCount = 0;
+            kloppDefenseToDefendCount = 0;
+            kloppDefenseToAttackCount = 0;
+        };
+        auto transitionReady = [&](int& transitionCount, const int threshold) {
+            if(!pVision->ball().Valid()){
+                transitionCount = 0;
+                return false;
+            }
+            transitionCount++;
+            return transitionCount >= threshold;
+        };
+
+        switch (messiState) {
+        case MessiStates::Init:
+        case MessiStates::Mess:
+            // Init/Mess 暂时照搬老 judgeState：先按四个优先级算 temp，再用稳定帧数真正落状态。
+            if (attackByFrontField) {
+                temp = MessiStates::Attack;
+            }
+            else if (defendByBackField) {
+                temp = MessiStates::Defend;
+            }
+            else if (attackByPossession) {
+                temp = MessiStates::Attack;
+            }
+            else if (defendByPossession) {
+                temp = MessiStates::Defend;
+            }
+            else {
+                if (attackByBallX)
+                    temp = MessiStates::Attack;
+                else if (defendByBallX)
+                    temp = MessiStates::Defend;
+                else
+                    temp = messiState;
+            }
+
+            if(!pVision->ball().Valid()){
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Attack) {
+                defendToAttackCount++;
+                attackToDefendCount = 0;
+            }
+            else if (temp == MessiStates::Defend) {
+                attackToDefendCount++;
+                defendToAttackCount = 0;
+            }
+
+            if (temp == MessiStates::Attack && defendToAttackCount >= 15) {
+                nextState = MessiStates::Attack;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Defend && attackToDefendCount > 5 && leaderState != LeaderStates::Dribble) {
+                nextState = MessiStates::Defend;
+                resetTransitionCounts();
+            }
+            break;
+        case MessiStates::Defend:
+            // 防守态只关心“什么时候可以向进攻方向释放”：
+            // 明确的前场优势直接进 Attack；不够明确但有反击准备价值的，先进 TuchelAttack。
+            if (attackByFrontField) {
+                temp = MessiStates::Attack;
+            }
+            else if (frontFieldTuchelAttack || backFieldPossessionTuchelAttack) {
+                temp = MessiStates::TuchelAttack;
+            }
+            else if (frontFieldPossessionAttack) {
+                temp = MessiStates::Attack;
+            }
+            else if (looseBallTuchelAttack) {
+                temp = MessiStates::TuchelAttack;
+            }
+            else {
+                temp = MessiStates::Defend;
+            }
+
+            // Defend -> Attack: 15; Defend -> TuchelAttack: 7.
+            if (temp == MessiStates::Attack && transitionReady(defendToAttackCount, 15)) {
+                nextState = MessiStates::Attack;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::TuchelAttack && transitionReady(defendToTuchelAttackCount, 7)) {
+                nextState = MessiStates::TuchelAttack;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Defend) {
+                resetTransitionCounts();
+            }
+            break;
+        case MessiStates::Attack:
+            // 进攻态只关心“什么时候要收”：对方已经形成明确后场威胁就切 Defend；
+            // 威胁还没到必须防守，但对方有 2/3 人压上时，先进入 KloppDefense 做攻转守准备。
+            if (ZSkillUtils::instance()->getOurInterTime(leaderNum) - ZSkillUtils::instance()->getOurBestInterTime() > WRONG_LEADER_INTERTIME
+                    && !Utils::InOurPenaltyArea(pVision->ourPlayer(ZSkillUtils::instance()->getOurBestPlayer()).Pos(), 500)) {
+                resetTransitionCounts();
+                messiState = MessiStates::Defend;
+                kloppDefenseMode = KloppNone;
+                return;
+            }
+            else {
+                if (defendByBackField && !attackByFrontField) {
+                    temp = MessiStates::Defend;
+                }
+                else if (backDoorDefend && !attackByFrontField) {
+                    temp = MessiStates::Defend;
+                }
+                else if (backFieldKloppDefense && !attackByFrontField) {
+                    temp = MessiStates::KloppDefense;
+                    nextKloppDefenseMode = KloppRecoverShape;
+                }
+                else if (frontFieldCounterPressKloppDefense) {
+                    temp = MessiStates::KloppDefense;
+                    nextKloppDefenseMode = KloppCounterPress;
+                }
+                else if (defendByPossession && !attackByFrontField && !defendByBackField && !attackByPossession) {
+                    temp = MessiStates::Defend;
+                }
+                else if (defendByBallX && !attackByFrontField && !defendByBackField && !attackByPossession && !defendByPossession) {
+                    temp = MessiStates::Defend;
+                }
+                else {
+                    temp = MessiStates::Attack;
+                }
+
+                // Attack -> Defend: 5; Attack -> KloppDefense: 5.
+                if (temp == MessiStates::Defend && transitionReady(attackToDefendCount, 5)) {
+                    nextState = MessiStates::Defend;
+                    kloppDefenseMode = KloppNone;
+                    resetTransitionCounts();
+                }
+                else if (temp == MessiStates::KloppDefense && transitionReady(attackToKloppDefenseCount, 5)) {
+                    nextState = MessiStates::KloppDefense;
+                    kloppDefenseMode = nextKloppDefenseMode == KloppNone ? KloppRecoverShape : nextKloppDefenseMode;
+                    resetTransitionCounts();
+                }
+                else if (temp == MessiStates::Attack) {
+                    resetTransitionCounts();
+                }
+            }
+            break;
+        case MessiStates::Fix:
+            // Fix 结束后的兜底：球权在我方回进攻，否则回防守。真正的细分转换交给下一帧状态机。
+            nextState = ourBall ? MessiStates::Attack : MessiStates::Defend;
+            kloppDefenseMode = KloppNone;
+            resetTransitionCounts();
+            break;
+        case MessiStates::TuchelAttack:
+            // TuchelAttack 是由守转攻准备态，不等于 Attack：
+            // 回退条件仍尊重 P2/P4；升级到 Attack 需要前场直接优势，或后场已经跑出前场+边路接应。
+            if (defendByBackField && !tuchelAcceptFourAttackers && !attackByFrontField) {
+                temp = MessiStates::Defend;
+            }
+            else if (defendByPossession && pVision->ball().X() < 0 && !attackByFrontField && !defendByBackField && !attackByPossession) {
+                temp = MessiStates::Defend;
+            }
+            else if (backFieldTuchelToAttack || attackByFrontField) {
+                temp = MessiStates::Attack;
+            }
+            // 只有四个老优先级都没有给出明确方向时，才让“对方稳定先到球”把 TuchelAttack 拉回 Defend。
+            else if (fourPriorityMiss) {
+                if(!pVision->ball().Valid()){
+                    resetTransitionCounts();
+                }
+                else if (theirBestReachFirst) {
+                    temp = MessiStates::Defend;
+                }
+                else {
+                    temp = MessiStates::TuchelAttack;
+                }
+            }
+            else {
+                temp = MessiStates::TuchelAttack;
+            }
+
+            // TuchelAttack -> Defend: 5; TuchelAttack -> Attack: 8.
+            if (temp == MessiStates::Defend && transitionReady(tuchelAttackToDefendCount, 5)) {
+                tuchelAttackToAttackCount = 0;
+                nextState = MessiStates::Defend;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Attack && transitionReady(tuchelAttackToAttackCount, 8)) {
+                tuchelAttackToDefendCount = 0;
+                nextState = MessiStates::Attack;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::TuchelAttack) {
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Defend) {
+                tuchelAttackToAttackCount = 0;
+            }
+            else if (temp == MessiStates::Attack) {
+                tuchelAttackToDefendCount = 0;
+            }
+            break;
+        case MessiStates::KloppDefense:
+            // KloppDefense 是攻转守准备态，内部再分两种：
+            // RecoverShape: 先落位，P1 重新成立时可以较顺畅回 Attack。
+            // CounterPress: 前场被断后的反抢，优先看是否抢回/二点球，而不是被 P1 直接拉回 Attack。
+            if (kloppDefenseMode == KloppCounterPress) {
+                if (kloppHardDefend) {
+                    temp = MessiStates::Defend;
+                }
+                else if (frontFieldPossessionAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else if (looseBallKloppAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else if (kloppBackFieldPossessionDefend || looseBallKloppDefend) {
+                    temp = MessiStates::Defend;
+                }
+                else if (kloppFrontFieldAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else {
+                    temp = MessiStates::KloppDefense;
+                }
+            }
+            else {
+                if (kloppFrontFieldAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else if (kloppHardDefend) {
+                    temp = MessiStates::Defend;
+                }
+                else if (frontFieldPossessionAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else if (kloppBackFieldPossessionDefend) {
+                    temp = MessiStates::Defend;
+                }
+                else if (looseBallKloppAttack) {
+                    temp = MessiStates::Attack;
+                }
+                else if (looseBallKloppDefend) {
+                    temp = MessiStates::Defend;
+                }
+                else {
+                    temp = MessiStates::KloppDefense;
+                }
+            }
+
+            // KloppDefense -> Defend: 5; KloppDefense -> Attack: 8.
+            if (temp == MessiStates::Defend && transitionReady(kloppDefenseToDefendCount, 5)) {
+                kloppDefenseToAttackCount = 0;
+                nextState = MessiStates::Defend;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Attack && transitionReady(kloppDefenseToAttackCount, 8)) {
+                kloppDefenseToDefendCount = 0;
+                nextState = MessiStates::Attack;
+                kloppDefenseMode = KloppNone;
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::KloppDefense) {
+                resetTransitionCounts();
+            }
+            else if (temp == MessiStates::Defend) {
+                kloppDefenseToAttackCount = 0;
+            }
+            else if (temp == MessiStates::Attack) {
+                kloppDefenseToDefendCount = 0;
+            }
+            break;
+        default:
+            break;
+        }
+
+        messiState = nextState;
+    }
+
+    if(USE_MESS){
+        judgeChaoticSituation();
+    }
+    lastMessiState = messiState;
+}
+
 
 //wang lijie notes, 判断混乱状态
 void CMessiDecisionNew::judgeChaoticSituation(){

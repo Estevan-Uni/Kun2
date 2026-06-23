@@ -24,7 +24,9 @@ public:
         Defend,
         Fix,
         Mess,
-        Counter
+        Counter,
+        TuchelAttack,  // 由守转攻准备态：先前提接应点，再决定是否正式进入进攻
+        KloppDefense,   // 由攻转守准备态：先部分回防/压迫，再决定是否正式进入防守
     }MessiStates;
     typedef enum {
         None = 0,
@@ -91,6 +93,7 @@ public:
     bool getScreenShootValid() {return screenShootValid;}
 private:
     void judgeState();
+    void judgeTransitionState();
     void processGCCommand();
     void chooseLeader();
     void chooseSubstitution();

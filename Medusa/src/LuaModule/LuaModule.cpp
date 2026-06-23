@@ -676,9 +676,16 @@ extern "C" int Skill_ZGoalie(lua_State *L){
 
 extern "C" int Skill_ZHelper(lua_State *L){
     int runner = LuaModule::Instance()->GetNumberArgument(1, NULL);
-    CPlayerTask* pTask = PlayerRole::makeItZHelper(runner);
+    int enemyNum = LuaModule::Instance()->GetNumberArgument(2, -1);
+    CPlayerTask* pTask = PlayerRole::makeItZHelper(runner, enemyNum);
     TaskMediator::Instance()->setPlayerTask(runner, pTask, 1);
     return 0;
+}
+
+extern "C" int FUNC_GetTheirHoldingPlayer(lua_State *L)
+{
+    LuaModule::Instance()->PushNumber(ZSkillUtils::instance()->getTheirHoldingPlayer());
+    return 1;
 }
 
 extern "C" int Skill_Casillas(lua_State *L){

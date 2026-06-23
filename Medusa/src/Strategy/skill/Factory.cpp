@@ -655,9 +655,10 @@ namespace PlayerRole {
         return TaskFactoryV2::Instance()->ZGoalie(playerTask);
     }
 
-    CPlayerTask* makeItZHelper(const int runner){
+    CPlayerTask* makeItZHelper(const int runner, const int enemyNum){
         static TaskT playerTask;
         playerTask.executor = runner;
+        playerTask.ball.Sender = enemyNum;
         return TaskFactoryV2::Instance()->ZHelper(playerTask);
     }
 

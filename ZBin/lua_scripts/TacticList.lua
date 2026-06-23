@@ -173,6 +173,7 @@ gBayesPlayTable = {
     "Nor/GamepadPlay3vs3",
     -- "Nor/NormalPlay4",
     "Nor/NormalPlay11v11_2026I",
+    "Nor/TSNormalPlay11v11_2026I",
 }
 
 gTestPlayTable = {
