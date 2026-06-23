@@ -205,22 +205,22 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
     auto res_time = 0.0;
     auto diffTime = 0.0;
     // 2026.5.14，暂时不用
-    if(dist < maxRollingDist){
-        // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
-        auto& V = testVel;
-        auto& A = ballAcc;
-        auto& D = dist;
-        res_time = (V-sqrt(V*V-2*A*D))/A;
-        // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
-        auto arrTime = predictedTime(me, lastInterceptPoint);
-        if(arrTime < 0.2) arrTime = 0;
-        diffTime = arrTime+responseTime-res_time;
-        if(diffTime < 3.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
-            useLastPoint = true;
-            interceptPoint = last_point_ballLineProjection;
-            interTime = std::max(arrTime,res_time);
-        }
-    }
+    // if(dist < maxRollingDist){
+    //     // a = ballAcc;b = -2*testVel;c = 2*dist; res = (-b-sqrt(b^2-4ac))/2a = ((V-sqrt(V2-2AD))/A)
+    //     auto& V = testVel;
+    //     auto& A = ballAcc;
+    //     auto& D = dist;
+    //     res_time = (V-sqrt(V*V-2*A*D))/A;
+    //     // if(useBallModelV2)BallModelV2::instance()->ballArrivingTime(pVision, last_point_ballLineProjection, res_time);
+    //     auto arrTime = predictedTime(me, lastInterceptPoint);
+    //     if(arrTime < 0.2) arrTime = 0;
+    //     diffTime = arrTime+responseTime-res_time;
+    //     if(diffTime < 3.0*DELTA_T && diffTime > -5.0*DELTA_T){  // the first used to be 0.8
+    //         useLastPoint = true;
+    //         interceptPoint = last_point_ballLineProjection;
+    //         interTime = std::max(arrTime,res_time);
+    //     }
+    // }
     if(DEBUG_DETAIL){
         GDebugEngine::Instance()->gui_debug_x(last_point_ballLineProjection,0);
         GDebugEngine::Instance()->gui_debug_msg(last_point_ballLineProjection,QString("dd: %1 %2 %3 %4 %5(%6)").arg(res_time,0,'f',2).arg(diffTime,0,'f',2).arg(useLastPoint ? "T" : "F").arg(dist,0,'f',2).arg(maxRollingDist,0,'f',2).arg(robotNum).toLatin1(),0,0,200);
@@ -506,17 +506,19 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                         }
                     }
 
-                    if(dontHaveValidLastTestPoint){ // 浅换个逻辑，如果没有找到可行点就前往垂足，这样可以彻底弃用旧循环；如果不弃用旧版且不进行兜底，则会有很长一段时间 截球点在球上
-                        testPoint = ballLine.projection(me.Pos());
-                        ballArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), testPoint, maxBallVel, ballAcc);
-                        meArriveTime = predictMeArriveTime(me, testPoint);
-                        deltaTime = ballArriveTime - meArriveTime;
-                        lasttestpoint[robotNum] = testPoint;
-                        lastTimeValid = true;
-                        dontHaveValidLastTestPoint = false;
-                        refMeTimeFlow[robotNum] = meArriveTime;
-                        refBallTimeFlow[robotNum] = ballArriveTime;
-                    }
+                    // if(dontHaveValidLastTestPoint){ // 浅换个逻辑，如果没有找到可行点就前往垂足，这样可以彻底弃用旧循环；如果不弃用旧版且不进行兜底，则会有很长一段时间 截球点在球上
+                        // testPoint = ballLine.projection(me.Pos());
+                        // ballArriveTime = predictBallArriveTime(ball.Vel().mod(), ball.Pos(), testPoint, maxBallVel, ballAcc);
+                        // meArriveTime = predictMeArriveTime(me, testPoint);
+                        // deltaTime = ballArriveTime - meArriveTime;
+                        // lasttestpoint[robotNum] = testPoint;
+                        // lastTimeValid = true;
+                        // dontHaveValidLastTestPoint = false;
+                        // refMeTimeFlow[robotNum] = meArriveTime;
+                        // refBallTimeFlow[robotNum] = ballArriveTime;
+                    // }
+
+                if(dontHaveValidLastTestPoint) lasttestpointUpdateCnt[robotNum] = LASTTESTPOINT_UPDATE_INTERVAL - 1; // 强制下一帧更新
 
                     // if(!lastTimeValid) {
                     //     dontHaveValidLastTestPoint = true;
@@ -530,7 +532,7 @@ bool SkillUtils::predictedInterTime(const CVisionModule* pVision, int robotNum, 
                 testPoint = ballLine.projection(testPoint);
                 lasttestpoint[robotNum] = testPoint;
         }
-        if(!USE_NEW_INTERPREDICT /*|| dontHaveValidLastTestPoint*/){
+        if(!USE_NEW_INTERPREDICT || dontHaveValidLastTestPoint){
             if(robotNum == ((INTER_DEBUG_ROBOT_NUM == -1) ? leaderNum : INTER_DEBUG_ROBOT_NUM) && INTER_DEBUG){
                 GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0, -3200), QString("I'm back in here now...(%1, %2, %3)").arg(robotNum).arg(dontHaveValidLastTestPoint?1:0).arg(!USE_NEW_INTERPREDICT?1:0).toLatin1(), COLOR_CYAN);
             }
@@ -2928,7 +2930,7 @@ int SkillUtils::judgeOurGetBallMode(const CVisionModule* pVision, const int vecN
     }
 
     // rush下如果可以追上去直接踢球，则考虑chase
-    bool USE_CHASEKICK = true;
+    bool USE_CHASEKICK = false;
     if(USE_CHASEKICK && getBallMode == GetBallModes::RUSH && ball.Valid() && !holdingOrRotating){
         if(canChaseKick) {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1500, -300), QString("chasekick case:%1").arg(vecNum).toLatin1(), COLOR_BLUE);

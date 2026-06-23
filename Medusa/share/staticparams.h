@@ -83,7 +83,7 @@ namespace PARAM {
         namespace V2{
             const double PLAYER_MOUTH_WIDTH = 78;
             const double PLAYER_SIZE = 90;
-            const double PLAYER_FRONT_TO_CENTER = 75.0; //80.0;
+            const double PLAYER_FRONT_TO_CENTER = 60.0; //80.0;
             const double PLAYER_CENTER_TO_BALL_CENTER = 85;
             const double KICK_ANGLE = PARAM::Math::PI*30/180; // 可以击球的最大相对身体角度
             const double DRIBBLE_SIZE = PLAYER_FRONT_TO_CENTER + PARAM::Field::BALL_SIZE; // 带球时离球的距离

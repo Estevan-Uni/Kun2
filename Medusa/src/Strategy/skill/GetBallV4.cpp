@@ -1086,39 +1086,40 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         const double ballSpeed = ball.Vel().mod();
         const CVector ballDir = ballSpeed > 1e-6 ? ball.Vel().unit() : Utils::Polar2Vector(1.0, (targetPoint - ball.RawPos()).dir());
 
-        // Estimate a short and stable look-ahead point on the ball line. The
-        // predicted interception point is only used as a bounded correction,
-        // so a distant/jumping interPoint cannot pull the robot away.
-        const double closingSpeed = std::max(500.0, RUSH_MAX_SPEED - ballSpeed);
-        const double catchTime = std::clamp(me2Ball.mod() / closingSpeed, 0.10, 0.65);
-        const double frictionLead = std::max(0.0, ballSpeed * catchTime - FRICTION * catchTime * catchTime / 4.0);
-        const double maxLeadDist = std::clamp(ballSpeed * 0.50, 250.0, 1200.0);
-        double leadDist = std::clamp(frictionLead, 80.0, maxLeadDist);
-
+        // Use interPoint only as a bounded point on the ball line to avoid prediction jumps.
+        double leadDist = std::clamp(ballSpeed * 0.25, 100.0, 800.0);
         if (Utils::IsInField(interPoint)) {
             const double interLeadDist = (interPoint - ball.RawPos()) * ballDir;
-            if (interLeadDist > 0.0) {
-                const double boundedInterLead = std::clamp(interLeadDist, 80.0, maxLeadDist);
-                leadDist = 0.7 * leadDist + 0.3 * boundedInterLead;
-            }
+            if (interLeadDist > 0.0) leadDist = std::clamp(interLeadDist, 100.0, 1200.0);
         }
         CGeoPoint chaseTouchPoint = ball.RawPos() + ballDir * leadDist;
 
-        // The desired ball direction starts at the future contact point, not at
-        // the robot. Keep the ball inside the front control cone while choosing
-        // the heading closest to that desired direction.
+        // Predict the ball velocity at the contact point.
+        const double touchBallSpeed = sqrt(std::max(0.0, ballSpeed * ballSpeed - FRICTION * leadDist));
+        const CVector touchBallVel = ballDir * touchBallSpeed;
+
+        // Cancel the relative lateral velocity with a bounded angled impulse.
         CVector touchPoint2Target = targetPoint - chaseTouchPoint;
         const double desiredBallDir = touchPoint2Target.mod() > 1e-6 ? touchPoint2Target.dir() : ballDir.dir();
-        const double faceBallDir = me2Ball.mod() > 1e-6 ? me2Ball.dir() : desiredBallDir;
-        const double maxBallFrontOffset = 18.0 * PARAM::Math::PI / 180.0;
-        const double targetOffsetFromBall = Utils::Normalize(desiredBallDir - faceBallDir);
-        getballTask.player.angle = Utils::Normalize(faceBallDir + std::clamp(targetOffsetFromBall, -maxBallFrontOffset, maxBallFrontOffset));
+        const CVector desiredDir = Utils::Polar2Vector(1.0, desiredBallDir);
+        const CVector normalDir = desiredDir.rotate(PARAM::Math::PI / 2.0);
+        const CVector relativeInVel = touchBallVel - me.Vel();
+        const double lateralRemainFactor = 0.5;
+        const double lateralRelativeSpeed = std::clamp(relativeInVel * normalDir, -800.0, 800.0);
+        const CVector lateralResidual = normalDir * (lateralRemainFactor * lateralRelativeSpeed);
+        const CVector desiredBallVel = Utils::Polar2Vector(std::max(power, 1.0), desiredBallDir);
+        const CVector kickImpulse = desiredBallVel - lateralResidual;
+        const double rawTouchDir = power > 1e-6 && kickImpulse.mod() > 1e-6 ? kickImpulse.dir() : desiredBallDir;
+        const double maxImpulseCompensation = 25.0 * PARAM::Math::PI / 180.0;
+        const double impulseCompensation = std::clamp(Utils::Normalize(rawTouchDir - desiredBallDir), -maxImpulseCompensation, maxImpulseCompensation);
+        double touchDir = Utils::Normalize(desiredBallDir + impulseCompensation);
 
-        // Stay farther behind the ball when chasing from a distance, then close
-        // to the dribbler contact distance smoothly near the ball.
-        const double extraStandOff = std::clamp((me2Ball.mod() - 350.0) * 0.20, 0.0, 2.0 * PARAM::Vehicle::V2::PLAYER_SIZE);
-        const double standOffDist = PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER + extraStandOff;
-        getballTask.player.pos = chaseTouchPoint + Utils::Polar2Vector(-standOffDist, getballTask.player.angle);
+        // Keep the ball in the front control cone while approaching the contact point.
+        const double faceBallDir = me2Ball.mod() > 1e-6 ? me2Ball.dir() : touchDir;
+        const double maxBallFrontOffset = 24.0 * PARAM::Math::PI / 180.0;
+        touchDir = Utils::Normalize(faceBallDir + std::clamp(Utils::Normalize(touchDir - faceBallDir), -maxBallFrontOffset, maxBallFrontOffset));
+        getballTask.player.angle = touchDir;
+        getballTask.player.pos = chaseTouchPoint + Utils::Polar2Vector(-PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER, touchDir);
 
         getballTask.player.pos = Utils::MakeInField(getballTask.player.pos, PARAM::Vehicle::V2::PLAYER_SIZE);
         if (Utils::InTheirPenaltyArea(getballTask.player.pos, AVOID_PENALTY)) {
@@ -1128,13 +1129,11 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             getballTask.player.pos = Utils::MakeOutOfOurPenaltyArea(getballTask.player.pos, 2 * PARAM::Vehicle::V2::PLAYER_SIZE, ball.Vel().dir());
         }
 
-        // Follow the predicted ball speed at the look-ahead point. Position
-        // control supplies the additional closing speed.
-        CVector chaseVel(0, 0);
-        if (ballSpeed > 1e-6) {
-            const double predictedBallSpeed = sqrt(std::max(0.0, ballSpeed * ballSpeed - FRICTION * leadDist));
-            chaseVel = ballDir * predictedBallSpeed;
-        }
+        // Reach the contact point with a non-zero closing velocity instead of stopping behind the ball.
+        const double contactGap = std::max(0.0, me2Ball.mod() - PARAM::Vehicle::V2::PLAYER_CENTER_TO_BALL_CENTER);
+        const double closingVel = std::clamp(300.0 + contactGap * 0.8, 300.0, 900.0);
+        CVector chaseVel = touchBallVel + Utils::Polar2Vector(closingVel, touchDir);
+        if (chaseVel.mod() > RUSH_MAX_SPEED) chaseVel = chaseVel.unit() * RUSH_MAX_SPEED;
 
         getballTask.player.flag |= PlayerStatus::MIN_DSS;
         setSubTask(PlayerRole::makeItGoto(robotNum, getballTask.player.pos, getballTask.player.angle, chaseVel, 0, getballTask.player.flag));
@@ -1144,7 +1143,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
             GDebugEngine::Instance()->gui_debug_line(ball.RawPos(), chaseTouchPoint, COLOR_RED);
             GDebugEngine::Instance()->gui_debug_line(chaseTouchPoint, chaseTouchPoint + Utils::Polar2Vector(600, desiredBallDir), COLOR_WHITE);
             GDebugEngine::Instance()->gui_debug_line(chaseTouchPoint, chaseTouchPoint + Utils::Polar2Vector(600, getballTask.player.angle), COLOR_GREEN);
-            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI / 1.5), QString("CHASE lead:%1 face:%2 target:%3").arg(leadDist, 0, 'f', 0).arg(getballTask.player.angle * 180.0 / PARAM::Math::PI, 0, 'f', 1).arg(desiredBallDir * 180.0 / PARAM::Math::PI, 0, 'f', 1).toLatin1(), COLOR_YELLOW);
+            GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI / 1.5), QString("CHASE lead:%1 comp:%2 close:%3").arg(leadDist, 0, 'f', 0).arg(impulseCompensation * 180.0 / PARAM::Math::PI, 0, 'f', 1).arg(closingVel, 0, 'f', 0).toLatin1(), COLOR_YELLOW);
         }
     }
 
@@ -1333,7 +1332,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
         // }
         double dAngle = fabs(Utils::Normalize((me.Pos() - ballPos).dir() - (theirHoldingPlayer.Pos() - ballPos).dir()));
         bool Def1 = false;
-        if(dAngle < PARAM::Math::PI / 3){ // 2026.5.31, mly
+        if(dAngle < PARAM::Math::PI / 3 && fraredOn <= 10){ // 2026.5.31, mly
             Def1 = true;
             const CGeoPoint enemyPos = theirHoldingPlayer.Pos();
             const double safeRadius = 250; // can tune here!!!
