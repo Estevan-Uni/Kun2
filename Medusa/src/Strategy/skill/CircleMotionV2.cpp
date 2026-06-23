@@ -80,6 +80,8 @@ namespace  {
     double ki_dist_c_real = 0.01;
     double kd_dist_c_real = 0.5;
     
+    double a_factor = 1.0;
+
     const double dist_thread_small = 80;
     bool show_CircleMotionV2_state = false;
     bool show_CircleMotionV2_msg = false;
@@ -172,6 +174,7 @@ CCircleMotionV2::CCircleMotionV2()
     // if(isSim)use_expert_pid = false;
     ZSS::ZParamManager::instance()->loadParam(show_imu_debug, "CircleMotion/ShowIMUDebug", false);
     ZSS::ZParamManager::instance()->loadParam(globalImu, "IMU/useIMU", false);
+    ZSS::ZParamManager::instance()->loadParam(a_factor, "CircleMotion/trackline_a_factor", 1.0);
     for (int i = 0; i < PARAM::Field::MAX_PLAYER; i++) {
         ZSS::ZParamManager::instance()->loadParam(use_imu[i], QString("IMU/use_imu%1").arg(i), false);
     }
@@ -238,6 +241,8 @@ void CCircleMotionV2::clearParam()
 
     cristianoImuAngle = 0;
     cristianoImuAngleInitialized = false;
+    nextAccLocal = CVector(0, 0);
+    trackLineYIntegral = CVector(0, 0);
 }
 
 void CCircleMotionV2::plan(const CVisionModule *pVision){
@@ -612,8 +617,8 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     }
 
     if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
-    
-    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power));
+    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power,
+        0, NULL, NULL, NULL, false, nextAccLocal.x(), nextAccLocal.y()));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
 }
 
@@ -862,6 +867,9 @@ void CCircleMotionV2::trackCircle(
         // calculate nextSpeed
         nextSpeed = vy_vec + vn_vec;
 
+        // tangential acceleration from compute_motion_1d
+        nextAccLocal = CVector(0, acc);
+
         // debug
         if (show_CircleMotionV2_plot)
         {
@@ -1058,7 +1066,10 @@ void CCircleMotionV2::trackCircle(
         rotVel = (cur_vel_x + acc*delt*6) / radius * (angle_dist > 0 ? 1 : -1);
 
         nextSpeed = vx_vec;
-        
+
+        // x acceleration: reflect speed reduction when close to target
+        nextAccLocal = CVector((vx - cur_vel_x) / delt, 0);
+
         if (show_CircleMotionV2_msg)
         {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-2600),QString("vx: %1").arg(vx).toLatin1());
@@ -1224,6 +1235,15 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         bool BAN_KD = false;
         if(me.Pos().dist(contact_l) < 200 && BAN_KD) vn_vec = vn1_vec*Kp_dist_l_real;
         else vn_vec = vn1_vec*Kp_dist_l_real + D_vn*Kd_dist_l_real;
+
+        // integral term to eliminate steady-state error
+        
+        trackLineYIntegral = trackLineYIntegral + vn1_vec * Ki_dist_l_real * delt;
+        // anti-windup: clamp integral magnitude
+        double integralMax = 500;
+        if (trackLineYIntegral.mod() > integralMax)
+            trackLineYIntegral = trackLineYIntegral.unit() * integralMax;
+        vn_vec = vn_vec + trackLineYIntegral;
     }
     // CVector vn_vec = trackCircle_DistController.control(vn1_vec, CVector(0,0));
 
@@ -1235,7 +1255,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     last_vn = vn_vec;
 
     //calculate vx
-    double a_factor = 1.5, vel_factor = 2.0; //vel_factor used to be 2.8
+    double  vel_factor = 2.0; //vel_factor used to be 2.8
     // a_factor = 2.5;
     double aw_real, time_acc, time_dec, time_flat, time_all;
     time_acc = 0;
@@ -1269,7 +1289,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     y_decay_factor = (1-dist_factor) * y_decay_factor + dist_factor;
     
     
-    v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
+    // v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt) * rot_decay_factor * y_decay_factor;
     v_alongline = (me.Vel()*target_dir.rotate(reverse).unit()+aw_real*delt);
     if(task().player.FORCE_ACC && !farline && !largedirdiff){
         double dvel = task().player.force_acc * delt;
@@ -1368,7 +1388,11 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     vn_vec = vn_vec_new;
     nextSpeed = v_along_local_vec + vn_vec;
     nextSpeed = nextSpeed.rotate(-me.Dir());
-    
+
+    // acceleration feedforward: X direction along line (from compute_motion_1d)
+    CVector accAlongLineGlobal = Utils::Polar2Vector(aw_real, target_angle_l + reverse);
+    nextAccLocal = accAlongLineGlobal.rotate(-me.Dir());
+
     if(velDebug){
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + nextSpeed, COLOR_RED);
         // GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(nextSpeed.x(),me.Dir()), COLOR_RED);

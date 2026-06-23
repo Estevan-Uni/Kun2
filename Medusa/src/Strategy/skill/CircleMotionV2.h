@@ -95,6 +95,12 @@ private:
 
     double cristianoImuAngle = 0;
     bool cristianoImuAngleInitialized = false;
+
+    // acceleration feedforward (like GotoPosition)
+    CVector nextAccLocal;
+
+    // integral term for trackLine Y-direction PD (eliminates steady-state error)
+    CVector trackLineYIntegral;
 };
 
 #endif // CCIRCLEMOTION_H
