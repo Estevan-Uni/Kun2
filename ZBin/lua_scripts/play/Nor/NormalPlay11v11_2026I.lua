@@ -38,7 +38,7 @@ local BUSDEFENSE = false
 --使用helper的开关
 local USE_HELPER = false
 
-local USE_SIUUU_BACK = true
+local USE_SIUUU_BACK = false
 local SIUUU_CENTER = CGetSettings("ZBack/centerGuardTotal","Int")
 
 --进攻防守测试开关，比赛不！！！要！！！开！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

@@ -153,13 +153,13 @@ function GetMatchPotential(num, role)
 
 	if gLastRoleNum[role] ~= nil then
 		local last_t = world:timeToTarget(gLastRoleNum[role], targetPos)*10 -- mly, 26.6.10
-		local cost = t2 - math.pow(last_t,6)
+		local cost = t2 - math.pow(last_t,5)
 		if cost < 0 then
 			cost = 0
 		end
 	end
 
-	-- cost = nil -- close
+	cost = nil -- close
 
 	if DEBUG_MATCH then
 		debugEngine:gui_debug_line(targetPos,playerPos,4)
