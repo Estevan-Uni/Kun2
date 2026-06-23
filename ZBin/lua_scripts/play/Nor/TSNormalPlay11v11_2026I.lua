@@ -512,18 +512,12 @@ local function getKloppWideThreatEnemy()
 end
 
 
-local function getPotentialAttackPos()
-    return CGeoPoint:new_local(1000, ball.posY())
-end
-
-
-
 
 local generateDefendTask = function()
     defendTaskTable = {}
     markedEnemy = {}
     matchStr = "{L}"
-    local subStr = {"T","M","D","A","S","B","F","C"}
+    local subStr = {"T","M","D","A","B","F","C"}
     local curindex = 1
     -- validNum - goalie - leader
     local supportNum = defenceSquence:supportAmount()
@@ -533,12 +527,11 @@ local generateDefendTask = function()
 
     -- 此处认为后卫数量不宜过多，应当分出vehicle站点
     local backNum = math.min(dangerAmount, 3)
-    lastDefendBackNum = backNum
     -- back
     matchStr = matchStr.."("
     for i=1, backNum do
         table.insert(defendTaskTable, backTask(dangerAmount, i))
-        if curindex > 8 then
+        if curindex > 7 then
             break
         end
         matchStr = matchStr..subStr[curindex]
@@ -589,51 +582,21 @@ local generateDefendTask = function()
         receiverMarking = true
     else
         table.insert(defendTaskTable, 1, task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS))
-        matchStr = matchStr..")("
-    end
-    -- if useDoubleStriker then
-    --     table.insert(defendTaskTable, task.goCmuRush(LautaroRunPos(),player.toBallDir,_,DSS))
-    --     if curindex > 8 then
-    --         matchStr = matchStr..")"
-    --         return
-    --     end
-    --     matchStr = matchStr..subStr[curindex]
-    --     curindex = curindex + 1
-    -- end
-
-    -- Potential Attacker
-    if curindex < 8 then
-        table.insert(defendTaskTable, task.zdrag(getPotentialAttackPos))
-        matchStr = matchStr..subStr[curindex]
-        matchStr = matchStr..")("
-        curindex = curindex + 1
+        matchStr = matchStr..")(S"
     end
 
-    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, 900), "curindex:"..curindex)
-    -- Marking
-    -- local realAttackNum = defenceSquence:attackerAmount()
-    -- local markingPri = 0
+    -- New Helper (Special)
+    if not USE_HELPER then -- if receiver has no helper task, then set role 'Special' as helper
+        table.insert(defendTaskTable, 2, task.zhelper())
+        -- matchStr = matchStr..subStr[curindex]
+        matchStr = matchStr..")("
+        -- curindex = curindex + 1
+    end
 
-    -- for attackIdx = 0, realAttackNum - 1 do
-    --     local enemyNum = defenceSquence:getAttackNum(attackIdx)
-    --     if enemyNum ~= nil and enemyNum >= 0 and not isMarked(enemyNum) and curindex < 6 then
-    --         table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
-    --         markEnemy(enemyNum)
-    --         matchStr = matchStr .. subStr[curindex]
-    --         curindex = curindex + 1
-    --         markingPri = markingPri + 1
-    --         -- if curindex > 6 then
-    --         --     break
-    --         -- end
-    --     end
-    -- end
-    -- matchStr = matchStr..")("
-
-    -- debugEngine:gui_debug_msg(CGeoPoint:new_local(0, 300), "markingPri:"..markingPri)
     if ARSENAL_DEFENCE then -- Area: stand in the middle
         for i=1, supportNum do
-            table.insert(defendTaskTable, newAreaTaskMiddle(i))
-            if curindex > 8 then
+            table.insert(defendTaskTable, task.goCmuRush(newAreaTaskMiddle(i),player.toBallDir,_,DSS))
+            if curindex > 7 then
                 break
             end
             matchStr = matchStr..subStr[curindex]
@@ -641,54 +604,23 @@ local generateDefendTask = function()
         end
 
     else -- all player without task will marking
-        local markingPri = 0
-        local realAttackNum = defenceSquence:attackerAmount()
-
-        for attackIdx = 0, realAttackNum - 1 do
-            if curindex > 8 then
-                break
-            end
-            local enemyNum = defenceSquence:getAttackNum(attackIdx)
+        for i=1, 15 do
+            local enemyNum = defenceSquence:getAttackNum(i)
             if enemyNum ~= nil and enemyNum >= 0 and not isMarked(enemyNum) then
+                if curindex > 7 then
+                    break
+                end
                 table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
                 markEnemy(enemyNum)
                 matchStr = matchStr .. subStr[curindex]
                 curindex = curindex + 1
-                markingPri = markingPri + 1
             end
-        end
-
-        local doubleMarkIdx = 0
-        while curindex <= 8 and realAttackNum > 0 do
-            local attackIdx = doubleMarkIdx % realAttackNum
-            local enemyNum = defenceSquence:getAttackNum(attackIdx)
-            if enemyNum ~= nil and enemyNum >= 0 then
-                table.insert(defendTaskTable, task.zmarking(markingPri, nil, enemyNum))
-                matchStr = matchStr .. subStr[curindex]
-                curindex = curindex + 1
-                markingPri = markingPri + 1
-                if curindex > 8 then
-                    break
-                end
-            end
-            doubleMarkIdx = doubleMarkIdx + 1
         end
     end
 
-
-
-
-    -- -- Area (spare)
-    -- for i=1, supportNum do
-    --     table.insert(defendTaskTable, task.goCmuRush(defenceSquence:getSupportPos(i-1),player.toBallDir,_,DSS))
-    --     if curindex > 8 then
-    --         break
-    --     end
-    --     matchStr = matchStr..subStr[curindex]
-    --     curindex = curindex + 1
-    -- end
     matchStr = matchStr..")"
-end
+end 
+
 
 local generateTuchelAttackTask = function()
     defendTaskTable = {}

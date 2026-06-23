@@ -1378,6 +1378,7 @@ luaDef GUIGlue[] =
     {"CZPenaltyGet",		Skill_ZPenaltyGet},
 
     {"CDirectSpeed", FUNC_DirectSpeed},
+    {"CGetTheirHoldingPlayer", FUNC_GetTheirHoldingPlayer},
 
 	{NULL, NULL}
 };
