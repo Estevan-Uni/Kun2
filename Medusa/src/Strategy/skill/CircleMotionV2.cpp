@@ -238,9 +238,6 @@ void CCircleMotionV2::clearParam()
     vn0_vec = CVector(0, 0);
     last_vn = CVector(0, 0);
     deltheta_l_0 = 0;
-
-    cristianoImuAngle = 0;
-    cristianoImuAngleInitialized = false;
     nextAccLocal = CVector(0, 0);
     trackLineYIntegral = CVector(0, 0);
 }
@@ -300,7 +297,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
         const CGeoPoint target_point_c = task().player.pos;
         const double radius_c = task().player.rotate_radius;
         circle_out_angle = task().player.angle;
-        if(show_imu_debug) {
+        if(show_imu_debug)        {
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,0),QString("task angel:%1").arg(circle_out_angle).toLatin1());
         }
         if (task().player.rotdir == 0) trackCircle(target_point_c, radius_c, circleMode, pVision);
@@ -311,7 +308,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     {
         const CGeoPoint target_cutpoint_l = task().player.pos; //red
         const double target_angle_l = task().player.angle;
-        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,0),QString("task angel:%1").arg(target_angle_l).toLatin1());
+         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5000,0),QString("task angel:%1").arg(target_angle_l).toLatin1());
         CGeoLine targetline_l(target_cutpoint_l,target_angle_l); // can change
         double me_angle_l = Utils::Normalize(me.Dir());
         CVector me_dir = Utils::Polar2Vector(10,me.Dir());
@@ -596,7 +593,7 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
             nextSpeed = globalVel.rotate(-(me.Dir()+future_comp));
     }
 
-    imu_flag = globalImu && use_imu[vecNum] ? imu_flag : false;
+    imu_flag =  globalImu && use_imu[vecNum] ? imu_flag : false;
     bool writeFile = false;
     if(writeFile){
         if(isSim){
@@ -617,6 +614,9 @@ CPlayerCommand* CCircleMotionV2::execute(const CVisionModule *pVision){
     }
 
     if(show_CircleMotionV2_msg)GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2000),QString("cirMove IMU: %1 %2 %3 %4").arg(imu_flag).arg(globalImu).arg(use_imu[vecNum]).arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
+    
+    if(vecNum == 11) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1800, -4700), QString("vx:%1, vy%2").arg(nextSpeed.x()).arg(nextSpeed.y()).toLatin1(), COLOR_ORANGE);
+
     return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, nextSpeed.x(), nextSpeed.y(), rotVel, imu_flag, task().player.dribble_power,
         0, NULL, NULL, NULL, false, nextAccLocal.x(), nextAccLocal.y()));
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNum, 0, 0, 0, 0, 0));
@@ -838,6 +838,7 @@ void CCircleMotionV2::trackCircle(
         if(globalImu && use_imu[vecNum] && !isSim) {
             imu_flag = true;
             rotVel = Utils::Normalize(target_angle_l + pVision->ourPlayer(vecNum).ImuDirBias());
+            // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2000,2200),QString("IMU Dir Bias: %1").arg(pVision->ourPlayer(vecNum).ImuDirBias(), 0, 'f', 2).toLatin1());
         }
         else {
             imu_flag = false;
@@ -945,100 +946,46 @@ void CCircleMotionV2::trackCircle(
         }
 
     }
-    // else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
-    // {
-    //     double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
-    //     angle_dist = Utils::Normalize(circle_out_angle - me.RawDir());
-    //     // double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
-    //     double vy_factor = 1;
-    //     double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
-    //     double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
-    //     if (radius > 110)
-    //     {
-    //         vy_factor = 1.0;
-    //         dot_vw*=1.2;
-    //     }
-    //     dot_vw = rotateMaxAcc;
-    //     double aw_real, time_acc, time_dec, time_flat, time_all;
-    //     // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-    //     double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
-    //     if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
-    //     compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-    //     rotVel = rotVelNow + aw_real*delt;
-    //     double ct, st;
-    //     st = sin(0.23515097);
-    //     ct = cos(0.23515097);
-    //     double l = sqrt(pow(23,2)+pow(96,2));
-    //     double vx, vy;
-    //     if(rotVel > 0){
-    //         vx = rotVel*l*st;
-    //         vy = -rotVel*l*ct;
-    //     }
-    //     else{
-    //         vx = -rotVel*l*st;
-    //         vy = -rotVel*l*ct;
-    //     }
-    //     // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
-    //     // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
-    //     GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
-    //     nextSpeed = CVector(vx + vx_offset, vy);
-    // }
-    else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) { // 新车imu版本
-        bool useCristianoImu = globalImu && use_imu[vecNum] && !isSim;
-        double rotVelNow = useCristianoImu ? me.ImuRotateVel() : rawRotVelRatio * me.RawRotVel() + (1 - rawRotVelRatio) * rotVel;
+    else if (circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) //rot around the center
+    {
+        if(show_circlemode_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,400),QString("CR7Turn").toLatin1());
+        double rotVelNow = rawRotVelRatio*me.RawRotVel() + (1-rawRotVelRatio)*rotVel;
         angle_dist = Utils::Normalize(circle_out_angle - me.RawDir());
-
-        double dot_vw_2 = pow(ffmax, 2) / (m_car * radius * radius + I_car);
-        double dot_vw = dot_vw_2 > 0 ? sqrt(dot_vw_2) : 0;
-        if (radius > 110) dot_vw *= 1.2;
+        imu_target_angle = circle_out_angle;
+        has_imu_target_angle = true;
+        // double vy_factor = fabs(angle_dist)/PARAM::Math::PI;
+        double vy_factor = 1;
+        double dot_vw_2 = pow(ffmax,2)/(m_car*radius*radius+I_car);
+        double dot_vw = dot_vw_2>0? sqrt(dot_vw_2) : 0;
+        if (radius > 110)
+        {
+            vy_factor = 1.0;
+            dot_vw*=1.2;
+        }
         dot_vw = rotateMaxAcc;
-
         double aw_real, time_acc, time_dec, time_flat, time_all;
-        double acc_factor = isSim ? 3.5 : 2 - 0.001 * log2(fmax(fabs(angle_dist), 1e-6));
-        if (task().player.FORCE_ACC) dot_vw = task().player.force_acc;
-
-        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0,
-                        aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
-
-        const double plannedRotVel = rotVelNow + aw_real * delt;
-        const double st = sin(0.23515097);
-        const double ct = cos(0.23515097);
-        const double l = sqrt(pow(23, 2) + pow(96, 2));
-
+        // double acc_factor = isSim ? 3.5 : 3-0.9*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+        double acc_factor = isSim ? 3.5 : 2-0.001*log2(fabs(angle_dist));  //if not overshoot ,acc_factor for sim should be 3.5
+        if(task().player.FORCE_ACC)dot_vw = task().player.force_acc;
+        compute_motion_1d(-angle_dist, rotVelNow, 0, dot_vw, dot_vw, wmax, acc_factor, acc_factor, 1.0, aw_real, time_all, time_acc, time_dec, time_flat, ROTATE);
+        rotVel = rotVelNow + aw_real*delt;
+        double ct, st;
+        st = sin(0.23515097);
+        ct = cos(0.23515097);
+        double l = sqrt(pow(23,2)+pow(96,2));
         double vx, vy;
-        if (plannedRotVel > 0) {
-            vx = plannedRotVel * l * st;
-            vy = -plannedRotVel * l * ct;
-        } else {
-            vx = -plannedRotVel * l * st;
-            vy = -plannedRotVel * l * ct;
+        if(rotVel > 0){
+            vx = rotVel*l*st;
+            vy = -rotVel*l*ct;
         }
-
+        else{
+            vx = -rotVel*l*st;
+            vy = -rotVel*l*ct;
+        }
+        // if (fabs(angle_dist)<0.2) rotVel /= 1.4;    // 2.0
+        // nextSpeed = CVector(vx_offset, -rotVel*radius*vy_factor);
+        GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-2500,-1500),QString("afactor:%1 w_acc: %2").arg(acc_factor).arg(aw_real).toLatin1());
         nextSpeed = CVector(vx + vx_offset, vy);
-
-        if (useCristianoImu) {
-            double angleStep = plannedRotVel * delt;
-            if (!cristianoImuAngleInitialized) {
-                const auto previousCommand = VisionModule::Instance()->previousCommand(vecNum, 1);
-                const double imuDirBias = pVision->ourPlayer(vecNum).ImuDirBias();
-                const bool previousImuCommandValid = previousCommand.cycle == pVision->getCycle() - 1 && previousCommand.use_dir;
-                cristianoImuAngle = previousImuCommandValid ? Utils::Normalize(previousCommand.rot_speed - imuDirBias) : me.RawDir();
-                cristianoImuAngleInitialized = true;
-                angleStep = 0;
-            }
-
-            double remainingAngle = Utils::Normalize(circle_out_angle - cristianoImuAngle);
-            if (angleStep * remainingAngle > 0 && fabs(angleStep) > fabs(remainingAngle)) angleStep = remainingAngle;
-
-            cristianoImuAngle = Utils::Normalize(cristianoImuAngle + angleStep);
-            imu_flag = true;
-            rotVel = Utils::Normalize(cristianoImuAngle + pVision->ourPlayer(vecNum).ImuDirBias());
-        } else {
-            cristianoImuAngleInitialized = false;
-            imu_flag = false;
-            rotVel = plannedRotVel;
-        }
-
     }
     else if (circleMode == XaviTurnV2) 
     {
@@ -1079,19 +1026,21 @@ void CCircleMotionV2::trackCircle(
             GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3500,-1800),QString("acc:%1 %2").arg(acc).arg(acc_factor).toLatin1());
         }
     }
-
+    
     if(show_imu_debug) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(4000,4000),QString("use_imu_mode:%1 IMU Target Angle: %2").arg(use_imu_mode).arg(imu_target_angle).toLatin1());
 
-    if (circleMode != Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) {
-        cristianoImuAngleInitialized = false;
-        if(use_imu_mode && speed_in_target_frame) {
-            nextSpeed = nextSpeed.rotate(Utils::Normalize(speed_frame_angle - me.Dir()));
-        }
-        if(use_imu_mode && has_imu_target_angle) {
-            imu_flag = true;
-            rotVel = Utils::Normalize(imu_target_angle + pVision->ourPlayer(vecNum).ImuDirBias());
-        }
+    if(use_imu_mode && speed_in_target_frame) {
+        nextSpeed = nextSpeed.rotate(Utils::Normalize(speed_frame_angle - me.Dir()));
     }
+
+    if(use_imu_mode && has_imu_target_angle) {
+        imu_flag = true;
+        rotVel = Utils::Normalize(imu_target_angle + pVision->ourPlayer(vecNum).ImuDirBias());
+    }
+    // if(use_imu_mode && circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) {
+    // // IMU 模式下固件自行处理旋转，策略只下发纯平动速度
+    // nextSpeed = CVector(vx_offset, 0);
+    // }
     //debug
     if (show_CircleMotionV2_plot)
     {
@@ -1255,7 +1204,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     last_vn = vn_vec;
 
     //calculate vx
-    double  vel_factor = 2.0; //vel_factor used to be 2.8
+    double  vel_factor = (fabs(v_closetarget) > 1e-8 ? 2 : 1.0);; //vel_factor used to be 2.8
     // a_factor = 2.5;
     double aw_real, time_acc, time_dec, time_flat, time_all;
     time_acc = 0;
@@ -1266,7 +1215,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
 
     // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.RawVel()*target_dir.rotate(reverse).unit(), Utils::Polar2Vector(v_closetarget,me.RawDir())*target_dir.rotate(reverse).unit(), 4000/*TRACKLINE_ACC*/, 4000/*tracklineDec*/, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
-    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    compute_motion_1d(-me.Pos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     
     // used to be debug information
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());

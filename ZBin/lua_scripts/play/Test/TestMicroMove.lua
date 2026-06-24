@@ -9,14 +9,14 @@ local ROLE = "Kicker"
 
 -- "hold", "forward", "backward", "left", or "right".
 -- Directions are relative to the robot heading captured when the play starts.
-local MOVE_COMMAND = "backward"
+local MOVE_COMMAND = "right"
 
 -- Position step in mm.
-local MOVE_STEP = 2000
+local MOVE_STEP = 20
 
 -- Signed angle step in degrees: positive is counter-clockwise.
 -- Set this to 0 for translation only; set MOVE_COMMAND to "hold" for turn only.
-local ANGLE_DELTA_DEG = 10
+local ANGLE_DELTA_DEG = 0
 
 -- use_dir makes the motion skill follow the requested target angle.
 local MOVE_FLAG = flag.use_dir

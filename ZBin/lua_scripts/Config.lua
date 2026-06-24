@@ -12,7 +12,7 @@ Goalie = CGetSettings("MessiNew/ourGoalie","Int")
 gTestPlay = "TestRectangle"
 -- gTestPlay = "TestNewMessi"
 -- gTestPlay = "TestZGetNew"
--- gTestPlay = "TestRegulation"
+gTestPlay = "TestRegulation"
 -- gTestPlay = "TestReguZbreak"
 -- gTestPlay = "TestForFrictionAuto"
 -- gTestPlay = "TestGoalie"
@@ -35,7 +35,7 @@ gTestPlay = "TestRectangle"
 -- gTestPlay = "TestIMU"
 -- gTestPlay = "TestBackCenterRound"
 -- gTestPlay = "TestOpenSpeed"
--- gTestPlay = "TestMicroMove"
+gTestPlay = "TestMicroMove"
 
 gRoleFixNum = {
         

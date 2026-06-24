@@ -426,7 +426,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     if (!useChassisSCurve && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
         // alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
         if(dist >= (DIST_REACH_CRITICAL * decayRatio)) alpha = dist / DIST_REACH_CRITICAL; // 同样，新车在上述衰减下会有静差 mly, 6.21
-        else alpha = decayRatio; 
+        else if(dist <= DIST_REACH_CRITICAL * decayRatio * 0.1) alpha = 0.0; 
+        else alpha = decayRatio;
     }
 
     CVector localVel = (globalVel*alpha).rotate(-self.Dir());		// 车自己坐标系里面的速度
@@ -448,7 +449,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
         rotVel = control.getNextStep().RotVel();	
         if ((fabs(Utils::Normalize(final.Dir() - self.RawDir())) <= PARAM::Math::PI * 10 / 180) && !isGoalie) {
             //用前者会小幅抖动，用后三句会很稳
-            rotVel /= 2; // 针对新车，此处不发挥作用（使用imu改为下发角度） mly, 6.21
+            rotVel /= 2;
         }
     }
     // static CGeoPoint lastPos[PARAM::ROBOTNUM];
@@ -500,7 +501,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // theta_last = theta;
     // // comp_last = comp;
 
-    bool writeFile = true;
+    bool writeFile = false;
     CVector target_dir = (target - self.RawPos());
     double target_angle_l = target_dir.dir();
     if(writeFile){
@@ -534,7 +535,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double comX = lastCom.x();
             double realX = realVel.x();
             double realRawX = realVelRaw.x();
-             GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
+            //  GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
             outFile << nowTime << std::endl;
             outFile << comX << " " << realRawX << std::endl;
             double comY = lastCom.y();
@@ -613,9 +614,8 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     CVector localAcc = globalAcc.rotate(-self.Dir());
 //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, locmmcalVel.x(), localVel.y(), rotVel, dribblePower));
     //    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber, 0, 0, rotVel, dribblePower));
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("use_imu_flag: %1, imu bias: %2").arg(use_imu_flag).arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE); 
-    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-3000, -4700), QString("vx:%1, vy:%2").arg(localVel.x()).arg(localVel.y()).toLatin1(), COLOR_ORANGE);   
-    return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
+    if(vecNumber == 11) GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(1800, -4700), QString("vx:%1, vy%2").arg(localVel.x()).arg(localVel.y()).toLatin1(), COLOR_ORANGE);
+        return pCmdFactory->newCommand(CPlayerSpeedV2(vecNumber,
                                                       localVel.x(),
                                                       localVel.y(),
                                                       commandangle/*Utils::Normalize(2 - task().player.dirBias)*/,
