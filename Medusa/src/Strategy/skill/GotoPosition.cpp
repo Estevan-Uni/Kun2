@@ -276,7 +276,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",vecNumber)), false).toBool();
     bool use_imu_flag = isNew;
     // GDebugEngine::Instance()->gui_debug_msg(vecPos+CVector(0,200), QString("use_dir:%1, USE_IMU:%2, use_imu[vecNumber]:%3").arg(use_dir).arg(USE_IMU).arg(use_imu[vecNumber]).toLatin1());
-    GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
+    // GDebugEngine::Instance()->gui_debug_msg(vecPos, QString("use_dir:%1, use_ang_pid:%2, use_imu:%3").arg(use_dir).arg(use_ang_pid).arg(use_imu_flag).toLatin1());
     if(DIR_DEBUG){
         GDebugEngine::Instance()->gui_debug_arc(vecPos, 70, 0, 360, use_imu_flag ? COLOR_RED : use_ang_pid ? COLOR_CYAN : COLOR_WHITE);
     }
@@ -422,8 +422,14 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     double alpha = 1.0;
     // In chassis S-curve mode, applying alpha would reintroduce an upper-layer
     // velocity ramp and make the braking decision inconsistent with robot.cpp.
-    if (!useChassisSCurve && dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
-        alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
+    if (/*!useChassisSCurve && */dist <= DIST_REACH_CRITICAL && !(playerFlag&PlayerStatus::RUSH)) {
+        // alpha *= (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL) * (dist / DIST_REACH_CRITICAL);  //modified by lhc 2024.4.19  used to be sqrt(dist / DIST_REACH_CRITICAL)
+        if(dist >= 0.5 * DIST_REACH_CRITICAL) {
+            alpha = (dist / DIST_REACH_CRITICAL);
+        }
+        else {
+            alpha = 0.5;
+            }
     }
 
     CVector localVel = (globalVel*alpha).rotate(-self.Dir());		// 车自己坐标系里面的速度
@@ -497,7 +503,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
     // theta_last = theta;
     // // comp_last = comp;
 
-    bool writeFile = true;
+    bool writeFile = false;
     CVector target_dir = (target - self.RawPos());
     double target_angle_l = target_dir.dir();
     if(writeFile){
@@ -531,7 +537,7 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
             double comX = lastCom.x();
             double realX = realVel.x();
             double realRawX = realVelRaw.x();
-             GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
+            //  GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0,-500),QString("ComVelX: %1, RealVelX: %2,RealVelRawX: %3").arg(comX).arg(realX).arg(realRawX).toLatin1());
             outFile << nowTime << std::endl;
             outFile << comX << " " << realRawX << std::endl;
             double comY = lastCom.y();
@@ -602,9 +608,9 @@ CPlayerCommand* CGotoPositionV2::execute(const CVisionModule* pVision)
 //    GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(0,0), QString("%1, %2").arg(task().player.use_dir).arg(task().player.use_dir).toLatin1(),COLOR_BLUE);
     use_imu_flag =true;
     double commandangle = use_imu_flag? Utils::Normalize(task().player.angle + pVision->ourPlayer(vecNumber).ImuDirBias()) : rotVel;
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
-    GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -100), QString("cmd angle: %1").arg(commandangle).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -200), QString("player angle: %1").arg(Utils::Normalize(task().player.angle)).toLatin1(), COLOR_ORANGE);
+    // GDebugEngine::Instance()->gui_debug_msg(self.Pos()+CVector(0, -300), QString("imu bias: %1").arg(pVision->ourPlayer(vecNumber).ImuDirBias()).toLatin1(), COLOR_ORANGE);
     /// 生成并返回控制指令
     CVector globalAcc = control.getNextStep().Acc();
     CVector localAcc = globalAcc.rotate(-self.Dir());
