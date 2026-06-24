@@ -1034,10 +1034,10 @@ void CCircleMotionV2::trackCircle(
         imu_flag = true;
         rotVel = Utils::Normalize(imu_target_angle + pVision->ourPlayer(vecNum).ImuDirBias());
     }
-    if(use_imu_mode && circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) {
-    // IMU 模式下固件自行处理旋转，策略只下发纯平动速度
-    nextSpeed = CVector(vx_offset, 0);
-    }
+    // if(use_imu_mode && circleMode == Cristiano_Ronaldo_dos_Santos_Aveiro_Turn) {
+    // // IMU 模式下固件自行处理旋转，策略只下发纯平动速度
+    // nextSpeed = CVector(vx_offset, 0);
+    // }
     //debug
     if (show_CircleMotionV2_plot)
     {
@@ -1201,7 +1201,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     last_vn = vn_vec;
 
     //calculate vx
-    double  vel_factor = 2.0; //vel_factor used to be 2.8
+    double  vel_factor = (fabs(v_closetarget) > 1e-8 ? 2 : 1.0);; //vel_factor used to be 2.8
     // a_factor = 2.5;
     double aw_real, time_acc, time_dec, time_flat, time_all;
     time_acc = 0;
@@ -1212,7 +1212,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     if (fabs((contact_l - mepro_l).theta(Utils::Polar2Vector(1, target_angle_l))) > PARAM::Math::PI/2) reverse = PARAM::Math::PI;
 
     // compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.RawVel()*target_dir.rotate(reverse).unit(), Utils::Polar2Vector(v_closetarget,me.RawDir())*target_dir.rotate(reverse).unit(), 4000/*TRACKLINE_ACC*/, 4000/*tracklineDec*/, vmax, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
-    compute_motion_1d(-me.RawPos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
+    compute_motion_1d(-me.Pos().dist(contact_l)*fabs(cos(theta_me2target)), me.Vel()*target_dir.rotate(reverse).unit(), v_closetarget, TRACKLINE_ACC, tracklineDec, vmax, a_factor, a_factor, vel_factor, aw_real, time_all, time_acc, time_dec, time_flat, MOVE_X);
     
     // used to be debug information
     // GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(-5800,-0),QString("traj_time_acc: %1 dec: %2 flat: %3 traj_time: %4").arg(time_acc).arg(time_dec).arg(time_flat).arg(time_all).toLatin1());
@@ -1382,7 +1382,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
         GDebugEngine::Instance()->gui_debug_msg(CGeoPoint(2500,2200),QString("deltheta_l: %1").arg(deltheta_l).toLatin1());
     }
 
-    bool writeFile = false;
+    bool writeFile = true;
     if(writeFile){
         if(isSim){
             std::ofstream outFile("trackLine_vel_sim", std::ios::out | std::ios::app); 

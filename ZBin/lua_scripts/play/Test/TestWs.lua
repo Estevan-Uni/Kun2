@@ -9,8 +9,8 @@ local testPos  = {
 }
 
 local lineMotionPos = {
-  CGeoPoint:new_local(-4000, 3000),
-  CGeoPoint:new_local(4000, 3000),
+  CGeoPoint:new_local(-3000, 3000),
+  CGeoPoint:new_local(-2000, 3000),
   CGeoPoint:new_local(0,-3500)
 }
 
@@ -89,10 +89,10 @@ end
 
 gPlayTable.CreatePlay{
 
--- firstState = "LineMotionBack",
+firstState = "LineMotionBack",
 -- firstState = "trackLineGetBall",
 -- firstState = "Chase1",
-firstState = "circleMotionBack",
+-- firstState = "circleMotionBack",
 -- firstState = "testFetchBall1",
 
 ["ready"] = {
@@ -211,7 +211,7 @@ firstState = "circleMotionBack",
     -- end
   end,
   Kicker = task.goCircleV2(lineMotionPos[2], 0, 0, 0, 3),
-  -- Kicker = task.goCmuRush(lineMotionPos[2], 0), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
+  -- Kicker = task.goCmuRush(lineMotionPos[2], math.pi/2), -- -1.57+1.57,_,_,_, CVector:new_local(0, 0)),
   -- Kicker = task.openSpeed(_,_,10,_,_,flag.dribble,_,_),
   match = "{K}"
 },
