@@ -189,7 +189,7 @@ CParamCompliance::CParamCompliance()
     addCheck("MessiNew/onlySelfPass", false);
     addCheck("MessiNew/shootTheirFace", false);
     addCheck("MessiNew/useChipSolver", true);
-    addCheck("MessiNew/useMess", true);
+    addCheck("MessiNew/useMess", false);
     addCheck("MessiNew/useWeakSidePass", true);
     addCheck("PenaltyDef/theyCantChip", false);
     addCheck("Plot/ifBallSpeed", true);

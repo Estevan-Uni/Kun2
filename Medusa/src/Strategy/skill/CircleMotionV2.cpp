@@ -1204,7 +1204,7 @@ void CCircleMotionV2::trackLine(const CGeoPoint& contact_l, const double angle_l
     last_vn = vn_vec;
 
     //calculate vx
-    double  vel_factor = (fabs(v_closetarget) > 1e-8 ? 2 : 1.0);; //vel_factor used to be 2.8
+    double  vel_factor = (fabs(v_closetarget) > 1e-8 ? 2 : 1.3);; //vel_factor used to be 2.8
     // a_factor = 2.5;
     double aw_real, time_acc, time_dec, time_flat, time_all;
     time_acc = 0;

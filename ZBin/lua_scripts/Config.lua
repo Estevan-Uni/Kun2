@@ -18,7 +18,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestGoalie"
 -- gTestPlay = "TestChaseKick"
 -- gTestPlay = "TestWs" 
--- gTestPlay = "TestKeke"
+gTestPlay = "TestKeke"
 -- gTestPlay = "TestVecControl"
 -- gTestPlay = "TestMove"
 -- gTestPlay = "TestZGETTouch"
@@ -35,7 +35,7 @@ gTestPlay = "TestRegulation"
 -- gTestPlay = "TestIMU"
 -- gTestPlay = "TestBackCenterRound"
 -- gTestPlay = "TestOpenSpeed"
-gTestPlay = "TestMicroMove"
+-- gTestPlay = "TestMicroMove"
 
 gRoleFixNum = {
         
