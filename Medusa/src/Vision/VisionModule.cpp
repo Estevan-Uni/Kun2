@@ -206,6 +206,7 @@ void CVisionModule::receiveVisionMsg() {
                     visionTemp.player[color][index].rawdir = robot.raw_orientation();
                     visionTemp.player[color][index].vel.setVector(robot.vel_x(), robot.vel_y());
                     visionTemp.player[color][index].raw_vel.setVector(robot.raw_vel_x(), robot.raw_vel_y());
+                    visionTemp.player[color][index].raw_vel_unfiltered.setVector(robot.raw_vel_unfiltered_x(), robot.raw_vel_unfiltered_y());
                     visionTemp.player[color][index].dirvel = robot.rotate_vel();
                     visionTemp.player[color][index].raw_dirVel = robot.raw_rotate_vel();
                     visionTemp.player[color][index].accelerate.setVector(robot.accelerate_x(), robot.accelerate_y());

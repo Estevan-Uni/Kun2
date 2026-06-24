@@ -8,9 +8,9 @@
 class CPlayerSpeedV2 : public CPlayerCommand{
 public:
 //    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, unsigned char dribble, int flag = 0);
-    CPlayerSpeedV2():_xspeed(0), _yspeed(0), _rspeed(0), _use_imu(1){};
+    CPlayerSpeedV2():_xspeed(0), _yspeed(0), _rspeed(0), _use_imu(1), _xaccel(0), _yaccel(0){};
 //    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag = 0);
-    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag = 0, double* Kp = NULL, double* Ki = NULL, double* Kd = NULL, bool testPID = false);
+    CPlayerSpeedV2(int number, double xspeed, double yspeed, double rspeed, bool useImu, unsigned char dribble, int flag = 0, double* Kp = NULL, double* Ki = NULL, double* Kd = NULL, bool testPID = false, double xaccel = 0, double yaccel = 0);
     virtual void execute(int realNum);	// 2015/7/11 add by bykang
 	virtual CVector getAffectedVel() const;
 	virtual double getAffectedRotateSpeed() const;
@@ -20,6 +20,8 @@ protected:
 	double xspeed() const{ return _xspeed; }
 	double yspeed() const{ return _yspeed; }
 	double rspeed() const{ return _rspeed; }
+    double xaccel() const{ return _xaccel; }
+    double yaccel() const{ return _yaccel; }
     double* Kp() const{ return _Kp;}
     double* Ki() const{ return _Ki;}
     double* Kd() const{ return _Kd;}
@@ -29,6 +31,8 @@ private:
 	double _xspeed;
 	double _yspeed;
 	double _rspeed;
+    double _xaccel;
+    double _yaccel;
     double* _Kp;
     double* _Ki;
     double* _Kd;

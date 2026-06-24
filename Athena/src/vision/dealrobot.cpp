@@ -9,7 +9,7 @@
 namespace {
 auto zpm = ZSS::ZParamManager::instance();
 int DIFF_VECHILE_MAX_DIFF = 1000;//1000
-float MAX_SPEED = 5000;
+float MAX_SPEED = 10000;
 // add communication latency
 const double TOTAL_LATED_FRAME = 2.5; //延时(原来为4.2) small->overshoot, big->shake
 const int NUM_LATENCY_FRAMES = static_cast<int>(TOTAL_LATED_FRAME);
@@ -155,6 +155,15 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                if(!robot.valid) {
                    continue;//change by lzx
                }
+               const CGeoPoint rawPos = robot.pos;
+               CVector rawVisionVel(0, 0);
+               const Robot& lastRawRobot = GlobalData::instance()->processRobot[-1].robot[team][i];
+               if (lastRawRobot.valid) {
+                   rawVisionVel = (rawPos - lastRawRobot.pos) * ZSS::Athena::FRAME_RATE;
+                   if (rawVisionVel.mod() > MAX_SPEED) {
+                       rawVisionVel = rawVisionVel.unit() * MAX_SPEED;
+                   }
+               }
                //位置滤波
                auto & playerPosVel = _kalmanFilter[team][i].update(robot.pos.x(), robot.pos.y());
                CGeoPoint filtPoint (playerPosVel(0, 0), playerPosVel(1, 0));
@@ -178,6 +187,7 @@ void CDealRobot::updateVel(ReceiveVisionMessage& result) {
                robot.pos = filtPoint;
                robot.velocity = PlayVel * ZSS::Athena::FRAME_RATE;
                robot.raw_vel = robot.velocity;
+               robot.raw_vel_unfiltered = rawVisionVel;
                robot.rawRotateVel = robot.rotateVel;
                int lated_frames = NUM_LATENCY_FRAMES;
                bool isNew = ZSS::ZParamManager::instance()->value(QString::fromStdString(fmt::format("CommType/{:02d}_New?",i)), false).toBool();
@@ -242,4 +252,3 @@ void CDealRobot::run() {
     setPossibility();
     GlobalData::instance()->processRobot.push(result);
 }
-
