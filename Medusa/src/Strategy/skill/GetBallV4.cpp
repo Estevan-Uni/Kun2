@@ -808,8 +808,8 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
                 }
                 else newTask.player.FORCE_ACC = false;
                 newTask.player.pos = rot_center;
-                // newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum)));
-                newTask.player.angle = Utils::Normalize((targetPoint - me.RawPos()).dir());
+                newTask.player.angle = Utils::Normalize((TEST_REGULATION ? me.Dir()+PARAM::Math::PI/2 : Utils::Normalize((targetPoint - me.RawPos()).dir()) + KickRegulation::instance()->getRegulateAngle(robotNum)));
+                // newTask.player.angle = Utils::Normalize((targetPoint - me.RawPos()).dir());
                 GDebugEngine::Instance()->gui_debug_msg(me.Pos()+CVector(-500, -500), QString("rotate angle:%1").arg(newTask.player.angle).toLatin1());
                 GDebugEngine::Instance()->gui_debug_line(me.Pos(), me.Pos() + Utils::Polar2Vector(50000, newTask.player.angle), COLOR_WHITE);
                 // GDebugEngine::Instance()->gui_debug_msg(me.Pos() + Utils::Polar2Vector(1000, newTask.player.angle), QString("angle: %1").arg(KickRegulation::instance()->getRegulateAngle(robotNum)).toLatin1(), 10, COLOR_YELLOW);
@@ -1388,7 +1388,7 @@ void CGetBallV4::plan(const CVisionModule* pVision) {
 
             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend-1", COLOR_YELLOW);
         }
-        else if(dAngle >= PARAM::Math::PI / 3){
+        else if(dAngle >= PARAM::Math::PI / 3 && fraredOn <= 10){
             getballTask.player.pos = ballPos + offset;
             getballTask.player.angle = Utils::Normalize(me2Ball.dir());
             GDebugEngine::Instance()->gui_debug_msg(me.Pos()+ Utils::Polar2Vector(DEBUG_TEXT_HIGH * 1.5, -PARAM::Math::PI/1.5), "Defend-1.5", COLOR_YELLOW);

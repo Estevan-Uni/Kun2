@@ -210,7 +210,29 @@ void CZBreak::plan(const CVisionModule* pVision) {
             }
         }
         grabTask.player.pos = target_ball_pos+Utils::Polar2Vector(-MOVE_RADIUS,me.Dir());
-        grabTask.player.angle = Utils::Normalize(target_dir+ + KickRegulation::instance()->getZbreakRegulateAngle(vecNumber));
+
+
+        bool emergencyKick = false; // 有人来抢，紧急出球 mly 6.11 同理getball
+        double sectorHalfAng = 45.0 * PARAM::Math::PI / 180.0;
+        double sectorDist = 800.0;
+        for (int i = 0; i < PARAM::Vehicle::V2::PLAYER_SIZE; ++i) {
+            const PlayerVisionT &enemy = pVision->theirPlayer(i);
+            if (!enemy.Valid()) continue;
+            double enemyPredictDist = enemy.Vel().mod() * PARAM::Vision::FRAME_RATE * 5;
+            CGeoPoint enemyFuturePos = enemy.Pos() + Utils::Polar2Vector(enemyPredictDist, enemy.Vel().dir());
+            CVector rel = enemyFuturePos - me.RawPos();
+            if (rel.mod() > sectorDist) continue;
+            double angDiff = fabs(Utils::Normalize(rel.dir() - me.Dir()));
+            if (angDiff <= sectorHalfAng) { emergencyKick = true; break; }
+            if (rel.mod() < PARAM::Vehicle::V2::PLAYER_FRONT_TO_CENTER + PARAM::Field::BALL_SIZE + 50) { emergencyKick = true; break; }
+        }
+
+        double me2target_dir_diff = fabs(Utils::Normalize(me.Dir() - (passTarget - me.Pos()).dir()));
+        if(emergencyKick && me2target_dir_diff < PARAM::Math::PI/6) {
+            grabTask.player.pos = me.Pos() + Utils::Polar2Vector(MOVE_RADIUS, me.Dir());
+        }
+
+        grabTask.player.angle = Utils::Normalize(target_dir + KickRegulation::instance()->getZbreakRegulateAngle(vecNumber));
         // grabTask.player.angle = dir ? dir.value() : target_dir;
         if(staticMode){
             grabTask.player.pos = me.Pos();
