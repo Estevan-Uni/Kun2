@@ -1,9 +1,9 @@
 function SelfPass(task)
 	local mpos
 	local angle
-	local flag
+	local mflag = task.flag or 0
 	local power
-	matchPos = function()
+	local matchPos = function()
 		if type(task.pos) == "function" then
 			mpos = task.pos()
 		else
@@ -11,7 +11,7 @@ function SelfPass(task)
 		end
 		return mpos
 	end
-	execute = function(runner)
+	local execute = function(runner)
 		if type(task.pos) == "function" then
 			mpos = task.pos()
 		else
@@ -25,9 +25,7 @@ function SelfPass(task)
 		end
 
 		if type(task.flag) == "function" then
-			flag = task.flag()
-		else
-			flag = task.flag
+			mflag = task.flag()
 		end
 
 		if type(task.power) == "function" then
@@ -38,7 +36,7 @@ function SelfPass(task)
 			power = 0
 		end
 		
-		return CSelfPass(runner, mpos:x(), mpos:y(), angle, flag, power)
+		return CSelfPass(runner, mpos:x(), mpos:y(), angle, mflag, power)
 	end
 
 	return execute, matchPos

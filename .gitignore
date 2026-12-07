@@ -112,6 +112,7 @@ ZBin/Qt*
 ZBin/*.dll
 ZBin/*.exe
 ZBin/*.ini
+!ZBin/kick_adaptive.ini
 ZBin/*.txt
 ZBin/*.label*
 ZBin/__temp__*

@@ -98,25 +98,8 @@ local getDir = function(num)
     end
 end
 
-function CanPass()
-	if player.dir(kicker) - player.toPlayerDir(receiver, kicker) > 0.5 then
-		return false
-	elseif player.dir(kicker) - player.toPlayerDir(kicker, receiver) < -0.5 then
-		return false
-	else
-		return true
-	end
-end  
-
 local getFlag = function()
 	return function()
-		-- if CanPass() == true then
-        --     debugEngine:gui_debug_msg(CGeoPoint:new_local(0,600), "canpass=true")
-		-- 	return flag.kick
-		-- else
-        --     debugEngine:gui_debug_msg(CGeoPoint:new_local(0,600), "canpass=false")
-		-- 	return flag.safe + flag.dribble + flag.rush
-		-- end
         return flag.kick
 	end
 end

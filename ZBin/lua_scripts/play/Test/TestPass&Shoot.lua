@@ -7,7 +7,7 @@ local testPos  = {
 	CGeoPoint:new_local(3000,-3000),
 }
 
-function CanPass()
+local function canPass()
 	if player.dir(passer_number) - player.toPlayerDir(passer_number, kicker_number) > 0.5 then
 		return false
 	elseif player.dir(passer_number) - player.toPlayerDir(passer_number, kicker_number) < -0.5 then
@@ -25,7 +25,7 @@ end
 
 local getFlag = function()
 	return function()
-		if CanPass() == true then
+		if canPass() then
 			return flag.kick
 		else
 			return flag.safe + flag.dribble + flag.rush
@@ -63,7 +63,7 @@ local kicker = function()
 	return kicker_number
 end
 
-function getPassVel()
+local function getPassVel()
     local vel = function ()
         if messi:needChip() then 
             return messi:passVel() * 1.3

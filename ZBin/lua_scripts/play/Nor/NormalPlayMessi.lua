@@ -1,39 +1,39 @@
 local DSS = bit:_or(flag.allow_dss,flag.dodge_ball)--avoid_ball_and_shoot_line)
-USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
+local USE_ZGET = CGetSettings("Messi/USE_ZGET", "Bool")
 local leaderNum = function ()
 	return messi:leaderNum()
 end
 local receiverNum = function ()
 	return messi:receiverNum()
 end
-function getPassPos()
+local function getPassPos()
 	local rPos = function ()
 		return messi:passPos()
 	end
 	return rPos
 end
 
-function goaliePassPos()
+local function goaliePassPos()
 	local gPos = function ()
 		return messi:goaliePassPos()
 	end
 	return gPos
 end
 
-function getPassVel()
+local function getPassVel()
 	local vel = function ()
 		return messi:passVel()
 	end
 	return vel
 end
 
-function getAttackerNum(i)
+local function getAttackerNum(i)
 	return function ()
 		return defenceSquence:getAttackNum(i)
 	end
 end
 
-function getFlag()
+local function getFlag()
 	local flag = function ()
 		local f = flag.dribble + flag.safe
 		if messi:needChip() then
@@ -81,7 +81,7 @@ local function ourBallJumpCond()
 	end
 end
 
-function ourBallJumpCondTest()
+local function ourBallJumpCondTest()
 	local leader = leaderNum()
 	local receiver = receiverNum()
 	local state = messi:nextState()
@@ -99,7 +99,7 @@ function ourBallJumpCondTest()
 	end
 end
 
-function leaderTask (t, w, p, f)
+local function leaderTask(t, w, p, f)
 	return function()
 		-- if USE_ZGET then
 		return task.zget(pos.getPassPos(), _, getPassVel(), getFlag())
@@ -109,7 +109,7 @@ function leaderTask (t, w, p, f)
 	end
 end
 
-function receiverTask (p,d)
+local function receiverTask(p, d)
 	return function ()
 		return task.goCmuRush(pos.getReceivePos(),player.toBallDir,_,DSS)
 	end

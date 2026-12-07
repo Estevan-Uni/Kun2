@@ -354,7 +354,7 @@ end
 function zcirclePass(target, p, chip)
 	local itarget
 	local ipower
-	local ikick = chip and kickflag.chip or kickflag.flat
+	local ikick = chip and kickflag.kick + kickflag.chip or kickflag.kick
 	if target ~= nil then
 		if type(target) == "string" then
 			itarget = function()

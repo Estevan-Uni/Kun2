@@ -172,7 +172,7 @@ local function ourBallJumpCond()
     end
 end
 
-function ourBallJumpCondTest()
+local function ourBallJumpCondTest()
     local leader = leaderNum()
     local receiver = receiverNum()
     local state = messinew:getMessiState()

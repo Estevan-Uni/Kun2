@@ -1009,17 +1009,27 @@ void encodeVelLegacy(ZSS::New::Robot_Command& command, QByteArray& tx, int num, 
     bool kick = command.kick_mode() == ZSS::New::Robot_Command_KickMode_CHIP;
     double discharge_time = 0;
     qint8 power_temp = 0;
+    bool validKickMode = false;
+    bool chipKick = false;
+    double adjustedTarget = power;
     if(power > 0)
     {
+        validKickMode = kickmode == ZSS::New::Robot_Command_KickMode_CHIP ||
+                        kickmode == ZSS::New::Robot_Command_KickMode_KICK;
+        chipKick = kickmode == ZSS::New::Robot_Command_KickMode_CHIP;
         if (!USE_LEVEL_OF_KICK) {
             discharge_time = power;
         } else {
             switch (kickmode){
             case ZSS::New::Robot_Command_KickMode_CHIP:
-                discharge_time = kickStandardization(team,command.robot_id(),true,true,power,power)*50;// [0-127]*50us;
+                adjustedTarget = AutoShootFit::instance()->adjustKickTarget(team, id, true, power);
+                discharge_time = kickStandardization(team,command.robot_id(),true,true,
+                                                     static_cast<quint16>(adjustedTarget),adjustedTarget)*50;
                 break;
             case ZSS::New::Robot_Command_KickMode_KICK:
-                discharge_time = kickStandardization(team,command.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+                adjustedTarget = AutoShootFit::instance()->adjustKickTarget(team, id, false, power);
+                discharge_time = kickStandardization(team,command.robot_id(),true,false,
+                                                     static_cast<quint16>(adjustedTarget),adjustedTarget)*50;
                 break;
             default:
                 break;
@@ -1041,6 +1051,11 @@ void encodeVelLegacy(ZSS::New::Robot_Command& command, QByteArray& tx, int num, 
     tx[num  + 17] = (abs_vx >> 1 & 0xc0) | (abs_vy >> 3 & 0x30) | (abs_vr >> 7 & 0x0f);
     tx[num  + 21] = 0x7f & power_temp;
     tx[num  + 21] = use_dir? (tx[num + 21] | 0x80) : tx[num  + 21];
+    if (USE_LEVEL_OF_KICK && validKickMode && power > 0) {
+        AutoShootFit::instance()->recordKickCommand(team, id, chipKick, power,
+                                                    adjustedTarget, power_temp,
+                                                    static_cast<int>(discharge_time) != power_temp);
+    }
     if (SHOW_FIT_RESULT){
         double DEBUG_X = 0;
         double DEBUG_SIZE = 40;
@@ -1064,15 +1079,23 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
     GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,0),QString("kickpower:%1").arg(power).toLatin1());
     if(power > 0)
     {
+        const bool validKickMode = kickmode == ZSS::New::Robot_Command_KickMode_CHIP ||
+                                   kickmode == ZSS::New::Robot_Command_KickMode_KICK;
+        const bool chipKick = kickmode == ZSS::New::Robot_Command_KickMode_CHIP;
+        double adjustedTarget = power;
         if (!USE_LEVEL_OF_KICK) {
             discharge_time = power*50;
         } else {
             switch (kickmode){
             case ZSS::New::Robot_Command_KickMode_CHIP:
-                discharge_time = kickStandardization(team,cmd.robot_id(),true,true,power,power)*50;// [0-127]*50us;
+                adjustedTarget = AutoShootFit::instance()->adjustKickTarget(team, cmd.robot_id(), true, power);
+                discharge_time = kickStandardization(team,cmd.robot_id(),true,true,
+                                                     static_cast<quint16>(adjustedTarget),adjustedTarget)*50;
                 break;
             case ZSS::New::Robot_Command_KickMode_KICK:
-                discharge_time = kickStandardization(team,cmd.robot_id(),true,false,power,power)*50;// [0-127]*50us;
+                adjustedTarget = AutoShootFit::instance()->adjustKickTarget(team, cmd.robot_id(), false, power);
+                discharge_time = kickStandardization(team,cmd.robot_id(),true,false,
+                                                     static_cast<quint16>(adjustedTarget),adjustedTarget)*50;
                 GDebugEngine::instance()->gui_debug_msg(CGeoPoint(0,200),QString("dict:%1").arg(discharge_time).toLatin1());
                 break;
             default:
@@ -1084,6 +1107,10 @@ void encodeWifiCmd(ZSS::New::Robot_Command& cmd, int team){
         if(cmd.dribble_spin()>0.1) cmd.set_dribble_spin(dribble_spin);
         cmd.set_kick_discharge_time(discharge_time);
         AutoShootFit::instance()->getKickPower(discharge_time, power);
+        if (USE_LEVEL_OF_KICK && validKickMode) {
+            AutoShootFit::instance()->recordKickCommand(team, cmd.robot_id(), chipKick, power,
+                                                        adjustedTarget, discharge_time, false);
+        }
     }
 //    if(discharge_time>0) qDebug() << power << discharge_time;
 }

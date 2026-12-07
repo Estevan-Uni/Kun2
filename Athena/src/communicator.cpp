@@ -153,9 +153,7 @@ void Communicator::sendCommand(int team, int id) {
     bool battery = GlobalData::instance()->robotInformation[team][id].battery;
     GlobalData::instance()->robotInfoMutex.unlock();
     if(isSim) haveIMU = true;
-    if (flat || chip) {
-        AutoShootFit::instance()->getKickerMes(team, id, chip);
-    }
+    AutoShootFit::instance()->getKickStatus(team, id, flat, chip);
     ZSS::New::Robot_Status robot_status;
     robot_status.set_robot_id(id);
     robot_status.set_infrared(infrared);

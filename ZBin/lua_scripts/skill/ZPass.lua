@@ -1,35 +1,29 @@
 function ZPass(task)
   local mpos
-  local mflag   = task.flag or 0
-  local mrole   = task.srole or ""
+  local mflag = task.flag or 0
+  local mrole = task.srole or ""
   local mpower = task.power
   local mprecision = task.precision
-  local mrole = task.srole
 
-  matchPos = function()
+  local matchPos = function()
     local x, y = CZGetBallPos()
     return CGeoPoint:new_local(x,y)
   end
-  
-  execute = function(runner)
 
-    if runner >= 0 and runner < param.maxPlayer then
-      if mrole ~= "" then
-        CRegisterRole(runner, mrole)
-      end
-    end
-
-    if not gRoleTask[runner] == nil then
+  local execute = function(runner)
+    if gRoleTask[runner] ~= nil then
       print("Error : Task Conflict -> ",runner,gRoleTask[runner],"ZPass");
     end
     gRoleTask[runner] = "ZPass"
-    if runner >=0 and runner < param.maxPlayer then
+
+    if runner >= 0 and runner < param.maxPlayer then
       if mrole ~= "" then
         CRegisterRole(runner, mrole)
       end
     else
       print("Error runner in ZPass", runner)
     end
+
     if type(task.target) == "function" then
       mpos = task.target(runner)
     else
@@ -41,7 +35,6 @@ function ZPass(task)
     if type(task.precision) == "function" then
       mprecision = task.precision(runner)
     end
-    -- print("precision: ", mprecision)
     if type(task.flag) == "function" then
       mflag = task.flag()
     end

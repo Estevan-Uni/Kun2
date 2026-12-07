@@ -4,7 +4,10 @@
 #include "singleton.hpp"
 #include <qudpsocket.h>
 #include <mutex>
+#include <memory>
 #include "geometry.h"
+
+class KickAdaptation;
 
 class CAutoShootFit
 {
@@ -15,6 +18,10 @@ public:
     void run();
     void getKickPower(int p, double sp);
     void getKickerMes(int t, int n, bool m);
+    double adjustKickTarget(int team, int id, bool chip, double target);
+    void recordKickCommand(int team, int id, bool chip, double target,
+                           double adjustedTarget, double sentField, bool clipped);
+    void getKickStatus(int team, int id, bool flat, bool chip);
     double chip_oldvel;
     double my_maxvel;
     int my_oldid;
@@ -54,6 +61,7 @@ private:
     QUdpSocket sendSocket;
     QUdpSocket receiveSocket;
     double data[PARAM::ROBOTNUM][127];
+    std::unique_ptr<KickAdaptation> kickAdaptation;
 };
 typedef Singleton <CAutoShootFit> AutoShootFit;
 #endif // CAUTOSHOOTFIT_H

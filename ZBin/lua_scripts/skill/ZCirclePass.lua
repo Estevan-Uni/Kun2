@@ -1,15 +1,15 @@
 function ZCirclePass(task)
   local mpos
-  local mflag   = task.flag or 0
-  local mrole   = task.srole or ""
+  local mflag = task.flag or 0
+  local mrole = task.srole or ""
   local mpower = task.power
 
-  matchPos = function()
+  local matchPos = function()
     return ball.pos()
   end
-  
-  execute = function(runner)
-    if runner >=0 and runner < param.maxPlayer then
+
+  local execute = function(runner)
+    if runner >= 0 and runner < param.maxPlayer then
       if mrole ~= "" then
         CRegisterRole(runner, mrole)
       end
@@ -34,7 +34,7 @@ function ZCirclePass(task)
 end
 
 gSkillTable.CreateSkill{
-  name = "ZPass",
+  name = "ZCirclePass",
   execute = function (self)
     print("This is in skill"..self.name)
   end

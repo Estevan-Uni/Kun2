@@ -1,8 +1,8 @@
 function FacingPass(task)
-    local pa 
-    local pb 
+    local pa
+    local pb
 
-    execute = function(runner)
+    local execute = function(runner)
         if type(task.player_a) == "function" then
             pa = task.player_a()
         else
@@ -16,9 +16,9 @@ function FacingPass(task)
         return CFacingPass(runner, pa, pb)
     end
 
-    matchPos = function()
-		return ball.pos()
-	end
+    local matchPos = function()
+        return ball.pos()
+    end
 
     return execute, matchPos
 end

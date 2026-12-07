@@ -2,7 +2,7 @@ function ReceivePass(task)
 	local mdir
 	local mflag = task.flag or 0
 
-	execute = function(runner)
+	local execute = function(runner)
 		if type(task.dir) == "function" then
 			mdir = task.dir(runner)
 		else
@@ -11,7 +11,7 @@ function ReceivePass(task)
 		return CReceivePass(runner, mdir, mflag)
 	end
 
-	matchPos = function()
+	local matchPos = function()
 		return pos.playerBest()
 	end
 

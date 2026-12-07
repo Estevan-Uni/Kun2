@@ -19,6 +19,7 @@ gSkill = {
     "SelfPass",
     "AdvanceBall",
     "ReceivePass",
+    "FacingPass",
     "OpenSpeed",
     "Speed",
     "PenaltyGoalieV2",
